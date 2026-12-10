@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.5 · Draft · Phase 1 focus
+Version 0.6 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -21,6 +21,7 @@ Copied from the original handoff (2026-11-25); they came out of the November 202
 | Time | Plant life cycle compressed by one global factor plus an inheritable pace gene (ADR 0002, 2026-12-09); real-world seasons and day/night follow the gardener's approximate location |
 | Clock model | Two clocks: a real-time world clock (seasons, day/night) gates a compressed biological clock (rate of maturation) |
 | Ageing model | Lazy, path-independent catch-up from a checkpoint on a fixed world-time grid; predicted next event plus a small in-process job for notices (ADR 0001, 2026-12-09) |
+| Notices | In-app and web push (Phase 1), email later; kinds with category and fixed level; subscription rules, most specific wins; `notice` plus `notice_delivery` outbox sent in-process via `System.Threading.Channels`, no external broker (ADR 0016, 2026-12-10) |
 | Genome | Present from the first plant; genetic principles applied loosely, with room for fantasy traits |
 | Genetics shape | Simple dominant/recessive traits for discrete features, blended traits for continuous ones, a small mutation rate, fantasy traits inherited by the same rules. Amended by ADR 0004 (2026-12-09): latent novel traits switched on by rare mutation (including somatic sports), compound traits from combinations of alleles (repurposing), and mutable parameters on novel traits |
 | Genome encoding | Two readable locus strings (one per parent) with a data-defined gene catalogue; compact checksummed share code; designers edit (ADR 0003, 2026-12-09). Catalogue: one reviewed file per version, loaded by the migration runner into immutable tables; each genome references its catalogue version; the core reads the file only (ADR 0012, 0013, 2026-12-10) |
@@ -113,7 +114,7 @@ Stack from the handoff, still to confirm: self-hosted .NET 10. **(Assumption)** 
 
 ### Persistence
 
-SQL Server, per the handoff's proposed stack (to confirm). A plant is stored as genome + state + last-evaluated timestamp. Ageing uses lazy catch-up (ADR 0001): the plant stores its state as of a world time plus an append-only care-event log; no scheduler is needed for state. Notices use a small in-process job that advances only plants whose predicted next event is due.
+SQL Server, per the handoff's proposed stack (to confirm). A plant is stored as genome + state + last-evaluated timestamp. Ageing uses lazy catch-up (ADR 0001): the plant stores its state as of a world time plus an append-only care-event log; no scheduler is needed for state. Notices use a small in-process job that advances only plants whose predicted next event is due, writes `notice` and `notice_delivery` rows in the same transaction, and hands delivery ids to an in-process sender over a bounded `Channel<long>` (ADR 0016). New dependencies when built: a Web Push library and, for email, MailKit.
 
 Migrations: forward-only SQL files in `db/migrations/`, applied by `src/VirtualArboretum.Migrations` (DbUp, ADR 0006), journal `dbo.schema_version`.
 

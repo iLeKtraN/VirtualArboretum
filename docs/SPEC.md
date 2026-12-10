@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.11.1 · Status: **Draft skeleton** · Owner: Colin
+Version 0.12.0 · Status: **Draft skeleton** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
 
@@ -14,6 +14,7 @@ Sections marked **TBD** are placeholders. Items marked **(Assumption)** are prop
 - A genome present from the first plant, including fantasy traits.
 - Gardener care actions and the consequences of neglect.
 - A way to see the plant (rendering) and act on it.
+- Notices to the gardener about their plant, in the app and by device (web) push; email once a sending service is chosen (ADR 0016, G10).
 
 ### Out of scope (later phases)
 - Real-world clock and location (Phase 2).
@@ -180,7 +181,7 @@ TBD. Minimum: view plant, see stage and health, perform care actions, see a shor
 | `dormancy` | object or null | `{ reason, since }`, reason `drought` (Phase 1) |
 | `discovered_traits` | string array | Trait codes already announced |
 - **Load and catch-up:** read the plant row and its care events after `state_as_of`; the core advances on the step grid (ADR 0001); save the new checkpoint with optimistic concurrency (`row_version`) and insert the `plant_event` rows produced. A read-only advance saves nothing.
-- **Notices:** living plants with `next_event_at` due are found through a filtered index. Notice channels (in-app, web push, email), subscriptions by type, level and scope, and the notice and delivery tables are proposed in `adr/0016-notices.md` (not decided).
+- **Notices:** living plants with `next_event_at` due are found through a filtered index. **Accepted 2026-12-10** (`adr/0016-notices.md`, migration 0008): channels `in_app`, `web_push` (Phase 1) and `email` (after G10); 12 notice kinds, each with a category (`care`, `growth`, `discovery`) and a fixed level (`info`, `notable`, `important`, `urgent`); `notice_subscription` rules by channel, scope (all my plants, one plant), category or kind and minimum level, most specific wins, channel defaults when no rule matches; `notice` per recipient (in-app list, read state, unique dedupe key) and `notice_delivery` per email or push device, written in the catch-up transaction and sent by an in-process sender woken by a `Channel<long>`, with retries and `failed` rows as dead letters.
 - **Care:** `occurred_at` is the server's world time at receipt; `client_request_id` makes retries safe.
 - All times are UTC `datetimeoffset`, enforced by check constraints.
 
@@ -233,3 +234,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.10.1 | 2026-12-10 | §3.1 and §8: point to proposed ADR 0015 (plant state document format v1, shape check); recommendation recorded, not decided |
 | 0.11.0 | 2026-12-10 | §8: plant state format v1 accepted (ADR 0015); shape check by migration 0007 |
 | 0.11.1 | 2026-12-10 | §8: point to proposed ADR 0016 (notices: channels, subscriptions by type, level and scope, delivery outbox); recommendation recorded, not decided |
+| 0.12.0 | 2026-12-10 | §1 and §8: notices accepted (ADR 0016: 1B, 2, 3C, 4B with 4C as fallback, 5D); in-app and web push in Phase 1, email later; migration 0008 |
