@@ -1,0 +1,11 @@
+{
+  "code": "annual-01",
+  "name": "First annual",
+  "sort_order": 10,
+  "description": "Phase 1 founder: red single flowers, cupped hairy leaves. Hidden: yellow and double flowers, glandular leaves one sport from sticky traps, one piece each of sun tracking, rattling pods, weeping form and rebloom (ADR 0014).",
+  "catalogue_version": 1,
+  "strands": [
+    "PACE=1.00 GF=a MAT=75 LONG=45 HGT=60 VIG=0.55 DRT=0.40 NUT=0.50 FLC=R FLD=S LFC=c GLD=G TRI=0.74 LUM=0 LUMH=0.45 LUMI=0.50 LUMP=s MIM=0 MIMF=0.30 TCH=0 TCHS=0.35 NFR=0 NFRI=0.60 MOOD=0 MOODH=0.20 THN=0 THNL=0.40 IRI=0 IRII=0.50 XSP=0 XSPH=0.15 MNB=0 RES=0 FRS=0 FRSD=0.30 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=S FRM=N STF=S RBL1=B RBL2=B",
+    "PACE=1.00 GF=a MAT=80 LONG=40 HGT=70 VIG=0.50 DRT=0.50 NUT=0.45 FLC=Y FLD=d LFC=c GLD=g TRI=0.78 LUM=0 LUMH=0.60 LUMI=0.40 LUMP=p MIM=0 MIMF=0.40 TCH=0 TCHS=0.55 NFR=0 NFRI=0.45 MOOD=0 MOODH=0.70 THN=0 THNL=0.25 IRI=0 IRII=0.65 XSP=0 XSPH=0.85 MNB=0 RES=0 FRS=0 FRSD=0.55 WRN=0 ANT=0 SUN1=s SUN2=S PODA=r PODD=S FRM=w STF=S RBL1=b RBL2=B"
+  ]
+}

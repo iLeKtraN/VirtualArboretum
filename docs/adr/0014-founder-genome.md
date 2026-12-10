@@ -1,8 +1,8 @@
 # 0014. Founder genome for the first plant
 
-Date: 2026-12-10 · Status: **Proposed**
+Date: 2026-12-10 · Status: **Accepted** 2026-12-10 (Colin)
 
-Writes the Phase 1 founder genome against gene catalogue version 1 (`catalogue/gene-catalogue.v0001.json`, ADR 0013) and decides how founder genomes reach the database. Builds on ADR 0003 (readable diploid strings, format `VA1`, hash), ADR 0005 (immutable `genome` table), ADR 0007 (founder values for the first 18 loci, carnivory one sport away), ADR 0009 (hidden traits silent, M3 carrier at one piece), ADR 0010 (`GF=a`) and ADR 0012/0013 (catalogue versions, `genome.catalogue_version`). Nothing is written to the database or the migrations until Colin approves this ADR.
+Writes the Phase 1 founder genome against gene catalogue version 1 (`catalogue/gene-catalogue.v0001.json`, ADR 0013) and decides how founder genomes reach the database. Builds on ADR 0003 (readable diploid strings, format `VA1`, hash), ADR 0005 (immutable `genome` table), ADR 0007 (founder values for the first 18 loci, carnivory one sport away), ADR 0009 (hidden traits silent, M3 carrier at one piece), ADR 0010 (`GF=a`) and ADR 0012/0013 (catalogue versions, `genome.catalogue_version`). Approved 2026-12-10.
 
 ## Context
 
@@ -97,9 +97,9 @@ Pass. One founder file, one small table, a short validation step in the existing
 
 ## Decision
 
-Pending Colin. Recommended: **1B, 2C, 3B**, with the founder genome above.
+**Accepted by Colin, 2026-12-10: 1B, 2C, 3B**, with the founder genome above.
 
-## Consequences (once accepted)
+## Consequences
 
 - ADR 0003: header rule extended to `VA1 C<catalogue version>`; the canonical text rules above become part of the format.
 - `SPEC.md` §3.2 gains the founder genome; §8 the `founder` table.
