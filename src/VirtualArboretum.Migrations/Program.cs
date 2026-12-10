@@ -1,10 +1,13 @@
 // Database migration runner (ADR 0006). Applies the forward-only scripts in db/migrations/
 // in file-name order and records each one in dbo.schema_version.
 //
-//   dotnet run --project src/VirtualArboretum.Migrations                 apply pending scripts
-//   dotnet run --project src/VirtualArboretum.Migrations -- --dry-run     list pending scripts, change nothing
-//   dotnet run --project src/VirtualArboretum.Migrations -- --baseline    record all current scripts as applied without running them
-//   dotnet run --project src/VirtualArboretum.Migrations -- --create-database   create the database first if missing (scratch and CI only)
+//   dotnet run --project src/VirtualArboretum.Migrations -- --database <name>                 apply pending scripts
+//   dotnet run --project src/VirtualArboretum.Migrations -- --database <name> --dry-run       list pending scripts, change nothing
+//   dotnet run --project src/VirtualArboretum.Migrations -- --database <name> --baseline      record all current scripts as applied without running them
+//   dotnet run --project src/VirtualArboretum.Migrations -- --database <name> --create-database   create the database first if missing (scratch and CI only)
+//
+// --database is required: the run prints its target and stops unless the connection string names that
+// database and the server confirms it (DB_NAME()) after connecting.
 //
 // Connection string: ConnectionStrings:VirtualArboretum from user secrets (local) or the
 // environment variable ConnectionStrings__VirtualArboretum (CI, host). Never commit it.
@@ -57,6 +60,23 @@ if (string.IsNullOrWhiteSpace(connectionString))
     return Fail("No connection string. Set ConnectionStrings:VirtualArboretum in user secrets or ConnectionStrings__VirtualArboretum in the environment.");
 }
 
+// Target guard: the caller names the database it means with --database, and the run stops unless the
+// connection string points at exactly that database. A scratch run whose connection string still names
+// the real database (or the other way round) fails here instead of changing the wrong one.
+var target = new SqlConnectionStringBuilder(connectionString);
+Console.WriteLine($"Target: server '{target.DataSource}', database '{target.InitialCatalog}'");
+var expectedDatabase = OptionValue(args, "--database");
+if (string.IsNullOrWhiteSpace(expectedDatabase))
+{
+    return Fail("Name the target database with --database <name>. It must match the connection string's database.");
+}
+
+if (string.IsNullOrWhiteSpace(target.InitialCatalog)
+    || !string.Equals(target.InitialCatalog, expectedDatabase, StringComparison.OrdinalIgnoreCase))
+{
+    return Fail($"Refusing to run: --database is '{expectedDatabase}' but the connection string points at '{target.InitialCatalog}'.");
+}
+
 var scriptsPath = OptionValue(args, "--scripts") ?? FindFolder(Directory.GetCurrentDirectory(), "db", "migrations");
 if (scriptsPath is null || !Directory.Exists(scriptsPath))
 {
@@ -98,6 +118,20 @@ Console.WriteLine(foundersPath is null
 if (createDatabase)
 {
     EnsureDatabase.For.SqlDatabase(connectionString);
+}
+
+// Second half of the guard: ask the server which database the connection actually opens.
+using (var probe = new SqlConnection(connectionString))
+{
+    probe.Open();
+    using var command = new SqlCommand("SELECT DB_NAME()", probe);
+    var connected = command.ExecuteScalar() as string;
+    if (!string.Equals(connected, expectedDatabase, StringComparison.OrdinalIgnoreCase))
+    {
+        return Fail($"Refusing to run: connected to database '{connected}', expected '{expectedDatabase}'.");
+    }
+
+    Console.WriteLine($"Connected to '{connected}' as expected.");
 }
 
 var upgrader = DeployChanges.To

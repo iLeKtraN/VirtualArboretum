@@ -37,8 +37,10 @@ TBD once the solution exists. Expected shape:
 #    GRANT EXECUTE ON SCHEMA::dbo TO [Claude.ai]; ADR 0013 Decision 3)
 #   (after the scripts the runner loads catalogue/gene-catalogue.vNNNN.json in order; a loaded
 #    version file is never edited: copy it to the next version number instead)
-dotnet run --project src/VirtualArboretum.Migrations -- --dry-run
-dotnet run --project src/VirtualArboretum.Migrations
+#   (--database is required and must match the connection string's database; the runner prints the
+#    target and also checks DB_NAME() after connecting, so a scratch run can't reach the real database)
+dotnet run --project src/VirtualArboretum.Migrations -- --database VirtualArboretum --dry-run
+dotnet run --project src/VirtualArboretum.Migrations -- --database VirtualArboretum
 # manual fallback: sqlcmd -S localhost -d VirtualArboretum -b -i db/migrations/NNNN_description.sql
 
 # api
@@ -54,7 +56,7 @@ cd web && npm install && npm run dev
 
 ## Database migrations
 
-- Forward-only numbered scripts in `db/migrations/`, applied in file-name order by the DbUp runner `src/VirtualArboretum.Migrations` (ADR 0006), journal `dbo.schema_version`. Never edit a script once applied; add a new one. On the host and in CI the connection string comes from `ConnectionStrings__VirtualArboretum`. `--create-database` is for scratch and CI databases only.
+- Forward-only numbered scripts in `db/migrations/`, applied in file-name order by the DbUp runner `src/VirtualArboretum.Migrations` (ADR 0006), journal `dbo.schema_version`. Never edit a script once applied; add a new one. On the host and in CI the connection string comes from `ConnectionStrings__VirtualArboretum`. `--create-database` is for scratch and CI databases only. Every run names its target with `--database <name>`; the runner refuses when that differs from the connection string's database or from `DB_NAME()` once connected (added 2026-12-10 after a scratch run reached the real database).
 
 ## Release procedure
 
