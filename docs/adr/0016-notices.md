@@ -1,6 +1,6 @@
 # 0016. Notices: channels, subscriptions and delivery
 
-Date: 2026-12-10 · Status: **Proposed**
+Date: 2026-12-10 · Status: **Proposed** (Decisions 1 to 4 accepted by Colin 2026-12-10; Decision 5 open)
 
 Answers Colin's request of 2026-12-10: notices must go out by email, by push to a device, and inside the app, and each gardener chooses which **types** of notice they get, at what **level** (urgency), and for which plants (later, which areas or gardeners) they follow. Fills the notice part of `SPEC.md` §8 once accepted. Raises `KNOWN-GAPS.md` G9 (phasing) and G10 (email sending provider). No migration is written or run until this ADR is accepted; the proposed migration is at the end.
 
@@ -106,6 +106,8 @@ Examples: "mute this plant on push" is one row (`web_push`, `plant`, plant 7, al
 | A. Send straight from the job | Job sends email and push as it advances plants | Fewest tables | A slow or failing email relay stalls plant advancing; no retry, no history, no in-app inbox |
 | **B. `notice` per recipient plus `notice_delivery` per external send (recommended)** | The job writes one `notice` per recipient (the in-app inbox row, with read state) and one `notice_delivery` per email or per push device, all in the same transaction as the plant's catch-up. A separate in-process sender works through pending deliveries with retries | Transactional outbox: a notice is never lost or sent twice for one event. Plant advancing never waits on the network. History of what was sent and why it failed | Two tables, one more loop in the same in-process job host |
 | C. External queue (RabbitMQ, a cloud queue) | Notices go to a broker | Scales | Another service to run; cloud queues are ruled out |
+| **D. B plus an in-process `System.Threading.Channels` queue (recommended, raised by Colin 2026-12-10)** | Same tables as B. After the transaction commits, the writer puts the new delivery ids on a bounded `Channel<long>`; the sender reads from it with retry and backoff. On startup, and every minute as a safety net, the sender also reads due `pending` rows from the table, so nothing is lost if the app restarts with items still in the channel. The dead-letter list is the rows with status `failed` | Sends right away instead of waiting for a poll. Channels are part of .NET, no new dependency. The table keeps the durability, retry history and dead letters that an in-memory queue alone can't | Two paths into the sender (channel and table), so the sender must ignore a delivery that is no longer `pending` |
+| E. Channels only, in memory | Notices go straight onto a `Channel<T>` with retry and a dead-letter channel; no delivery table | Least code | Anything queued is lost when the app restarts or IIS recycles it; no record of what was sent or why it failed |
 
 Details with 5B:
 
@@ -125,11 +127,17 @@ New dependencies when the code is written, to be noted in `ARCHITECTURE.md` then
 
 ## Recommendation
 
-**1B, 2 (in-app, web push, email), 3C, 4B, 5B.**
+**1B, 2 (in-app, web push, email), 3C, 4B, 5D.**
 
 ## Decision
 
-Awaiting Colin.
+**Accepted by Colin, 2026-12-10:**
+
+- **1B.** All tables now; in-app and device (web) push built in Phase 1; email added later, once G10 is settled.
+- **2:** in-app and web push now, email later. Native app push left out.
+- **3C.** Fine-grained kinds with a category and a fixed level.
+- **4B,** rule rows with most specific wins. Colin keeps **4C** (full matrix per gardener, kind and channel) as the fallback if B proves lacking; moving to C would be a new ADR and migration.
+- **5:** open. Colin asked whether C# Channels with retry and a dead-letter queue would do; that is Option D (B's tables plus a Channel), not Option C (an external broker). Awaiting his choice.
 
 ## Consequences
 
