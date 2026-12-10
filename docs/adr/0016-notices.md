@@ -1,8 +1,8 @@
 # 0016. Notices: channels, subscriptions and delivery
 
-Date: 2026-12-10 · Status: **Proposed** (Decisions 1 to 4 accepted by Colin 2026-12-10; Decision 5 open)
+Date: 2026-12-10 · Status: **Accepted** 2026-12-10 (Colin)
 
-Answers Colin's request of 2026-12-10: notices must go out by email, by push to a device, and inside the app, and each gardener chooses which **types** of notice they get, at what **level** (urgency), and for which plants (later, which areas or gardeners) they follow. Fills the notice part of `SPEC.md` §8 once accepted. Raises `KNOWN-GAPS.md` G9 (phasing) and G10 (email sending provider). No migration is written or run until this ADR is accepted; the proposed migration is at the end.
+Answers Colin's request of 2026-12-10: notices must go out by email, by push to a device, and inside the app, and each gardener chooses which **types** of notice they get, at what **level** (urgency), and for which plants (later, which areas or gardeners) they follow. Fills the notice part of `SPEC.md` §8. Closes `KNOWN-GAPS.md` G9 (phasing) and raises G10 (email sending provider). Migration `db/migrations/0008_notices.sql` (below).
 
 ## Context
 
@@ -137,7 +137,7 @@ New dependencies when the code is written, to be noted in `ARCHITECTURE.md` then
 - **2:** in-app and web push now, email later. Native app push left out.
 - **3C.** Fine-grained kinds with a category and a fixed level.
 - **4B,** rule rows with most specific wins. Colin keeps **4C** (full matrix per gardener, kind and channel) as the fallback if B proves lacking; moving to C would be a new ADR and migration.
-- **5:** open. Colin asked whether C# Channels with retry and a dead-letter queue would do; that is Option D (B's tables plus a Channel), not Option C (an external broker). Awaiting his choice.
+- **5D.** Colin asked whether C# Channels with retry and a dead-letter queue would do; that is Option D (B's tables plus a Channel), not Option C (an external broker). He chose D: the tables are the durable record, a bounded `Channel<long>` wakes the sender, and `failed` rows are the dead-letter list.
 
 ## Consequences
 
@@ -147,7 +147,7 @@ New dependencies when the code is written, to be noted in `ARCHITECTURE.md` then
 - The front end gains a service worker for web push and a settings screen that reads the lookups.
 - Phase 4 adds scope rows and columns, not new tables.
 
-## Proposed migration `0008_notices.sql` (not written until accepted)
+## Migration `0008_notices.sql`
 
 ```sql
 SET XACT_ABORT ON;
@@ -420,4 +420,4 @@ COMMIT TRANSACTION;
 GO
 ```
 
-Checks to run on a scratch database before applying, once accepted: all seeded codes present with steps of 10; a `plant` rule without `plant_id`, a rule with both category and kind, and a duplicate rule are rejected; a web push delivery without a device and an `in_app` delivery are rejected; a second notice with the same recipient and `dedupe_key` is rejected; the runner's dry run shows only 0008 pending.
+Checks to run on a scratch database before applying: all seeded codes present with steps of 10; a `plant` rule without `plant_id`, a rule with both category and kind, and a duplicate rule are rejected; a web push delivery without a device and an `in_app` delivery are rejected; a second notice with the same recipient and `dedupe_key` is rejected; the runner's dry run shows only 0008 pending.

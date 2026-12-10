@@ -7,7 +7,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | # | Gap | Blocks | Notes |
 | --- | --- | --- | --- |
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
-| G9 | Notices in Phase 1: SPEC §1 doesn't list them. Which channels ship in Phase 1 (in-app, web push, email)? Following areas and other gardeners needs Phases 3 and 4 | SPEC §1, §8 | Raised by Colin's notices request 2026-12-10; options in ADR 0016 Decision 1 (recommends schema now, in-app and web push in Phase 1, email after G10) |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
 
 ## Open: World layer (Phases 2–5, deferred)
@@ -60,3 +59,4 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | A6 | Life cycle stage list: six stages, separate alive/condition/dormancy axes, `GF` growth form locus. Follow-up: port reports flowering season and winter from Phase 2 (A5) | ADR 0010, SPEC §3.3 | 2026-12-10 |
 | G8 | `dbo.schema_version` journal timestamps are local `datetime`, not UTC: accepted as DbUp-owned tooling metadata, exempt from ADR 0005's UTC rule | ADR 0006 | 2026-12-10 |
 | A9 | Source control: git (SHA-256), private GitHub repo `iLeKtraN/VirtualArboretum` | HANDOFF session log | 2026-12-10 |
+| G9 | Notices in Phase 1: in-app and web push now, email after G10; areas and other gardeners in Phases 3 and 4 | ADR 0016, SPEC §1, §8 | 2026-12-10 |

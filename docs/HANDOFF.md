@@ -14,7 +14,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## In progress
 
-- ADR 0016 (notices): Colin accepted 1B, 2 (in-app and web push now, email later), 3C and 4B (4C kept as fallback) on 2026-12-10. Decision 5 open: recommended 5D, B's tables plus an in-process `Channel<T>`. Migration 0008 is drafted inside the ADR only; nothing written to `db/migrations/` or the database.
+- ADR 0016 (notices) accepted 2026-12-10: 1B, 2 (in-app and web push now, email later), 3C, 4B (4C kept as fallback), 5D (tables plus an in-process `Channel<long>` sender). `db/migrations/0008_notices.sql` written, not yet applied: next is the ADR's scratch checks, then apply with the runner's `--database` flag after Colin's yes. Migration 0008 is drafted inside the ADR only; nothing written to `db/migrations/` or the database.
 - ADR 0015 (plant state format v1) accepted 2026-12-10. Migration `0007_plant_state_check.sql` applied 2026-12-10 after the three scratch checks passed (ADR 0015 Decision 3 settled: 6-place numbers round-trip unchanged on SQL Server 2025). Spec §3.1 and §8 still to point at the format (ADR 0015 rollout step 3).
 - Migration 0001 applied cleanly to the local database: six tables, four immutability triggers, 16 check constraints, 6 foreign keys, 3 `json` columns; a test DELETE on `genome` was rejected as designed.
 
@@ -28,6 +28,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 | Date | Decision | Where recorded |
 | --- | --- | --- |
+| 2026-12-10 | Notices: in-app and web push in Phase 1, email later; kinds with category and level; subscription rules, most specific wins; notice plus delivery outbox with a Channels sender | `adr/0016-notices.md` |
 | 2026-12-10 | Plant state document format v1: grouped fields, 6-place rounding per grid step, strict reader, version and path check in the database | `adr/0015-plant-state-format-v1.md` |
 | 2026-12-10 | Gene catalogue: reviewed file per version, loaded by the runner into immutable tables; genome references its catalogue version | `adr/0012-gene-catalogue-in-database.md` |
 | 2026-12-09 | Docs live in `docs/`; `README.md`, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md` at the root | This file |
@@ -86,3 +87,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-10 | Claude | Runner now requires `--database <name>`, prints the target and refuses unless both the connection string and `DB_NAME()` match it (so the 0006 mistake can't recur). Backup `VirtualArboretum-pre-0007-20261210T062119Z.bak` (verified); dry run showed only 0007 pending. Scratch database `VirtualArboretum_scratch_0007` (all seven scripts, catalogue, founder) passed ADR 0015's checks: `JSON_PATH_EXISTS` returns 1 for `$.dormancy` = null; 6-place numbers (0.000001, 0.999999, 0.1, 0.3, 1.5, 0.482113, 123456.654321, 0.000010) came back as identical text; an array, a document missing `condition`, version 2 and an UPDATE dropping `pruning` were all rejected by `ck_plant_state_shape` (547). Scratch dropped. Applied 0007 to `VirtualArboretum`; constraint trusted and enabled, dry run clean |
 | 2026-12-10 | Claude | Drafted proposed ADR 0016 notices (Spec v0.11.1): five decisions (phasing, channels, type and level, subscription rules, notice and delivery outbox), eight tables in a proposed migration 0008; raised G9 (notices in Phase 1 scope) and G10 (email relay). Nothing written to the database |
 | 2026-12-10 | Claude | Colin accepted ADR 0016 Decisions 1B, 2, 3C, 4B (4C fallback); added Option D (tables plus `System.Threading.Channels`) and E (Channels only) to Decision 5 after his question; 5 still open |
+| 2026-12-10 | Claude | Colin chose 5D; ADR 0016 accepted (Spec v0.12.0, G9 closed); wrote `db/migrations/0008_notices.sql` (not applied) |
