@@ -30,7 +30,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | A5 | Draft `IEnvironment` interface shape | ARCHITECTURE |
 | A7 | `docs/HANDOFF.md` replaces the handoff's planned `PROJECT-STATUS.md` (a status file uploaded periodically that outranks chat) | HANDOFF |
 | A8 | Hosting target (Windows/IIS vs Linux/Docker vs other) | DEPLOYMENT |
-| A9 | Source control and remote (no repository linked yet) | DEPLOYMENT |
 
 ## Risks
 
@@ -58,3 +57,4 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G4 | Care and neglect: water, feed, prune; stress bands; death final. Shelter deferred to the Phase 2 spec; port gains evaporation (A5) | ADR 0008, SPEC §4 | 2026-12-10 |
 | A6 | Life cycle stage list: six stages, separate alive/condition/dormancy axes, `GF` growth form locus. Follow-up: port reports flowering season and winter from Phase 2 (A5) | ADR 0010, SPEC §3.3 | 2026-12-10 |
 | G8 | `dbo.schema_version` journal timestamps are local `datetime`, not UTC: accepted as DbUp-owned tooling metadata, exempt from ADR 0005's UTC rule | ADR 0006 | 2026-12-10 |
+| A9 | Source control: git (SHA-256), private GitHub repo `iLeKtraN/VirtualArboretum` | HANDOFF session log | 2026-12-10 |
