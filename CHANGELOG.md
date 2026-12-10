@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Added
-- Proposed ADR `docs/adr/0014-founder-genome.md`: Phase 1 founder genome `annual-01` against catalogue version 1, canonical text (`VA1 C1` header), founder files loaded by the runner, `founder` table (migration 0006, not written). Spec v0.9.3. Not decided.
+- ADR `docs/adr/0014-founder-genome.md`, accepted 2026-12-10: founder genome `annual-01` against catalogue version 1, canonical text (`VA1 C1` header). `founders/annual-01.json`; migration `db/migrations/0006_founder.sql` (`founder` table, immutability trigger, `dbo.load_founder`); runner validates founders against their catalogue version and loads them after the catalogue (`--founders <path>`). Applied 2026-12-10. Spec v0.9.3, v0.10.0.
 - Migration `db/migrations/0005_gene_catalogue.sql` (ADR 0013, accepted 2026-12-10): catalogue tables, reference tables `locus_kind`, `locus_role`, `trait_mechanism`, immutability triggers, loader procedure `dbo.load_gene_catalogue`, and required `genome.catalogue_version`. Applied to the local database 2026-12-10.
 - Gene catalogue version 1, `catalogue/gene-catalogue.v0001.json`: 45 loci, 22 traits (ADRs 0007, 0009, 0010). Mimicry, pods and stem form are one trait per variant (`MIME`/`MIMB`/`MIMM`, `PODR`/`PODX`, `FRMW`/`FRMK`).
 - Migration runner loads `catalogue/gene-catalogue.vNNNN.json` after the scripts (`--catalogue <path>`; `--dry-run` reports what would load or be rejected).

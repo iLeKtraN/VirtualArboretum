@@ -10,7 +10,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 - Guidance documents and directory structure created (2026-12-09).
 - Spec v0.1 skeleton exists. Nothing is approved yet.
-- Local database `VirtualArboretum` exists on the SQL Server 2025 container (`SQLServer2025`, `localhost,1433`, CU11-GDR 17.0.5075.4) with migrations 0001 to 0005 applied (0002 on 2026-12-10: stage, dead-plant and care-action check constraints; 0003 on 2026-12-10: reference tables `life_stage` and `care_action` with foreign keys, replacing the stage and care-action checks, ADR 0011; 0004 on 2026-12-10: lookup `sort_order` renumbered to steps of 10; 0005 on 2026-12-10: gene catalogue tables, loader `dbo.load_gene_catalogue` and `genome.catalogue_version`, ADR 0013). Catalogue version 1 (`catalogue/gene-catalogue.v0001.json`: 45 loci, 67 alleles, 22 traits) is loaded. No genomes yet. No code or front end exists. Migration history is in `dbo.schema_version` (DbUp, ADR 0006); 0001 was baselined into it on 2026-12-10.
+- Local database `VirtualArboretum` exists on the SQL Server 2025 container (`SQLServer2025`, `localhost,1433`, CU11-GDR 17.0.5075.4) with migrations 0001 to 0006 applied (0002 on 2026-12-10: stage, dead-plant and care-action check constraints; 0003 on 2026-12-10: reference tables `life_stage` and `care_action` with foreign keys, replacing the stage and care-action checks, ADR 0011; 0004 on 2026-12-10: lookup `sort_order` renumbered to steps of 10; 0005 on 2026-12-10: gene catalogue tables, loader `dbo.load_gene_catalogue` and `genome.catalogue_version`, ADR 0013). Catalogue version 1 (`catalogue/gene-catalogue.v0001.json`: 45 loci, 67 alleles, 22 traits) is loaded. 0006 on 2026-12-10: `founder` table and `dbo.load_founder`; founder `annual-01` loaded (one genome, catalogue version 1). No code or front end exists. Migration history is in `dbo.schema_version` (DbUp, ADR 0006); 0001 was baselined into it on 2026-12-10.
 
 ## In progress
 
@@ -18,9 +18,8 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. Colin decides proposed ADR 0014 (founder genome `annual-01`). Then: `founders/annual-01.json`, migration 0006 (`founder` table, `dbo.load_founder`), runner founder step, scratch test, apply, commit and push.
-2. Remaining Phase 1 spec gaps: rendering (G5), environment port contract (§5, A5).
-3. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
+1. Remaining Phase 1 spec gaps: rendering (G5), environment port contract (§5, A5). Then the plant core (parser, encoder, catch-up) once the spec is approved.
+2. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
 
 ## Decisions since the original handoff
 
@@ -77,3 +76,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-10 | Claude | Put the project under git (SHA-256 object format, to match the GitHub repo; `.gitignore` excludes bin/obj and secrets files; secret scan clean) and pushed `main` to the private repo https://github.com/iLeKtraN/VirtualArboretum. A9 closed |
 | 2026-12-10 | Claude | Wrote `db/migrations/0005_gene_catalogue.sql`, `catalogue/gene-catalogue.v0001.json` and the runner's catalogue loader. On Colin's PC: clean build; backup `%USERPROFILE%\VirtualArboretum-backups\VirtualArboretum-pre-0005-20261210T050121Z.bak` (verified); `GRANT EXECUTE ON SCHEMA::dbo TO [Claude.ai]` as `sa`; scratch database passed reload no-op, changed-content rejection (51020) and immutability (51012), then dropped; applied 0005 and loaded catalogue version 1. Spec v0.9.2 |
 | 2026-12-10 | Claude | Drafted proposed ADR 0014 founder genome (Spec v0.9.3); nothing written to the database |
+| 2026-12-10 | Claude | Colin accepted ADR 0014. Wrote `founders/annual-01.json`, `0006_founder.sql` and the runner's founder step. Backup `VirtualArboretum-pre-0006-20261210T053154Z.bak` (verified). **Mistake:** a test helper failed to swap the database name, so 0006 and the founder were applied to the real database before the scratch checks; Colin chose to keep it. Scratch checks then all passed (reload no-op, changed founder rejected 51031, non-canonical value rejected by the runner, UPDATE rejected 51030), scratch genome hash matched the real one, real dry run clean. Helper now prints and confirms the target database before every run. Pushed a414fa0. Spec v0.10.0 |
