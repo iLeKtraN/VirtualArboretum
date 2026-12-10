@@ -7,8 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Added
+- Migration `db/migrations/0005_gene_catalogue.sql` (ADR 0013, accepted 2026-12-10): catalogue tables, reference tables `locus_kind`, `locus_role`, `trait_mechanism`, immutability triggers, loader procedure `dbo.load_gene_catalogue`, and required `genome.catalogue_version`. Applied to the local database 2026-12-10.
+- Gene catalogue version 1, `catalogue/gene-catalogue.v0001.json`: 45 loci, 22 traits (ADRs 0007, 0009, 0010). Mimicry, pods and stem form are one trait per variant (`MIME`/`MIMB`/`MIMM`, `PODR`/`PODX`, `FRMW`/`FRMK`).
+- Migration runner loads `catalogue/gene-catalogue.vNNNN.json` after the scripts (`--catalogue <path>`; `--dry-run` reports what would load or be rejected).
 - ADR `docs/adr/0012-gene-catalogue-in-database.md`, accepted 2026-12-10: the catalogue file is the reviewed source, loaded by the runner into immutable tables; amends ADRs 0003, 0005 and 0007. Spec v0.9.0.
-- Proposed ADR `docs/adr/0013-gene-catalogue-tables.md`: catalogue tables, `dbo.load_gene_catalogue` loader, genome link and draft migration 0005 (not written to `db/migrations/`, not run). Spec v0.9.1.
+- ADR `docs/adr/0013-gene-catalogue-tables.md`, accepted 2026-12-10: catalogue tables, `dbo.load_gene_catalogue` loader, genome link and migration 0005. Spec v0.9.1, v0.9.2.
 - Migration `db/migrations/0004_sort_order_gaps.sql`: `sort_order` in `life_stage` and `care_action` renumbered to steps of 10 (10, 20, 30...). Convention recorded in `AGENTS.md` and ADR 0011: every lookup table uses steps of 10 so rows can be inserted between. Spec v0.8.2. Applied to the local database 2026-12-10.
 - Migration `db/migrations/0003_reference_codes.sql`: reference tables `life_stage` (six stages) and `care_action` (water, feed, prune), foreign keys `fk_plant_life_stage` and `fk_care_event_care_action` replacing check constraints `ck_plant_stage` and `ck_care_event_action`. Applied to the local database 2026-12-10.
 - ADR `docs/adr/0011-reference-tables-for-codes.md`, accepted 2026-12-10 (1B, 2A, 3A): amends ADR 0010 Decision 7. Spec v0.8.1.

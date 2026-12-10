@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.9.1 · Status: **Draft skeleton** · Owner: Colin
+Version 0.9.2 · Status: **Draft skeleton** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
 
@@ -162,7 +162,7 @@ TBD. Minimum: view plant, see stage and health, perform care actions, see a shor
 **Accepted 2026-12-09** (`adr/0005-one-plant-persistence-schema.md`), migration `db/migrations/0001_initial.sql`, SQL Server 2025.
 
 - **Stored:** `gardener`; `genome` (immutable, unique SHA-256 hash, format version, canonical string); `plant` (typed columns for what the database queries, plus a versioned `json` state document owned by the core); `plant_sport` (branch genomes); append-only `care_event` and `plant_event` logs, enforced by triggers; reference tables `life_stage` and `care_action` (code, name, sort order, description; sort order in steps of 10 so a row can be inserted between, migration 0004; rows change only by migration), referenced by foreign keys from `plant.stage` and `care_event.action` (ADR 0011, migration 0003).
-- **Gene catalogue (accepted 2026-12-10, `adr/0012-gene-catalogue-in-database.md`):** the catalogue file in the repository is the reviewed source. The migration runner loads each version into immutable catalogue tables; reloading a version with different content is rejected. Each genome references the catalogue version it was made under. The plant core reads the file, never the tables. Table design and migration 0005: proposed `adr/0013-gene-catalogue-tables.md`, not decided.
+- **Gene catalogue (accepted 2026-12-10, `adr/0012-gene-catalogue-in-database.md`):** the catalogue file in the repository is the reviewed source. The migration runner loads each version into immutable catalogue tables; reloading a version with different content is rejected. Each genome references the catalogue version it was made under. The plant core reads the file, never the tables. Tables (accepted 2026-12-10, `adr/0013-gene-catalogue-tables.md`, migration 0005): `catalogue_version` (version, format, SHA-256 content hash, document), `catalogue_locus`, `catalogue_allele`, `catalogue_trait`, `catalogue_trait_requirement`, reference tables `locus_kind`, `locus_role`, `trait_mechanism`; all immutable by trigger. Loaded by the runner through `dbo.load_gene_catalogue` from one file per version (`catalogue/gene-catalogue.vNNNN.json`, never edited once loaded). Version 1 loaded 2026-12-10.
 - **Load and catch-up:** read the plant row and its care events after `state_as_of`; the core advances on the step grid (ADR 0001); save the new checkpoint with optimistic concurrency (`row_version`) and insert the `plant_event` rows produced. A read-only advance saves nothing.
 - **Notices:** living plants with `next_event_at` due are found through a filtered index. The `notice` table is added when notices are specified.
 - **Care:** `occurred_at` is the server's world time at receipt; `client_request_id` makes retries safe.
@@ -211,3 +211,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.8.2 | 2026-12-10 | §8: lookup tables use sort_order steps of 10 (migration 0004) |
 | 0.9.0 | 2026-12-10 | §8: gene catalogue loaded from the reviewed file into immutable tables; genome references its catalogue version (ADR 0012 accepted) |
 | 0.9.1 | 2026-12-10 | §8: points to proposed ADR 0013 (catalogue tables, loader, migration 0005) |
+| 0.9.2 | 2026-12-10 | §8: ADR 0013 accepted; catalogue tables listed; migration 0005 applied and catalogue version 1 loaded |

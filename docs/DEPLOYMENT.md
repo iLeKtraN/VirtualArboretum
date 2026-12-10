@@ -32,6 +32,11 @@ TBD once the solution exists. Expected shape:
 #   (foreign keys, e.g. migration 0003, also need REFERENCES ON SCHEMA::dbo; checked 2026-12-10:
 #    Claude.ai already had it, nothing granted. If missing on a rebuilt server:
 #    GRANT REFERENCES ON SCHEMA::dbo TO [Claude.ai]; ADR 0011 Decision 3)
+#   (the runner calls dbo.load_gene_catalogue, so it also needs EXECUTE ON SCHEMA::dbo; granted as sa
+#    2026-12-10 before 0005. On a rebuilt server, before the first run:
+#    GRANT EXECUTE ON SCHEMA::dbo TO [Claude.ai]; ADR 0013 Decision 3)
+#   (after the scripts the runner loads catalogue/gene-catalogue.vNNNN.json in order; a loaded
+#    version file is never edited: copy it to the next version number instead)
 dotnet run --project src/VirtualArboretum.Migrations -- --dry-run
 dotnet run --project src/VirtualArboretum.Migrations
 # manual fallback: sqlcmd -S localhost -d VirtualArboretum -b -i db/migrations/NNNN_description.sql

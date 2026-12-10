@@ -23,7 +23,7 @@ Copied from the original handoff (2026-11-25); they came out of the November 202
 | Ageing model | Lazy, path-independent catch-up from a checkpoint on a fixed world-time grid; predicted next event plus a small in-process job for notices (ADR 0001, 2026-12-09) |
 | Genome | Present from the first plant; genetic principles applied loosely, with room for fantasy traits |
 | Genetics shape | Simple dominant/recessive traits for discrete features, blended traits for continuous ones, a small mutation rate, fantasy traits inherited by the same rules. Amended by ADR 0004 (2026-12-09): latent novel traits switched on by rare mutation (including somatic sports), compound traits from combinations of alleles (repurposing), and mutable parameters on novel traits |
-| Genome encoding | Two readable locus strings (one per parent) with a data-defined gene catalogue; compact checksummed share code; designers edit (ADR 0003, 2026-12-09) |
+| Genome encoding | Two readable locus strings (one per parent) with a data-defined gene catalogue; compact checksummed share code; designers edit (ADR 0003, 2026-12-09). Catalogue: one reviewed file per version, loaded by the migration runner into immutable tables; each genome references its catalogue version; the core reads the file only (ADR 0012, 0013, 2026-12-10) |
 | World grid | Hexagonal overlay of the Earth defining large regions with local variance (H3 is the candidate library) |
 | Sharding | One arboretum per region; others may visit through a portal but take part only in their own geocentric arboretum |
 | Visiting | A visit is read-only: a query against another shard, never a command |

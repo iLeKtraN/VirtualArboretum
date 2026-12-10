@@ -10,7 +10,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 - Guidance documents and directory structure created (2026-12-09).
 - Spec v0.1 skeleton exists. Nothing is approved yet.
-- Local database `VirtualArboretum` exists on the SQL Server 2025 container (`SQLServer2025`, `localhost,1433`, CU11-GDR 17.0.5075.4) with migrations 0001 to 0004 applied (0002 on 2026-12-10: stage, dead-plant and care-action check constraints; 0003 on 2026-12-10: reference tables `life_stage` and `care_action` with foreign keys, replacing the stage and care-action checks, ADR 0011; 0004 on 2026-12-10: lookup `sort_order` renumbered to steps of 10). No code or front end exists. Migration history is in `dbo.schema_version` (DbUp, ADR 0006); 0001 was baselined into it on 2026-12-10.
+- Local database `VirtualArboretum` exists on the SQL Server 2025 container (`SQLServer2025`, `localhost,1433`, CU11-GDR 17.0.5075.4) with migrations 0001 to 0005 applied (0002 on 2026-12-10: stage, dead-plant and care-action check constraints; 0003 on 2026-12-10: reference tables `life_stage` and `care_action` with foreign keys, replacing the stage and care-action checks, ADR 0011; 0004 on 2026-12-10: lookup `sort_order` renumbered to steps of 10; 0005 on 2026-12-10: gene catalogue tables, loader `dbo.load_gene_catalogue` and `genome.catalogue_version`, ADR 0013). Catalogue version 1 (`catalogue/gene-catalogue.v0001.json`: 45 loci, 67 alleles, 22 traits) is loaded. No genomes yet. No code or front end exists. Migration history is in `dbo.schema_version` (DbUp, ADR 0006); 0001 was baselined into it on 2026-12-10.
 
 ## In progress
 
@@ -18,7 +18,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. Colin approves proposed ADR 0013 (catalogue tables and migration 0005). Then: write `0005_gene_catalogue.sql` and `catalogue/gene-catalogue.v0001.json`, change the runner, back up, run `GRANT EXECUTE ON SCHEMA::dbo TO [Claude.ai]` as `sa`, dry run, apply.
+1. Author the Phase 1 founder genome (ADR 0007, 0009, 0010) against catalogue version 1.
 2. Remaining Phase 1 spec gaps: rendering (G5), environment port contract (§5, A5).
 3. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
 
@@ -73,5 +73,6 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-10 | Claude | Mapped login Claude.ai into VirtualArboretum (db_ddladmin, db_datareader, db_datawriter) for the migrations runner; DEPLOYMENT.md connection note updated |
 | 2026-12-10 | Claude | Colin accepted ADR 0011 (1B, 2A, 3A; Spec v0.8.1); wrote and applied `0003_reference_codes.sql` with the DbUp runner using the saved user secret (dry run showed only 0003 pending). Login Claude.ai already had REFERENCES on dbo, so nothing was granted. Verified 6 `life_stage` rows, 3 `care_action` rows, both foreign keys trusted, both check constraints gone, 3 rows in `dbo.schema_version` |
 | 2026-12-10 | Claude | Colin approved `sort_order` steps of 10 for every lookup table as a standing convention (AGENTS.md, ADR 0011 amended, Spec v0.8.2). Only `life_stage` and `care_action` have `sort_order`. Wrote and applied `0004_sort_order_gaps.sql` with the runner (dry run showed only 0004 pending). Verified `life_stage` 10 to 60, `care_action` 10 to 30, 4 rows in `dbo.schema_version` |
-| 2026-12-10 | Claude | Recorded Colin's accepted catalogue-in-database design as ADR 0012 (Spec v0.9.0); drafted proposed ADR 0013 with tables and migration 0005 (Spec v0.9.1); nothing written to migrations or run |
+| 2026-12-10 | Claude | Recorded Colin's accepted catalogue-in-database design as ADR 0012 (Spec v0.9.0); drafted ADR 0013 (catalogue tables, loader, migration 0005), which Colin accepted (Spec v0.9.1) |
 | 2026-12-10 | Claude | Put the project under git (SHA-256 object format, to match the GitHub repo; `.gitignore` excludes bin/obj and secrets files; secret scan clean) and pushed `main` to the private repo https://github.com/iLeKtraN/VirtualArboretum. A9 closed |
+| 2026-12-10 | Claude | Wrote `db/migrations/0005_gene_catalogue.sql`, `catalogue/gene-catalogue.v0001.json` and the runner's catalogue loader. On Colin's PC: clean build; backup `%USERPROFILE%\VirtualArboretum-backups\VirtualArboretum-pre-0005-20261210T050121Z.bak` (verified); `GRANT EXECUTE ON SCHEMA::dbo TO [Claude.ai]` as `sa`; scratch database passed reload no-op, changed-content rejection (51020) and immutability (51012), then dropped; applied 0005 and loaded catalogue version 1. Spec v0.9.2 |
