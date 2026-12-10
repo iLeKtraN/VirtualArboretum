@@ -18,7 +18,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. Author the Phase 1 founder genome (ADR 0007, 0009, 0010) against catalogue version 1.
+1. Colin decides proposed ADR 0014 (founder genome `annual-01`). Then: `founders/annual-01.json`, migration 0006 (`founder` table, `dbo.load_founder`), runner founder step, scratch test, apply, commit and push.
 2. Remaining Phase 1 spec gaps: rendering (G5), environment port contract (§5, A5).
 3. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
 
@@ -76,3 +76,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-10 | Claude | Recorded Colin's accepted catalogue-in-database design as ADR 0012 (Spec v0.9.0); drafted ADR 0013 (catalogue tables, loader, migration 0005), which Colin accepted (Spec v0.9.1) |
 | 2026-12-10 | Claude | Put the project under git (SHA-256 object format, to match the GitHub repo; `.gitignore` excludes bin/obj and secrets files; secret scan clean) and pushed `main` to the private repo https://github.com/iLeKtraN/VirtualArboretum. A9 closed |
 | 2026-12-10 | Claude | Wrote `db/migrations/0005_gene_catalogue.sql`, `catalogue/gene-catalogue.v0001.json` and the runner's catalogue loader. On Colin's PC: clean build; backup `%USERPROFILE%\VirtualArboretum-backups\VirtualArboretum-pre-0005-20261210T050121Z.bak` (verified); `GRANT EXECUTE ON SCHEMA::dbo TO [Claude.ai]` as `sa`; scratch database passed reload no-op, changed-content rejection (51020) and immutability (51012), then dropped; applied 0005 and loaded catalogue version 1. Spec v0.9.2 |
+| 2026-12-10 | Claude | Drafted proposed ADR 0014 founder genome (Spec v0.9.3); nothing written to the database |

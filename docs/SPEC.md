@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.9.2 · Status: **Draft skeleton** · Owner: Colin
+Version 0.9.3 · Status: **Draft skeleton** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
 
@@ -72,6 +72,7 @@ Settled shape (from the handoff): genetic principles applied loosely, with room 
 
 - Tuning values (starting, configuration): germline mutation 1 in 200 per locus per seed; continuous nudge 5% of range (pace on a log scale); somatic sport 1 in 20 plant lives; 1 in 50 sports activates a latent trait (about 1 in 1,000 plants).
 - Fantasy traits follow the same inheritance rules.
+- Founder genome for the Phase 1 plant (`annual-01`, catalogue version 1), canonical text rules and loading: proposed `adr/0014-founder-genome.md`, not decided.
 - **More hidden traits (accepted 2026-12-10, `adr/0009-more-hidden-traits.md`, amends ADR 0007):** every locus is carried from the first founder; each trait's effect is built in the phase that can support it. Rarity by mechanism: M1 single activation (can surface in Phase 1 on a sport), M2 two-step activation through a silent primed allele (generations in), M3 two recessive pieces (through breeding). One shared rarity budget: 1 in 50 sports activates any latent trait, split by weight. Triggers control expression only, never activation.
 
 | Trait | Loci | Mechanism | Trigger | Effect built in |
@@ -212,3 +213,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.9.0 | 2026-12-10 | §8: gene catalogue loaded from the reviewed file into immutable tables; genome references its catalogue version (ADR 0012 accepted) |
 | 0.9.1 | 2026-12-10 | §8: points to proposed ADR 0013 (catalogue tables, loader, migration 0005) |
 | 0.9.2 | 2026-12-10 | §8: ADR 0013 accepted; catalogue tables listed; migration 0005 applied and catalogue version 1 loaded |
+| 0.9.3 | 2026-12-10 | §3.2: points to proposed ADR 0014 (founder genome) |
