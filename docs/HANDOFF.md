@@ -14,12 +14,12 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## In progress
 
-- Proposed ADR 0015 (plant state document format v1 and a database shape check), awaiting Colin's decision. Migration 0007 is not written until it is accepted.
+- ADR 0015 (plant state format v1) accepted 2026-12-10. Migration `0007_plant_state_check.sql` written, not yet applied: run the three scratch checks in the ADR on a scratch database first.
 - Migration 0001 applied cleanly to the local database: six tables, four immutability triggers, 16 check constraints, 6 foreign keys, 3 `json` columns; a test DELETE on `genome` was rejected as designed.
 
 ## Next up
 
-1. Decide ADR 0015 (plant state format v1); if accepted, write and apply migration 0007 on Colin's PC after the scratch checks in the ADR.
+1. Apply migration 0007 on Colin's PC: backup, dry run, scratch checks from ADR 0015, then the real database.
 2. Remaining Phase 1 spec gaps: rendering (G5), environment port contract (§5, A5). Then the plant core (parser, encoder, catch-up) once the spec is approved.
 3. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
 
@@ -27,6 +27,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 | Date | Decision | Where recorded |
 | --- | --- | --- |
+| 2026-12-10 | Plant state document format v1: grouped fields, 6-place rounding per grid step, strict reader, version and path check in the database | `adr/0015-plant-state-format-v1.md` |
 | 2026-12-10 | Gene catalogue: reviewed file per version, loaded by the runner into immutable tables; genome references its catalogue version | `adr/0012-gene-catalogue-in-database.md` |
 | 2026-12-09 | Docs live in `docs/`; `README.md`, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md` at the root | This file |
 | 2026-12-09 | Root `CLAUDE.md` imports `AGENTS.md` so Claude Code reads the same rules | `CLAUDE.md` |
@@ -80,3 +81,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-10 | Claude | Drafted proposed ADR 0014 founder genome (Spec v0.9.3); nothing written to the database |
 | 2026-12-10 | Claude | Colin accepted ADR 0014. Wrote `founders/annual-01.json`, `0006_founder.sql` and the runner's founder step. Backup `VirtualArboretum-pre-0006-20261210T053154Z.bak` (verified). **Mistake:** a test helper failed to swap the database name, so 0006 and the founder were applied to the real database before the scratch checks; Colin chose to keep it. Scratch checks then all passed (reload no-op, changed founder rejected 51031, non-canonical value rejected by the runner, UPDATE rejected 51030), scratch genome hash matched the real one, real dry run clean. Helper now prints and confirms the target database before every run. Pushed a414fa0. Spec v0.10.0 |
 | 2026-12-10 | Claude | Drafted proposed ADR 0015 plant state format v1 (Spec v0.10.1): consolidated ADR 0008/0010 fields, found four missing ones (lasting size loss, split deadhead/rebloom offsets, removed sport branches, discovered traits), flagged SQL Server json number rounding as a path-independence risk; nothing written to the database |
+| 2026-12-10 | Claude | Colin accepted ADR 0015 (1B, 2B, 3B, 4A, 5B, 6B; Spec v0.11.0); wrote `db/migrations/0007_plant_state_check.sql` (not yet applied) |

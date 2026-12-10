@@ -1,6 +1,6 @@
 # 0015. Plant state document, format version 1
 
-Date: 2026-12-10 · Status: **Proposed**
+Date: 2026-12-10 · Status: **Accepted** 2026-12-10 (Colin)
 
 Writes down version 1 of the core-owned `plant.state` json document (ADR 0005, Decision 1C) and decides whether and how the database checks its shape. Builds on ADR 0001 (lazy catch-up, path independence, grid-aligned checkpoints), ADR 0005 (hybrid typed columns plus a versioned `state` document, `state_format_version`, upgrade on load), ADR 0007 (sports, `CARN`), ADR 0008 (needs, stress, condition, pruning), ADR 0009 (resurrection, rebloom, discoveries) and ADR 0010 (cycle, flush, development offset, dormancy). No code or migration is written until this ADR is accepted.
 
@@ -81,7 +81,7 @@ SQL Server 2025's `json` type already rejects text that isn't a JSON object or a
 | Option | How | For | Against |
 | --- | --- | --- | --- |
 | A. No check beyond the `json` type | The core's strict reader (Decision 4) is the only guard | No migration; nothing to keep in step | An admin script or a future second writer can store an array or a half-written document, found only when catch-up next loads it |
-| **B. Shape check per format version (recommended)** | One check constraint: the version is a known one **and** the required top-level paths for that version exist. Migration `0007_plant_state_check.sql` | Catches the mistakes that matter (wrong version, missing group, an array) in the database, whoever writes. Small: about a dozen `JSON_PATH_EXISTS` calls. Matches how ADR 0005 put UTC and append-only rules in the database. A format bump already needs an ADR, so one more migration is the right weight | Each new format version needs a migration that replaces the constraint (keeping the old version's branch while old rows remain) |
+| **B. Shape check per format version (recommended)** | One check constraint: the version is a known one **and** the required top-level paths for that version exist. Migration `0007_plant_state_check.sql` | Catches the mistakes that matter (wrong version, missing group, an array) in the database, whoever writes. Small: 15 `JSON_PATH_EXISTS` calls. Matches how ADR 0005 put UTC and append-only rules in the database. A format bump already needs an ADR, so one more migration is the right weight | Each new format version needs a migration that replaces the constraint (keeping the old version's branch while old rows remain) |
 | C. B plus value ranges | Adds `stress` between 0 and 1, band in the four codes, and so on, through `JSON_VALUE` (codes inside a json document can't take a foreign key, so ADR 0011's reference tables can't apply here) | Strongest guard | Duplicates the core's rules in SQL; tuning a range (hydration's waterlogged ceiling, for example) would need a migration, which ADR 0005 set out to avoid |
 | D. Stored procedure that validates on save | The app saves through `dbo.save_plant_state` | Room for any rule | Every save goes through a procedure; the rules still duplicate the core's; more to maintain than a constraint |
 
@@ -137,7 +137,7 @@ SQL Server 2025's `json` type already rejects text that isn't a JSON object or a
 
 `ADR 0010`'s `development_offset_s` is the sum `deadhead_offset_s + rebloom_offset_s`, worked out by the core when it needs it, not stored.
 
-### Proposed migration `0007_plant_state_check.sql` (not written until accepted)
+### Migration `0007_plant_state_check.sql`
 
 ```sql
 SET XACT_ABORT ON;
@@ -164,6 +164,8 @@ ALTER TABLE dbo.plant WITH CHECK ADD CONSTRAINT ck_plant_state_shape
         AND JSON_PATH_EXISTS(state, '$.development.flush') = 1
         AND JSON_PATH_EXISTS(state, '$.development.deadhead_offset_s') = 1
         AND JSON_PATH_EXISTS(state, '$.development.rebloom_offset_s') = 1
+        AND JSON_PATH_EXISTS(state, '$.pruning.spent_flowers') = 1
+        AND JSON_PATH_EXISTS(state, '$.pruning.damaged_growth') = 1
         AND JSON_PATH_EXISTS(state, '$.pruning.removed_branches') = 1
         AND JSON_PATH_EXISTS(state, '$.dormancy') = 1
         AND JSON_PATH_EXISTS(state, '$.discovered_traits') = 1
@@ -210,9 +212,9 @@ GO
 
 ## Decision
 
-Not yet decided. Recommended: **1B, 2B, 3B, 4A, 5B, 6B**.
+**Accepted by Colin, 2026-12-10: 1B, 2B, 3B, 4A, 5B, 6B**, with format version 1 and migration 0007 as above.
 
-## Consequences (once accepted)
+## Consequences
 
 - `SPEC.md` §8 gains the format v1 table; §3.1 points to it. Minor version bump.
 - ADR 0008 and ADR 0010 field lists are read through this format: `development_offset_s` is stored as its two parts; `condition` has no `dead` value.
