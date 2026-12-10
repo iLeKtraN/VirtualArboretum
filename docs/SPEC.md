@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.11.0 · Status: **Draft skeleton** · Owner: Colin
+Version 0.11.1 · Status: **Draft skeleton** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
 
@@ -180,7 +180,7 @@ TBD. Minimum: view plant, see stage and health, perform care actions, see a shor
 | `dormancy` | object or null | `{ reason, since }`, reason `drought` (Phase 1) |
 | `discovered_traits` | string array | Trait codes already announced |
 - **Load and catch-up:** read the plant row and its care events after `state_as_of`; the core advances on the step grid (ADR 0001); save the new checkpoint with optimistic concurrency (`row_version`) and insert the `plant_event` rows produced. A read-only advance saves nothing.
-- **Notices:** living plants with `next_event_at` due are found through a filtered index. The `notice` table is added when notices are specified.
+- **Notices:** living plants with `next_event_at` due are found through a filtered index. Notice channels (in-app, web push, email), subscriptions by type, level and scope, and the notice and delivery tables are proposed in `adr/0016-notices.md` (not decided).
 - **Care:** `occurred_at` is the server's world time at receipt; `client_request_id` makes retries safe.
 - All times are UTC `datetimeoffset`, enforced by check constraints.
 
@@ -232,3 +232,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.10.0 | 2026-12-10 | §3.2 and §8: founder genome `annual-01` accepted (ADR 0014); canonical text rules; `founder` table (migration 0006) |
 | 0.10.1 | 2026-12-10 | §3.1 and §8: point to proposed ADR 0015 (plant state document format v1, shape check); recommendation recorded, not decided |
 | 0.11.0 | 2026-12-10 | §8: plant state format v1 accepted (ADR 0015); shape check by migration 0007 |
+| 0.11.1 | 2026-12-10 | §8: point to proposed ADR 0016 (notices: channels, subscriptions by type, level and scope, delivery outbox); recommendation recorded, not decided |
