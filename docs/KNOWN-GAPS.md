@@ -7,6 +7,8 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | # | Gap | Blocks | Notes |
 | --- | --- | --- | --- |
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
+| G9 | Notices in Phase 1: SPEC §1 doesn't list them. Which channels ship in Phase 1 (in-app, web push, email)? Following areas and other gardeners needs Phases 3 and 4 | SPEC §1, §8 | Raised by Colin's notices request 2026-12-10; options in ADR 0016 Decision 1 (recommends schema now, in-app and web push in Phase 1, email after G10) |
+| G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
 
 ## Open: World layer (Phases 2–5, deferred)
 
