@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.10.0 · Status: **Draft skeleton** · Owner: Colin
+Version 0.10.1 · Status: **Draft skeleton** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
 
@@ -38,7 +38,7 @@ The handoff states these two shape the plant core and belong in the spec's openi
 ## 3. Domain model
 
 ### 3.1 Plant
-Identity (internal id plus a public id), owning gardener, germline genome, random seed, planted time, stage, alive flag, accumulated biological age, checkpoint time (`state_as_of`), a versioned core-owned state document (health, hydration, nutrients and so on, shape set by §4), predicted next event, and any somatic sports. Care history and notable events are append-only logs. Stored shape: ADR 0005.
+Identity (internal id plus a public id), owning gardener, germline genome, random seed, planted time, stage, alive flag, accumulated biological age, checkpoint time (`state_as_of`), a versioned core-owned state document (health, hydration, nutrients and so on, shape set by §4; format version 1 proposed in ADR 0015), predicted next event, and any somatic sports. Care history and notable events are append-only logs. Stored shape: ADR 0005.
 
 ### 3.2 Genome
 Settled shape (from the handoff): genetic principles applied loosely, with room for fantasy traits. Simple dominant/recessive inheritance for discrete features, blended inheritance for continuous ones, a small mutation rate, and fantasy traits inherited by the same rules. 
@@ -164,6 +164,7 @@ TBD. Minimum: view plant, see stage and health, perform care actions, see a shor
 
 - **Stored:** `gardener`; `genome` (immutable, unique SHA-256 hash, format version, canonical string); `plant` (typed columns for what the database queries, plus a versioned `json` state document owned by the core); `plant_sport` (branch genomes); append-only `care_event` and `plant_event` logs, enforced by triggers; reference tables `life_stage` and `care_action` (code, name, sort order, description; sort order in steps of 10 so a row can be inserted between, migration 0004; rows change only by migration), referenced by foreign keys from `plant.stage` and `care_event.action` (ADR 0011, migration 0003).
 - **Gene catalogue (accepted 2026-12-10, `adr/0012-gene-catalogue-in-database.md`):** the catalogue file in the repository is the reviewed source. The migration runner loads each version into immutable catalogue tables; reloading a version with different content is rejected. Each genome references the catalogue version it was made under. The plant core reads the file, never the tables. Tables (accepted 2026-12-10, `adr/0013-gene-catalogue-tables.md`, migration 0005): `catalogue_version` (version, format, SHA-256 content hash, document), `catalogue_locus`, `catalogue_allele`, `catalogue_trait`, `catalogue_trait_requirement`, reference tables `locus_kind`, `locus_role`, `trait_mechanism`; all immutable by trigger. Loaded by the runner through `dbo.load_gene_catalogue` from one file per version (`catalogue/gene-catalogue.vNNNN.json`, never edited once loaded). Version 1 loaded 2026-12-10. Founders: `founder` (code, name, description, sort order in steps of 10, unique `genome_id`), immutable by trigger, loaded by `dbo.load_founder` (ADR 0014, migration 0006).
+- **State document (proposed 2026-12-10, `adr/0015-plant-state-format-v1.md`):** format version 1 of `plant.state`, grouped as `needs`, `condition`, `development`, `pruning`, `dormancy`, `discovered_traits`; fractional values rounded to 6 places at every grid step; strict reader; a check constraint on version and required paths (migration 0007). Not decided.
 - **Load and catch-up:** read the plant row and its care events after `state_as_of`; the core advances on the step grid (ADR 0001); save the new checkpoint with optimistic concurrency (`row_version`) and insert the `plant_event` rows produced. A read-only advance saves nothing.
 - **Notices:** living plants with `next_event_at` due are found through a filtered index. The `notice` table is added when notices are specified.
 - **Care:** `occurred_at` is the server's world time at receipt; `client_request_id` makes retries safe.
@@ -215,3 +216,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.9.2 | 2026-12-10 | §8: ADR 0013 accepted; catalogue tables listed; migration 0005 applied and catalogue version 1 loaded |
 | 0.9.3 | 2026-12-10 | §3.2: points to proposed ADR 0014 (founder genome) |
 | 0.10.0 | 2026-12-10 | §3.2 and §8: founder genome `annual-01` accepted (ADR 0014); canonical text rules; `founder` table (migration 0006) |
+| 0.10.1 | 2026-12-10 | §3.1 and §8: point to proposed ADR 0015 (plant state document format v1, shape check); recommendation recorded, not decided |
