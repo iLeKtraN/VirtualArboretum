@@ -2,7 +2,7 @@
 
 Date: 2026-12-10 · Status: **Accepted** 2026-12-10 (Colin)
 
-Answers Colin's request of 2026-12-10: notices must go out by email, by push to a device, and inside the app, and each gardener chooses which **types** of notice they get, at what **level** (urgency), and for which plants (later, which areas or gardeners) they follow. Fills the notice part of `SPEC.md` §8. Closes `KNOWN-GAPS.md` G9 (phasing) and raises G10 (email sending provider). Migration `db/migrations/0008_notices.sql` (below).
+Answers Colin's request of 2026-12-10: notices must go out by email, by push to a device, and inside the app, and each gardener chooses which **types** of notice they get, at what **level** (urgency), and for which plants (later, which areas or gardeners) they follow. Fills the notice part of `SPEC.md` §8. Closes `KNOWN-GAPS.md` G9 (phasing) and raises G10 (email sending provider). Migration `db/migrations/0008_notices.sql` (below), applied 2026-12-10.
 
 ## Context
 
@@ -121,7 +121,7 @@ Details with 5B:
 
 ## One-person test
 
-Pass for Option B in Decisions 1 and 5: eight small tables (five lookups), no new service, the sender runs in the same process as ADR 0001's job. Web push needs no account anywhere. Email is the part that tests the one-person rule (relay, DNS records, bounces), which is why Decision 1 gives it its own gap (G10). Native app push fails the test today and is left out.
+Pass for Option B in Decisions 1 and 5: eleven small tables (six of them lookups), no new service, the sender runs in the same process as ADR 0001's job. Web push needs no account anywhere. Email is the part that tests the one-person rule (relay, DNS records, bounces), which is why Decision 1 gives it its own gap (G10). Native app push fails the test today and is left out.
 
 New dependencies when the code is written, to be noted in `ARCHITECTURE.md` then: a Web Push library (for example `Lib.Net.Http.WebPush`) and, with G10, MailKit. VAPID keys live in configuration (user secrets), never in the database.
 
@@ -421,3 +421,5 @@ GO
 ```
 
 Checks to run on a scratch database before applying: all seeded codes present with steps of 10; a `plant` rule without `plant_id`, a rule with both category and kind, and a duplicate rule are rejected; a web push delivery without a device and an `in_app` delivery are rejected; a second notice with the same recipient and `dedupe_key` is rejected; the runner's dry run shows only 0008 pending.
+
+Run 2026-12-10 on scratch database `VirtualArboretum_scratch_0008` (0001 to 0008, catalogue, founder): every check above passed (547 for checks and foreign keys, 2601/2627 for unique indexes, including duplicates with NULL columns); 21 foreign keys and 21 check constraints trusted. Scratch dropped. Backup `VirtualArboretum-pre-0008-20261210T075627Z.bak` (verified). Applied to `VirtualArboretum` at 08:12 UTC; second dry run clean.
