@@ -1,0 +1,213 @@
+# Specification: Phase 1, One Plant
+
+Version 0.9.1 · Status: **Draft skeleton** · Owner: Colin
+
+This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
+
+Sections marked **TBD** are placeholders. Items marked **(Assumption)** are proposals to confirm.
+
+## 1. Scope
+
+### In scope
+- One plant, one gardener, one fixed test environment.
+- Full life cycle from seed to death (or to seeding).
+- A genome present from the first plant, including fantasy traits.
+- Gardener care actions and the consequences of neglect.
+- A way to see the plant (rendering) and act on it.
+
+### Out of scope (later phases)
+- Real-world clock and location (Phase 2).
+- Multiple plants, pollination, hybrids (Phase 3).
+- Shared regions, other gardeners, pollinators (Phase 4).
+- Portals, weather, wind, travellers (Phase 5).
+
+The world-layer questions (H3 resolution, travel, location verification, seed climate fit, weather tick) are listed in `KNOWN-GAPS.md` and wait for their phases.
+
+## 2. Opening questions (must be answered first)
+
+The handoff states these two shape the plant core and belong in the spec's opening pages.
+
+### 2.1 Compression factor
+- **Question:** what is the compression factor, and is it one value or set per species or life stage?
+- **Answer (accepted 2026-12-09, `adr/0002-compression-factor.md`):** one global factor in configuration plus an inheritable pace gene, so shrubs and trees can run faster than annuals; stage durations in biological time in the genome. This replaces the earlier assumption of a per-stage multiplier in the genome. Global factor starts at ~9, to tune in play. Real-time targets per growth form (starting values): annual completes its life in ~4 weeks; shrub first flowers in 2 to 3 months; tree first flowers in 6 to 12 months, then lives on for years. Pace per growth form is set from these targets.
+
+### 2.2 Ageing while the gardener is away
+- **Question:** is ageing worked out from timestamps on each visit (lazy evaluation), or advanced by a background tick?
+- **Answer (accepted 2026-12-09, `adr/0001-ageing-model.md`):** lazy catch-up from a checkpoint, stepping through the gap on a fixed world-time grid and asking the environment port whether growth was permitted at each step. Catch-up must be path independent: visiting more often never changes a plant's life, only care does. For notices, each advance also predicts the plant's next notable event (`next_event_at`), and a small in-process job advances only plants whose event is due.
+
+## 3. Domain model
+
+### 3.1 Plant
+Identity (internal id plus a public id), owning gardener, germline genome, random seed, planted time, stage, alive flag, accumulated biological age, checkpoint time (`state_as_of`), a versioned core-owned state document (health, hydration, nutrients and so on, shape set by §4), predicted next event, and any somatic sports. Care history and notable events are append-only logs. Stored shape: ADR 0005.
+
+### 3.2 Genome
+Settled shape (from the handoff): genetic principles applied loosely, with room for fantasy traits. Simple dominant/recessive inheritance for discrete features, blended inheritance for continuous ones, a small mutation rate, and fantasy traits inherited by the same rules. 
+
+**Encoding (accepted 2026-12-09, `adr/0003-genome-sequence-encoding.md`):** the genome is two readable locus strings, one from each parent, with a format version. Gene meaning comes from a data-defined gene catalogue. A compact checksummed code is generated from the strings for sharing. Designers edit genomes; gardeners can share and view codes. Planting from a code is a Phase 2 question. Dormancy uses recessive alleles, silent alleles and preserved unknown loci.
+
+**Novel traits (accepted 2026-12-09, `adr/0004-novel-traits.md`):** rare, unusual mutations must be able to surface, such as bioluminescence, mimicry of insect, bird or animal features, and repurposed genes (as in the Venus flytrap, sundew and waterwheel). Mechanism: latent loci switched on by a rare activation mutation, inherited normally once active; compound traits expressed only when a set of alleles is present together; novel traits carry mutable, blendable parameters; rare somatic sports let a single plant show a novel trait. Activation rarity is a tuning value per trait.
+
+**First gene catalogue (accepted 2026-12-10, `adr/0007-first-genome-gene-catalogue.md`):** 12 ordinary loci, two latent novel traits with parameter loci, one compound trait. Discrete loci use complete dominance (ordered allele series); continuous loci express the mean of the two alleles, clamped to range. Somatic sports change appearance and novel-trait loci only, so a plant keeps one biological clock. Full catalogue, founder genome and entry fields in the ADR.
+
+| Code | Gene | Kind | Alleles / range | Fantasy? |
+| --- | --- | --- | --- | --- |
+| `PACE` | Pace | Continuous | 0.25 to 32 (annual 1.00) | Loose genetics |
+| `GF` | Growth form (ADR 0010, not sport-eligible) | Discrete | `a` annual > `s` shrub > `t` tree | No |
+| `MAT` | Maturity (sowing to first flower) | Continuous | 50 to 120 biological days | No |
+| `LONG` | Longevity (first flower to death) | Continuous | 20 to 80 biological days | No |
+| `HGT` | Height potential | Continuous | 20 to 150 cm | No |
+| `VIG` | Vigour | Continuous | 0 to 1 | No |
+| `DRT` | Drought tolerance | Continuous | 0 to 1 | No |
+| `NUT` | Nutrient demand | Continuous | 0 to 1 | No |
+| `FLC` | Flower colour | Discrete | `R` > `Y` > `W` | No |
+| `FLD` | Petal form | Discrete | `S` single > `d` double | No |
+| `LFC` | Leaf form | Discrete | `F` flat > `c` cupped | No |
+| `GLD` | Leaf glands | Discrete | `G` plain > `g` glandular | No |
+| `TRI` | Leaf hairs | Continuous | 0 to 1 | No |
+| `LUM` | Bioluminescence (latent) | Discrete | `0` silent, `L` glowing | Yes |
+| `LUMH`, `LUMI`, `LUMP` | Glow hue, intensity, rhythm | Parameters | 0 to 1, 0 to 1, `s` > `p` | Yes |
+| `MIM` | Mimicry (latent) | Discrete | `0` silent, `E` eye-spots > `B` bee lip > `M` moth wing | Yes |
+| `MIMF` | Mimicry fidelity | Parameter | 0 to 1 | Yes |
+| `CARN` | Sticky-trap leaves (compound, no locus) | Rule | `cc` + `gg` + `TRI` ≥ 0.70 | Yes |
+
+- Tuning values (starting, configuration): germline mutation 1 in 200 per locus per seed; continuous nudge 5% of range (pace on a log scale); somatic sport 1 in 20 plant lives; 1 in 50 sports activates a latent trait (about 1 in 1,000 plants).
+- Fantasy traits follow the same inheritance rules.
+- **More hidden traits (accepted 2026-12-10, `adr/0009-more-hidden-traits.md`, amends ADR 0007):** every locus is carried from the first founder; each trait's effect is built in the phase that can support it. Rarity by mechanism: M1 single activation (can surface in Phase 1 on a sport), M2 two-step activation through a silent primed allele (generations in), M3 two recessive pieces (through breeding). One shared rarity budget: 1 in 50 sports activates any latent trait, split by weight. Triggers control expression only, never activation.
+
+| Trait | Loci | Mechanism | Trigger | Effect built in |
+| --- | --- | --- | --- | --- |
+| Touch-closing leaves | `TCH`, `TCHS` | M1 | Gardener taps a leaf (read-only) | Phase 1 |
+| Night fragrance | `NFR`, `NFRI` | M1 | Night | Phase 1 |
+| Condition-coloured leaves | `MOOD`, `MOODH` | M1 | Stress band | Phase 1 |
+| Stress thorns | `THN`, `THNL` | M1 | Stressed or worse | Phase 1 |
+| Iridescent petals | `IRI`, `IRII` | M2 | Flowering | Phase 1 |
+| Crystal sap | `XSP`, `XSPH` | M2 | When pruned | Phase 1 |
+| Full-moon bloom | `MNB` | M2 | Near full moon | Phase 1 |
+| Resurrection | `RES` | M2 | Drought: dormant instead of dead | Phase 1 |
+| Frost-patterned leaves | `FRS`, `FRSD` | M2 | Frost | Phase 2 |
+| Warns neighbours | `WRN` | M2 | Nearby plant stressed | Phase 3 or 4 |
+| Ant guards | `ANT` | M2 | None | Phase 4 |
+| Follows the sun | `SUN1`, `SUN2` | M3 | Daytime | Phase 1 |
+| Rattling or popping pods | `PODA`, `PODD` | M3 | Seeding | Phase 1 |
+| Weeping or corkscrew form | `FRM`, `STF` | M3 | None | Phase 1 |
+| Rebloom | `RBL1`, `RBL2` | M3 | After first flowering, if well kept | Phase 1 |
+
+- Founder: M1 and M2 loci silent on both strings with varied parameters; for each M3 trait the founder carries one recessive piece at one locus only.
+- Stage durations (§3.3) are shares of `MAT` and `LONG`, set per growth form (`GF`) in the catalogue. `MAT` and `LONG` ranges widen when the first shrub or tree founder is authored (catalogue change, no migration).
+
+### 3.3 Life cycle stages
+**Accepted 2026-12-10 (`adr/0010-life-cycle-stages.md`).** Six stages for every growth form: `seed`, `seedling`, `vegetative`, `flowering`, `seeding`, `senescent`. Separate axes, not stages: alive (`plant.is_alive`), condition (§4.1 bands) and dormancy (`state.dormancy`, reason `drought` in Phase 1, `winter` from Phase 2). Germination is the `seed` to `seedling` transition. Death sets `is_alive = 0`; the stage freezes where the plant died; the `died` event records the cause (`neglect`, `old_age`).
+
+Transitions happen when biological age crosses a boundary set by shares of `MAT` and `LONG` for the plant's growth form (`GF`), plus offsets from deadheading and rebloom. Wilting, dying and dormancy pause development, so stage is a pure function of biological age. Annuals make one pass; shrubs and trees return to `vegetative` after seeding and cycle until `LONG` is used up (Phase 1: cycle length from the catalogue; from Phase 2: flowering season from the port). Phase 1 builds the annual path.
+
+| Stage | Entry condition | Share (annual, starting) | Exit condition |
+| --- | --- | --- | --- |
+| `seed` | Planted | 6% of `MAT` | Germinates |
+| `seedling` | Germinated | 19% of `MAT` | Biological age passes 25% of `MAT` |
+| `vegetative` | From seedling, or (perennials) after seeding | 75% of `MAT`; perennials: rest share of the cycle | Biological age reaches `MAT` (first flower), or next cycle starts |
+| `flowering` | First flower or next cycle | 60% of `LONG`; deadheading delays seeding (cap +30%, life extends by the same) | Seeding starts; rebloom adds one flush first if expressed and well kept |
+| `seeding` | Flowering ends | 25% of `LONG` | Annual: senescence. Perennial: back to `vegetative` unless `LONG` is used up |
+| `senescent` | Seeding ends (annual) or `LONG` used up (perennial) | 15% of `LONG` | Death from old age |
+
+Founder annual: about 27 real days from planting to death (seed ~1 day, seedling ~3, vegetative ~13, flowering ~6, seeding ~2, senescent ~1.5). Stage codes are rows in `dbo.life_stage`, enforced by a foreign key (ADR 0011, migration 0003).
+
+### 3.4 Clocks
+- **Two clocks (settled):** a real-time world clock (seasons, day/night) gates a compressed biological clock (rate of maturation).
+- **World clock:** in Phase 1, supplied by the fixed test environment. From Phase 2, real-world seasons and day/night follow the gardener's approximate location.
+- **Biological clock:** advances at the compressed rate only while the world clock permits growth.
+- The world clock gates the biological clock; it never sets its rate.
+
+## 4. Gardener care
+
+Gardener interaction is part of the starting slice: the gardener comes back regularly to tend the plant, like a virtual pet, and the plant grows and flowers, or wilts and dies, depending on that care.
+
+**Accepted 2026-12-10 (`adr/0008-care-and-neglect.md`).** Three actions: water, feed, prune. Shelter is deferred to the Phase 2 spec (seasons), since the fixed environment has nothing to shelter from. Needs are meters in the core-owned state: hydration drains on world time (base rate from the environment port's evaporation value, slowed by `DRT` and `TRI`); nutrients are used by biological growth (`NUT`). No cooldowns: over-care has natural penalties.
+
+| Action | Effect | Over-use effect | Cooldown |
+| --- | --- | --- | --- |
+| Water | Hydration to full (1.0) | Above full: waterlogged, adds stress until it drains | None |
+| Feed | Nutrients up by about 0.6 | Above full: root burn, adds stress | None |
+| Prune | Removes spent flowers (extends flowering) or wilted growth (faster recovery); a sport branch only if the gardener chooses it | Cutting healthy growth: small stress, smaller realised size | None |
+
+Care shapes the outcome beyond survival: a running average of condition decides how much of the plant's `HGT` potential and flowering it reaches. Care never changes how often hidden traits arise.
+
+### 4.1 Neglect, wilting and death
+
+One `stress` value (0 to 1) rises while any need is unmet and falls while all are met (faster with higher `VIG`), with hysteresis between bands.
+
+| Condition | Stress | What happens | Recoverable? |
+| --- | --- | --- | --- |
+| Healthy | below 0.25 | Normal growth | n/a |
+| Stressed | 0.25 to 0.5 | Slight droop; growth continues | Yes |
+| Wilting | 0.5 to 0.8 | Development pauses; notice | Yes, with damaged growth to prune |
+| Dying | 0.8 to 1 | Browning; urgent notice | Yes, with lasting loss of size |
+| Dead | 1 | `died` event | No, final |
+
+Starting targets for the founder with no care: stress starts at ~2.5 real days, wilting at ~4 days, death at ~7 days. Water every 2 to 3 days and feed about weekly. No holiday mode in Phase 1. Exception (ADR 0009): a resurrection plant (`RES`) goes dormant instead of dying when dryness alone would kill it, and revives when watered.
+
+## 5. Environment port contract
+
+TBD. Inputs the plant asks for and the guarantees an adapter must meet. Draft interface in `ARCHITECTURE.md`.
+
+## 6. Rendering
+
+TBD. Procedural from genome and stage, or assets chosen by them (open question).
+
+## 7. Gardener interface (Phase 1)
+
+TBD. Minimum: view plant, see stage and health, perform care actions, see a short history.
+
+## 8. Persistence
+
+**Accepted 2026-12-09** (`adr/0005-one-plant-persistence-schema.md`), migration `db/migrations/0001_initial.sql`, SQL Server 2025.
+
+- **Stored:** `gardener`; `genome` (immutable, unique SHA-256 hash, format version, canonical string); `plant` (typed columns for what the database queries, plus a versioned `json` state document owned by the core); `plant_sport` (branch genomes); append-only `care_event` and `plant_event` logs, enforced by triggers; reference tables `life_stage` and `care_action` (code, name, sort order, description; sort order in steps of 10 so a row can be inserted between, migration 0004; rows change only by migration), referenced by foreign keys from `plant.stage` and `care_event.action` (ADR 0011, migration 0003).
+- **Gene catalogue (accepted 2026-12-10, `adr/0012-gene-catalogue-in-database.md`):** the catalogue file in the repository is the reviewed source. The migration runner loads each version into immutable catalogue tables; reloading a version with different content is rejected. Each genome references the catalogue version it was made under. The plant core reads the file, never the tables. Table design and migration 0005: proposed `adr/0013-gene-catalogue-tables.md`, not decided.
+- **Load and catch-up:** read the plant row and its care events after `state_as_of`; the core advances on the step grid (ADR 0001); save the new checkpoint with optimistic concurrency (`row_version`) and insert the `plant_event` rows produced. A read-only advance saves nothing.
+- **Notices:** living plants with `next_event_at` due are found through a filtered index. The `notice` table is added when notices are specified.
+- **Care:** `occurred_at` is the server's world time at receipt; `client_request_id` makes retries safe.
+- All times are UTC `datetimeoffset`, enforced by check constraints.
+
+## 9. Acceptance criteria
+
+TBD. Phase 1 is done when, at minimum:
+- [ ] A seed can be planted from a genome and lives a full life cycle in the fixed environment.
+- [ ] Two plants with the same genome, seed and care history live identical lives (determinism).
+- [ ] Neglect leads to wilting and, if continued, death.
+- [ ] Care changes the outcome in a visible way.
+- [ ] The plant core has no reference to any adapter, database or web project.
+
+## 10. Glossary
+
+| Term | Meaning |
+| --- | --- |
+| Gardener | A person who plants and tends plants |
+| Arboretum | A shared space of plants; one per H3 region (later phases) |
+| Environment port | The single interface through which the plant core sees the world |
+| Biological clock | Compressed clock that sets maturation |
+| World clock | Real-time clock for seasons and day/night that gates the biological clock |
+
+## Spec changelog
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 0.1 | 2026-12-09 | Skeleton created from the original handoff |
+| 0.1.1 | 2026-12-09 | Settled genome, clock and care context carried over from the handoff |
+| 0.1.2 | 2026-12-09 | §2.1 and §2.2: options compared in proposed ADRs 0001 and 0002; recommendations recorded, not decided. Revised same day: pace gene for long-lived plants; predicted next event for notices |
+| 0.2.0 | 2026-12-09 | §2.1 and §2.2 answered: ADRs 0001 and 0002 accepted by Colin, with lifespan targets per growth form |
+| 0.2.1 | 2026-12-09 | §3.2 points to proposed ADR 0003 (genome sequence encoding) |
+| 0.3.0 | 2026-12-09 | §3.2: genome encoding accepted (ADR 0003); novel-trait requirement added, mechanism proposed (ADR 0004) |
+| 0.3.1 | 2026-12-09 | §3.2: novel-trait mechanism accepted (ADR 0004) |
+| 0.3.2 | 2026-12-09 | §8: points to proposed ADR 0005 (one-plant persistence schema) |
+| 0.4.0 | 2026-12-09 | §3.1 and §8 filled in: ADR 0005 accepted (SQL Server 2025, native json); first migration written |
+| 0.4.1 | 2026-12-10 | §3.2: points to proposed ADR 0007 (first genome gene catalogue) |
+| 0.5.0 | 2026-12-10 | §3.2: first gene catalogue accepted (ADR 0007); G3 closed |
+| 0.6.0 | 2026-12-10 | §4 and §4.1 filled: care and neglect accepted (ADR 0008); G4 closed |
+| 0.6.1 | 2026-12-10 | §3.2: points to proposed ADR 0009 (more hidden traits, amends ADR 0007) |
+| 0.7.0 | 2026-12-10 | §3.2 and §4.1: ADR 0009 accepted (15 more hidden traits, rarity mechanisms, shared budget, resurrection exception) |
+| 0.7.1 | 2026-12-10 | §3.3: points to proposed ADR 0010 (life cycle stages, A6); recommendation recorded, not decided |
+| 0.8.0 | 2026-12-10 | §3.3 filled: ADR 0010 accepted (six stages, separate alive/condition/dormancy axes, transitions on biological age); §3.2 gains `GF`; A6 closed |
+| 0.8.1 | 2026-12-10 | §3.3 and §8: stage and care action codes held in reference tables `life_stage` and `care_action` with foreign keys (ADR 0011 accepted, migration 0003) |
+| 0.8.2 | 2026-12-10 | §8: lookup tables use sort_order steps of 10 (migration 0004) |
+| 0.9.0 | 2026-12-10 | §8: gene catalogue loaded from the reviewed file into immutable tables; genome references its catalogue version (ADR 0012 accepted) |
+| 0.9.1 | 2026-12-10 | §8: points to proposed ADR 0013 (catalogue tables, loader, migration 0005) |

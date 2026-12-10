@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>VirtualArboretum.Migrations</RootNamespace>
+    <!-- Connection string for local development: dotnet user-secrets set ConnectionStrings:VirtualArboretum "..." -->
+    <UserSecretsId>virtualarboretum-migrations</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- ADR 0006 -->
+    <PackageReference Include="dbup-sqlserver" Version="7.2.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.16" />
+    <!-- Security pin: patches GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7 in the transitive
+         9.0.11 (dbup-sqlserver 7.2.0 -> Microsoft.Data.SqlClient 6.1.4). Drop once SqlClient ships a fixed dependency. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

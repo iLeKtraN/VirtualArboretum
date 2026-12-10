@@ -1,0 +1,64 @@
+# Deployment
+
+Status: **Stub.** Nothing is deployable yet. This records the intended approach so that early design choices stay compatible with it.
+
+## Constraints
+
+- Self-hosted .NET 10 and SQL Server, with no cloud-only dependencies (proposed in the handoff, to confirm). This matches Colin's other work.
+- Much cheaper persistent hosting is one of the reasons the project became feasible again; keep running cost low.
+- One person must be able to deploy, back up, upgrade and recover it.
+- Phase 1 runs as a single process plus one SQL Server database.
+
+## Target environment (Assumption, to confirm)
+
+| Item | Proposal | Alternatives |
+| --- | --- | --- |
+| Host OS | TBD | Windows Server + IIS; Linux + Kestrel behind a reverse proxy; Docker Compose |
+| Runtime | .NET 10 (ASP.NET Core, Kestrel) | |
+| Database | SQL Server (Express or Developer for Phase 1) | |
+| Front end | Static files built from `web/`, served by the API host | Separate static host |
+| TLS | Reverse proxy or IIS certificate | |
+| Scheduler | None if ageing is computed on visit (see KNOWN-GAPS G2) | Hosted `BackgroundService` |
+
+## Local development
+
+TBD once the solution exists. Expected shape:
+
+```
+# database (ADR 0006); connection string in user secrets:
+#   dotnet user-secrets set ConnectionStrings:VirtualArboretum "Server=localhost,1433;Database=VirtualArboretum;User ID=Claude.ai;Password=<your password>;TrustServerCertificate=True" --project src/VirtualArboretum.Migrations
+#   (set once; normal runs need db_ddladmin + db_datareader + db_datawriter in VirtualArboretum,
+#    granted to login Claude.ai 2026-12-10; --create-database also needs server-level dbcreator)
+#   (foreign keys, e.g. migration 0003, also need REFERENCES ON SCHEMA::dbo; checked 2026-12-10:
+#    Claude.ai already had it, nothing granted. If missing on a rebuilt server:
+#    GRANT REFERENCES ON SCHEMA::dbo TO [Claude.ai]; ADR 0011 Decision 3)
+dotnet run --project src/VirtualArboretum.Migrations -- --dry-run
+dotnet run --project src/VirtualArboretum.Migrations
+# manual fallback: sqlcmd -S localhost -d VirtualArboretum -b -i db/migrations/NNNN_description.sql
+
+# api
+dotnet run --project src/VirtualArboretum.Api
+
+# front end
+cd web && npm install && npm run dev
+```
+
+## Configuration
+
+- Settings in `appsettings.json` with environment overrides; secrets (connection strings) in user secrets locally and environment variables on the host. Never commit secrets.
+
+## Database migrations
+
+- Forward-only numbered scripts in `db/migrations/`, applied in file-name order by the DbUp runner `src/VirtualArboretum.Migrations` (ADR 0006), journal `dbo.schema_version`. Never edit a script once applied; add a new one. On the host and in CI the connection string comes from `ConnectionStrings__VirtualArboretum`. `--create-database` is for scratch and CI databases only.
+
+## Release procedure
+
+TBD. Expected: build, run tests, apply migrations, publish, restart service, smoke test.
+
+## Backup and recovery
+
+TBD. At minimum: scheduled SQL Server full backup, tested restore, and a written recovery checklist here.
+
+## Monitoring
+
+TBD. Structured logs to file; a simple health endpoint (`/health`).

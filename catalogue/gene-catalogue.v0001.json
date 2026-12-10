@@ -1,0 +1,1324 @@
+{
+  "version": 1,
+  "format_version": 1,
+  "description": "Gene catalogue version 1: ADRs 0007, 0009 and 0010. Never edit once loaded; copy to a new version instead (ADR 0013).",
+  "tuning": {
+    "germline_mutation_per_locus_per_seed": 0.005,
+    "somatic_sport_per_plant_life": 0.05,
+    "latent_activation_share_of_sports": 0.02,
+    "carnivory_trichome_threshold": 0.7
+  },
+  "growth_forms": {
+    "a": {
+      "name": "Annual",
+      "stage_shares": {
+        "seed": {
+          "of": "MAT",
+          "share": 0.06
+        },
+        "seedling": {
+          "of": "MAT",
+          "share": 0.19
+        },
+        "vegetative": {
+          "of": "MAT",
+          "share": 0.75
+        },
+        "flowering": {
+          "of": "LONG",
+          "share": 0.6,
+          "deadhead_cap": 0.3
+        },
+        "seeding": {
+          "of": "LONG",
+          "share": 0.25
+        },
+        "senescent": {
+          "of": "LONG",
+          "share": 0.15
+        }
+      }
+    },
+    "s": {
+      "name": "Shrub",
+      "stage_shares": null,
+      "note": "Set when the first shrub founder is authored (ADR 0010)"
+    },
+    "t": {
+      "name": "Tree",
+      "stage_shares": null,
+      "note": "Set when the first tree founder is authored (ADR 0010)"
+    }
+  },
+  "loci": [
+    {
+      "code": "PACE",
+      "name": "Pace",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 10,
+      "somatic": false,
+      "range": {
+        "min": 0.25,
+        "max": 32,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "mutation_scale": "log",
+      "note": "Multiplies the global compression factor (ADR 0002). Annual 1.00."
+    },
+    {
+      "code": "GF",
+      "name": "Growth form",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 20,
+      "somatic": false,
+      "alleles": [
+        {
+          "symbol": "a",
+          "name": "Annual",
+          "rank": 10
+        },
+        {
+          "symbol": "s",
+          "name": "Shrub",
+          "rank": 20
+        },
+        {
+          "symbol": "t",
+          "name": "Tree",
+          "rank": 30
+        }
+      ],
+      "note": "ADR 0010"
+    },
+    {
+      "code": "MAT",
+      "name": "Maturity",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 30,
+      "somatic": false,
+      "range": {
+        "min": 50,
+        "max": 120,
+        "decimals": 0
+      },
+      "mutation_spread": 3.5,
+      "unit": "biological days from sowing to first flower"
+    },
+    {
+      "code": "LONG",
+      "name": "Longevity",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 40,
+      "somatic": false,
+      "range": {
+        "min": 20,
+        "max": 80,
+        "decimals": 0
+      },
+      "mutation_spread": 3,
+      "unit": "biological days from first flower to death"
+    },
+    {
+      "code": "HGT",
+      "name": "Height potential",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 50,
+      "somatic": false,
+      "range": {
+        "min": 20,
+        "max": 150,
+        "decimals": 0
+      },
+      "mutation_spread": 6.5,
+      "unit": "cm"
+    },
+    {
+      "code": "VIG",
+      "name": "Vigour",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 60,
+      "somatic": false,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "used_by": "stress rise and recovery (ADR 0008)"
+    },
+    {
+      "code": "DRT",
+      "name": "Drought tolerance",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 70,
+      "somatic": false,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "used_by": "drying rate (ADR 0008)"
+    },
+    {
+      "code": "NUT",
+      "name": "Nutrient demand",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 80,
+      "somatic": false,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "used_by": "nutrient use per biological day (ADR 0008)"
+    },
+    {
+      "code": "FLC",
+      "name": "Flower colour",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 90,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "R",
+          "name": "Red",
+          "rank": 10
+        },
+        {
+          "symbol": "Y",
+          "name": "Yellow",
+          "rank": 20
+        },
+        {
+          "symbol": "W",
+          "name": "White",
+          "rank": 30
+        }
+      ]
+    },
+    {
+      "code": "FLD",
+      "name": "Petal form",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 100,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "S",
+          "name": "Single",
+          "rank": 10
+        },
+        {
+          "symbol": "d",
+          "name": "Double",
+          "rank": 20
+        }
+      ]
+    },
+    {
+      "code": "LFC",
+      "name": "Leaf form",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 110,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "F",
+          "name": "Flat",
+          "rank": 10
+        },
+        {
+          "symbol": "c",
+          "name": "Cupped",
+          "rank": 20
+        }
+      ]
+    },
+    {
+      "code": "GLD",
+      "name": "Leaf glands",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 120,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "G",
+          "name": "Plain",
+          "rank": 10
+        },
+        {
+          "symbol": "g",
+          "name": "Glandular",
+          "rank": 20
+        }
+      ]
+    },
+    {
+      "code": "TRI",
+      "name": "Leaf hairs",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 130,
+      "somatic": true,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "used_by": "rendering; slows drying; carnivory piece"
+    },
+    {
+      "code": "LUM",
+      "name": "Bioluminescence",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 140,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "L",
+          "name": "Glowing",
+          "rank": 10
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 20,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "LUMH",
+      "name": "Glow hue",
+      "kind": "continuous",
+      "role": "parameter",
+      "parameter_of": "LUM",
+      "sort_order": 150,
+      "somatic": true,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "palette": "green to cyan to blue"
+    },
+    {
+      "code": "LUMI",
+      "name": "Glow intensity",
+      "kind": "continuous",
+      "role": "parameter",
+      "parameter_of": "LUM",
+      "sort_order": 160,
+      "somatic": true,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05
+    },
+    {
+      "code": "LUMP",
+      "name": "Glow rhythm",
+      "kind": "discrete",
+      "role": "parameter",
+      "parameter_of": "LUM",
+      "sort_order": 170,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "s",
+          "name": "Steady",
+          "rank": 10
+        },
+        {
+          "symbol": "p",
+          "name": "Pulsing",
+          "rank": 20
+        }
+      ]
+    },
+    {
+      "code": "MIM",
+      "name": "Mimicry",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 180,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "E",
+          "name": "Eye-spots",
+          "rank": 10
+        },
+        {
+          "symbol": "B",
+          "name": "Bee-shaped lip",
+          "rank": 20
+        },
+        {
+          "symbol": "M",
+          "name": "Moth wing pattern",
+          "rank": 30
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 40,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "MIMF",
+      "name": "Mimicry fidelity",
+      "kind": "continuous",
+      "role": "parameter",
+      "parameter_of": "MIM",
+      "sort_order": 190,
+      "somatic": true,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05
+    },
+    {
+      "code": "TCH",
+      "name": "Touch-closing leaves",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 200,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "T",
+          "name": "Closing",
+          "rank": 10
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 20,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "TCHS",
+      "name": "Closing speed",
+      "kind": "continuous",
+      "role": "parameter",
+      "parameter_of": "TCH",
+      "sort_order": 210,
+      "somatic": true,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05
+    },
+    {
+      "code": "NFR",
+      "name": "Night fragrance",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 220,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "N",
+          "name": "Fragrant",
+          "rank": 10
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 20,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "NFRI",
+      "name": "Fragrance strength",
+      "kind": "continuous",
+      "role": "parameter",
+      "parameter_of": "NFR",
+      "sort_order": 230,
+      "somatic": true,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05
+    },
+    {
+      "code": "MOOD",
+      "name": "Condition-coloured leaves",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 240,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "M",
+          "name": "Colour-changing",
+          "rank": 10
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 20,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "MOODH",
+      "name": "Leaf colour hue",
+      "kind": "continuous",
+      "role": "parameter",
+      "parameter_of": "MOOD",
+      "sort_order": 250,
+      "somatic": true,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05
+    },
+    {
+      "code": "THN",
+      "name": "Stress thorns",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 260,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "T",
+          "name": "Thorny under stress",
+          "rank": 10
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 20,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "THNL",
+      "name": "Thorn length",
+      "kind": "continuous",
+      "role": "parameter",
+      "parameter_of": "THN",
+      "sort_order": 270,
+      "somatic": true,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05
+    },
+    {
+      "code": "IRI",
+      "name": "Iridescent petals",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 280,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "I",
+          "name": "Iridescent",
+          "rank": 10
+        },
+        {
+          "symbol": "p",
+          "name": "Primed",
+          "rank": 20,
+          "silent": true,
+          "primed": true
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 30,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "IRII",
+      "name": "Iridescence intensity",
+      "kind": "continuous",
+      "role": "parameter",
+      "parameter_of": "IRI",
+      "sort_order": 290,
+      "somatic": true,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05
+    },
+    {
+      "code": "XSP",
+      "name": "Crystal sap",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 300,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "X",
+          "name": "Crystal sap",
+          "rank": 10
+        },
+        {
+          "symbol": "p",
+          "name": "Primed",
+          "rank": 20,
+          "silent": true,
+          "primed": true
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 30,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "XSPH",
+      "name": "Sap hue",
+      "kind": "continuous",
+      "role": "parameter",
+      "parameter_of": "XSP",
+      "sort_order": 310,
+      "somatic": true,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05
+    },
+    {
+      "code": "MNB",
+      "name": "Full-moon bloom",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 320,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "M",
+          "name": "Moon-blooming",
+          "rank": 10
+        },
+        {
+          "symbol": "p",
+          "name": "Primed",
+          "rank": 20,
+          "silent": true,
+          "primed": true
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 30,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "RES",
+      "name": "Resurrection",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 330,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "R",
+          "name": "Resurrecting",
+          "rank": 10
+        },
+        {
+          "symbol": "p",
+          "name": "Primed",
+          "rank": 20,
+          "silent": true,
+          "primed": true
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 30,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "FRS",
+      "name": "Frost-patterned leaves",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 340,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "F",
+          "name": "Frost-patterned",
+          "rank": 10
+        },
+        {
+          "symbol": "p",
+          "name": "Primed",
+          "rank": 20,
+          "silent": true,
+          "primed": true
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 30,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "FRSD",
+      "name": "Frost pattern density",
+      "kind": "continuous",
+      "role": "parameter",
+      "parameter_of": "FRS",
+      "sort_order": 350,
+      "somatic": true,
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05
+    },
+    {
+      "code": "WRN",
+      "name": "Warns neighbours",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 360,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "W",
+          "name": "Warning",
+          "rank": 10
+        },
+        {
+          "symbol": "p",
+          "name": "Primed",
+          "rank": 20,
+          "silent": true,
+          "primed": true
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 30,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "ANT",
+      "name": "Ant guards",
+      "kind": "discrete",
+      "role": "latent",
+      "sort_order": 370,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "A",
+          "name": "Hosts ants",
+          "rank": 10
+        },
+        {
+          "symbol": "p",
+          "name": "Primed",
+          "rank": 20,
+          "silent": true,
+          "primed": true
+        },
+        {
+          "symbol": "0",
+          "name": "Silent",
+          "rank": 30,
+          "silent": true
+        }
+      ]
+    },
+    {
+      "code": "SUN1",
+      "name": "Sun tracking, piece 1",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 380,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "S",
+          "name": "Fixed",
+          "rank": 10
+        },
+        {
+          "symbol": "s",
+          "name": "Tracking piece",
+          "rank": 20
+        }
+      ]
+    },
+    {
+      "code": "SUN2",
+      "name": "Sun tracking, piece 2",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 390,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "S",
+          "name": "Fixed",
+          "rank": 10
+        },
+        {
+          "symbol": "s",
+          "name": "Tracking piece",
+          "rank": 20
+        }
+      ]
+    },
+    {
+      "code": "PODA",
+      "name": "Pod sound",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 400,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "N",
+          "name": "Quiet",
+          "rank": 10
+        },
+        {
+          "symbol": "r",
+          "name": "Rattle",
+          "rank": 20
+        },
+        {
+          "symbol": "x",
+          "name": "Pop",
+          "rank": 30
+        }
+      ]
+    },
+    {
+      "code": "PODD",
+      "name": "Pod wall",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 410,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "S",
+          "name": "Soft",
+          "rank": 10
+        },
+        {
+          "symbol": "d",
+          "name": "Dry",
+          "rank": 20
+        }
+      ]
+    },
+    {
+      "code": "FRM",
+      "name": "Stem habit",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 420,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "N",
+          "name": "Upright",
+          "rank": 10
+        },
+        {
+          "symbol": "w",
+          "name": "Weeping",
+          "rank": 20
+        },
+        {
+          "symbol": "k",
+          "name": "Corkscrew",
+          "rank": 30
+        }
+      ]
+    },
+    {
+      "code": "STF",
+      "name": "Stem stiffness",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 430,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "S",
+          "name": "Stiff",
+          "rank": 10
+        },
+        {
+          "symbol": "f",
+          "name": "Flexible",
+          "rank": 20
+        }
+      ]
+    },
+    {
+      "code": "RBL1",
+      "name": "Rebloom, piece 1",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 440,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "B",
+          "name": "Single flowering",
+          "rank": 10
+        },
+        {
+          "symbol": "b",
+          "name": "Rebloom piece",
+          "rank": 20
+        }
+      ]
+    },
+    {
+      "code": "RBL2",
+      "name": "Rebloom, piece 2",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 450,
+      "somatic": true,
+      "alleles": [
+        {
+          "symbol": "B",
+          "name": "Single flowering",
+          "rank": 10
+        },
+        {
+          "symbol": "b",
+          "name": "Rebloom piece",
+          "rank": 20
+        }
+      ]
+    }
+  ],
+  "traits": [
+    {
+      "code": "CARN",
+      "name": "Sticky-trap leaves",
+      "mechanism": "compound",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "LFC",
+          "allele": "c"
+        },
+        {
+          "locus": "GLD",
+          "allele": "g"
+        },
+        {
+          "locus": "TRI",
+          "min": 0.7
+        }
+      ],
+      "effects": {
+        "self_feed_when_nutrients_below": 0.3,
+        "strength_from": "TRI",
+        "note": "Needs soil nutrients from the environment port"
+      }
+    },
+    {
+      "code": "LUM",
+      "name": "Bioluminescence",
+      "mechanism": "single_activation",
+      "weight": 1,
+      "trigger": "night",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "LUM",
+          "allele": "L"
+        }
+      ],
+      "effects": {
+        "vigour_cost_scaled_by": "LUMI"
+      }
+    },
+    {
+      "code": "MIME",
+      "name": "Mimicry: eye-spots",
+      "mechanism": "single_activation",
+      "weight": 0.334,
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "MIM",
+          "allele": "E"
+        }
+      ],
+      "effects": {
+        "pollinators": "Phase 4"
+      }
+    },
+    {
+      "code": "MIMB",
+      "name": "Mimicry: bee-shaped lip",
+      "mechanism": "single_activation",
+      "weight": 0.333,
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "MIM",
+          "allele": "B"
+        }
+      ],
+      "effects": {
+        "pollinators": "Phase 4"
+      }
+    },
+    {
+      "code": "MIMM",
+      "name": "Mimicry: moth wing pattern",
+      "mechanism": "single_activation",
+      "weight": 0.333,
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "MIM",
+          "allele": "M"
+        }
+      ],
+      "effects": {
+        "pollinators": "Phase 4"
+      }
+    },
+    {
+      "code": "TCH",
+      "name": "Touch-closing leaves",
+      "mechanism": "single_activation",
+      "weight": 1,
+      "trigger": "leaf_tap",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "TCH",
+          "allele": "T"
+        }
+      ],
+      "effects": {
+        "note": "Read-only interaction; writes no care_event"
+      }
+    },
+    {
+      "code": "NFR",
+      "name": "Night fragrance",
+      "mechanism": "single_activation",
+      "weight": 1,
+      "trigger": "night",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "NFR",
+          "allele": "N"
+        }
+      ]
+    },
+    {
+      "code": "MOOD",
+      "name": "Condition-coloured leaves",
+      "mechanism": "single_activation",
+      "weight": 1,
+      "trigger": "stress_band",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "MOOD",
+          "allele": "M"
+        }
+      ]
+    },
+    {
+      "code": "THN",
+      "name": "Stress thorns",
+      "mechanism": "single_activation",
+      "weight": 0.5,
+      "trigger": "stressed_or_worse",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "THN",
+          "allele": "T"
+        }
+      ],
+      "effects": {
+        "note": "Thorns stay once grown"
+      }
+    },
+    {
+      "code": "IRI",
+      "name": "Iridescent petals",
+      "mechanism": "two_step_activation",
+      "weight": 0.5,
+      "trigger": "flowering",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "IRI",
+          "allele": "I"
+        }
+      ]
+    },
+    {
+      "code": "XSP",
+      "name": "Crystal sap",
+      "mechanism": "two_step_activation",
+      "weight": 0.5,
+      "trigger": "pruned",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "XSP",
+          "allele": "X"
+        }
+      ]
+    },
+    {
+      "code": "MNB",
+      "name": "Full-moon bloom",
+      "mechanism": "two_step_activation",
+      "weight": 0.25,
+      "trigger": "full_moon",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "MNB",
+          "allele": "M"
+        }
+      ],
+      "effects": {
+        "note": "Moon phase from the environment port"
+      }
+    },
+    {
+      "code": "RES",
+      "name": "Resurrection",
+      "mechanism": "two_step_activation",
+      "weight": 0.25,
+      "trigger": "drought",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "RES",
+          "allele": "R"
+        }
+      ],
+      "effects": {
+        "note": "Dormant instead of dead when dryness alone would kill it (ADR 0009)"
+      }
+    },
+    {
+      "code": "FRS",
+      "name": "Frost-patterned leaves",
+      "mechanism": "two_step_activation",
+      "weight": 0.5,
+      "trigger": "frost",
+      "effect_phase": 2,
+      "requires": [
+        {
+          "locus": "FRS",
+          "allele": "F"
+        }
+      ]
+    },
+    {
+      "code": "WRN",
+      "name": "Warns neighbours",
+      "mechanism": "two_step_activation",
+      "weight": 0.25,
+      "trigger": "neighbour_stressed",
+      "effect_phase": 3,
+      "requires": [
+        {
+          "locus": "WRN",
+          "allele": "W"
+        }
+      ]
+    },
+    {
+      "code": "ANT",
+      "name": "Ant guards",
+      "mechanism": "two_step_activation",
+      "weight": 0.25,
+      "effect_phase": 4,
+      "requires": [
+        {
+          "locus": "ANT",
+          "allele": "A"
+        }
+      ],
+      "effects": {
+        "reduces": "stress from pests"
+      }
+    },
+    {
+      "code": "SUN",
+      "name": "Follows the sun",
+      "mechanism": "recessive_pieces",
+      "trigger": "daytime",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "SUN1",
+          "allele": "s"
+        },
+        {
+          "locus": "SUN2",
+          "allele": "s"
+        }
+      ]
+    },
+    {
+      "code": "PODR",
+      "name": "Rattling pods",
+      "mechanism": "recessive_pieces",
+      "trigger": "seeding",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "PODA",
+          "allele": "r"
+        },
+        {
+          "locus": "PODD",
+          "allele": "d"
+        }
+      ]
+    },
+    {
+      "code": "PODX",
+      "name": "Popping pods",
+      "mechanism": "recessive_pieces",
+      "trigger": "seeding",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "PODA",
+          "allele": "x"
+        },
+        {
+          "locus": "PODD",
+          "allele": "d"
+        }
+      ]
+    },
+    {
+      "code": "FRMW",
+      "name": "Weeping form",
+      "mechanism": "recessive_pieces",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "FRM",
+          "allele": "w"
+        },
+        {
+          "locus": "STF",
+          "allele": "f"
+        }
+      ]
+    },
+    {
+      "code": "FRMK",
+      "name": "Corkscrew form",
+      "mechanism": "recessive_pieces",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "FRM",
+          "allele": "k"
+        },
+        {
+          "locus": "STF",
+          "allele": "f"
+        }
+      ]
+    },
+    {
+      "code": "RBL",
+      "name": "Rebloom",
+      "mechanism": "recessive_pieces",
+      "trigger": "after_first_flowering",
+      "effect_phase": 1,
+      "requires": [
+        {
+          "locus": "RBL1",
+          "allele": "b"
+        },
+        {
+          "locus": "RBL2",
+          "allele": "b"
+        }
+      ],
+      "effects": {
+        "condition": "condition_average good (ADR 0008, 0010)"
+      }
+    }
+  ]
+}

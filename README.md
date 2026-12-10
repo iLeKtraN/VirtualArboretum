@@ -1,0 +1,58 @@
+# Virtual Arboretum
+
+An online forest that grows both procedurally and through people's care. Gardeners plant foliage and come back to tend it, much like a virtual pet. A plant grows, flowers and seeds, or wilts and dies, depending on how it is looked after. In later phases gardeners share a regional arboretum, and pollinators carry pollen between plants to produce hybrids.
+
+It is an entertainment project. Its appeal is delight and the patience of slow growth, not utility.
+
+## Vision
+
+- **Shared arboretum:** gardeners can see each other's plants in a common space.
+- **Life cycles:** each plant passes through growth stages, flowering and seeding.
+- **Pollinators:** animated bees and birds carry pollen, seeding new plants and producing cross-pollinated hybrids.
+
+## Background
+
+The concept dates from about 2000. It was shelved because a persistent, always-on, many-user simulation was too complex to build and run alone, and other obligations left no time for it. That was a sound judgment about operating cost, not doubt about the idea.
+
+What has changed since then: a self-hosted .NET stack Colin already knows, agent-assisted implementation, and much cheaper persistent hosting. The project was restarted formally in November 2026 and is kept separate from DaviForm and the framework, so its context never competes with theirs.
+
+> **Status:** Phase 1 (One plant), design stage. No code yet. The specification is approved before any implementation begins.
+
+## The governing constraint
+
+**One person must be able to build, run and maintain it.** Every feature is tested against that limit before it enters the spec. This constraint follows directly from why the project was shelved in the first place.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `README.md` | This file |
+| `AGENTS.md` | Rules for AI coding agents and contributors working in this repository |
+| `CLAUDE.md` | Imports `AGENTS.md` for Claude Code |
+| `CHANGELOG.md` | Versioned record of changes to code and documents |
+| `docs/SPEC.md` | The Phase 1 specification (versioned, starts at v0.1) |
+| `docs/ARCHITECTURE.md` | System shape: plant core, environment port, adapters, stack |
+| `docs/PLAN.md` | Phasing and the current work plan |
+| `docs/HANDOFF.md` | Living status file: where things stand and what is next |
+| `docs/KNOWN-GAPS.md` | Open questions, unknowns and deliberate omissions |
+| `docs/DEPLOYMENT.md` | How to build, host and run it on self-hosted infrastructure |
+| `docs/adr/` | Architecture decision records (options before recommendations) |
+| `docs/spec/` | Annexes to the spec, as it grows (genome tables, care rules, etc.) |
+| `src/` | .NET solution source (empty until the spec is approved) |
+| `tests/` | Automated tests |
+| `db/migrations/` | SQL Server schema migrations |
+| `web/` | TypeScript/CSS front end |
+| `docs/archive/` | The original November 2026 handoff (`.md` and `.pdf`), archived after its content was migrated |
+
+## Proposed stack (to confirm)
+
+Self-hosted .NET 10 and SQL Server, a TypeScript and CSS front end, and no cloud-only dependencies. See `docs/ARCHITECTURE.md`.
+
+## Getting started
+
+There is nothing to build yet. Start by reading, in order:
+
+1. `docs/HANDOFF.md` (current state)
+2. `docs/ARCHITECTURE.md` (settled decisions and system shape)
+3. `docs/SPEC.md` (what Phase 1 must do)
+4. `AGENTS.md` (how to work here)

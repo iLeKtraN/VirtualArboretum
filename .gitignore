@@ -1,0 +1,20 @@
+# Build output
+bin/
+obj/
+TestResults/
+
+# IDE and user files
+.vs/
+*.user
+*.suo
+
+# Secrets and local settings (never commit)
+.env
+secrets.json
+appsettings.*.local.json
+*.pfx
+*.key
+
+# Misc
+*.bak
+node_modules/

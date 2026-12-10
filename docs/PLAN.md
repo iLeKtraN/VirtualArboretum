@@ -1,0 +1,45 @@
+# Plan
+
+Each phase is finished and usable on its own before the next begins. Phase 1 is the whole of the first specification. Phases 4 and 5 are re-scoped against the one-person constraint when reached, not now.
+
+## Phases
+
+| # | Phase | Outcome | Status |
+| --- | --- | --- | --- |
+| 1 | One plant | Full life cycle from a genome, gardener care, fixed test environment behind the port | **In design** |
+| 2 | Real time and place | World clock: seasons and day/night from location, gating the biological clock | Not started |
+| 3 | A garden | Several plants per gardener, pollination and hybrids in one garden | Not started |
+| 4 | A regional arboretum | One H3 region as a shard, shared viewing, in-region pollinators | Not started, re-scope first |
+| 5 | The connected world | Portals, weather and wind carrying pollen, travellers carrying seed | Not started, re-scope first |
+
+## Phase 1 milestones
+
+| # | Milestone | Done when | Status |
+| --- | --- | --- | --- |
+| 1.0 | Guidance documents and structure | This set of docs exists | Done |
+| 1.1 | Opening questions answered | SPEC §2 answered, ADRs written for compression and ageing model | Done |
+| 1.2 | Genome and life cycle specified | SPEC §3 approved | ○ |
+| 1.3 | Care and neglect specified | SPEC §4 approved | ○ |
+| 1.4 | Port, rendering, UI, persistence specified | SPEC §5–8 approved | ○ |
+| 1.5 | Spec v1.0 approved | All sections approved, acceptance criteria final | ○ |
+| 1.6 | Solution scaffold | .NET solution, test projects, CI-free local build script | ○ |
+| 1.7 | Plant core | Genome, life cycle, clocks, care, with deterministic tests | ○ |
+| 1.8 | Fixed environment adapter | Scripted environments for tests and demo | ○ |
+| 1.9 | Persistence and API | Plant saved, restored and caught up; care commands | ○ |
+| 1.10 | Front end | Gardener can view and tend the plant | ○ |
+| 1.11 | Self-hosted deployment | Runs on Colin's own host per `DEPLOYMENT.md` | ○ |
+
+## Phase notes
+
+- **Phase 1** is the whole of the first specification: a full life cycle driven by a genome, gardener care and a fixed test environment behind the environment port.
+- **Phase 2** brings the world clock: seasons and day/night from the gardener's location, gating the compressed biological clock.
+- **Phase 3** adds several plants per gardener, with pollination and hybrids inside one garden.
+- **Phase 4** makes one H3 region a shard: gardeners see each other's plants, with in-region pollinators.
+- **Phase 5** adds portals for read-only visits, weather and wind carrying pollen across regions, and travellers carrying seed.
+- Phases 4 and 5 are where the one-person constraint bites hardest.
+
+## Next actions
+
+1. Answer SPEC §2.1 and §2.2 (compression factor, ageing model).
+2. Decide which genes the first genome carries.
+3. Confirm the proposed stack and the assumptions in `ARCHITECTURE.md`.

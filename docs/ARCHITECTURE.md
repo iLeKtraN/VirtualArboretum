@@ -1,0 +1,151 @@
+# Architecture
+
+Version 0.5 · Draft · Phase 1 focus
+
+Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
+
+## Principles
+
+1. **One person can build, run and maintain it.** This outranks every other principle.
+2. **Ports and adapters.** The plant core knows nothing about where it lives. Everything outside it is reached through the environment port.
+3. **Determinism in the core.** Time and randomness are injected, so a plant's life can be replayed exactly in tests.
+4. **Self-hosted, no cloud-only dependencies.**
+
+## Settled decisions (do not relitigate)
+
+Copied from the original handoff (2026-11-25); they came out of the November 2026 exploratory conversation. They are not reopened without a reason, and changing one requires an ADR that records it.
+
+| Area | Decision |
+| --- | --- |
+| Starting slice | A single plant through a full life cycle, outside any shared environment, with gardener interaction |
+| Time | Plant life cycle compressed by one global factor plus an inheritable pace gene (ADR 0002, 2026-12-09); real-world seasons and day/night follow the gardener's approximate location |
+| Clock model | Two clocks: a real-time world clock (seasons, day/night) gates a compressed biological clock (rate of maturation) |
+| Ageing model | Lazy, path-independent catch-up from a checkpoint on a fixed world-time grid; predicted next event plus a small in-process job for notices (ADR 0001, 2026-12-09) |
+| Genome | Present from the first plant; genetic principles applied loosely, with room for fantasy traits |
+| Genetics shape | Simple dominant/recessive traits for discrete features, blended traits for continuous ones, a small mutation rate, fantasy traits inherited by the same rules. Amended by ADR 0004 (2026-12-09): latent novel traits switched on by rare mutation (including somatic sports), compound traits from combinations of alleles (repurposing), and mutable parameters on novel traits |
+| Genome encoding | Two readable locus strings (one per parent) with a data-defined gene catalogue; compact checksummed share code; designers edit (ADR 0003, 2026-12-09) |
+| World grid | Hexagonal overlay of the Earth defining large regions with local variance (H3 is the candidate library) |
+| Sharding | One arboretum per region; others may visit through a portal but take part only in their own geocentric arboretum |
+| Visiting | A visit is read-only: a query against another shard, never a command |
+| Weather | Virtual weather, water cycle and global air currents as structured chaos |
+| Cross-region spread | Pollen can cross hex borders, by wind direction and distance |
+| Travellers | Participation follows the gardener's actual location; travellers can bring seed in or carry seed home, acting as pollinators |
+
+## Architecture direction
+
+The plant core depends on a single environment port, so the same plant runs unchanged in a test fixture or the full world. This is the ports-and-adapters pattern already used on DaviForm, applied to a living thing.
+
+- Phase 1 builds the core and a fixed test environment.
+- The world layer is a later adapter on the same port, so the shared world can grow around the plant without changing it.
+- The world clock gates the plant's compressed biological clock but never sets its rate directly.
+
+## System shape
+
+```
+            +---------------------------+
+            |        Web front end      |  TypeScript, CSS (web/)
+            +-------------+-------------+
+                          | HTTP/JSON
+            +-------------v-------------+
+            |      Application host     |  ASP.NET Core (.NET 10)
+            |  API, auth, care commands |
+            +------+-------------+------+
+                   |             |
+        +----------v---+   +-----v----------------+
+        |  Plant core  |-->|  Environment port    |  (interface owned by the core)
+        |  (pure C#)   |   +-----+----------------+
+        +--------------+         |
+                    +------------+-------------+-------------------+
+                    |                          |                   |
+          +---------v--------+     +-----------v------+   +--------v--------+
+          | Fixed test env.  |     | World adapter    |   | Garden/Region   |
+          | (Phase 1)        |     | (Phase 2+)       |   | adapters (3+)   |
+          +------------------+     +------------------+   +-----------------+
+                          |
+            +-------------v-------------+
+            |  Persistence (SQL Server) |  db/migrations/
+            +---------------------------+
+```
+
+## Components
+
+### Plant core (Phase 1)
+
+Pure domain library with no I/O. **(Assumption)** Project name `VirtualArboretum.Plant.Core`.
+
+- **Genome:** genes, alleles, expression (dominant/recessive, blended), mutation, fantasy traits.
+- **Life cycle:** stages (`seed`, `seedling`, `vegetative`, `flowering`, `seeding`, `senescent`; ADR 0010) and transitions on biological age. Alive, condition and dormancy are separate axes; perennials cycle back to `vegetative`.
+- **Biological clock:** compressed maturation rate, gated by what the environment port reports.
+- **Health and care:** effect of water, feed, prune, shelter and neglect on vigour, wilting and death.
+- **Phenotype:** derived, observable traits used for rendering.
+
+### Environment port
+
+A single interface owned by the core. **(Assumption)** first draft shape:
+
+```csharp
+public interface IEnvironment
+{
+    EnvironmentSnapshot Sample(PlantLocation location, DateTimeOffset worldTime);
+}
+
+public sealed record EnvironmentSnapshot(
+    double LightLevel,        // 0..1, day/night and season
+    double TemperatureC,
+    double SoilMoisture,      // 0..1
+    Season Season,
+    bool GrowthPermitted);    // the world clock's gate on the biological clock
+```
+
+### Adapters
+
+| Adapter | Phase | Purpose |
+| --- | --- | --- |
+| Fixed test environment | 1 | Constant or scripted conditions for tests and the Phase 1 demo |
+| World clock adapter | 2 | Seasons and day/night from the gardener's approximate location |
+| Garden adapter | 3 | Several plants, neighbours, in-garden pollination |
+| Region adapter | 4 | One H3 region as a shard |
+| Weather/wind adapter | 5 | Coarse hex weather, wind-borne pollen across borders |
+
+### Application host
+
+Stack from the handoff, still to confirm: self-hosted .NET 10. **(Assumption)** ASP.NET Core minimal APIs: gardener identity, plant queries, care commands. Phase 1 can run as a single process.
+
+### Persistence
+
+SQL Server, per the handoff's proposed stack (to confirm). A plant is stored as genome + state + last-evaluated timestamp. Ageing uses lazy catch-up (ADR 0001): the plant stores its state as of a world time plus an append-only care-event log; no scheduler is needed for state. Notices use a small in-process job that advances only plants whose predicted next event is due.
+
+Migrations: forward-only SQL files in `db/migrations/`, applied by `src/VirtualArboretum.Migrations` (DbUp, ADR 0006), journal `dbo.schema_version`.
+
+Dependencies: `dbup-sqlserver` 7.2.0 and `Microsoft.Extensions.Configuration.UserSecrets` / `.EnvironmentVariables` (migrations runner only, ADR 0006), plus a security pin of `System.Security.Cryptography.Pkcs` 10.0.16 over the vulnerable transitive 9.0.11 from `Microsoft.Data.SqlClient` 6.1.4 (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7). A repo-level `nuget.config` lets `dbup-core` and `dbup-sqlserver` through package source mapping.
+
+### Front end
+
+**(Assumption)** TypeScript with a lightweight build (Vite) and plain CSS with custom properties. Rendering approach (procedural from genome, or assets) is an open question. Candidate for procedural: Canvas 2D or SVG with L-system-style growth.
+
+## Proposed solution layout (Assumption)
+
+```
+src/
+  VirtualArboretum.Plant.Core/            domain: genome, life cycle, clocks, care
+  VirtualArboretum.Environment.Fixed/     Phase 1 adapter
+  VirtualArboretum.Persistence.SqlServer/ repositories, mapping
+  VirtualArboretum.Api/                   ASP.NET Core host
+  VirtualArboretum.Migrations/            DbUp migration runner (ADR 0006)
+tests/
+  VirtualArboretum.Plant.Core.Tests/
+  VirtualArboretum.Api.Tests/
+db/migrations/
+web/
+```
+
+## Cross-cutting concerns
+
+- **Time:** inject `TimeProvider` (.NET 8+) everywhere. Never read the system clock in the core.
+- **Randomness:** seeded random source injected into the core, so genetics and mutation can be replayed.
+- **Observability:** structured logging (`ILogger`) to file or console; no hosted APM. **(Assumption)**
+- **Security:** Phase 1 needs at most one gardener identity. Location verification is a Phase 2+ concern.
+
+## Decision records
+
+Contested choices go in `docs/adr/NNNN-title.md`, each with context, options (for/against table), decision and consequences. See `docs/adr/0000-template.md`.

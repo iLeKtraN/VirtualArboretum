@@ -1,0 +1,60 @@
+# Known Gaps
+
+Open questions, unknowns, risks and deliberate omissions. When a gap is closed, move it to the Closed table with where it was resolved.
+
+## Open: Phase 1 (single-plant spec)
+
+| # | Gap | Blocks | Notes |
+| --- | --- | --- | --- |
+| G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
+
+## Open: World layer (Phases 2–5, deferred)
+
+| # | Gap | Phase |
+| --- | --- | --- |
+| W1 | Which H3 resolution makes a region; do sparse regions merge into their parent cell? | 4 |
+| W2 | How do a home garden and a gardener's current location relate when travelling? | 2/5 |
+| W3 | How strict should location verification be (GPS spoofing is the main cheat)? | 2 |
+| W4 | Does carried seed need to suit the destination's climate? | 5 |
+| W6 | Can a gardener plant from a shared genome code, and how does that square with the traveller rule? | 2 |
+| W5 | Does the weather model run on coarse hexes at a fixed tick, from a fixed seed for replay? | 5 |
+
+## Unconfirmed assumptions (from stubbing the docs)
+
+| # | Assumption | Made in |
+| --- | --- | --- |
+| A1 | Self-hosted .NET 10 + SQL Server with no cloud-only dependencies is the handoff's proposed stack, still to confirm. The TypeScript/CSS front end is my addition. SQL Server version confirmed as 2025 (Colin, 2026-12-09) | Handoff, ARCHITECTURE |
+| A2 | ASP.NET Core minimal APIs as the host | ARCHITECTURE |
+| A3 | Vite + plain CSS custom properties for the front end | ARCHITECTURE |
+| A4 | xUnit, Conventional Commits, forward-only numbered SQL migrations (SQL naming settled by ADR 0005; runner settled by ADR 0006: DbUp) | AGENTS, DEPLOYMENT |
+| A5 | Draft `IEnvironment` interface shape | ARCHITECTURE |
+| A7 | `docs/HANDOFF.md` replaces the handoff's planned `PROJECT-STATUS.md` (a status file uploaded periodically that outranks chat) | HANDOFF |
+| A8 | Hosting target (Windows/IIS vs Linux/Docker vs other) | DEPLOYMENT |
+| A9 | Source control and remote (no repository linked yet) | DEPLOYMENT |
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Scope creep from later phases into Phase 1 | AGENTS rules; spec scope section |
+| Always-on infrastructure exceeding one-person capacity | Prefer lazy evaluation; single-process host |
+| Location cheating undermining regional play (GPS spoofing is the main way to cheat) | Deferred to Phase 2; record decision in an ADR |
+| Phases 4 and 5 exceed one-person capacity | Re-scope them against the constraint when reached, not now |
+
+## Deliberate omissions
+
+- No authentication design beyond a single gardener in Phase 1.
+- No multi-user, sharding or weather design until their phases.
+
+## Closed
+
+| # | Gap | Resolved in | Date |
+| --- | --- | --- | --- |
+| G1 | Compression factor | ADR 0002, SPEC §2.1 | 2026-12-09 |
+| G2 | Ageing while away | ADR 0001, SPEC §2.2 | 2026-12-09 |
+| G7 | Novel traits mechanism | ADR 0004, SPEC §3.2 | 2026-12-09 |
+| G6 | Genome encoding; who edits (designers only); planting from code (moved to W6) | ADR 0003, SPEC §3.2 | 2026-12-09 |
+| G3 | First genome's genes, fantasy traits, latent and compound novel traits. Follow-ups: soil nutrients on the environment port (A5); `VIG`, `DRT`, `NUT` feed G4 | ADR 0007, SPEC §3.2 | 2026-12-10 |
+| G4 | Care and neglect: water, feed, prune; stress bands; death final. Shelter deferred to the Phase 2 spec; port gains evaporation (A5) | ADR 0008, SPEC §4 | 2026-12-10 |
+| A6 | Life cycle stage list: six stages, separate alive/condition/dormancy axes, `GF` growth form locus. Follow-up: port reports flowering season and winter from Phase 2 (A5) | ADR 0010, SPEC §3.3 | 2026-12-10 |
+| G8 | `dbo.schema_version` journal timestamps are local `datetime`, not UTC: accepted as DbUp-owned tooling metadata, exempt from ADR 0005's UTC rule | ADR 0006 | 2026-12-10 |

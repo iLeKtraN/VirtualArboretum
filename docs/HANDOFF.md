@@ -1,0 +1,76 @@
+# Handoff
+
+Last updated: 2026-12-10 · Phase 1 (One plant), design stage
+
+This is the living status file and the project's ground truth. It outranks anything a chat or agent assumes. Update it at the end of every working session. **(Assumption)** It fills the role the original handoff called `PROJECT-STATUS.md`; rename it if Colin prefers that name.
+
+The original November 2026 handoff (`archive/Virtual Arboretum — Project Handoff.md`) is archived. Its content has been migrated into the guidance documents; the archive copy is the unedited source record.
+
+## Where things stand
+
+- Guidance documents and directory structure created (2026-12-09).
+- Spec v0.1 skeleton exists. Nothing is approved yet.
+- Local database `VirtualArboretum` exists on the SQL Server 2025 container (`SQLServer2025`, `localhost,1433`, CU11-GDR 17.0.5075.4) with migrations 0001 to 0004 applied (0002 on 2026-12-10: stage, dead-plant and care-action check constraints; 0003 on 2026-12-10: reference tables `life_stage` and `care_action` with foreign keys, replacing the stage and care-action checks, ADR 0011; 0004 on 2026-12-10: lookup `sort_order` renumbered to steps of 10). No code or front end exists. Migration history is in `dbo.schema_version` (DbUp, ADR 0006); 0001 was baselined into it on 2026-12-10.
+
+## In progress
+
+- Migration 0001 applied cleanly to the local database: six tables, four immutability triggers, 16 check constraints, 6 foreign keys, 3 `json` columns; a test DELETE on `genome` was rejected as designed.
+
+## Next up
+
+1. Colin approves proposed ADR 0013 (catalogue tables and migration 0005). Then: write `0005_gene_catalogue.sql` and `catalogue/gene-catalogue.v0001.json`, change the runner, back up, run `GRANT EXECUTE ON SCHEMA::dbo TO [Claude.ai]` as `sa`, dry run, apply.
+2. Remaining Phase 1 spec gaps: rendering (G5), environment port contract (§5, A5).
+3. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
+
+## Decisions since the original handoff
+
+| Date | Decision | Where recorded |
+| --- | --- | --- |
+| 2026-12-10 | Gene catalogue: reviewed file per version, loaded by the runner into immutable tables; genome references its catalogue version | `adr/0012-gene-catalogue-in-database.md` |
+| 2026-12-09 | Docs live in `docs/`; `README.md`, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md` at the root | This file |
+| 2026-12-09 | Root `CLAUDE.md` imports `AGENTS.md` so Claude Code reads the same rules | `CLAUDE.md` |
+| 2026-12-09 | Ageing model: lazy checkpointed catch-up, predicted next event for notices | `adr/0001-ageing-model.md` |
+| 2026-12-09 | Compression: global factor (~9) plus pace gene; lifespan targets per growth form | `adr/0002-compression-factor.md` |
+| 2026-12-09 | Genome encoding: readable diploid strings, catalogue, share code; designers edit; planting from code is Phase 2 | `adr/0003-genome-sequence-encoding.md` |
+| 2026-12-09 | Persistence: hybrid state, immutable genome table, append-only logs, `snake_case`, SQL Server 2025 native json | `adr/0005-one-plant-persistence-schema.md` |
+| 2026-12-10 | Migration runner: DbUp console project, `dbo.schema_version` journal, baseline for hand-applied 0001 | `adr/0006-migration-runner.md` |
+| 2026-12-09 | Novel traits: latent loci with rare activation, compound traits, mutable parameters, somatic sports; amends settled genetics shape | `adr/0004-novel-traits.md` |
+| 2026-12-10 | First gene catalogue: 12 ordinary loci, latent glow and mimicry, compound sticky-trap carnivory, complete dominance, mean blending | `adr/0007-first-genome-gene-catalogue.md` |
+| 2026-12-10 | Care and neglect: water, feed, prune; stress bands; forgiving timings; no cooldowns; care never affects hidden traits | `adr/0008-care-and-neglect.md` |
+| 2026-12-10 | Life cycle: six stages, separate alive/condition/dormancy, `GF` growth form gene, check constraints in migration 0002 | `adr/0010-life-cycle-stages.md` |
+| 2026-12-10 | Stage and care action codes as reference tables `life_stage` and `care_action` with foreign keys (amends ADR 0010 Decision 7), migration 0003 | `adr/0011-reference-tables-for-codes.md` |
+| 2026-12-10 | 15 more hidden traits; rarity by single or two-step activation or recessive pieces; shared rarity budget; triggers expression-only | `adr/0009-more-hidden-traits.md` |
+| 2026-12-09 | Handoff content split into the guidance documents; the handoff stays as the unedited source record | `CHANGELOG.md` |
+
+## Blockers and questions for Colin
+
+- See `KNOWN-GAPS.md`.
+
+## Session log
+
+| Date | Who | Summary |
+| --- | --- | --- |
+| 2026-12-09 | Claude | Created guidance documents and directory structure |
+| 2026-12-09 | Claude | Added `CLAUDE.md`; split the original handoff's content into the guidance documents |
+| 2026-12-09 | Claude | Verified migration section by section; moved the handoff `.md` and `.pdf` to `docs/archive/` |
+| 2026-12-09 | Claude | Drafted proposed ADRs 0001 (ageing model) and 0002 (compression factor); Spec v0.1.2 |
+| 2026-12-09 | Claude | Revised ADRs 0001/0002 after Colin's questions: notices via predicted next event; pace gene for shrubs and trees |
+| 2026-12-09 | Claude | Marked ADRs 0001/0002 accepted (Spec v0.2.0, Architecture v0.2); drafted proposed ADR 0003 genome sequence encoding |
+| 2026-12-09 | Claude | ADR 0003 accepted; drafted proposed ADR 0004 novel traits; Spec v0.3.0 |
+| 2026-12-09 | Claude | ADR 0004 accepted; settled genetics shape amended; Spec v0.3.1 |
+| 2026-12-09 | Claude | Drafted proposed ADR 0005 one-plant persistence schema; Spec v0.3.2 |
+| 2026-12-09 | Claude | ADR 0005 accepted; wrote `db/migrations/0001_initial.sql`; Spec v0.4.0 |
+| 2026-12-10 | Claude | Moved the SQL Server container onto a data volume (`scripts/migrate-mssql-volume.ps1`) and added `scripts/upgrade-mssql-image.ps1`; Colin upgraded it to CU11-GDR |
+| 2026-12-10 | Claude | Created local `VirtualArboretum` database and applied migration 0001; added `SET QUOTED_IDENTIFIER ON` / `ANSI_NULLS ON` to its header (filtered indexes failed under sqlcmd's default) |
+| 2026-12-10 | Claude | Drafted ADR 0006 migration runner (recommends DbUp, baseline 0001 with `MarkAsExecuted`); Colin accepted DbUp; wrote `src/VirtualArboretum.Migrations` (not yet built) |
+| 2026-12-10 | Claude | Built the runner with SDK 11.0.101 (target net10.0); added repo `nuget.config` for DbUp and pinned `System.Security.Cryptography.Pkcs` 10.0.16; backed up to `%USERPROFILE%\VirtualArboretum-backups\VirtualArboretum-pre-baseline-20261210T032444Z.bak`; baselined 0001; fresh build on a scratch database matched, then dropped it; raised G8 |
+| 2026-12-10 | Claude | Colin accepted DbUp's local-time journal timestamps as an exception to the UTC rule; recorded in ADR 0006, closed G8 |
+| 2026-12-10 | Claude | Drafted proposed ADR 0007 first genome gene catalogue (G3); Spec v0.4.1 |
+| 2026-12-10 | Claude | Colin accepted ADR 0007; Spec v0.5.0 §3.2 filled; G3 closed |
+| 2026-12-10 | Claude | Drafted ADR 0008 care and neglect; Colin accepted it (Spec v0.6.0, G4 closed). Drafted ADR 0009 more hidden traits; Colin accepted it (Spec v0.7.0) |
+| 2026-12-10 | Claude | Drafted proposed ADR 0010 life cycle stages (A6) with proposed migration 0002 (not written); Spec v0.7.1 |
+| 2026-12-10 | Claude | Colin accepted ADR 0010 (Spec v0.8.0, Architecture v0.5, A6 closed); wrote and applied `0002_life_stages.sql` with the DbUp runner (tables were empty; dry run showed 1 pending). The runner had no saved connection string; one-off env var used. Set user secret `ConnectionStrings:VirtualArboretum` to avoid this |
+| 2026-12-10 | Claude | Mapped login Claude.ai into VirtualArboretum (db_ddladmin, db_datareader, db_datawriter) for the migrations runner; DEPLOYMENT.md connection note updated |
+| 2026-12-10 | Claude | Colin accepted ADR 0011 (1B, 2A, 3A; Spec v0.8.1); wrote and applied `0003_reference_codes.sql` with the DbUp runner using the saved user secret (dry run showed only 0003 pending). Login Claude.ai already had REFERENCES on dbo, so nothing was granted. Verified 6 `life_stage` rows, 3 `care_action` rows, both foreign keys trusted, both check constraints gone, 3 rows in `dbo.schema_version` |
+| 2026-12-10 | Claude | Colin approved `sort_order` steps of 10 for every lookup table as a standing convention (AGENTS.md, ADR 0011 amended, Spec v0.8.2). Only `life_stage` and `care_action` have `sort_order`. Wrote and applied `0004_sort_order_gaps.sql` with the runner (dry run showed only 0004 pending). Verified `life_stage` 10 to 60, `care_action` 10 to 30, 4 rows in `dbo.schema_version` |
+| 2026-12-10 | Claude | Recorded Colin's accepted catalogue-in-database design as ADR 0012 (Spec v0.9.0); drafted proposed ADR 0013 with tables and migration 0005 (Spec v0.9.1); nothing written to migrations or run |
