@@ -8,6 +8,8 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | --- | --- | --- | --- |
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
+| G11 | Care and stress rates: formulas and starting values (drain per hour, need lines, stress rise and fall, hysteresis, over-care penalties, prune effects, rebloom line). ADR 0008 gives targets only; "stress starts at ~2.5 days" needs one reading pinned | Catch-up step function | ADR 0017 Decision 8 |
+| G12 | Touch-closing leaves are triggered by a read-only tap (ADR 0009), which can't write a `trait_discovered` event. When is the trait discovered? | Trait discovery in catch-up | ADR 0017 |
 
 ## Open: World layer (Phases 2–5, deferred)
 

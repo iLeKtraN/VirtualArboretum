@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.12.0 · Status: **Draft skeleton** · Owner: Colin
+Version 0.12.1 · Status: **Draft skeleton** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
 
@@ -35,6 +35,7 @@ The handoff states these two shape the plant core and belong in the spec's openi
 ### 2.2 Ageing while the gardener is away
 - **Question:** is ageing worked out from timestamps on each visit (lazy evaluation), or advanced by a background tick?
 - **Answer (accepted 2026-12-09, `adr/0001-ageing-model.md`):** lazy catch-up from a checkpoint, stepping through the gap on a fixed world-time grid and asking the environment port whether growth was permitted at each step. Catch-up must be path independent: visiting more often never changes a plant's life, only care does. For notices, each advance also predicts the plant's next notable event (`next_event_at`), and a small in-process job advances only plants whose event is due.
+- **Engine details (proposed 2026-12-19, `adr/0017-catch-up-engine.md`, not decided):** step size, care inside a step, display between grid points, where a life starts on the grid, random source and sport timing, prediction, locking, and where care rates live.
 
 ## 3. Domain model
 
@@ -235,3 +236,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.11.0 | 2026-12-10 | §8: plant state format v1 accepted (ADR 0015); shape check by migration 0007 |
 | 0.11.1 | 2026-12-10 | §8: point to proposed ADR 0016 (notices: channels, subscriptions by type, level and scope, delivery outbox); recommendation recorded, not decided |
 | 0.12.0 | 2026-12-10 | §1 and §8: notices accepted (ADR 0016: 1B, 2, 3C, 4B with 4C as fallback, 5D); in-app and web push in Phase 1, email later; migration 0008 |
+| 0.12.1 | 2026-12-19 | §2.2: points to proposed ADR 0017 (catch-up engine); recommendation recorded, not decided |
