@@ -160,7 +160,7 @@ The rules file also holds the stage shares per growth form and the milestones (D
 
 Why: a genome is tied to its catalogue version, so shares retuned in catalogue v2 would never reach plants grown from `annual-01` without a new founder genome. In the rules file a retune reaches every new plant.
 
-**Life-pinned values.** A plant moved onto new shares mid-life can jump stages (seedling share cut from 19% to 12%: a seedling becomes vegetative at its next visit). So each plant keeps the **stage shares and milestones of the rules version it was planted with**, for its whole life; rates and other rules still follow S2. Annuals live about 4 weeks, so new values reach every plant quickly; long-lived trees are revisited in Phase 3. This needs one stored value, the planting rules version (`development.life_rules_version` in the state document is the natural place). ADR 0015 makes that a format change (format version 2, an upgrader, and a migration replacing `ck_plant_state_shape`); since no plant rows exist yet, amending format v1 in place is the cheaper alternative. Decided with this ADR's acceptance.
+**Life-pinned values.** A plant moved onto new shares mid-life can jump stages (seedling share cut from 19% to 12%: a seedling becomes vegetative at its next visit). So each plant keeps the **stage shares and milestones of the rules version it was planted with**, for its whole life; rates and other rules still follow S2. Annuals live about 4 weeks, so new values reach every plant quickly; long-lived trees are revisited in Phase 3. This needs one stored value, the planting rules version (`development.life_rules_version` in the state document is the natural place). **Colin decided 2026-12-19: an in-place change to format v1**, not a format version 2, since no plant rows exist yet (so no upgrader is needed). `development.life_rules_version` (integer, the `NNNN` of `rules/core-rules.vNNNN.json`, set at planting, never changed) joins v1, and migration 0009 below adds its path to `ck_plant_state_shape`. Amends ADR 0015.
 
 The actual formulas and starting values are their own piece of work (a rates ADR, raised as G11), tuned with the life simulator against ADR 0008's targets. One reading needs pinning first: "stress starts at ~2.5 days" can mean stress first rises then (so it climbs 0 to 0.5 in 1.5 days, then 0.5 to 1 in 3 days, and must slow once wilting), or that the stressed band (0.25) is reached then (so one steady rate of ~0.17 a day fits all three targets, with the need line crossed at about day 1).
 
@@ -240,7 +240,56 @@ Pass. Everything is in-process: one pure function, one small adapter, one lock p
 
 ## Data and schema consequences
 
-None. Every column and table the engine needs exists (migrations 0001 to 0008). `rules_version` holds the rules file version with the catalogue version if 8B is accepted. The planting rules version needs one stored value in the state document (format v2, or v1 amended while no rows exist; see 8B).
+Every column and table the engine needs exists (migrations 0001 to 0008). `rules_version` holds the rules file version with the catalogue version if 8B is accepted. One change: `development.life_rules_version` joins state format v1 in place (8B, Colin 2026-12-19), checked by migration 0009.
+
+### Migration `0009_life_rules_version.sql` (proposed; written and applied only after this ADR is accepted)
+
+```sql
+SET XACT_ABORT ON;
+SET NOCOUNT ON;
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
+BEGIN TRANSACTION;
+GO
+
+-- Format v1 amended in place (ADR 0017 8B): development.life_rules_version is required.
+-- Safe only while dbo.plant has no rows; the script refuses otherwise.
+IF EXISTS (SELECT 1 FROM dbo.plant)
+    THROW 51040, 'dbo.plant has rows: amend state format v1 only while it is empty (ADR 0017).', 1;
+GO
+
+ALTER TABLE dbo.plant DROP CONSTRAINT ck_plant_state_shape;
+GO
+
+ALTER TABLE dbo.plant WITH CHECK ADD CONSTRAINT ck_plant_state_shape
+    CHECK (
+        state_format_version = 1
+        AND JSON_PATH_EXISTS(state, '$.needs.hydration') = 1
+        AND JSON_PATH_EXISTS(state, '$.needs.nutrients') = 1
+        AND JSON_PATH_EXISTS(state, '$.condition.band') = 1
+        AND JSON_PATH_EXISTS(state, '$.condition.stress') = 1
+        AND JSON_PATH_EXISTS(state, '$.condition.average') = 1
+        AND JSON_PATH_EXISTS(state, '$.condition.size_loss') = 1
+        AND JSON_PATH_EXISTS(state, '$.development.cycle') = 1
+        AND JSON_PATH_EXISTS(state, '$.development.flush') = 1
+        AND JSON_PATH_EXISTS(state, '$.development.deadhead_offset_s') = 1
+        AND JSON_PATH_EXISTS(state, '$.development.rebloom_offset_s') = 1
+        AND JSON_PATH_EXISTS(state, '$.development.life_rules_version') = 1
+        AND JSON_PATH_EXISTS(state, '$.pruning.spent_flowers') = 1
+        AND JSON_PATH_EXISTS(state, '$.pruning.damaged_growth') = 1
+        AND JSON_PATH_EXISTS(state, '$.pruning.removed_branches') = 1
+        AND JSON_PATH_EXISTS(state, '$.dormancy') = 1
+        AND JSON_PATH_EXISTS(state, '$.discovered_traits') = 1
+    );
+GO
+
+COMMIT TRANSACTION;
+GO
+```
+
+Scratch checks before the real database: a v1 document without `life_rules_version` is rejected (547); one with it is accepted; the script throws 51040 when `dbo.plant` has a row; dry run shows only 0009 pending.
 
 ## Decision
 
@@ -250,5 +299,6 @@ Not yet decided. Recommended: **1C, 2A, 3B, 4A, 5a B, 5b B, 6B, 7B, 8B, 9B** (9D
 
 - `SPEC.md` §2.2 gains the step size, the care-in-step rule and the life-start rule; §8 gains the locking rule and the projection for display; §9 gains the path-independence property test and the prediction test. Minor version bump.
 - ADR 0010 amended: stage shares per growth form live in the rules file.
+- ADR 0015 amended: format v1 gains `development.life_rules_version` in place; `SPEC.md` §8 table gains the row; migration 0009 replaces `ck_plant_state_shape`.
 - `ARCHITECTURE.md`: the random source is a keyed hash, not `System.Random`; the life simulator joins the solution layout.
 - `KNOWN-GAPS.md`: G11 and G12 open until their decisions.
