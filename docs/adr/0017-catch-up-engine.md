@@ -146,6 +146,22 @@ ADR 0008 set targets (stressed at ~2.5 days, and so on), not rates. The engine n
 | **B. A versioned rules file read by the core, `rules/core-rules.vNNNN.json`; its version goes into `plant.rules_version` with the catalogue version (recommended)** | Matches how the catalogue works. Tuning is a new file version; the checkpoint records which rules produced it. Changes apply from each plant's next catch-up, like a factor change (ADR 0002) | One more file format; the core must refuse a plant saved under a rules version it doesn't have (or carry on under the new one; see small rules) |
 | C. In the gene catalogue's `tuning` block | One file | Catalogue versions are loaded into immutable tables and referenced by genomes; a care-rate tweak would need a new catalogue version and a database load |
 
+### Stage shares move to the rules file too (with B; Colin agreed 2026-12-19)
+
+The rules file also holds the stage shares per growth form and the milestones (Decision 9). Stage lengths have two parts: `MAT` and `LONG` are genes and stay in the genome (ADR 0002 unchanged); only the shares move.
+
+| Accepted ADR | Effect |
+| --- | --- |
+| 0002 | None: durations stay genetic and in biological time |
+| 0003 | None: shares are tuning, not gene meaning |
+| 0010 | Amended in one line: stage shares per growth form live in the rules file, not the catalogue |
+| 0012, 0013 | None: shares were never loaded into catalogue tables. Catalogue v1's `growth_forms.stage_shares` stays in the file (it can't be edited) and the core ignores it; a later catalogue version drops it |
+| 0014 | None: genome text holds no shares, so `annual-01`'s hash is unchanged |
+
+Why: a genome is tied to its catalogue version, so shares retuned in catalogue v2 would never reach plants grown from `annual-01` without a new founder genome. In the rules file a retune reaches every new plant.
+
+**Life-pinned values.** A plant moved onto new shares mid-life can jump stages (seedling share cut from 19% to 12%: a seedling becomes vegetative at its next visit). So each plant keeps the **stage shares and milestones of the rules version it was planted with**, for its whole life; rates and other rules still follow S2. Annuals live about 4 weeks, so new values reach every plant quickly; long-lived trees are revisited in Phase 3. This needs one stored value, the planting rules version (`development.life_rules_version` in the state document is the natural place). ADR 0015 makes that a format change (format version 2, an upgrader, and a migration replacing `ck_plant_state_shape`); since no plant rows exist yet, amending format v1 in place is the cheaper alternative. Decided with this ADR's acceptance.
+
 The actual formulas and starting values are their own piece of work (a rates ADR, raised as G11), tuned with the life simulator against ADR 0008's targets. One reading needs pinning first: "stress starts at ~2.5 days" can mean stress first rises then (so it climbs 0 to 0.5 in 1.5 days, then 0.5 to 1 in 3 days, and must slow once wilting), or that the stressed band (0.25) is reached then (so one steady rate of ~0.17 a day fits all three targets, with the need line crossed at about day 1).
 
 ## Decision 9: engagement through the life
@@ -175,7 +191,7 @@ So a gardener visiting every one or two days sees a new milestone almost every v
 What B needs:
 
 - A `plant_event` kind `milestone` with the milestone code in `detail` (kinds are open codes, ADR 0011), included in the prediction (Decision 6) so `next_event_at` can carry it.
-- Milestone codes and their shares in tuning data. Stage shares live in the gene catalogue today (ADR 0010), and changing them means catalogue version 2. Moving shares and milestones into the rules file (8B) instead would let them be tuned without a new catalogue version; to decide with the rates ADR (G11).
+- Milestone codes and their shares in the rules file, with the stage shares (8B), so retuning needs no catalogue version 2. A plant keeps the shares and milestones it was planted with.
 - A notice kind `milestone` (category `growth`, level `info`) if gardeners should be told: one row in the `notice_kind` lookup by a small migration. Optional; the in-app history shows milestones either way.
 
 ## Small rules to confirm
@@ -183,7 +199,7 @@ What B needs:
 | # | Rule | Recommended |
 | --- | --- | --- |
 | S1 | Biological age precision | Whole seconds, rounded every step, like the other `_s` values (ADR 0015) |
-| S2 | A factor or rules change while a plant is unvisited | Applies from that plant's next catch-up, from its checkpoint onwards. A plant visited just before the change and one visited just after can differ slightly; accepted, since changes are rare and deliberate |
+| S2 | A factor or rules change while a plant is unvisited | Applies from that plant's next catch-up, from its checkpoint onwards, except stage shares and milestones, which stay as they were at planting (8B). A plant visited just before the change and one visited just after can differ slightly; accepted, since changes are rare and deliberate |
 | S3 | A long absence | No cap in Phase 1. A dead plant returns at once (nothing changes after death). A dormant plant still walks (hydration still drains) |
 | S4 | Care on a dead plant | Refused by the API; no `care_event` written |
 | S5 | The fixed test environment's day | Daylight 06:00 to 18:00 UTC; constant evaporation and soil nutrients; always in season; moon phase from the date (needed by full-moon bloom). Set in the port contract (Spec §5) |
@@ -224,7 +240,7 @@ Pass. Everything is in-process: one pure function, one small adapter, one lock p
 
 ## Data and schema consequences
 
-None. Every column and table the engine needs exists (migrations 0001 to 0008). `rules_version` holds the rules file version with the catalogue version if 8B is accepted.
+None. Every column and table the engine needs exists (migrations 0001 to 0008). `rules_version` holds the rules file version with the catalogue version if 8B is accepted. The planting rules version needs one stored value in the state document (format v2, or v1 amended while no rows exist; see 8B).
 
 ## Decision
 
@@ -233,5 +249,6 @@ Not yet decided. Recommended: **1C, 2A, 3B, 4A, 5a B, 5b B, 6B, 7B, 8B, 9B** (9D
 ## Consequences (once accepted)
 
 - `SPEC.md` §2.2 gains the step size, the care-in-step rule and the life-start rule; §8 gains the locking rule and the projection for display; §9 gains the path-independence property test and the prediction test. Minor version bump.
+- ADR 0010 amended: stage shares per growth form live in the rules file.
 - `ARCHITECTURE.md`: the random source is a keyed hash, not `System.Random`; the life simulator joins the solution layout.
 - `KNOWN-GAPS.md`: G11 and G12 open until their decisions.
