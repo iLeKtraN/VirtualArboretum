@@ -148,6 +148,36 @@ ADR 0008 set targets (stressed at ~2.5 days, and so on), not rates. The engine n
 
 The actual formulas and starting values are their own piece of work (a rates ADR, raised as G11), tuned with the life simulator against ADR 0008's targets. One reading needs pinning first: "stress starts at ~2.5 days" can mean stress first rises then (so it climbs 0 to 0.5 in 1.5 days, then 0.5 to 1 in 3 days, and must slow once wilting), or that the stressed band (0.25) is reached then (so one steady rate of ~0.17 a day fits all three targets, with the need line crossed at about day 1).
 
+## Decision 9: engagement through the life
+
+Raised by Colin 2026-12-19: would hourly steps make progress feel slow, and should progress be fast early and slower later, as many games do?
+
+The step size doesn't set the felt pace. Growth per real day comes from the global factor × `PACE` (ADR 0002), whatever the step, and the display projects to the moment the gardener looks (Decision 3). What decides engagement is how often something visible happens. In the founder annual the gap is the middle: seed ~1 day, seedling ~3, then ~13 days of `vegetative` with no event before first flower.
+
+| Option | How | For | Against | Changes ADR 0001/0002? |
+| --- | --- | --- | --- | --- |
+| A. As now | Stage shares from ADR 0010 | Nothing to do | The 13-day quiet stretch, where a beginner is most likely to drift away | No |
+| **B. Retune early shares and add growth milestones (recommended)** | Shorter `seed` and `seedling`; small visible milestones inside long stages | Something new every day or two without changing the life's length. Milestones are a pure function of biological age, so they are path independent and predictable like stage changes | A few more events to design and draw (fits G5) | No |
+| C. Rate curve on age | Biological rate high when young, slowing with age | The classic game curve | A third rate knob beside factor and pace; amends ADR 0002. Over a 4-week life it moves the quiet stretch rather than filling it | Yes, 0002 |
+| D. Curve across the gardener's journey (later) | Annuals first (weeks), then shrubs (months), then trees (a year or more) | The log curve applied to the gardener's commitment, using growth forms and `PACE` that already exist | Needs several plants (Phase 3, Colin 2026-12-19) | No |
+
+### Proposed starting values with B (tuning, founder annual, ~4.5 biological days per real day)
+
+| Stage | Share now | Proposed share | Real time | Milestones inside the stage (share of the stage's span) |
+| --- | --- | --- | --- | --- |
+| `seed` | 6% of `MAT` | 3% | ~0.5 day | none (germination is the stage change) |
+| `seedling` | 19% | 12% | ~2 days | first true leaves (50%) |
+| `vegetative` | 75% | 85% | ~14.5 days | second leaf pair (15%), side shoots (35%), half height (55%), full leaf (75%), buds forming (90%) |
+| `flowering` | 60% of `LONG` | unchanged | ~6 days | first flower is the stage change; full bloom (30%) |
+
+So a gardener visiting every one or two days sees a new milestone almost every visit through the first three weeks. Heights are shares of the plant's realised height, so a well-kept plant is visibly taller at each one.
+
+What B needs:
+
+- A `plant_event` kind `milestone` with the milestone code in `detail` (kinds are open codes, ADR 0011), included in the prediction (Decision 6) so `next_event_at` can carry it.
+- Milestone codes and their shares in tuning data. Stage shares live in the gene catalogue today (ADR 0010), and changing them means catalogue version 2. Moving shares and milestones into the rules file (8B) instead would let them be tuned without a new catalogue version; to decide with the rates ADR (G11).
+- A notice kind `milestone` (category `growth`, level `info`) if gardeners should be told: one row in the `notice_kind` lookup by a small migration. Optional; the in-app history shows milestones either way.
+
 ## Small rules to confirm
 
 | # | Rule | Recommended |
@@ -171,7 +201,7 @@ The actual formulas and starting values are their own piece of work (a rates ADR
 
 `AGENTS.md`: no production code for a feature until its spec section is approved. Nothing in `SPEC.md` is marked Approved yet. For the engine that means:
 
-1. Accept this ADR (Decisions 1 to 8 and S1 to S6).
+1. Accept this ADR (Decisions 1 to 9 and S1 to S6).
 2. Environment port contract, Spec §5 (A5). Could be the next ADR.
 3. Rates ADR (G11), with the simulator used to check the targets. The simulator itself is a dev tool, not production code, so it could be built alongside the rates ADR if Colin agrees.
 4. Mark Spec §3, §4, §5 and §8 Approved, and write §9's determinism tests concretely.
@@ -198,7 +228,7 @@ None. Every column and table the engine needs exists (migrations 0001 to 0008). 
 
 ## Decision
 
-Not yet decided. Recommended: **1C, 2A, 3B, 4A, 5a B, 5b B, 6B, 7B, 8B**, and S1 to S6 as listed.
+Not yet decided. Recommended: **1C, 2A, 3B, 4A, 5a B, 5b B, 6B, 7B, 8B, 9B** (9D noted for Phase 3), and S1 to S6 as listed.
 
 ## Consequences (once accepted)
 
