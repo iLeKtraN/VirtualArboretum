@@ -14,14 +14,14 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## In progress
 
-- Proposed ADR 0017 (catch-up engine), 2026-12-19: lists what the engine involves and nine decisions for Colin (recommended 1C, 2A, 3B, 4A, 5a B, 5b B, 6B, 7B, 8B, 9B engagement milestones; several plants stay in Phase 3, Colin 2026-12-19; plus small rules S1 to S6). Raises G11 (care rates) and G12 (touch-closing discovery). Prerequisites before code: accept 0017, port contract (§5, A5), rates ADR (G11), mark spec sections Approved.
+- ADR 0017 (catch-up engine) **accepted** 2026-12-19 with all recommended options; migration 0009 written, to be scratch-tested and applied on Colin's PC. Proposed version, lists what the engine involves and nine decisions for Colin (recommended 1C, 2A, 3B, 4A, 5a B, 5b B, 6B, 7B, 8B, 9B engagement milestones; several plants stay in Phase 3, Colin 2026-12-19; plus small rules S1 to S6). Raises G11 (care rates) and G12 (touch-closing discovery). Prerequisites before code: accept 0017, port contract (§5, A5), rates ADR (G11), mark spec sections Approved.
 - ADR 0016 (notices) accepted 2026-12-10: 1B, 2 (in-app and web push now, email later), 3C, 4B (4C kept as fallback), 5D (tables plus an in-process `Channel<long>` sender). Migration 0008 applied 2026-12-10. Next for notices: the host's notice writer and web push sender when the host exists; email after G10. Migration 0008 is drafted inside the ADR only; nothing written to `db/migrations/` or the database.
 - ADR 0015 (plant state format v1) accepted 2026-12-10. Migration `0007_plant_state_check.sql` applied 2026-12-10 after the three scratch checks passed (ADR 0015 Decision 3 settled: 6-place numbers round-trip unchanged on SQL Server 2025). Spec §3.1 and §8 still to point at the format (ADR 0015 rollout step 3).
 - Migration 0001 applied cleanly to the local database: six tables, four immutability triggers, 16 check constraints, 6 foreign keys, 3 `json` columns; a test DELETE on `genome` was rejected as designed.
 
 ## Next up
 
-1. Colin's decisions on ADR 0017 (catch-up engine). Then the environment port contract (§5, A5) and the rates ADR (G11), which the step function needs.
+1. Migration 0009: scratch checks, then apply. Then the environment port contract (§5, A5) and the rates ADR (G11), which the step function needs.
 2. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
 3. Remaining Phase 1 spec gaps: rendering (G5), environment port contract (§5, A5). Then the plant core (parser, encoder, catch-up) once the spec is approved.
 4. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
@@ -92,3 +92,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-10 | Claude | Colin chose 5D; ADR 0016 accepted (Spec v0.12.0, G9 closed); wrote `db/migrations/0008_notices.sql` (not applied) |
 | 2026-12-10 | Claude | Scratch database `VirtualArboretum_scratch_0008` passed ADR 0016's checks (lookups seeded in steps of 10; scope, target, device, pending and UTC checks rejected with 547; duplicate rule, endpoint, dedupe key and delivery rejected with 2601/2627; 21 FKs and 21 checks trusted); dropped. Backup `VirtualArboretum-pre-0008-20261210T075627Z.bak` (verified). Applied 0008 to `VirtualArboretum` after Colin's yes; 8 rows in `dbo.schema_version`, dry run clean |
 | 2026-12-19 | Claude | Drafted proposed ADR 0017 catch-up engine (Spec v0.12.1): components, step order, eight decisions, small rules; found a lost-care race under optimistic concurrency alone (Decision 7) and that `planted_at` must be on the grid for ADR 0015's step count (Decision 4); raised G11, G12. Nothing written to the database |
+| 2026-12-19 | Claude | Added Decision 9 (engagement milestones) and moved stage shares to the rules file at Colin's request; Colin chose an in-place change to state format v1. Colin accepted ADR 0017 (Spec v0.13.0, Architecture v0.7); wrote `db/migrations/0009_life_rules_version.sql` (not yet applied) |
