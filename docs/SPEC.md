@@ -35,7 +35,7 @@ The handoff states these two shape the plant core and belong in the spec's openi
 ### 2.2 Ageing while the gardener is away
 - **Question:** is ageing worked out from timestamps on each visit (lazy evaluation), or advanced by a background tick?
 - **Answer (accepted 2026-12-09, `adr/0001-ageing-model.md`):** lazy catch-up from a checkpoint, stepping through the gap on a fixed world-time grid and asking the environment port whether growth was permitted at each step. Catch-up must be path independent: visiting more often never changes a plant's life, only care does. For notices, each advance also predicts the plant's next notable event (`next_event_at`), and a small in-process job advances only plants whose event is due.
-- **Engine details (proposed 2026-12-19, `adr/0017-catch-up-engine.md`, not decided):** step size, care inside a step, display between grid points, where a life starts on the grid, random source and sport timing, prediction, locking, and where care rates live.
+- **Engine details (proposed 2026-12-19, `adr/0017-catch-up-engine.md`, not decided):** step size, care inside a step, display between grid points, where a life starts on the grid, random source and sport timing, prediction, locking, where care rates live, and engagement milestones.
 
 ## 3. Domain model
 
