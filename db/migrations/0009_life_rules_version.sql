@@ -6,6 +6,7 @@
 
     Applied by src/VirtualArboretum.Migrations (DbUp, ADR 0006); journaled in dbo.schema_version.
     Safe only while dbo.plant is empty; the script refuses otherwise.
+    By hand, run only with sqlcmd -b: without it sqlcmd carries on after the refusal.
 */
 
 SET XACT_ABORT ON;

@@ -103,7 +103,8 @@ SQL Server 2025's `json` type already rejects text that isn't a JSON object or a
     "cycle": 1,
     "flush": 1,
     "deadhead_offset_s": 0,
-    "rebloom_offset_s": 0
+    "rebloom_offset_s": 0,
+    "life_rules_version": 1
   },
   "pruning": {
     "spent_flowers": 0.000000,
