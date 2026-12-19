@@ -1,6 +1,6 @@
 # 0017. The catch-up engine: how a plant is aged
 
-Date: 2026-12-19 · Status: **Proposed**
+Date: 2026-12-19 · Status: **Accepted** 2026-12-19 (Colin)
 
 Answers Colin's request of 2026-12-19: work out what is involved in the lazy catch-up engine that ages a plant. ADR 0001 chose the model (checkpointed lazy catch-up on a fixed world-time grid, path independent, with a predicted next event for notices). This ADR lists what the engine has to do, what it depends on, and the decisions ADR 0001 left open. No code is written until this ADR is accepted and the spec sections it depends on are approved.
 
@@ -242,7 +242,7 @@ Pass. Everything is in-process: one pure function, one small adapter, one lock p
 
 Every column and table the engine needs exists (migrations 0001 to 0008). `rules_version` holds the rules file version with the catalogue version if 8B is accepted. One change: `development.life_rules_version` joins state format v1 in place (8B, Colin 2026-12-19), checked by migration 0009.
 
-### Migration `0009_life_rules_version.sql` (proposed; written and applied only after this ADR is accepted)
+### Migration `0009_life_rules_version.sql`
 
 ```sql
 SET XACT_ABORT ON;
@@ -293,9 +293,9 @@ Scratch checks before the real database: a v1 document without `life_rules_versi
 
 ## Decision
 
-Not yet decided. Recommended: **1C, 2A, 3B, 4A, 5a B, 5b B, 6B, 7B, 8B, 9B** (9D noted for Phase 3), and S1 to S6 as listed.
+**Accepted by Colin, 2026-12-19: 1C, 2A, 3B, 4A, 5a B, 5b B, 6B, 7B, 8B (stage shares and milestones in the rules file, life-pinned; state format v1 amended in place), 9B** (9D noted for Phase 3), and S1 to S6 as listed. Amends ADR 0010 (where stage shares live) and ADR 0015 (`development.life_rules_version`).
 
-## Consequences (once accepted)
+## Consequences
 
 - `SPEC.md` §2.2 gains the step size, the care-in-step rule and the life-start rule; §8 gains the locking rule and the projection for display; §9 gains the path-independence property test and the prediction test. Minor version bump.
 - ADR 0010 amended: stage shares per growth form live in the rules file.

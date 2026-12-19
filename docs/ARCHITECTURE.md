@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.6 · Draft · Phase 1 focus
+Version 0.7 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -20,7 +20,7 @@ Copied from the original handoff (2026-11-25); they came out of the November 202
 | Starting slice | A single plant through a full life cycle, outside any shared environment, with gardener interaction |
 | Time | Plant life cycle compressed by one global factor plus an inheritable pace gene (ADR 0002, 2026-12-09); real-world seasons and day/night follow the gardener's approximate location |
 | Clock model | Two clocks: a real-time world clock (seasons, day/night) gates a compressed biological clock (rate of maturation) |
-| Ageing model | Lazy, path-independent catch-up from a checkpoint on a fixed world-time grid; predicted next event plus a small in-process job for notices (ADR 0001, 2026-12-09) |
+| Ageing model | Lazy, path-independent catch-up from a checkpoint on a fixed world-time grid; predicted next event plus a small in-process job for notices (ADR 0001, 2026-12-09); one-hour UTC grid, care from the start of its step, row lock on every write, versioned rules file (ADR 0017, 2026-12-19) |
 | Notices | In-app and web push (Phase 1), email later; kinds with category and fixed level; subscription rules, most specific wins; `notice` plus `notice_delivery` outbox sent in-process via `System.Threading.Channels`, no external broker (ADR 0016, 2026-12-10) |
 | Genome | Present from the first plant; genetic principles applied loosely, with room for fantasy traits |
 | Genetics shape | Simple dominant/recessive traits for discrete features, blended traits for continuous ones, a small mutation rate, fantasy traits inherited by the same rules. Amended by ADR 0004 (2026-12-09): latent novel traits switched on by rare mutation (including somatic sports), compound traits from combinations of alleles (repurposing), and mutable parameters on novel traits |
@@ -133,6 +133,7 @@ src/
   VirtualArboretum.Persistence.SqlServer/ repositories, mapping
   VirtualArboretum.Api/                   ASP.NET Core host
   VirtualArboretum.Migrations/            DbUp migration runner (ADR 0006)
+  VirtualArboretum.Tools.Simulate/        dev console: runs a plant's life as CSV for tuning (ADR 0017)
 tests/
   VirtualArboretum.Plant.Core.Tests/
   VirtualArboretum.Api.Tests/
@@ -143,7 +144,7 @@ web/
 ## Cross-cutting concerns
 
 - **Time:** inject `TimeProvider` (.NET 8+) everywhere. Never read the system clock in the core.
-- **Randomness:** seeded random source injected into the core, so genetics and mutation can be replayed.
+- **Randomness:** seeded random source injected into the core, so genetics and mutation can be replayed. It is a counter-based hash keyed by plant seed, step index and a named purpose, written in the core, not `System.Random` (ADR 0017).
 - **Observability:** structured logging (`ILogger`) to file or console; no hosted APM. **(Assumption)**
 - **Security:** Phase 1 needs at most one gardener identity. Location verification is a Phase 2+ concern.
 

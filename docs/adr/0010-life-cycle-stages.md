@@ -157,6 +157,8 @@ GO
 
 Amended by ADR 0011 (2026-12-10): codes held in reference tables `life_stage` and `care_action` with foreign keys; check constraints dropped.
 
+Amended by ADR 0017 (2026-12-19): stage shares per growth form live in the core rules file (`rules/core-rules.vNNNN.json`), not the gene catalogue; a plant keeps the shares of the rules version it was planted with. Starting shares retuned (seed 3%, seedling 12%, vegetative 85% of `MAT`) with growth milestones.
+
 ## Consequences (once accepted)
 
 - `SPEC.md` §3.3 filled with the stage list and transition table; spec minor version bump. The Wilting-state assumption is retired (ADR 0008 made it a condition).

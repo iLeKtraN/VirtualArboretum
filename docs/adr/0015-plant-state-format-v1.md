@@ -1,6 +1,6 @@
 # 0015. Plant state document, format version 1
 
-Date: 2026-12-10 · Status: **Accepted** 2026-12-10 (Colin)
+Date: 2026-12-10 · Status: **Accepted** 2026-12-10 (Colin) · Amended by ADR 0017 (2026-12-19): `development.life_rules_version` added to format v1 in place (no rows existed), migration 0009
 
 Writes down version 1 of the core-owned `plant.state` json document (ADR 0005, Decision 1C) and decides whether and how the database checks its shape. Builds on ADR 0001 (lazy catch-up, path independence, grid-aligned checkpoints), ADR 0005 (hybrid typed columns plus a versioned `state` document, `state_format_version`, upgrade on load), ADR 0007 (sports, `CARN`), ADR 0008 (needs, stress, condition, pruning), ADR 0009 (resurrection, rebloom, discoveries) and ADR 0010 (cycle, flush, development offset, dormancy). No code or migration is written until this ADR is accepted.
 
@@ -128,6 +128,7 @@ SQL Server 2025's `json` type already rejects text that isn't a JSON object or a
 | `development.cycle` | integer | 1 or more | Which flowering cycle; annuals stay at 1 | ADR 0010 |
 | `development.flush` | integer | 1 or 2 | Flush within the cycle; 2 only with rebloom | ADR 0010 |
 | `development.deadhead_offset_s` | integer | 0 to the cap (30% of the flowering share) | Biological seconds added by deadheading | ADR 0010 (split, gap 2) |
+| `development.life_rules_version` | integer | 1 or more; set at planting, never changed | Rules file version whose stage shares and milestones this plant keeps for life | ADR 0017 (added in place) |
 | `development.rebloom_offset_s` | integer | 0 or more | Biological seconds added by a rebloom flush | ADR 0010 (split, gap 2) |
 | `pruning.spent_flowers` | number, 6 dp | 0 to 1 | Share of current flowers that are spent and can be deadheaded | ADR 0008 |
 | `pruning.damaged_growth` | number, 6 dp | 0 to 1 | Share of growth damaged by wilting that can be trimmed | ADR 0008 |

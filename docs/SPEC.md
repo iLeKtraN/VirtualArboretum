@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.12.1 · Status: **Draft skeleton** · Owner: Colin
+Version 0.13.0 · Status: **Draft skeleton** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
 
@@ -35,7 +35,7 @@ The handoff states these two shape the plant core and belong in the spec's openi
 ### 2.2 Ageing while the gardener is away
 - **Question:** is ageing worked out from timestamps on each visit (lazy evaluation), or advanced by a background tick?
 - **Answer (accepted 2026-12-09, `adr/0001-ageing-model.md`):** lazy catch-up from a checkpoint, stepping through the gap on a fixed world-time grid and asking the environment port whether growth was permitted at each step. Catch-up must be path independent: visiting more often never changes a plant's life, only care does. For notices, each advance also predicts the plant's next notable event (`next_event_at`), and a small in-process job advances only plants whose event is due.
-- **Engine details (proposed 2026-12-19, `adr/0017-catch-up-engine.md`, not decided):** step size, care inside a step, display between grid points, where a life starts on the grid, random source and sport timing, prediction, locking, where care rates live, and engagement milestones.
+- **Engine (accepted 2026-12-19, `adr/0017-catch-up-engine.md`):** one-hour steps on UTC hour boundaries. Care applies from the start of the step it falls in. A plant's life starts at the next hour after planting (`planted_at` rounded up). Reads save to the last boundary, then project the rest to now without saving. Random draws come from a counter-based hash keyed by plant seed, step and purpose; whether and when a sport appears is drawn once at planting. The next event is predicted by simulating forward with no care, up to 14 days. Every write path locks the plant row first and stamps world time inside the lock. Care rates, stage shares and milestones live in a versioned rules file (`rules/core-rules.vNNNN.json`); a plant keeps the stage shares and milestones of the rules version it was planted with, while other rule and factor changes apply from its next catch-up. The order of work inside a step is fixed by the ADR.
 
 ## 3. Domain model
 
@@ -176,12 +176,13 @@ TBD. Minimum: view plant, see stage and health, perform care actions, see a shor
 | `condition.average` | number 0 to 1 | Life mean of `1 - stress` per grid step |
 | `condition.size_loss` | number 0 to 1 | Lasting share of `HGT` potential lost |
 | `development.cycle`, `development.flush` | integer | Flowering cycle; flush 1 or 2 (rebloom) |
+| `development.life_rules_version` | integer | Rules file version planted with; its stage shares and milestones apply for life (ADR 0017) |
 | `development.deadhead_offset_s`, `development.rebloom_offset_s` | integer | Biological seconds added; their sum is ADR 0010's development offset |
 | `pruning.spent_flowers`, `pruning.damaged_growth` | number 0 to 1 | What prune can remove |
 | `pruning.removed_branches` | string array | Sport `branch_key`s the gardener cut |
 | `dormancy` | object or null | `{ reason, since }`, reason `drought` (Phase 1) |
 | `discovered_traits` | string array | Trait codes already announced |
-- **Load and catch-up:** read the plant row and its care events after `state_as_of`; the core advances on the step grid (ADR 0001); save the new checkpoint with optimistic concurrency (`row_version`) and insert the `plant_event` rows produced. A read-only advance saves nothing.
+- **Load and catch-up:** read the plant row and its care events after `state_as_of`; the core advances on the step grid (ADR 0001); every write path (care, catch-up save, notice job) first takes an update lock on the plant row and stamps world time inside it (ADR 0017); save the new checkpoint (`row_version` kept as a guard) and insert the `plant_event` rows produced. The view projects from the checkpoint to now without saving. A read-only advance saves nothing.
 - **Notices:** living plants with `next_event_at` due are found through a filtered index. **Accepted 2026-12-10** (`adr/0016-notices.md`, migration 0008): channels `in_app`, `web_push` (Phase 1) and `email` (after G10); 12 notice kinds, each with a category (`care`, `growth`, `discovery`) and a fixed level (`info`, `notable`, `important`, `urgent`); `notice_subscription` rules by channel, scope (all my plants, one plant), category or kind and minimum level, most specific wins, channel defaults when no rule matches; `notice` per recipient (in-app list, read state, unique dedupe key) and `notice_delivery` per email or push device, written in the catch-up transaction and sent by an in-process sender woken by a `Channel<long>`, with retries and `failed` rows as dead letters.
 - **Care:** `occurred_at` is the server's world time at receipt; `client_request_id` makes retries safe.
 - All times are UTC `datetimeoffset`, enforced by check constraints.
@@ -191,6 +192,9 @@ TBD. Minimum: view plant, see stage and health, perform care actions, see a shor
 TBD. Phase 1 is done when, at minimum:
 - [ ] A seed can be planted from a genome and lives a full life cycle in the fixed environment.
 - [ ] Two plants with the same genome, seed and care history live identical lives (determinism).
+- [ ] Path independence: random care schedules advanced in one walk or split at random points, including save and reload, end in identical states (ADR 0017).
+- [ ] The predicted next event equals the event the walk then produces.
+- [ ] A care action racing a catch-up save is never lost.
 - [ ] Neglect leads to wilting and, if continued, death.
 - [ ] Care changes the outcome in a visible way.
 - [ ] The plant core has no reference to any adapter, database or web project.
@@ -237,3 +241,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.11.1 | 2026-12-10 | §8: point to proposed ADR 0016 (notices: channels, subscriptions by type, level and scope, delivery outbox); recommendation recorded, not decided |
 | 0.12.0 | 2026-12-10 | §1 and §8: notices accepted (ADR 0016: 1B, 2, 3C, 4B with 4C as fallback, 5D); in-app and web push in Phase 1, email later; migration 0008 |
 | 0.12.1 | 2026-12-19 | §2.2: points to proposed ADR 0017 (catch-up engine); recommendation recorded, not decided |
+| 0.13.0 | 2026-12-19 | §2.2, §8, §9: catch-up engine accepted (ADR 0017); §8 state format v1 gains `development.life_rules_version` in place (migration 0009) |
