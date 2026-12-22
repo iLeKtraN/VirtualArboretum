@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.14.1 · Status: **Draft skeleton** · Owner: Colin
+Version 0.15.0 · Status: **Draft skeleton** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
 
@@ -151,7 +151,29 @@ Starting targets for the founder with no care: stress starts at ~2.5 real days, 
 
 ## 5. Environment port contract
 
-TBD. Inputs the plant asks for and the guarantees an adapter must meet. Proposed 2026-12-22, not decided: `adr/0019-environment-port-contract.md` (what the port reports, how a place is bound, what evaporation means, how firm answers are, the fixed environment's values).
+**Accepted 2026-12-22 (`adr/0019-environment-port-contract.md`).** The port is the only way the plant core sees the world. It is read-only, and has one method: conditions at a UTC instant. The host hands the core an environment already set up for the plant's place, so the core never holds a location. Interface: `ARCHITECTURE.md`.
+
+| Value | Range | Meaning | Fixed environment (Phase 1) |
+| --- | --- | --- | --- |
+| `GrowthPermitted` | true/false | The world clock's gate on the biological clock | Same as daylight |
+| `SunAzimuthDegrees` | 0 up to 360, none at night | Compass direction of the sun; `IsDaylight` is worked out from it | 90 at 06:00, 180 at noon, 15 degrees an hour; night from 18:00 to 06:00 UTC |
+| `MoonPhase` | 0 up to 1 | 0 new, 0.5 full | From the date, average lunar cycle |
+| `Evaporation` | 0 to 5 | Multiplier on the drying rate in the rules file; 1.0 is normal | 1.0 |
+| `SoilNutrients` | 0 to 1 | Richness of the ground; sticky-trap leaves feed the plant when it is poor | 0.3 (poor) |
+| `InFloweringSeason` | true/false | Whether a mature perennial may start a flowering cycle | Always true |
+
+**What every adapter guarantees**
+
+- The past is fixed: an answer about an hour already lived never changes. The future is the best current answer and may be revised until it arrives. A change of place or conditions is dated, never overwritten.
+- The same instant gives the same answer, whatever was asked before or in what order.
+- Calls are synchronous with no I/O; stored data is loaded before the walk.
+- Any UTC instant is accepted, and other offsets are refused. At least 14 days ahead is answered.
+- A bad or missing value is an error: the catch-up stops and saves nothing.
+- Fractional values are rounded to 6 places.
+- The port is never told anything about the plant.
+- One shared set of contract tests runs against every adapter.
+
+A change to the fixed environment's standard values is treated as a rules change: it applies from each plant's next catch-up.
 
 ## 6. Rendering
 
@@ -246,3 +268,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.13.1 | 2026-12-22 | §1: out-of-scope list points to proposed ADR 0018 (seed seasons and wild hotspots, Phases 2 and 4); not decided, Phase 1 unchanged |
 | 0.14.0 | 2026-12-22 | §1: ADR 0018 accepted (seed seasons in Phase 2, wild hotspots in Phase 4); still out of Phase 1 scope |
 | 0.14.1 | 2026-12-22 | §5: points to proposed ADR 0019 (environment port contract, A5); recommendation recorded, not decided |
+| 0.15.0 | 2026-12-22 | §5 filled: environment port contract accepted (ADR 0019); A5 closed |

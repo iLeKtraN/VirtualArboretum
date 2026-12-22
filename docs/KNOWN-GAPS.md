@@ -8,7 +8,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | --- | --- | --- | --- |
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
-| G11 | Care and stress rates: formulas and starting values (drain per hour, need lines, stress rise and fall, hysteresis, over-care penalties, prune effects, rebloom line). ADR 0008 gives targets only; "stress starts at ~2.5 days" needs one reading pinned | Catch-up step function | ADR 0017 Decision 8 |
+| G11 | Care and stress rates: formulas and starting values (drain per hour, need lines, stress rise and fall, hysteresis, over-care penalties, prune effects, rebloom line). ADR 0008 gives targets only; "stress starts at ~2.5 days" needs one reading pinned. Also needs the base drying rate at evaporation 1.0, the poor-soil line and the full-moon window (ADR 0019) | Catch-up step function | ADR 0017 Decision 8 |
 | G12 | Touch-closing leaves are triggered by a read-only tap (ADR 0009), which can't write a `trait_discovered` event. When is the trait discovered? | Trait discovery in catch-up | ADR 0017 |
 
 ## Open: World layer (Phases 2–5, deferred)
@@ -33,7 +33,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | A2 | ASP.NET Core minimal APIs as the host | ARCHITECTURE |
 | A3 | Vite + plain CSS custom properties for the front end | ARCHITECTURE |
 | A4 | xUnit, Conventional Commits, forward-only numbered SQL migrations (SQL naming settled by ADR 0005; runner settled by ADR 0006: DbUp) | AGENTS, DEPLOYMENT |
-| A5 | Draft `IEnvironment` interface shape. Replacement proposed in ADR 0019, awaiting Colin | ARCHITECTURE |
 | A7 | `docs/HANDOFF.md` replaces the handoff's planned `PROJECT-STATUS.md` (a status file uploaded periodically that outranks chat) | HANDOFF |
 | A8 | Hosting target (Windows/IIS vs Linux/Docker vs other) | DEPLOYMENT |
 
@@ -65,3 +64,4 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G8 | `dbo.schema_version` journal timestamps are local `datetime`, not UTC: accepted as DbUp-owned tooling metadata, exempt from ADR 0005's UTC rule | ADR 0006 | 2026-12-10 |
 | A9 | Source control: git (SHA-256), private GitHub repo `iLeKtraN/VirtualArboretum` | HANDOFF session log | 2026-12-10 |
 | G9 | Notices in Phase 1: in-app and web push now, email after G10; areas and other gardeners in Phases 3 and 4 | ADR 0016, SPEC §1, §8 | 2026-12-10 |
+| A5 | Environment port contract: seven values (daylight worked out from the sun), bound to a place by the host, past answers fixed. Follow-ups: base drying rate, poor-soil line and full-moon window go to G11; frost and winter join in Phase 2 | ADR 0019, SPEC §5 | 2026-12-22 |

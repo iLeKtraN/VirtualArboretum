@@ -14,7 +14,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## In progress
 
-- ADR 0019 (environment port contract, A5) **proposed** 2026-12-22, awaiting Colin. Recommended 1B, 2B, 3B, 4B, 5A and P1 to P8. Pins how sticky-trap leaves use soil nutrients (they feed in poor soil).
+- ADR 0019 (environment port contract) **accepted** 2026-12-22 with all recommended options; A5 closed, Spec §5 filled. Nothing built yet.
 - ADR 0018 (seed seasons and wild hotspots) **accepted** 2026-12-22 with all recommended options, for Phases 2 and 4. Nothing to build in Phase 1. W7 to W9 must close before the parts that need them.
 - ADR 0017 (catch-up engine) **accepted** 2026-12-19 with all recommended options; migration 0009 applied 2026-12-19 (backup `VirtualArboretum-pre-0009-20261219T223945Z.bak`, verified). Proposed version, lists what the engine involves and nine decisions for Colin (recommended 1C, 2A, 3B, 4A, 5a B, 5b B, 6B, 7B, 8B, 9B engagement milestones; several plants stay in Phase 3, Colin 2026-12-19; plus small rules S1 to S6). Raises G11 (care rates) and G12 (touch-closing discovery). Prerequisites before code: accept 0017, port contract (§5, A5), rates ADR (G11), mark spec sections Approved.
 - ADR 0016 (notices) accepted 2026-12-10: 1B, 2 (in-app and web push now, email later), 3C, 4B (4C kept as fallback), 5D (tables plus an in-process `Channel<long>` sender). Migration 0008 applied 2026-12-10. Next for notices: the host's notice writer and web push sender when the host exists; email after G10. Migration 0008 is drafted inside the ADR only; nothing written to `db/migrations/` or the database.
@@ -23,7 +23,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. Colin's decisions on ADR 0019 (environment port contract, §5, A5), then the rates ADR (G11). The step function needs both.
+1. The rates ADR (G11): care and stress formulas and starting values, which the step function needs. Then Colin's approval of Spec §3, §4, §5 and §8, so the plant core can start.
 2. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
 3. Remaining Phase 1 spec gaps: rendering (§6, G5), gardener interface (§7), final acceptance criteria (§9). Then the plant core (parser, encoder, catch-up) once the spec is approved.
 4. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
@@ -32,6 +32,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 | Date | Decision | Where recorded |
 | --- | --- | --- |
+| 2026-12-22 | Environment port: seven values an accepted rule reads, bound to a place by the host, evaporation as a multiplier, past answers fixed | `adr/0019-environment-port-contract.md` |
 | 2026-12-22 | Seed seasons (Phase 2) and wild flora hotspots (Phase 4): windows always return; minimum density everywhere; hotspots from places, never population; virtual collecting in the current region only | `adr/0018-seed-seasons-and-wild-hotspots.md` |
 | 2026-12-10 | Notices: in-app and web push in Phase 1, email later; kinds with category and level; subscription rules, most specific wins; notice plus delivery outbox with a Channels sender | `adr/0016-notices.md` |
 | 2026-12-10 | Plant state document format v1: grouped fields, 6-place rounding per grid step, strict reader, version and path check in the database | `adr/0015-plant-state-format-v1.md` |
@@ -101,3 +102,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-22 | Claude | Drafted proposed ADR 0018 seed seasons and wild hotspots (Spec v0.13.1) after Colin agreed the direction; a "zone" is the already settled region; raised W7, W8, W9. No code or database change |
 | 2026-12-22 | Claude | Colin accepted ADR 0018 as recommended (Spec v0.14.0, Architecture v0.8); two rows added to the settled decisions table |
 | 2026-12-22 | Claude | Compared Phase 1 scope with main for Colin, then drafted proposed ADR 0019 environment port contract (Spec v0.14.1) at his request. No code or database change |
+| 2026-12-22 | Claude | Colin accepted ADR 0019 as recommended (Spec v0.15.0, Architecture v0.9); A5 closed |
