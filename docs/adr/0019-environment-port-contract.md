@@ -1,8 +1,8 @@
 # 0019. The environment port contract
 
-Date: 2026-12-22 · Status: **Proposed**
+Date: 2026-12-22 · Status: **Accepted** 2026-12-22 (Colin)
 
-Answers `KNOWN-GAPS.md` A5 and fills `SPEC.md` §5 once accepted. Asked for by Colin 2026-12-22. The step function (ADR 0017) and the care rates (G11) both need it. No code is written from it until it is accepted and §5 is approved.
+Answers `KNOWN-GAPS.md` A5 and fills `SPEC.md` §5. Asked for by Colin 2026-12-22. The step function (ADR 0017) and the care rates (G11) both need it. No code is written from it until §5 is approved.
 
 ## Context
 
@@ -109,7 +109,7 @@ The moon formula uses the average cycle, so it drifts from the real moon. Agains
 
 ## Proposed interface
 
-A sketch for review, not compiled.
+A sketch, not compiled.
 
 ```csharp
 /// <summary>The world as one plant sees it. Already bound to that plant's place.</summary>
@@ -150,11 +150,9 @@ Pass. One interface with one method, one small record and one adapter. No new de
 
 ## Decision
 
-Not decided. **Recommended: 1B, 2B, 3B, 4B, 5A**, and P1 to P8 as listed.
+**Accepted by Colin, 2026-12-22: 1B, 2B, 3B, 4B, 5A**, and P1 to P8 as listed. Clarifies ADR 0017: sticky-trap leaves feed the plant when the soil is poor.
 
 ## Consequences
-
-If accepted:
 
 - `SPEC.md` §5 is filled from this ADR and A5 closes.
 - `ARCHITECTURE.md` replaces the draft interface. `PlantLocation`, light level, temperature, soil moisture and the `Season` type go.

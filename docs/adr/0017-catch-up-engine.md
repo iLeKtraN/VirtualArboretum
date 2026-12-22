@@ -52,7 +52,7 @@ Written down so it can be approved once; the order changes results, so it is par
 2. Apply care events that fall in this step (Decision 2).
 3. Hydration drains by the step's world time (evaporation × `DRT`/`TRI` modifiers).
 4. Development: if growth is permitted, the plant is not wilting or dying, and not dormant, biological age grows by step × factor × `PACE`.
-5. Nutrients are used in proportion to the biological seconds just grown (`NUT`); `CARN` tops up if low and the port's soil nutrients allow.
+5. Nutrients are used in proportion to the biological seconds just grown (`NUT`); `CARN` tops up if low and the port reports poor soil (wording clarified by ADR 0019, 2026-12-22).
 6. Stress rises if any need is unmet (dry, hungry, waterlogged, root burn), falls if all are met (`VIG`, `LUM` cost); band moves with hysteresis.
 7. Death (stress reaches 1) or drought dormancy instead, for an expressed `RES` plant whose only unmet need is water; revival when watered.
 8. Stage from biological age plus offsets; flowering accrues `spent_flowers`, wilting accrues `damaged_growth`; rebloom flush check at the end of flowering; death from old age at the end of senescence.
