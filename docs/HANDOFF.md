@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-19 · Phase 1 (One plant), design stage
+Last updated: 2026-12-22 · Phase 1 (One plant), design stage
 
 This is the living status file and the project's ground truth. It outranks anything a chat or agent assumes. Update it at the end of every working session. **(Assumption)** It fills the role the original handoff called `PROJECT-STATUS.md`; rename it if Colin prefers that name.
 
@@ -14,6 +14,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## In progress
 
+- ADR 0018 (seed seasons and wild hotspots) **proposed** 2026-12-22 for Phases 2 and 4. Colin agreed the direction; the ten decisions (recommended 1B, 2B, 3B, 4B, 5C, 6B, 7B, 8B, 9A, 10B) and starting values await review. Virtual visits, an in-person keepsake and storing no coordinates are assumptions Colin has not confirmed separately. Raises W7 to W9. Does not block Phase 1.
 - ADR 0017 (catch-up engine) **accepted** 2026-12-19 with all recommended options; migration 0009 applied 2026-12-19 (backup `VirtualArboretum-pre-0009-20261219T223945Z.bak`, verified). Proposed version, lists what the engine involves and nine decisions for Colin (recommended 1C, 2A, 3B, 4A, 5a B, 5b B, 6B, 7B, 8B, 9B engagement milestones; several plants stay in Phase 3, Colin 2026-12-19; plus small rules S1 to S6). Raises G11 (care rates) and G12 (touch-closing discovery). Prerequisites before code: accept 0017, port contract (§5, A5), rates ADR (G11), mark spec sections Approved.
 - ADR 0016 (notices) accepted 2026-12-10: 1B, 2 (in-app and web push now, email later), 3C, 4B (4C kept as fallback), 5D (tables plus an in-process `Channel<long>` sender). Migration 0008 applied 2026-12-10. Next for notices: the host's notice writer and web push sender when the host exists; email after G10. Migration 0008 is drafted inside the ADR only; nothing written to `db/migrations/` or the database.
 - ADR 0015 (plant state format v1) accepted 2026-12-10. Migration `0007_plant_state_check.sql` applied 2026-12-10 after the three scratch checks passed (ADR 0015 Decision 3 settled: 6-place numbers round-trip unchanged on SQL Server 2025). Spec §3.1 and §8 still to point at the format (ADR 0015 rollout step 3).
@@ -95,3 +96,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-19 | Claude | Added Decision 9 (engagement milestones) and moved stage shares to the rules file at Colin's request; Colin chose an in-place change to state format v1. Colin accepted ADR 0017 (Spec v0.13.0, Architecture v0.7); wrote `db/migrations/0009_life_rules_version.sql` (not yet applied) |
 | 2026-12-19 | Claude | Scratch database `VirtualArboretum_scratch_0009` (0001 to 0009, catalogue v1, founder) passed: constraint trusted with the new path; v1 document without `life_rules_version` rejected (547), with it accepted; rerunning 0009 with a plant row refused (51040), constraint intact. Dropped. Real dry run shows only 0009 pending. Not yet applied. ADR 0015 example gains `life_rules_version` |
 | 2026-12-19 | Claude | Applied 0009 to `VirtualArboretum` after Colin's yes: `dbo.plant` empty; backup `VirtualArboretum-pre-0009-20261219T223945Z.bak` (verified); dry run showed only 0009; 9 rows in `dbo.schema_version`; `ck_plant_state_shape` trusted with the new path; second dry run clean |
+| 2026-12-22 | Claude | Drafted proposed ADR 0018 seed seasons and wild hotspots (Spec v0.13.1) after Colin agreed the direction; a "zone" is the already settled region; raised W7, W8, W9. No code or database change |

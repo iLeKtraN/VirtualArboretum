@@ -21,6 +21,9 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | W4 | Does carried seed need to suit the destination's climate? | 5 |
 | W6 | Can a gardener plant from a shared genome code, and how does that square with the traveller rule? | 2 |
 | W5 | Does the weather model run on coarse hexes at a fixed tick, from a fixed seed for replay? | 5 |
+| W7 | What season calendar do tropical and polar regions use, where four seasons don't fit? (ADR 0018) | 2 |
+| W8 | Does Wikidata list enough parks, gardens, reserves and resorts in rural regions to supply hotspots? (ADR 0018) | 4 |
+| W9 | Which further founder plants are needed: at least two more common annuals, then a first shrub or tree? (ADR 0018) | 2 |
 
 ## Unconfirmed assumptions (from stubbing the docs)
 
