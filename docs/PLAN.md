@@ -32,9 +32,9 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 ## Phase notes
 
 - **Phase 1** is the whole of the first specification: a full life cycle driven by a genome, gardener care and a fixed test environment behind the environment port.
-- **Phase 2** brings the world clock: seasons and day/night from the gardener's location, gating the compressed biological clock.
+- **Phase 2** brings the world clock: seasons and day/night from the gardener's location, gating the compressed biological clock. Proposed: a seasonal seed shelf (ADR 0018).
 - **Phase 3** adds several plants per gardener, with pollination and hybrids inside one garden.
-- **Phase 4** makes one H3 region a shard: gardeners see each other's plants, with in-region pollinators.
+- **Phase 4** makes one H3 region a shard: gardeners see each other's plants, with in-region pollinators. Proposed: wild flora and hotspots (ADR 0018).
 - **Phase 5** adds portals for read-only visits, weather and wind carrying pollen across regions, and travellers carrying seed.
 - Phases 4 and 5 are where the one-person constraint bites hardest.
 
