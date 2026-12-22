@@ -33,7 +33,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | A2 | ASP.NET Core minimal APIs as the host | ARCHITECTURE |
 | A3 | Vite + plain CSS custom properties for the front end | ARCHITECTURE |
 | A4 | xUnit, Conventional Commits, forward-only numbered SQL migrations (SQL naming settled by ADR 0005; runner settled by ADR 0006: DbUp) | AGENTS, DEPLOYMENT |
-| A5 | Draft `IEnvironment` interface shape | ARCHITECTURE |
+| A5 | Draft `IEnvironment` interface shape. Replacement proposed in ADR 0019, awaiting Colin | ARCHITECTURE |
 | A7 | `docs/HANDOFF.md` replaces the handoff's planned `PROJECT-STATUS.md` (a status file uploaded periodically that outranks chat) | HANDOFF |
 | A8 | Hosting target (Windows/IIS vs Linux/Docker vs other) | DEPLOYMENT |
 

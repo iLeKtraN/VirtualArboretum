@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.14.0 · Status: **Draft skeleton** · Owner: Colin
+Version 0.14.1 · Status: **Draft skeleton** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
 
@@ -151,7 +151,7 @@ Starting targets for the founder with no care: stress starts at ~2.5 real days, 
 
 ## 5. Environment port contract
 
-TBD. Inputs the plant asks for and the guarantees an adapter must meet. Draft interface in `ARCHITECTURE.md`.
+TBD. Inputs the plant asks for and the guarantees an adapter must meet. Proposed 2026-12-22, not decided: `adr/0019-environment-port-contract.md` (what the port reports, how a place is bound, what evaporation means, how firm answers are, the fixed environment's values).
 
 ## 6. Rendering
 
@@ -245,3 +245,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.13.0 | 2026-12-19 | §2.2, §8, §9: catch-up engine accepted (ADR 0017); §8 state format v1 gains `development.life_rules_version` in place (migration 0009) |
 | 0.13.1 | 2026-12-22 | §1: out-of-scope list points to proposed ADR 0018 (seed seasons and wild hotspots, Phases 2 and 4); not decided, Phase 1 unchanged |
 | 0.14.0 | 2026-12-22 | §1: ADR 0018 accepted (seed seasons in Phase 2, wild hotspots in Phase 4); still out of Phase 1 scope |
+| 0.14.1 | 2026-12-22 | §5: points to proposed ADR 0019 (environment port contract, A5); recommendation recorded, not decided |
