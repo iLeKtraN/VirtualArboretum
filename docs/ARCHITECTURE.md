@@ -84,7 +84,7 @@ Pure domain library with no I/O. **(Assumption)** Project name `VirtualArboretum
 
 ### Environment port
 
-A single interface owned by the core. **(Assumption)** first draft shape:
+A single interface owned by the core. **(Assumption)** first draft shape, with a replacement proposed in ADR 0019 (not decided):
 
 ```csharp
 public interface IEnvironment
