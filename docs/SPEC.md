@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.15.0 · Status: **Draft skeleton** · Owner: Colin
+Version 0.15.1 · Status: **Draft skeleton** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
 
@@ -149,6 +149,8 @@ One `stress` value (0 to 1) rises while any need is unmet and falls while all ar
 
 Starting targets for the founder with no care: stress starts at ~2.5 real days, wilting at ~4 days, death at ~7 days. Water every 2 to 3 days and feed about weekly. No holiday mode in Phase 1. Exception (ADR 0009): a resurrection plant (`RES`) goes dormant instead of dying when dryness alone would kill it, and revives when watered.
 
+**Rates:** formulas and starting values are proposed in `adr/0020-care-and-stress-rates.md` (2026-12-22), not decided.
+
 ## 5. Environment port contract
 
 **Accepted 2026-12-22 (`adr/0019-environment-port-contract.md`).** The port is the only way the plant core sees the world. It is read-only, and has one method: conditions at a UTC instant. The host hands the core an environment already set up for the plant's place, so the core never holds a location. Interface: `ARCHITECTURE.md`.
@@ -269,3 +271,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.14.0 | 2026-12-22 | §1: ADR 0018 accepted (seed seasons in Phase 2, wild hotspots in Phase 4); still out of Phase 1 scope |
 | 0.14.1 | 2026-12-22 | §5: points to proposed ADR 0019 (environment port contract, A5); recommendation recorded, not decided |
 | 0.15.0 | 2026-12-22 | §5 filled: environment port contract accepted (ADR 0019); A5 closed |
+| 0.15.1 | 2026-12-22 | §4: points to proposed ADR 0020 (care and stress rates, G11); recommendation recorded, not decided |
