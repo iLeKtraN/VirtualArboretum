@@ -1,8 +1,8 @@
 # 0018. Seed seasons and wild hotspots
 
-Date: 2026-12-22 · Status: **Proposed** (for Phases 2 and 4; nothing here changes Phase 1)
+Date: 2026-12-22 · Status: **Accepted** 2026-12-22 (Colin), for Phases 2 and 4; nothing here changes Phase 1
 
-Answers Colin's questions of 2026-12-22: should seeds and saplings be available only at certain times, and should geographic zones have hotspots with denser natural flora? Colin agreed to the direction the same day. This ADR turns it into decisions, and raises `KNOWN-GAPS.md` W7 to W9.
+Answers Colin's questions of 2026-12-22: should seeds and saplings be available only at certain times, and should geographic zones have hotspots with denser natural flora? Colin agreed to the direction, then accepted this ADR, the same day. Raises `KNOWN-GAPS.md` W7 to W9.
 
 ## Context
 
@@ -15,7 +15,7 @@ Answers Colin's questions of 2026-12-22: should seeds and saplings be available 
 - Hotspots come from parks, gardens, reserves and resorts. **Population never raises wild density.**
 - Every zone has a decent minimum density. Hotspots add variety and slightly better odds of a rare find, never exclusive access.
 
-### Assumed, not named separately by Colin
+### Assumptions in the draft, accepted with it
 
 - **Assumption 1:** hotspots are visited on a virtual map, not in person (Decision 6).
 - **Assumption 2:** being there in person may earn a small bonus (Decision 7).
@@ -166,11 +166,11 @@ Indicative only. No migration is proposed.
 
 ## Decision
 
-Not decided. Colin has agreed the direction listed under Context; the options and starting values above await Colin's review.
+**Accepted by Colin, 2026-12-22, as recommended: 1B, 2B, 3B, 4B, 5C, 6B, 7B, 8B, 9A, 10B.** This includes Assumptions 1 to 3. The starting values are for tuning. Each part is still specified in its own phase before any code is written.
 
-## Consequences if accepted
+## Consequences
 
-- No settled decision changes. Phase 1 scope, code and database are unaffected.
+- No existing settled decision changes; `ARCHITECTURE.md` gains two rows (seed seasons, wild flora and hotspots). Phase 1 scope, code and database are unaffected.
 - The Phase 2 spec gains the season calendar, shelf, held seed and out-of-season planting. The Phase 4 spec gains wild flora and hotspots.
 - Planting gains an optional starting age for saplings.
 - More founders must be authored: at least two more common annuals, then a first shrub or tree.

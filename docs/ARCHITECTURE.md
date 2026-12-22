@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.7 · Draft · Phase 1 focus
+Version 0.8 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -29,6 +29,8 @@ Copied from the original handoff (2026-11-25); they came out of the November 202
 | Sharding | One arboretum per region; others may visit through a portal but take part only in their own geocentric arboretum |
 | Visiting | A visit is read-only: a query against another shard, never a command |
 | Weather | Virtual weather, water cycle and global air currents as structured chaos |
+| Seed seasons | From Phase 2, seed and sapling availability follows the season at the gardener's approximate location; every window returns, common annuals are always available, collected seed is kept. Saplings start at `vegetative`. Lives in the host, not the core (ADR 0018, 2026-12-22) |
+| Wild flora and hotspots | From Phase 4, flora is generated on view and stored only when collected. Minimum density everywhere, hotspots from parks, gardens, reserves and resorts, never from population; equal collecting allowance; collecting is virtual and only in the current region; no coordinates stored; mutation rates never vary by place (ADR 0018, 2026-12-22) |
 | Cross-region spread | Pollen can cross hex borders, by wind direction and distance |
 | Travellers | Participation follows the gardener's actual location; travellers can bring seed in or carry seed home, acting as pollinators |
 

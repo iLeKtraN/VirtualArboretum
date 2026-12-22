@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.13.1 · Status: **Draft skeleton** · Owner: Colin
+Version 0.14.0 · Status: **Draft skeleton** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
 
@@ -21,7 +21,7 @@ Sections marked **TBD** are placeholders. Items marked **(Assumption)** are prop
 - Multiple plants, pollination, hybrids (Phase 3).
 - Shared regions, other gardeners, pollinators (Phase 4).
 - Portals, weather, wind, travellers (Phase 5).
-- Seasonal seed and sapling availability (Phase 2) and wild flora hotspots (Phase 4): proposed, not decided, in `adr/0018-seed-seasons-and-wild-hotspots.md`.
+- Seasonal seed and sapling availability (Phase 2) and wild flora hotspots (Phase 4): accepted 2026-12-22, `adr/0018-seed-seasons-and-wild-hotspots.md`; specified in those phases.
 
 The world-layer questions (H3 resolution, travel, location verification, seed climate fit, weather tick) are listed in `KNOWN-GAPS.md` and wait for their phases.
 
@@ -244,3 +244,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.12.1 | 2026-12-19 | §2.2: points to proposed ADR 0017 (catch-up engine); recommendation recorded, not decided |
 | 0.13.0 | 2026-12-19 | §2.2, §8, §9: catch-up engine accepted (ADR 0017); §8 state format v1 gains `development.life_rules_version` in place (migration 0009) |
 | 0.13.1 | 2026-12-22 | §1: out-of-scope list points to proposed ADR 0018 (seed seasons and wild hotspots, Phases 2 and 4); not decided, Phase 1 unchanged |
+| 0.14.0 | 2026-12-22 | §1: ADR 0018 accepted (seed seasons in Phase 2, wild hotspots in Phase 4); still out of Phase 1 scope |
