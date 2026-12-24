@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../VirtualArboretum.Plant.Core/VirtualArboretum.Plant.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The plant core: pure, no I/O. It must never reference another project or a package
+       (AGENTS.md, architecture guard rails); CoreReferencesTests checks this. -->
+
+</Project>

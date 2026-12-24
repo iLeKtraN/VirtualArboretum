@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/VirtualArboretum.Environment.Fixed/VirtualArboretum.Environment.Fixed.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The contract tests every environment adapter must pass (ADR 0019, P8). -->
+    <Compile Include="../Shared/EnvironmentContractTests.cs" Link="EnvironmentContractTests.cs" />
+  </ItemGroup>
+
+</Project>

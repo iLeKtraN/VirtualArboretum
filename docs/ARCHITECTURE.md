@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.9 · Draft · Phase 1 focus
+Version 0.10 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -130,6 +130,8 @@ Migrations: forward-only SQL files in `db/migrations/`, applied by `src/VirtualA
 
 Dependencies: `dbup-sqlserver` 7.2.0 and `Microsoft.Extensions.Configuration.UserSecrets` / `.EnvironmentVariables` (migrations runner only, ADR 0006), plus a security pin of `System.Security.Cryptography.Pkcs` 10.0.16 over the vulnerable transitive 9.0.11 from `Microsoft.Data.SqlClient` 6.1.4 (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7). A repo-level `nuget.config` lets `dbup-core` and `dbup-sqlserver` through package source mapping.
 
+Test projects use `xunit.v3` 4.0.4 (Apache-2.0) on Microsoft Testing Platform, chosen in `global.json`; `nuget.config` lets `xunit.*` through. The plant core has no package references, and a test enforces that. `Directory.Build.props` holds the shared build settings, and turns off the SDK's git lookup because the .NET 10 SDK can't read this repository's SHA-256 objects.
+
 ### Front end
 
 **(Assumption)** TypeScript with a lightweight build (Vite) and plain CSS with custom properties. Rendering approach (procedural from genome, or assets) is an open question. Candidate for procedural: Canvas 2D or SVG with L-system-style growth.
@@ -146,6 +148,8 @@ src/
   VirtualArboretum.Tools.Simulate/        dev console: runs a plant's life as CSV for tuning (ADR 0017)
 tests/
   VirtualArboretum.Plant.Core.Tests/
+  VirtualArboretum.Environment.Fixed.Tests/
+  Shared/                                 contract tests linked into each adapter's test project
   VirtualArboretum.Api.Tests/
 db/migrations/
 web/

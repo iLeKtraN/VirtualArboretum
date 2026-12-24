@@ -1,8 +1,8 @@
 # Specification: Phase 1, One Plant
 
-Version 0.16.0 · Status: **Draft skeleton** · Owner: Colin
+Version 0.17.0 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
 
-This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
+This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
 Sections marked **TBD** are placeholders. Items marked **(Assumption)** are proposals to confirm.
 
@@ -39,6 +39,8 @@ The handoff states these two shape the plant core and belong in the spec's openi
 - **Engine (accepted 2026-12-19, `adr/0017-catch-up-engine.md`):** one-hour steps on UTC hour boundaries. Care applies from the start of the step it falls in. A plant's life starts at the next hour after planting (`planted_at` rounded up). Reads save to the last boundary, then project the rest to now without saving. Random draws come from a counter-based hash keyed by plant seed, step and purpose; whether and when a sport appears is drawn once at planting. The next event is predicted by simulating forward with no care, up to 14 days. Every write path locks the plant row first and stamps world time inside the lock. Care rates, stage shares and milestones live in a versioned rules file (`rules/core-rules.vNNNN.json`); a plant keeps the stage shares and milestones of the rules version it was planted with, while other rule and factor changes apply from its next catch-up. The order of work inside a step is fixed by the ADR.
 
 ## 3. Domain model
+
+Status: **Approved** 2026-12-24 (Colin). Open detail: when touch-closing leaves count as discovered (G12).
 
 ### 3.1 Plant
 Identity (internal id plus a public id), owning gardener, germline genome, random seed, planted time, stage, alive flag, accumulated biological age, checkpoint time (`state_as_of`), a versioned core-owned state document (health, hydration, nutrients and so on, shape set by §4; format version 1 in §8, ADR 0015), predicted next event, and any somatic sports. Care history and notable events are append-only logs. Stored shape: ADR 0005.
@@ -123,6 +125,8 @@ Founder annual: about 27 real days from planting to death (seed ~1 day, seedling
 
 ## 4. Gardener care
 
+Status: **Approved** 2026-12-24 (Colin)
+
 Gardener interaction is part of the starting slice: the gardener comes back regularly to tend the plant, like a virtual pet, and the plant grows and flowers, or wilts and dies, depending on that care.
 
 **Accepted 2026-12-10 (`adr/0008-care-and-neglect.md`).** Three actions: water, feed, prune. Shelter is deferred to the Phase 2 spec (seasons), since the fixed environment has nothing to shelter from. Needs are meters in the core-owned state: hydration drains on world time (base rate from the environment port's evaporation value, slowed by `DRT` and `TRI`); nutrients are used by biological growth (`NUT`). No cooldowns: over-care has natural penalties.
@@ -164,6 +168,8 @@ Starting targets for the founder with no care: stress starts at ~2.5 real days, 
 
 ## 5. Environment port contract
 
+Status: **Approved** 2026-12-24 (Colin)
+
 **Accepted 2026-12-22 (`adr/0019-environment-port-contract.md`).** The port is the only way the plant core sees the world. It is read-only, and has one method: conditions at a UTC instant. The host hands the core an environment already set up for the plant's place, so the core never holds a location. Interface: `ARCHITECTURE.md`.
 
 | Value | Range | Meaning | Fixed environment (Phase 1) |
@@ -197,6 +203,8 @@ TBD. Procedural from genome and stage, or assets chosen by them (open question).
 TBD. Minimum: view plant, see stage and health, perform care actions, see a short history.
 
 ## 8. Persistence
+
+Status: **Approved** 2026-12-24 (Colin)
 
 **Accepted 2026-12-09** (`adr/0005-one-plant-persistence-schema.md`), migration `db/migrations/0001_initial.sql`, SQL Server 2025.
 
@@ -285,3 +293,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.15.0 | 2026-12-22 | §5 filled: environment port contract accepted (ADR 0019); A5 closed |
 | 0.15.1 | 2026-12-22 | §4: points to proposed ADR 0020 (care and stress rates, G11); recommendation recorded, not decided |
 | 0.16.0 | 2026-12-24 | §4.2 added and §9 extended: care and stress rates accepted (ADR 0020, 1A, 2C, 3B, 4B); rules file version 1; G11 closed |
+| 0.17.0 | 2026-12-24 | §3, §4, §5 and §8 approved by Colin; code for them may start. §6, §7 and §9 still open |

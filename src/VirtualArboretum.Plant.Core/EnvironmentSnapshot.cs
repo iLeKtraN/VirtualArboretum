@@ -1,0 +1,46 @@
+using System.Runtime.CompilerServices;
+
+namespace VirtualArboretum.Plant.Core;
+
+/// <summary>
+/// What the environment port reports for one instant (SPEC §5). An out-of-range value throws, so a bad
+/// answer stops the catch-up instead of becoming part of the plant's life (ADR 0019, P5).
+/// </summary>
+public sealed record EnvironmentSnapshot
+{
+    /// <summary>The world clock's gate on the biological clock.</summary>
+    public required bool GrowthPermitted { get; init; }
+
+    /// <summary>Compass direction of the sun, 0 up to 360 (90 east, 180 south). Null at night.</summary>
+    public required double? SunAzimuthDegrees
+    {
+        get;
+        init => field = value is { } degrees ? RequireBelow(degrees, 360) : null;
+    }
+
+    /// <summary>Moon phase, 0 up to 1: 0 is new, 0.5 is full.</summary>
+    public required double MoonPhase { get; init => field = RequireBelow(value, 1); }
+
+    /// <summary>Multiplier on the drying rate, 0 to 5. 1.0 is normal.</summary>
+    public required double Evaporation { get; init => field = RequireUpTo(value, 5); }
+
+    /// <summary>Richness of the ground, 0 (barren) to 1 (rich).</summary>
+    public required double SoilNutrients { get; init => field = RequireUpTo(value, 1); }
+
+    /// <summary>Whether a mature perennial may start a flowering cycle.</summary>
+    public required bool InFloweringSeason { get; init; }
+
+    /// <summary>Day or night, worked out from the sun so the two can't disagree.</summary>
+    public bool IsDaylight => SunAzimuthDegrees is not null;
+
+    // Written as "not in range" so that NaN fails too.
+    private static double RequireUpTo(double value, double maximum, [CallerMemberName] string name = "") =>
+        value >= 0 && value <= maximum
+            ? value
+            : throw new ArgumentOutOfRangeException(name, value, $"Must be from 0 to {maximum}.");
+
+    private static double RequireBelow(double value, double limit, [CallerMemberName] string name = "") =>
+        value >= 0 && value < limit
+            ? value
+            : throw new ArgumentOutOfRangeException(name, value, $"Must be from 0 up to, but not including, {limit}.");
+}
