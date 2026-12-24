@@ -38,6 +38,12 @@ public sealed class PlantWorld
     /// <summary>The newest rules.</summary>
     public CoreRules CurrentRules { get; }
 
+    /// <summary>What a trait is called, by its code. The newest catalogue's name counts.</summary>
+    public string NameTrait(string code) =>
+        _catalogues.Values.OrderByDescending(catalogue => catalogue.Version)
+            .SelectMany(catalogue => catalogue.Traits)
+            .FirstOrDefault(trait => trait.Code == code)?.Name ?? code;
+
     internal GeneCatalogue GetCatalogue(int version) =>
         _catalogues.TryGetValue(version, out var catalogue)
             ? catalogue

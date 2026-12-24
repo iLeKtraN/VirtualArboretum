@@ -6,7 +6,28 @@ namespace VirtualArboretum.Persistence.SqlServer;
 /// <param name="Plant">The plant at the last step boundary.</param>
 /// <param name="PendingCare">Care given since that boundary, which the plant hasn't lived yet.</param>
 /// <param name="NewEvents">What happened since it was last saved, in order.</param>
-public sealed record PlantVisit(PlantCheckpoint Plant, IReadOnlyList<CareEvent> PendingCare, IReadOnlyList<PlantEvent> NewEvents);
+/// <param name="Seen">The plant at this moment, care included, to show and never to save.</param>
+/// <param name="Needs">When it will next need water and food.</param>
+public sealed record PlantVisit(
+    PlantCheckpoint Plant, IReadOnlyList<CareEvent> PendingCare, IReadOnlyList<PlantEvent> NewEvents, PlantCheckpoint Seen, NeedForecast Needs);
+
+/// <summary>What came of planting a seed.</summary>
+/// <param name="Outcome">Whether it was planted.</param>
+/// <param name="PublicId">The new plant, if there is one.</param>
+public sealed record PlantingResult(PlantingOutcome Outcome, Guid? PublicId);
+
+/// <summary>Whether a seed was planted, and why not.</summary>
+public enum PlantingOutcome
+{
+    /// <summary>There is a new plant.</summary>
+    Planted,
+
+    /// <summary>The gardener already has a living plant (ADR 0023).</summary>
+    PlantIsAlive,
+
+    /// <summary>There is no such founder.</summary>
+    UnknownFounder,
+}
 
 /// <summary>What came of a care request.</summary>
 /// <param name="Outcome">Whether the care was recorded.</param>

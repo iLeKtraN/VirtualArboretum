@@ -32,15 +32,21 @@ public sealed class PlantStore
         (_connectionString, _world, _clock) = (connectionString, world, clock);
     }
 
-    /// <summary>Plants a founder seed, whose life starts at the next step boundary. Returns its public id.</summary>
+    /// <summary>
+    /// Plants a founder seed, whose life starts at the next step boundary. Refused while the gardener has a living plant
+    /// (ADR 0023): the plant is caught up first, so one that has died since it was last seen doesn't stand in the way.
+    /// </summary>
     /// <param name="gardenerId">Whose plant it is.</param>
     /// <param name="founderCode">Which founder, such as <c>annual-01</c>.</param>
     /// <param name="randomSeed">The plant's own seed for chance, which must be different for every plant.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    /// <exception cref="ArgumentException">There is no such founder.</exception>
-    public async Task<Guid> PlantFounderAsync(long gardenerId, string founderCode, long randomSeed, CancellationToken cancellationToken = default)
+    public async Task<PlantingResult> PlantFounderAsync(long gardenerId, string founderCode, long randomSeed, CancellationToken cancellationToken = default)
     {
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        if (await HasLivingPlantAsync(work, gardenerId, cancellationToken))
+        {
+            return new PlantingResult(PlantingOutcome.PlantIsAlive, null);
+        }
 
         long genomeId;
         Genome genome;
@@ -55,7 +61,7 @@ public sealed class PlantStore
             await using var reader = await find.ExecuteReaderAsync(cancellationToken);
             if (!await reader.ReadAsync(cancellationToken))
             {
-                throw new ArgumentException($"There is no founder '{founderCode}'.", nameof(founderCode));
+                return new PlantingResult(PlantingOutcome.UnknownFounder, null);
             }
 
             genomeId = reader.GetInt64(0);
@@ -78,12 +84,12 @@ public sealed class PlantStore
         insert.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
         insert.Parameters.Add("@genome_id", SqlDbType.BigInt).Value = genomeId;
         insert.Parameters.Add("@random_seed", SqlDbType.BigInt).Value = randomSeed;
-        AddTime(insert, "@planted_at", plantedAt);
+        Work.AddTime(insert, "@planted_at", plantedAt);
         AddCheckpoint(insert, start, life.PredictNext(start, [], _world.Environment), genome);
         var publicId = (Guid)(await insert.ExecuteScalarAsync(cancellationToken))!;
 
         await work.CommitAsync(cancellationToken);
-        return publicId;
+        return new PlantingResult(PlantingOutcome.Planted, publicId);
     }
 
     /// <summary>Brings a plant up to the current step and saves it. Null if there is no such plant.</summary>
@@ -129,7 +135,7 @@ public sealed class PlantStore
         if (outcome == CareOutcome.Recorded)
         {
             await InsertCareAsync(work, stored, action, now, requestId, cancellationToken);
-            visit = visit with { PendingCare = [.. visit.PendingCare, new CareEvent(now, action)] };
+            visit = Look(stored, visit.Plant, [.. visit.PendingCare, new CareEvent(now, action)], visit.NewEvents, now);
         }
 
         // New care changes what happens next, even when the plant hasn't moved on.
@@ -218,7 +224,7 @@ public sealed class PlantStore
             ORDER BY occurred_at, care_event_id;
             """);
         select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
-        AddTime(select, "@from", from);
+        Work.AddTime(select, "@from", from);
 
         var care = new List<CareEvent>();
         await using var reader = await select.ExecuteReaderAsync(cancellationToken);
@@ -245,7 +251,7 @@ public sealed class PlantStore
             insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = stored.PlantId;
             insert.Parameters.Add("@kind", SqlDbType.VarChar, 32).Value = item.Kind;
             insert.Parameters.Add("@detail", SqlDbType.NVarChar, -1).Value = (object?)item.Detail ?? DBNull.Value;
-            AddTime(insert, "@occurred_at", item.OccurredAt);
+            Work.AddTime(insert, "@occurred_at", item.OccurredAt);
             await insert.ExecuteNonQueryAsync(cancellationToken);
         }
 
@@ -256,7 +262,53 @@ public sealed class PlantStore
 
         var hasMoved = advance.Checkpoint.AsOf != from.AsOf;
         CareEvent[] pending = hasMoved ? [.. stored.Care.Where(item => item.OccurredAt >= advance.Checkpoint.AsOf)] : [.. stored.Care];
-        return new PlantVisit(advance.Checkpoint, pending, advance.Events);
+        return Look(stored, advance.Checkpoint, pending, advance.Events, now);
+    }
+
+    private PlantVisit Look(
+        StoredPlant stored, PlantCheckpoint plant, IReadOnlyList<CareEvent> pending, IReadOnlyList<PlantEvent> newEvents, DateTimeOffset now) => new(
+            plant,
+            pending,
+            newEvents,
+            stored.Life.Project(plant, now, pending, _world.Environment),
+            stored.Life.PredictNeeds(plant, pending, _world.Environment));
+
+    // Locks the gardener's row, so that two requests can't both find no living plant.
+    private async Task<bool> HasLivingPlantAsync(Work work, long gardenerId, CancellationToken cancellationToken)
+    {
+        await using var select = work.Command("""
+            SELECT gardener_id FROM dbo.gardener WITH (UPDLOCK, ROWLOCK) WHERE gardener_id = @gardener_id;
+            SELECT public_id FROM dbo.plant WHERE gardener_id = @gardener_id AND is_alive = 1;
+            """);
+        select.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
+
+        var living = new List<Guid>();
+        await using (var reader = await select.ExecuteReaderAsync(cancellationToken))
+        {
+            await reader.NextResultAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                living.Add(reader.GetGuid(0));
+            }
+        }
+
+        foreach (var publicId in living)
+        {
+            var stored = (await LockAsync(work, publicId, cancellationToken))!;
+            var visit = await LiveAsync(work, stored, Now(), cancellationToken);
+            if (visit.Plant.IsAlive)
+            {
+                return true;
+            }
+
+            // Another request may have saved the death between the query and the lock.
+            if (visit.Plant.AsOf != stored.Checkpoint.AsOf)
+            {
+                await SaveCheckpointAsync(work, stored, visit, cancellationToken);
+            }
+        }
+
+        return false;
     }
 
     // Two plants can grow the same branch genome at the same moment, so looking and adding are one locked step.
@@ -278,7 +330,7 @@ public sealed class PlantStore
         insert.Parameters.Add("@catalogue_version", SqlDbType.Int).Value = sport.Genome.Catalogue.Version;
         insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
         insert.Parameters.Add("@branch_key", SqlDbType.VarChar, 32).Value = sport.Key;
-        AddTime(insert, "@arose_at", sport.AroseAt);
+        Work.AddTime(insert, "@arose_at", sport.AroseAt);
         await insert.ExecuteNonQueryAsync(cancellationToken);
     }
 
@@ -302,7 +354,7 @@ public sealed class PlantStore
         insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = stored.PlantId;
         insert.Parameters.Add("@action", SqlDbType.VarChar, 32).Value = code;
         insert.Parameters.Add("@parameters", SqlDbType.NVarChar, -1).Value = (object?)parameters ?? DBNull.Value;
-        AddTime(insert, "@occurred_at", occurredAt);
+        Work.AddTime(insert, "@occurred_at", occurredAt);
         insert.Parameters.Add("@client_request_id", SqlDbType.UniqueIdentifier).Value = requestId;
         await insert.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -331,65 +383,19 @@ public sealed class PlantStore
         command.Parameters.Add("@stage", SqlDbType.VarChar, 32).Value = LifeStageCodes.ToCode(plant.Stage);
         command.Parameters.Add("@is_alive", SqlDbType.Bit).Value = plant.IsAlive;
         command.Parameters.Add("@biological_age_s", SqlDbType.Float).Value = (double)plant.BiologicalAgeSeconds;
-        AddTime(command, "@state_as_of", plant.AsOf);
+        Work.AddTime(command, "@state_as_of", plant.AsOf);
         command.Parameters.Add("@state_format_version", SqlDbType.SmallInt).Value = (short)PlantState.FormatVersion;
         command.Parameters.Add("@state", SqlDbType.NVarChar, -1).Value = plant.State.Write();
 
         // When the event can be produced, not when it is dated, or the notice job would come an hour early (ADR 0022).
-        AddTime(command, "@next_event_at", next?.ReadyAt);
+        Work.AddTime(command, "@next_event_at", next?.ReadyAt);
         command.Parameters.Add("@next_event_kind", SqlDbType.VarChar, 32).Value = (object?)next?.Event.Kind ?? DBNull.Value;
         command.Parameters.Add("@has_sport", SqlDbType.Bit).Value = plant.HasSport;
         command.Parameters.Add("@rules_version", SqlDbType.VarChar, 32).Value = _world.DescribeVersions(genome);
         command.Parameters.Add("@compression_factor", SqlDbType.Float).Value = _world.CompressionFactor;
     }
 
-    private static void AddTime(SqlCommand command, string name, DateTimeOffset? value)
-    {
-        var parameter = command.Parameters.Add(name, SqlDbType.DateTimeOffset);
-        parameter.Scale = 3;
-        parameter.Value = (object?)value ?? DBNull.Value;
-    }
-
     /// <summary>A plant as read under the lock.</summary>
     private sealed record StoredPlant(
         long PlantId, byte[] RowVersion, Genome Genome, PlantLife Life, PlantCheckpoint Checkpoint, bool IsAtStart, List<CareEvent> Care);
-
-    /// <summary>One connection and transaction. Anything not committed is undone.</summary>
-    private sealed class Work : IAsyncDisposable
-    {
-        private readonly SqlConnection _connection;
-        private SqlTransaction? _transaction;
-
-        private Work(SqlConnection connection) => _connection = connection;
-
-        public static async Task<Work> StartAsync(string connectionString, CancellationToken cancellationToken)
-        {
-            var work = new Work(new SqlConnection(connectionString));
-            try
-            {
-                await work._connection.OpenAsync(cancellationToken);
-                work._transaction = (SqlTransaction)await work._connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
-                return work;
-            }
-            catch
-            {
-                await work.DisposeAsync();
-                throw;
-            }
-        }
-
-        public SqlCommand Command(string sql) => new(sql, _connection, _transaction);
-
-        public Task CommitAsync(CancellationToken cancellationToken) => _transaction!.CommitAsync(cancellationToken);
-
-        public async ValueTask DisposeAsync()
-        {
-            if (_transaction is not null)
-            {
-                await _transaction.DisposeAsync();
-            }
-
-            await _connection.DisposeAsync();
-        }
-    }
 }

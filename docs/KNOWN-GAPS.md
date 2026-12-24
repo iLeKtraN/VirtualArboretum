@@ -7,6 +7,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | # | Gap | Blocks | Notes |
 | --- | --- | --- | --- |
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
+| G17 | What does the page say about a seed before it is planted? The stored founder description is for designers and lists hidden traits, so the API leaves it out and sends only the name | Planting page | SPEC §7.4, ADR 0023 |
 | G16 | May a gardener name their plant? It would need a `name` column on `plant`, cheapest to add before any plant exists | Planting page and history | SPEC §7.4 |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
 

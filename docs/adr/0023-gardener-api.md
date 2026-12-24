@@ -1,6 +1,6 @@
 # 0023. The gardener's API
 
-Date: 2026-12-24 · Status: **Accepted** 2026-12-24 (Colin): 1B, 2B, 3A, R1 to R7. Nothing built yet
+Date: 2026-12-24 · Status: **Accepted** 2026-12-24 (Colin): 1B, 2B, 3A, R1 to R7. The API is built; the page is not
 
 The API is what the web page, and later a phone's home-screen app, uses to plant, look at and care for a plant (milestone 1.9). It has to be settled before code, because `SPEC.md` §7 is not approved yet. How the plant is drawn (§6, G5) is a separate question.
 
@@ -47,6 +47,7 @@ ASP.NET Core minimal APIs, answering in JSON (confirms assumption A2).
 | Request | What it does |
 | --- | --- |
 | `POST /api/session`, `DELETE /api/session` | Sign in and out |
+| `GET /api/seeds` | The seeds on offer, by name (added while building). The stored founder descriptions are not sent, because they give away hidden traits |
 | `GET /api/plant` | The current plant, caught up to now. The latest plant if it has died, or none if nothing was ever planted |
 | `POST /api/plant` | Plants a seed. Refused while a plant is alive |
 | `POST /api/plant/care` | Water, feed, prune or touch, with a request id so that a repeated tap counts once |
@@ -67,10 +68,11 @@ ASP.NET Core minimal APIs, answering in JSON (confirms assumption A2).
 
 ## One-person test
 
-Pass with the recommended options: one process, six kinds of request, no new library. C in Decision 1 would not pass in Phase 1.
+Pass with the recommended options: one process, seven kinds of request, no new library. C in Decision 1 would not pass in Phase 1.
 
 ## Consequences
 
 - `SPEC.md` §7 gains the requests and what each view contains, and is put forward for approval. Code waits for that approval.
 - The core gains the projection to the current minute (ADR 0017, 3B), and a prediction for water and food each, since the stored next event can be something the gardener isn't told about.
+- While building: a plant in its last hour is shown as dying, not dead, until the hour is over, because care given before then still counts from the start of the hour and can save it. A new password signs every device out.
 - Notices and web push (ADR 0016) come after this.

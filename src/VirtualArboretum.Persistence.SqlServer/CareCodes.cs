@@ -21,6 +21,9 @@ internal static class CareCodes
         (CareAction.Touch, "touch", null),
     ];
 
+    /// <summary>Every action code, for comparing with <c>care_action</c>.</summary>
+    public static IEnumerable<string> All => Codes.Select(entry => entry.Code).Distinct();
+
     public static (string Code, string? Parameters) Write(CareAction action)
     {
         var (_, code, target) = Codes.First(entry => entry.Action == action);
