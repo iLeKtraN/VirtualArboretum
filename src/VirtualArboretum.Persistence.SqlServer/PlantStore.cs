@@ -305,12 +305,17 @@ public sealed class PlantStore
     }
 
     private PlantVisit Look(
-        StoredPlant stored, PlantCheckpoint plant, IReadOnlyList<CareEvent> pending, IReadOnlyList<PlantEvent> newEvents, DateTimeOffset now) => new(
+        StoredPlant stored, PlantCheckpoint plant, IReadOnlyList<CareEvent> pending, IReadOnlyList<PlantEvent> newEvents, DateTimeOffset now)
+    {
+        var seen = stored.Life.Project(plant, now, pending, _world.Environment);
+        return new PlantVisit(
             plant,
             pending,
             newEvents,
-            stored.Life.Project(plant, now, pending, _world.Environment),
-            stored.Life.PredictNeeds(plant, pending, _world.Environment));
+            seen,
+            stored.Life.PredictNeeds(plant, pending, _world.Environment),
+            stored.Life.Look(seen, now, _world.Environment));
+    }
 
     // Locks the gardener's row, so that two requests can't both find no living plant.
     private async Task<bool> HasLivingPlantAsync(Work work, long gardenerId, CancellationToken cancellationToken)

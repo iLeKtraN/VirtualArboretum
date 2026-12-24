@@ -22,7 +22,7 @@ public sealed class FixedEnvironment : IEnvironment
             || _settings.DaylightEnd < _settings.DaylightStart
             || _settings.DaylightEnd > TimeSpan.FromDays(1))
         {
-            throw new ArgumentException("Daylight must start and end, in that order, within one UTC day.", nameof(settings));
+            throw new ArgumentException("Daylight must start and end, in that order, within one day.", nameof(settings));
         }
     }
 
@@ -31,7 +31,7 @@ public sealed class FixedEnvironment : IEnvironment
     {
         EnvironmentPort.RequireUtc(worldTime);
 
-        var timeOfDay = worldTime.TimeOfDay;
+        var timeOfDay = TimeZoneInfo.ConvertTime(worldTime, _settings.TimeZone).TimeOfDay;
         var isDaylight = timeOfDay >= _settings.DaylightStart && timeOfDay < _settings.DaylightEnd;
 
         return new EnvironmentSnapshot

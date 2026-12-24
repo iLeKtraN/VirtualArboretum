@@ -69,6 +69,22 @@ public class FixedEnvironmentTests : EnvironmentContractTests
     public void TimesBeforeTheReferenceMoonAreAnswered() =>
         Assert.InRange(new FixedEnvironment().Sample(new DateTimeOffset(1999, 12, 22, 17, 31, 0, TimeSpan.Zero)).MoonPhase, 0.45, 0.55);
 
+    // Standard time, summer time, and the days the clocks change.
+    [Theory]
+    [InlineData("2027-01-10", -8)]
+    [InlineData("2027-07-10", -7)]
+    [InlineData("2027-03-14", -7)]
+    [InlineData("2027-11-07", -8)]
+    public void TheDayFollowsTheTimeZone(string date, int offsetHours)
+    {
+        var environment = new FixedEnvironment(new FixedEnvironmentSettings { TimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles") });
+        var six = new DateTimeOffset(DateTime.Parse($"{date}T06:00", System.Globalization.CultureInfo.InvariantCulture), TimeSpan.FromHours(offsetHours)).ToUniversalTime();
+
+        Assert.False(environment.Sample(six.AddHours(-1)).IsDaylight);
+        Assert.Equal(12, Enumerable.Range(0, 18).TakeWhile(hour => environment.Sample(six.AddHours(hour)).GrowthPermitted).Count());
+        Assert.Equal(90, environment.Sample(six).SunAzimuthDegrees);
+    }
+
     [Fact]
     public void TestsCanChangeTheConditions()
     {

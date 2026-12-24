@@ -190,6 +190,33 @@ public sealed class PlantLife
                 .ToCheckpoint().State.DiscoveredTraits.Contains("TCH");
     }
 
+    /// <summary>What can be seen of the plant (SPEC §6).</summary>
+    /// <param name="plant">A checkpoint, or the plant as projected to this moment.</param>
+    /// <param name="now">The moment. Day and night change with the steps, as they do for growth.</param>
+    /// <param name="environment">The world, already set up for the plant's place.</param>
+    public PlantLooks Look(PlantCheckpoint plant, DateTimeOffset now, IEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(plant);
+        ArgumentNullException.ThrowIfNull(environment);
+        return new Portrait(this).Draw(plant, environment.Sample(StepGrid.AtOrBefore(now)).IsDaylight);
+    }
+
+    /// <summary>What the seed of such a plant says about itself before it is planted (SPEC §6.5).</summary>
+    /// <param name="environment">The world it would live in.</param>
+    public SeedPacket DescribeSeed(IEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(environment);
+
+        // Start is healthy, with no branch and nothing discovered, which is all the packet may show.
+        var portrait = new Portrait(this);
+        var inBloom = Start() with { Stage = LifeStage.Flowering, BiologicalAgeSeconds = portrait.FullBloom };
+        var looks = portrait.Draw(inBloom, isDaylight: true);
+
+        var growthSteps = Enumerable.Range(0, 24).Count(hour => environment.Sample(_plantedAt.AddHours(hour)).GrowthPermitted);
+        var lifeDays = (double)Plan.EndOf(LifeStage.Senescent) / (GrowthSecondsPerStep * growthSteps);
+        return new SeedPacket(looks, Math.Round(lifeDays, 1));
+    }
+
     /// <summary>The share of its height potential (<c>HGT</c>) a plant in this condition reaches when full grown.</summary>
     public double HeightShare(PlantCondition condition)
     {

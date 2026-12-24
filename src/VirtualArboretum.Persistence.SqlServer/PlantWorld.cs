@@ -54,6 +54,10 @@ public sealed class PlantWorld
             ? new PlantLife(genome, randomSeed, plantedAt, CurrentRules, lifeRules, CompressionFactor)
             : throw new InvalidOperationException($"Core rules version {lifeRulesVersion} is not available.");
 
+    // No plant is made, so its seed and when it is planted don't matter.
+    internal SeedPacket DescribeSeed(Genome genome) =>
+        CreateLife(genome, randomSeed: 0, DateTimeOffset.UnixEpoch, CurrentRules.Version).DescribeSeed(Environment);
+
     /// <summary>What <c>plant.rules_version</c> records: the rules, then the genome's catalogue, such as <c>R1 C1</c>.</summary>
     internal string DescribeVersions(Genome genome) =>
         string.Create(CultureInfo.InvariantCulture, $"R{CurrentRules.Version} C{genome.Catalogue.Version}");

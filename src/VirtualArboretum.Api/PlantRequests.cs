@@ -18,7 +18,7 @@ internal static class PlantRequests
         api.MapGet("/plants", ListPastAsync);
         api.MapGet("/plants/{id:guid}", GetHistoryAsync);
         api.MapPut("/plants/{id:guid}/name", RenameAsync);
-        api.MapGet("/seeds", (GardenStore garden, CancellationToken stop) => garden.ListFoundersAsync(stop));
+        api.MapGet("/seeds", (GardenStore garden, PlantWorld world, CancellationToken stop) => garden.ListFoundersAsync(world, stop));
     }
 
     private static async Task<IResult> GetPlantAsync(Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, CancellationToken stop)

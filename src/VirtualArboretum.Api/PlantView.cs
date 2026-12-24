@@ -39,6 +39,9 @@ internal sealed record PlantView
     /// <summary>Hidden traits already found, in the order they were.</summary>
     public required IReadOnlyList<DiscoveryView> Discoveries { get; init; }
 
+    /// <summary>What the picture is drawn from.</summary>
+    public required PlantLooks Looks { get; init; }
+
     /// <summary>When it died, or null.</summary>
     public required DateTimeOffset? DiedAt { get; init; }
 
@@ -77,6 +80,7 @@ internal sealed record PlantView
                 seen.IsAlive && state.Pruning.DamagedGrowth >= rules.Prune.MinimumTarget,
                 seen.IsAlive && seen.HasSport && !state.Pruning.RemovedBranches.Contains(SportBranch.OnlyKey)),
             Discoveries = [.. state.DiscoveredTraits.Select(code => new DiscoveryView(code, nameTrait(code)))],
+            Looks = visit.Looks,
             DiedAt = summary.DiedAt,
             CauseOfDeath = summary.CauseOfDeath,
         };

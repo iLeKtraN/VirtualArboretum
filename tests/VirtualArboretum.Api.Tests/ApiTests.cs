@@ -106,7 +106,8 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     {
         await SignInAsync(_page, Password);
         Assert.Null((await GetAsync("/api/plant"))["plant"]);
-        Assert.Contains((await GetAsync("/api/seeds")).AsArray(), seed => (string)seed!["code"]! == "annual-01");
+        var packet = (await GetAsync("/api/seeds")).AsArray().Single(seed => (string)seed!["code"]! == "annual-01")!["packet"]!;
+        Assert.Equal(("red", 65), ((string)packet["looks"]!["plant"]!["flowerColour"]!, (double)packet["looks"]!["heightCm"]!));
 
         var plant = (await PostAsync("/api/plant", new { seed = "annual-01" }))["plant"]!;
         Assert.Equal(("seed", "healthy", "2027-03-14T09:00:00+00:00"), ((string)plant["stage"]!, (string)plant["condition"]!, (string)plant["plantedAt"]!));
@@ -116,6 +117,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         _clock.Now = Morning.AddDays(3);
         plant = (await GetAsync("/api/plant"))["plant"]!;
         Assert.Equal(["dry"], Troubles(plant));
+        var droop = (double)plant["looks"]!["droop"]!;
         Assert.True((bool)plant["water"]!["isNeededNow"]!);
         Assert.Null(plant["water"]!["neededAt"]);
 
@@ -123,6 +125,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         var answer = await PostAsync("/api/plant/care", new { action = "water", requestId = request });
         Assert.Equal("recorded", (string)answer["outcome"]!);
         Assert.Empty(Troubles(answer["plant"]!));
+        Assert.InRange((double)answer["plant"]!["looks"]!["droop"]!, 0.001, droop - 0.001); // the leaves lift at once
         Assert.InRange((double)answer["plant"]!["water"]!["level"]!, 0.98, 1);
         Assert.InRange((DateTimeOffset)answer["plant"]!["water"]!["neededAt"]!, Morning.AddDays(5), Morning.AddDays(6));
         Assert.Equal("already_recorded", (string)(await PostAsync("/api/plant/care", new { action = "water", requestId = request }))["outcome"]!);
@@ -194,6 +197,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         _clock.Now += TimeSpan.FromDays(1.5);
 
         var text = (await GetAsync("/api/plant")).ToJsonString();
+        Assert.Contains("\"closingSpeed\":null", text);
         Assert.All(["TCH", "stress\"", "genome", "random", "average", "next_event", "sport"], word => Assert.DoesNotContain(word, text));
 
         // Found by touching it, and named from then on.
@@ -468,6 +472,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             host.UseEnvironment("Production");
             host.UseSetting("ConnectionStrings:VirtualArboretum", connectionString);
             host.UseSetting("Gardener:PasswordHash", passwordHash);
+            host.UseSetting("Plants:TimeZone", "Etc/UTC");
             if (hasPush)
             {
                 host.UseSetting("Push:PublicKey", PushKeys.PublicKey);

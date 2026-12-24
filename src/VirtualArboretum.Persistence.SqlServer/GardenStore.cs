@@ -1,6 +1,7 @@
 using System.Data;
 using Microsoft.Data.SqlClient;
 using VirtualArboretum.Plant.Core;
+using VirtualArboretum.Plant.Core.Genetics;
 using VirtualArboretum.Plant.Core.Life;
 
 namespace VirtualArboretum.Persistence.SqlServer;
@@ -60,13 +61,22 @@ public sealed class GardenStore
 
     /// <summary>
     /// The seeds a gardener can plant. Their descriptions are left out: they are notes for designers and give away
-    /// hidden traits.
+    /// hidden traits. The packet is worked out from what shows instead.
     /// </summary>
-    public Task<List<FounderSeed>> ListFoundersAsync(CancellationToken cancellationToken = default) => Work.ReadAsync(
-        _connectionString,
-        "SELECT code, name FROM dbo.founder ORDER BY sort_order;",
-        reader => new FounderSeed(reader.GetString(0), reader.GetString(1)),
-        cancellationToken);
+    public Task<List<FounderSeed>> ListFoundersAsync(PlantWorld world, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        return Work.ReadAsync(
+            _connectionString,
+            """
+            SELECT f.code, f.name, g.sequence, g.catalogue_version
+            FROM dbo.founder AS f JOIN dbo.genome AS g ON g.genome_id = f.genome_id
+            ORDER BY f.sort_order;
+            """,
+            reader => new FounderSeed(
+                reader.GetString(0), reader.GetString(1), world.DescribeSeed(Genome.Parse(reader.GetString(2), world.GetCatalogue(reader.GetInt32(3))))),
+            cancellationToken);
+    }
 
     /// <summary>The gardener's newest plant, alive or dead, or null if they never planted one.</summary>
     public async Task<Guid?> FindCurrentPlantAsync(long gardenerId, CancellationToken cancellationToken = default)
@@ -167,7 +177,7 @@ public sealed class GardenStore
 }
 
 /// <summary>A seed on offer.</summary>
-public sealed record FounderSeed(string Code, string Name);
+public sealed record FounderSeed(string Code, string Name, SeedPacket Packet);
 
 /// <summary>A plant in a list, as last saved.</summary>
 /// <param name="PublicId">Names the plant outside the database.</param>

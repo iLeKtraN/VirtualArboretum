@@ -1,0 +1,157 @@
+namespace VirtualArboretum.Plant.Core.Life;
+
+/// <summary>
+/// What can be seen of a plant, and nothing else (SPEC §6.1). The page draws from this, so it must never hold a genome,
+/// a stress number or a hidden trait that hasn't shown.
+/// </summary>
+/// <remarks>
+/// Counts can have a fraction, so that the picture grows smoothly: 3.4 pairs of leaves are three full pairs and a fourth
+/// that is 40% grown.
+/// </remarks>
+public sealed record PlantLooks
+{
+    /// <summary>Height above the soil.</summary>
+    public required double HeightCm { get; init; }
+
+    /// <summary>Pairs of true leaves grown so far, the fallen ones included.</summary>
+    public required double LeafPairs { get; init; }
+
+    /// <summary>How many of those have dropped, from the lowest up.</summary>
+    public required double FallenLeafPairs { get; init; }
+
+    /// <summary>Side shoots, without the mutated branch.</summary>
+    public required double SideShoots { get; init; }
+
+    /// <summary>The flowers.</summary>
+    public required FlowerLooks Flowers { get; init; }
+
+    /// <summary>0 is upright and 1 is hanging down.</summary>
+    public required double Droop { get; init; }
+
+    /// <summary>0 is fresh and 1 is brown all over.</summary>
+    public required double Browning { get; init; }
+
+    /// <summary>Whether it is day where the plant is.</summary>
+    public required bool IsDaylight { get; init; }
+
+    /// <summary>Leaves and petals of the plant itself.</summary>
+    public required PartLooks Plant { get; init; }
+
+    /// <summary>The mutated branch, or null if there never was one.</summary>
+    public required BranchLooks? Branch { get; init; }
+}
+
+/// <summary>
+/// The flower heads. Each number counts from the oldest head up and is part of the one before it: of the buds formed some
+/// have opened, and of those some are spent or have become pods. A pod is no longer a flower, spent or not.
+/// </summary>
+public sealed record FlowerLooks(double Buds, double Opened, double Spent, double Pods);
+
+/// <summary>The branch that mutated.</summary>
+/// <param name="Size">0 to 1, where 1 is a full-grown side shoot.</param>
+/// <param name="Part">How its leaves and petals look, or null once it is cut and only a stub is left.</param>
+public sealed record BranchLooks(double Size, PartLooks? Part);
+
+/// <summary>How the leaves and petals of the plant, or of its mutated branch, look.</summary>
+public sealed record PartLooks
+{
+    /// <summary>The shape of the leaves.</summary>
+    public required LeafForm LeafForm { get; init; }
+
+    /// <summary>Whether the leaves have glands.</summary>
+    public required bool HasGlands { get; init; }
+
+    /// <summary>How hairy the leaves are, 0 to 1.</summary>
+    public required double Hairs { get; init; }
+
+    /// <summary>The colour of the petals.</summary>
+    public required FlowerColour FlowerColour { get; init; }
+
+    /// <summary>The form of the flowers.</summary>
+    public required PetalForm PetalForm { get; init; }
+
+    // Hidden traits (SPEC §6.3), each null or false until it has shown, and while it can't be seen.
+
+    /// <summary>Whether the leaves are sticky traps.</summary>
+    public required bool HasStickyTraps { get; init; }
+
+    /// <summary>The light the leaves give now.</summary>
+    public required GlowLooks? Glow { get; init; }
+
+    /// <summary>The animal the petals look like.</summary>
+    public required MimicryLooks? Mimicry { get; init; }
+
+    /// <summary>How fast the leaves close when touched, 0 to 1.</summary>
+    public required double? ClosingSpeed { get; init; }
+
+    /// <summary>How strongly the flowers smell now, 0 to 1.</summary>
+    public required double? Scent { get; init; }
+
+    /// <summary>The hue the leaves have changed to for now, 0 to 1.</summary>
+    public required double? MoodHue { get; init; }
+
+    /// <summary>How long the thorns are, 0 to 1.</summary>
+    public required double? ThornLength { get; init; }
+}
+
+/// <summary>Light from the leaves.</summary>
+/// <param name="Hue">0 to 1, from green over cyan to blue.</param>
+/// <param name="Strength">0 to 1.</param>
+/// <param name="IsPulsing">Whether it swells and fades.</param>
+public sealed record GlowLooks(double Hue, double Strength, bool IsPulsing);
+
+/// <summary>Petals that look like an animal.</summary>
+/// <param name="Pattern">Which.</param>
+/// <param name="Fidelity">How true to life, 0 to 1.</param>
+public sealed record MimicryLooks(MimicryPattern Pattern, double Fidelity);
+
+/// <summary>What a seed says about itself before it is planted (SPEC §6.5): only what shows on an ordinary plant.</summary>
+/// <param name="Looks">The plant well kept and in full flower, as tall as it gets.</param>
+/// <param name="LifeDays">About how many days it lives if well kept.</param>
+public sealed record SeedPacket(PlantLooks Looks, double LifeDays);
+
+/// <summary>The shape of a leaf.</summary>
+public enum LeafForm
+{
+    /// <summary>Flat.</summary>
+    Flat,
+
+    /// <summary>Cupped.</summary>
+    Cupped,
+}
+
+/// <summary>The colour of the petals.</summary>
+public enum FlowerColour
+{
+    /// <summary>Red.</summary>
+    Red,
+
+    /// <summary>Yellow.</summary>
+    Yellow,
+
+    /// <summary>White.</summary>
+    White,
+}
+
+/// <summary>The form of a flower.</summary>
+public enum PetalForm
+{
+    /// <summary>One ring of petals.</summary>
+    Single,
+
+    /// <summary>Many petals.</summary>
+    Double,
+}
+
+/// <summary>What a flower pretends to be.</summary>
+public enum MimicryPattern
+{
+    /// <summary>Eye-spots.</summary>
+    EyeSpots,
+
+    /// <summary>A bee-shaped lip.</summary>
+    Bee,
+
+    /// <summary>A moth's wings.</summary>
+    MothWing,
+}

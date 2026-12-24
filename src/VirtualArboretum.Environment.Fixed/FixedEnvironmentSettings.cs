@@ -6,10 +6,13 @@ namespace VirtualArboretum.Environment.Fixed;
 /// </summary>
 public sealed record FixedEnvironmentSettings
 {
-    /// <summary>UTC time of day at which daylight starts. Equal to <see cref="DaylightEnd"/> for permanent night.</summary>
+    /// <summary>Where the times of day below are read (ADR 0024, Decision 7). UTC unless the host sets it.</summary>
+    public TimeZoneInfo TimeZone { get; init; } = TimeZoneInfo.Utc;
+
+    /// <summary>Time of day at which daylight starts. Equal to <see cref="DaylightEnd"/> for permanent night.</summary>
     public TimeSpan DaylightStart { get; init; } = TimeSpan.FromHours(6);
 
-    /// <summary>UTC time of day at which night starts, up to 24 hours.</summary>
+    /// <summary>Time of day at which night starts, up to 24 hours.</summary>
     public TimeSpan DaylightEnd { get; init; } = TimeSpan.FromHours(18);
 
     /// <summary>Multiplier on the drying rate; 1.0 is normal.</summary>

@@ -75,6 +75,10 @@ internal sealed class TestLife
 
     public NeedForecast PredictNeeds(params CareEvent[] care) => _life.PredictNeeds(Now, care, _environment);
 
+    public PlantLooks Look() => _life.Look(Now, Now.AsOf, _environment);
+
+    public SeedPacket DescribeSeed() => _life.DescribeSeed(_environment);
+
     public bool IsFirstTouch(params CareEvent[] care) => _life.IsFirstTouch(Now, care, Now.AsOf.AddMinutes(30), _environment);
 
     /// <summary>Puts the plant in some other state.</summary>
@@ -96,6 +100,13 @@ internal sealed class TestLife
         .. Due(hour, waterDays) ? [CareAction.Water] : Array.Empty<CareAction>(),
         .. Due(hour, feedDays) ? [CareAction.Feed] : Array.Empty<CareAction>(),
         .. Due(hour, deadheadDays) && plant.State.Pruning.SpentFlowers >= 0.05 ? [CareAction.PruneSpentFlowers] : Array.Empty<CareAction>(),
+    ];
+
+    /// <summary>Good care, as often as it is needed.</summary>
+    public static IEnumerable<CareAction> WhenNeeded(int hour, PlantCheckpoint plant) =>
+    [
+        .. plant.State.Needs.Hydration < 0.5 ? [CareAction.Water] : Array.Empty<CareAction>(),
+        .. plant.State.Needs.Nutrients < 0.3 ? [CareAction.Feed] : Array.Empty<CareAction>(),
     ];
 
     public static int Hours(TimeSpan time) => (int)(time / StepGrid.Step);

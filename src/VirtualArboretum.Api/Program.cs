@@ -4,8 +4,8 @@
 //   dotnet run --project src/VirtualArboretum.Api -- hash-password    ask for a password and print the setting to store
 //   dotnet run --project src/VirtualArboretum.Api -- push-keys        make a pair of keys for web push
 //
-// Settings: ConnectionStrings:VirtualArboretum, Gardener:PasswordHash and Plants:CompressionFactor. For web push also
-// Push:PublicKey, Push:PrivateKey and Push:Contact. The connection string, hash and private key are secrets: user
+// Settings: ConnectionStrings:VirtualArboretum, Gardener:PasswordHash, Plants:CompressionFactor and Plants:TimeZone, whose
+// day the plants follow: set it before the first seed is planted. For web push also Push:PublicKey, Push:PrivateKey and Push:Contact. The connection string, hash and private key are secrets: user
 // secrets locally, environment variables on the host. Never commit them.
 
 using System.Text.Json;
@@ -35,7 +35,7 @@ var world = new PlantWorld(
     ReadFiles("catalogue", GeneCatalogue.Parse),
     ReadFiles("rules", CoreRules.Parse),
     builder.Configuration.GetValue<double>("Plants:CompressionFactor"),
-    new FixedEnvironment());
+    new FixedEnvironment(new FixedEnvironmentSettings { TimeZone = TimeZoneInfo.FindSystemTimeZoneById(Required("Plants:TimeZone")) }));
 var pushSettings = PushSettings.Read(builder.Configuration);
 var deliveries = Channel.CreateBounded<long>(1000);
 
