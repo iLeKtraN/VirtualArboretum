@@ -40,6 +40,6 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 
 ## Next actions
 
-1. API (milestone 1.9): planting, viewing and caring for a plant, with the display brought up to the current minute. Design proposed in ADR 0023; code waits for SPEC §7 to be approved.
+1. API (milestone 1.9): planting, viewing and caring for a plant, with the display brought up to the current minute. Design accepted in ADR 0023; code waits for SPEC §7 to be approved.
 2. Rendering (G5) and the gardener interface: SPEC §6 and §7.
 3. Confirm the remaining assumptions in `KNOWN-GAPS.md` (stack, hosting).

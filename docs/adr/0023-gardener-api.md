@@ -1,6 +1,6 @@
 # 0023. The gardener's API
 
-Date: 2026-12-24 · Status: **Proposed** (nothing built)
+Date: 2026-12-24 · Status: **Accepted** 2026-12-24 (Colin): 1B, 2B, 3A, R1 to R7. Nothing built yet
 
 The API is what the web page, and later a phone's home-screen app, uses to plant, look at and care for a plant (milestone 1.9). It has to be settled before code, because `SPEC.md` §7 is not approved yet. How the plant is drawn (§6, G5) is a separate question.
 
@@ -42,7 +42,7 @@ With B, only the needs are predicted out loud. Stage changes and milestones stay
 
 ## The requests
 
-ASP.NET Core minimal APIs, answering in JSON (this would confirm assumption A2).
+ASP.NET Core minimal APIs, answering in JSON (confirms assumption A2).
 
 | Request | What it does |
 | --- | --- |
@@ -69,8 +69,8 @@ ASP.NET Core minimal APIs, answering in JSON (this would confirm assumption A2).
 
 Pass with the recommended options: one process, six kinds of request, no new library. C in Decision 1 would not pass in Phase 1.
 
-## Consequences if accepted
+## Consequences
 
 - `SPEC.md` §7 gains the requests and what each view contains, and is put forward for approval. Code waits for that approval.
-- The core gains the projection to the current minute (ADR 0017, 3B).
+- The core gains the projection to the current minute (ADR 0017, 3B), and a prediction for water and food each, since the stored next event can be something the gardener isn't told about.
 - Notices and web push (ADR 0016) come after this.

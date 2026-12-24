@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.11 · Draft · Phase 1 focus
+Version 0.12 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -26,6 +26,7 @@ Copied from the original handoff (2026-11-25); they came out of the November 202
 | Genetics shape | Simple dominant/recessive traits for discrete features, blended traits for continuous ones, a small mutation rate, fantasy traits inherited by the same rules. Amended by ADR 0004 (2026-12-09): latent novel traits switched on by rare mutation (including somatic sports), compound traits from combinations of alleles (repurposing), and mutable parameters on novel traits |
 | Genome encoding | Two readable locus strings (one per parent) with a data-defined gene catalogue; compact checksummed share code; designers edit (ADR 0003, 2026-12-09). Catalogue: one reviewed file per version, loaded by the migration runner into immutable tables; each genome references its catalogue version; the core reads the file only (ADR 0012, 0013, 2026-12-10) |
 | Environment port | Read-only; reports only what an accepted rule reads; the host binds it to a place, so the core never holds a location; evaporation is a multiplier (1.0 normal); past answers never change, future ones may (ADR 0019, 2026-12-22) |
+| Gardener interface | One gardener with one password; meters, words and predicted needs; the page asks again every minute; one living plant at a time (ADR 0023, 2026-12-24) |
 | World grid | Hexagonal overlay of the Earth defining large regions with local variance (H3 is the candidate library) |
 | Sharding | One arboretum per region; others may visit through a portal but take part only in their own geocentric arboretum |
 | Visiting | A visit is read-only: a query against another shard, never a command |
@@ -120,7 +121,7 @@ public sealed record EnvironmentSnapshot
 
 ### Application host
 
-Stack from the handoff, still to confirm: self-hosted .NET 10. **(Assumption)** ASP.NET Core minimal APIs: gardener identity, plant queries, care commands. Phase 1 can run as a single process.
+Self-hosted .NET 10 (still to confirm) with ASP.NET Core minimal APIs (ADR 0023): sign-in, plant queries, care commands. Phase 1 can run as a single process.
 
 ### Persistence
 
