@@ -1,0 +1,73 @@
+import type { Looks, Mimicry, Part } from './looks';
+
+const numbers = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const count = (value: number, one: string, many = `${one}s`): string => `${numbers[value] ?? value} ${value === 1 ? one : many}`;
+
+const likeness: Record<Mimicry['pattern'], string> = {
+  eye_spots: 'flowers with eye-spots',
+  bee: 'flowers with a lip like a bee',
+  moth_wing: 'flowers patterned like moth wings',
+};
+
+/** The picture in words (SPEC §6.7), for those who can't see it. */
+export function describe(looks: Looks): string {
+  if (looks.heightCm <= 0) {
+    return 'A seed on the soil.';
+  }
+
+  const { flowers, plant } = looks;
+  const pods = Math.round(flowers.pods);
+  const spent = Math.max(0, Math.round(flowers.spent) - pods);
+  const open = Math.max(0, Math.floor(flowers.opened) - pods - spent);
+  const buds = Math.max(0, Math.floor(flowers.buds) - Math.floor(flowers.opened));
+  const pairs = Math.max(0, Math.ceil(looks.leafPairs) - Math.round(looks.fallenLeafPairs));
+
+  const parts = [
+    looks.heightCm < 1 ? 'A plant less than 1 cm tall' : `A plant about ${Math.round(looks.heightCm)} cm tall`,
+    looks.leafPairs === 0 ? 'two seed leaves' : count(pairs, 'pair of leaves', 'pairs of leaves'),
+  ];
+  const add = (value: number, one: string, many?: string) => value > 0 && parts.push(count(value, one, many));
+  add(buds, 'bud');
+  add(open, `${flowerWords(plant)} flower`);
+  add(spent, 'spent flower');
+  add(pods, 'seed pod');
+
+  if (looks.droop >= 0.75) {
+    parts.push('hanging down');
+  } else if (looks.droop >= 0.15) {
+    parts.push('leaves drooping');
+  }
+  if (looks.browning >= 0.95) {
+    parts.push('brown all over');
+  } else if (looks.browning >= 0.2) {
+    parts.push('turning brown');
+  }
+  return `${parts.join(', ')}.${describeBranch(looks)}`;
+}
+
+function describeBranch({ branch, plant, flowers }: Looks): string {
+  if (branch === null) {
+    return '';
+  }
+  if (branch.part === null) {
+    return ' A stub where a branch was cut.';
+  }
+
+  const { part } = branch;
+  const inFlower = flowers.opened > 0;
+  const differences = [
+    inFlower && flowerWords(part) !== flowerWords(plant) && `${flowerWords(part)} flowers`,
+    part.leafForm !== plant.leafForm && `${part.leafForm} leaves`,
+    part.hasStickyTraps && 'sticky traps on its leaves',
+    !part.hasStickyTraps && part.hasGlands && !plant.hasGlands && 'glands on its leaves',
+    part.glow && 'glowing leaves',
+    inFlower && part.mimicry && likeness[part.mimicry.pattern],
+    part.scent !== null && 'scented flowers',
+    part.moodHue !== null && 'leaves in another colour',
+    part.thornLength !== null && 'thorns',
+    part.closingSpeed !== null && 'leaves that close when touched',
+  ].filter((words) => typeof words === 'string');
+  return ` One branch is different${differences.length > 0 ? `: ${differences.join(', ')}` : ''}.`;
+}
+
+const flowerWords = (part: Part): string => (part.petalForm === 'double' ? `double ${part.flowerColour}` : part.flowerColour);

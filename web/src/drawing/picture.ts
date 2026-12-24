@@ -1,0 +1,121 @@
+import './picture.css';
+import { describe } from './describe';
+import type { Looks } from './looks';
+import { drawPlant, height, width } from './plant';
+
+const changeMs = 1200;
+const staysClosedMs = 6000;
+
+/** What a tap that closes leaves needs to know. */
+const closingMs = (speed: number): number => 1800 - 1500 * speed;
+
+/** Shows a plant in an `<svg>` and moves from one state to the next (SPEC §6.4). */
+export class PlantPicture {
+  readonly element: SVGSVGElement;
+  private shown: { id: string; looks: Looks; night: number } | null = null;
+  private frame = 0;
+  private reopening = 0;
+  private readonly stillness = matchMedia('(prefers-reduced-motion: reduce)');
+
+  constructor() {
+    this.element = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    this.element.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    this.element.setAttribute('role', 'img');
+    this.element.classList.add('picture');
+  }
+
+  /** Shows the plant as it is now. A plant already on show changes gently; another one simply takes its place. */
+  show(looks: Looks, id: string): void {
+    cancelAnimationFrame(this.frame);
+    this.element.setAttribute('aria-label', describe(looks));
+
+    const before = this.shown;
+    const night = looks.isDaylight ? 0 : 1;
+    if (before?.id !== id || this.stillness.matches || document.hidden) {
+      this.draw(looks, id, night);
+      return;
+    }
+    if (before.night === night && JSON.stringify(before.looks) === JSON.stringify(looks)) {
+      return;
+    }
+
+    this.dropCutParts(before.looks, looks);
+    const start = performance.now();
+    const step = (now: number) => {
+      const passed = Math.min(1, Math.max(0, (now - start) / changeMs));
+      if (passed === 1) {
+        this.draw(looks, id, night);
+        return;
+      }
+      const eased = passed * passed * (3 - 2 * passed);
+      this.draw(between(before.looks, looks, eased), id, before.night + (night - before.night) * eased);
+      this.frame = requestAnimationFrame(step);
+    };
+    this.frame = requestAnimationFrame(step);
+  }
+
+  /** Folds the leaves that can close and opens them again after a while. Does nothing if none can. */
+  touch(): void {
+    const speed = this.shown?.looks.branch?.part?.closingSpeed ?? this.shown?.looks.plant.closingSpeed ?? null;
+    if (speed === null) {
+      return;
+    }
+    clearTimeout(this.reopening);
+    this.element.style.setProperty('--closing-time', `${closingMs(speed)}ms`);
+    this.element.classList.add('is-touched');
+    this.reopening = window.setTimeout(() => this.element.classList.remove('is-touched'), staysClosedMs);
+  }
+
+  private draw(looks: Looks, id: string, night: number): void {
+    this.shown = { id, looks, night };
+    this.element.style.setProperty('--moving-since', `${-performance.now() / 1000}s`);
+    const falling = this.element.querySelector('.falling');
+    this.element.innerHTML = drawPlant(looks, id, night); // only shapes made from numbers, never text from outside
+    if (falling !== null) {
+      this.element.append(falling);
+    }
+  }
+
+  // Pruned parts are gone from the next drawing, so copies of them do the falling.
+  private dropCutParts(before: Looks, after: Looks): void {
+    const parts = [
+      ...(before.flowers.spent - after.flowers.spent >= 1 ? this.element.querySelectorAll('.spent') : []),
+      ...(before.browning - after.browning >= 0.1 ? this.element.querySelectorAll('.leaf.brown') : []),
+      ...(before.branch?.part && after.branch?.part === null ? this.element.querySelectorAll('.branch') : []),
+    ];
+    const toPicture = this.element.getScreenCTM()?.inverse();
+    if (parts.length === 0 || !toPicture) {
+      return;
+    }
+    this.element.querySelector('.falling')?.remove();
+    const falling = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    falling.classList.add('falling');
+    for (const part of parts) {
+      const at = toPicture.multiply((part as SVGGElement).getScreenCTM()!);
+      const holder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      holder.style.setProperty('--drop', `${Math.max(20, 455 - at.f)}px`);
+      const copy = part.cloneNode(true) as SVGGElement;
+      copy.setAttribute('transform', `matrix(${at.a} ${at.b} ${at.c} ${at.d} ${at.e} ${at.f})`);
+      holder.append(copy);
+      falling.append(holder);
+    }
+    falling.addEventListener('animationend', (event) => {
+      if (event.animationName === 'fall') {
+        falling.remove();
+      }
+    });
+    this.element.append(falling);
+  }
+}
+
+/** Numbers move part of the way. Everything else is as it will be. */
+function between<T>(from: T, to: T, share: number): T {
+  if (typeof from === 'number' && typeof to === 'number') {
+    return (from + (to - from) * share) as T;
+  }
+  if (from !== null && to !== null && typeof from === 'object' && typeof to === 'object') {
+    const old = from as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(to).map(([key, value]) => [key, between(old[key], value, share)])) as T;
+  }
+  return to;
+}

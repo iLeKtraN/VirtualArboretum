@@ -1,0 +1,53 @@
+import type { Looks, Part } from '../src/drawing/looks';
+
+/** Made-up looks for every state worth seeing, close to what the server sends for the first founder. */
+const founder: Part = {
+  leafForm: 'cupped', hasGlands: false, hairs: 0.76, flowerColour: 'red', petalForm: 'single', hasStickyTraps: false,
+  glow: null, mimicry: null, closingSpeed: null, scent: null, moodHue: null, thornLength: null,
+};
+
+const inBloom: Looks = {
+  heightCm: 65, leafPairs: 6.5, fallenLeafPairs: 0, sideShoots: 3.9, flowers: { buds: 10, opened: 7.4, spent: 0, pods: 0 },
+  droop: 0, browning: 0, isDaylight: true, plant: founder, branch: null,
+};
+
+const bare: Looks = { ...inBloom, heightCm: 0, leafPairs: 0, sideShoots: 0, flowers: { buds: 0, opened: 0, spent: 0, pods: 0 } };
+
+const withBranch = (change: Partial<Part>, looks: Partial<Looks> = {}): Looks => ({
+  ...inBloom, ...looks, branch: { size: 1, part: { ...founder, ...change } },
+});
+
+export const samples: Record<string, Looks> = {
+  'Seed': bare,
+  'Sprout': { ...bare, heightCm: 1.5 },
+  'First true leaves': { ...bare, heightCm: 4.6, leafPairs: 0.5 },
+  'Second pair': { ...bare, heightCm: 10, leafPairs: 1.7 },
+  'Side shoots': { ...bare, heightCm: 24, leafPairs: 3.4, sideShoots: 0.6 },
+  'Full leaf': { ...bare, heightCm: 45, leafPairs: 6.5, sideShoots: 2.9 },
+  'Buds': { ...inBloom, heightCm: 57, flowers: { buds: 8, opened: 0, spent: 0, pods: 0 } },
+  'First flower': { ...inBloom, heightCm: 59, flowers: { buds: 10, opened: 1.4, spent: 0, pods: 0 } },
+  'Full bloom': { ...inBloom, flowers: { buds: 10, opened: 10, spent: 0, pods: 0 } },
+  'Spent flowers': { ...inBloom, flowers: { buds: 10, opened: 10, spent: 5.5, pods: 0 } },
+  'Setting seed': { ...inBloom, fallenLeafPairs: 1.2, flowers: { buds: 10, opened: 10, spent: 9, pods: 6.3 } },
+  'Growing old': { ...inBloom, fallenLeafPairs: 2.8, browning: 0.55, flowers: { buds: 10, opened: 10, spent: 9, pods: 10 } },
+  'Dead of old age': { ...inBloom, fallenLeafPairs: 3.9, browning: 1, flowers: { buds: 10, opened: 10, spent: 9, pods: 10 } },
+  'Stressed': { ...inBloom, droop: 0.3 },
+  'Wilting': { ...inBloom, droop: 0.65, browning: 0.15 },
+  'Dying': { ...inBloom, droop: 0.92, browning: 0.6 },
+  'Dead of neglect': { ...inBloom, droop: 1, browning: 1 },
+  'Night': { ...inBloom, isDaylight: false },
+  'Yellow branch': withBranch({ flowerColour: 'yellow' }),
+  'Double white branch': withBranch({ flowerColour: 'white', petalForm: 'double' }),
+  'Flat-leaved branch': withBranch({ leafForm: 'flat' }),
+  'Sticky traps': withBranch({ hasGlands: true, hasStickyTraps: true }),
+  'Glow': withBranch({ glow: { hue: 0.5, strength: 0.5, isPulsing: false } }, { isDaylight: false }),
+  'Night scent': withBranch({ scent: 0.5 }, { isDaylight: false }),
+  'Eye-spots': withBranch({ mimicry: { pattern: 'eye_spots', fidelity: 0.9 } }),
+  'Bee-shaped lip': withBranch({ mimicry: { pattern: 'bee', fidelity: 0.9 } }),
+  'Moth wing pattern': withBranch({ mimicry: { pattern: 'moth_wing', fidelity: 0.9 } }),
+  'Condition-coloured leaves': withBranch({ moodHue: 0.45 }, { droop: 0.25 }),
+  'Stress thorns': withBranch({ thornLength: 0.33 }),
+  'Closing leaves': withBranch({ closingSpeed: 0.45 }),
+  'Cut branch': { ...inBloom, branch: { size: 1, part: null } },
+  'Kept badly': { ...inBloom, heightCm: 33, leafPairs: 3.3, sideShoots: 2, flowers: { buds: 5, opened: 4, spent: 0, pods: 0 } },
+};
