@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.23.0 · Status: **Draft; §3, §4, §5, §7 and §8 approved** · Owner: Colin
+Version 0.23.1 · Status: **Draft; §3, §4, §5, §7 and §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -197,7 +197,7 @@ A change to the fixed environment's standard values is treated as a rules change
 
 ## 6. Rendering
 
-TBD. Procedural from genome and stage, or assets chosen by them (open question).
+TBD. Options and a recommendation: proposed `adr/0024-drawing-the-plant.md` (drawn by code in SVG, from what can be seen). Not decided.
 
 ## 7. Gardener interface (Phase 1)
 
@@ -359,3 +359,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.22.0 | 2026-12-24 | §7.4: an optional plant name (Colin, G16; migration 0011) |
 | 0.22.1 | 2026-12-24 | §7.6: how the list of notices behaves; its requests are built, in-app only so far |
 | 0.23.0 | 2026-12-24 | §7.6: adding devices, and what is sent to them |
+| 0.23.1 | 2026-12-24 | §6 points to proposed ADR 0024 (drawing the plant); recommendation recorded, not decided. G18 raised |
