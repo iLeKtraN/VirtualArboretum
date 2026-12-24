@@ -27,7 +27,6 @@
 
 using System.Data;
 using System.Security.Cryptography;
-using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -36,6 +35,7 @@ using DbUp.Engine;
 using DbUp.ScriptProviders;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using VirtualArboretum.Plant.Core.Genetics;
 
 const string JournalSchema = "dbo";
 const string JournalTable = "schema_version";
@@ -350,58 +350,18 @@ static List<FounderFile> ReadFounderFiles(string folder, List<CatalogueFile> cat
             throw new InvalidDataException(Bad("needs exactly two strands."));
         }
 
-        using var catalogueJson = JsonDocument.Parse(catalogue.Text);
-        var loci = catalogueJson.RootElement.GetProperty("loci").EnumerateArray()
-            .OrderBy(l => l.GetProperty("sort_order").GetInt32())
-            .ToList();
-
-        for (var s = 0; s < 2; s++)
+        // The plant core owns the genome format, so the runner stores exactly what the core will read back.
+        Genome genome;
+        try
         {
-            var pairs = strands[s].Split(' ');
-            if (pairs.Length != loci.Count)
-            {
-                throw new InvalidDataException(Bad($"strand {s + 1} has {pairs.Length} loci; catalogue version {version} has {loci.Count}."));
-            }
-
-            for (var i = 0; i < loci.Count; i++)
-            {
-                var locus = loci[i];
-                var locusCode = locus.GetProperty("code").GetString();
-                var parts = pairs[i].Split('=');
-                if (parts.Length != 2 || parts[0] != locusCode)
-                {
-                    throw new InvalidDataException(Bad($"strand {s + 1}, position {i + 1}: expected {locusCode}=<value>, found '{pairs[i]}'."));
-                }
-
-                var value = parts[1];
-                if (locus.GetProperty("kind").GetString() == "discrete")
-                {
-                    var known = locus.GetProperty("alleles").EnumerateArray().Any(a => a.GetProperty("symbol").GetString() == value);
-                    if (!known)
-                    {
-                        throw new InvalidDataException(Bad($"strand {s + 1}: {locusCode}={value} is not an allele of {locusCode}."));
-                    }
-                }
-                else
-                {
-                    var range = locus.GetProperty("range");
-                    var decimals = range.GetProperty("decimals").GetInt32();
-                    if (!decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number)
-                        || number.ToString("F" + decimals.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture) != value)
-                    {
-                        throw new InvalidDataException(Bad($"strand {s + 1}: {locusCode}={value} is not written with {decimals} decimal place(s)."));
-                    }
-
-                    if (number < range.GetProperty("min").GetDecimal() || number > range.GetProperty("max").GetDecimal())
-                    {
-                        throw new InvalidDataException(Bad($"strand {s + 1}: {locusCode}={value} is outside its range."));
-                    }
-                }
-            }
+            genome = Genome.FromStrands(strands[0], strands[1], GeneCatalogue.Parse(catalogue.Text));
+        }
+        catch (FormatException ex)
+        {
+            throw new InvalidDataException(Bad(ex.Message), ex);
         }
 
-        var sequence = $"VA1 C{version}\n{strands[0]}\n{strands[1]}\n";
-        founders.Add(new FounderFile(code, name, description, sortOrder, version, sequence, SHA256.HashData(Encoding.UTF8.GetBytes(sequence))));
+        founders.Add(new FounderFile(code, name, description, sortOrder, version, genome.CanonicalText, [.. genome.Hash]));
     }
 
     return founders;
@@ -424,7 +384,7 @@ static void LoadFounders(string connectionString, List<FounderFile> founders)
         command.Parameters.Add("@description", SqlDbType.NVarChar, 400).Value = founder.Description;
         command.Parameters.Add("@sort_order", SqlDbType.SmallInt).Value = founder.SortOrder;
         command.Parameters.Add("@catalogue_version", SqlDbType.Int).Value = founder.CatalogueVersion;
-        command.Parameters.Add("@format_version", SqlDbType.SmallInt).Value = (short)1;
+        command.Parameters.Add("@format_version", SqlDbType.SmallInt).Value = (short)Genome.FormatVersion;
         command.Parameters.Add("@hash", SqlDbType.Binary, 32).Value = founder.Hash;
         command.Parameters.Add("@sequence", SqlDbType.NVarChar, -1).Value = founder.Sequence;
         var outcome = command.Parameters.Add("@return", SqlDbType.Int);
