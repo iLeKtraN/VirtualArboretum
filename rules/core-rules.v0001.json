@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "format_version": 1,
+  "needs": {
+    "start": { "hydration": 1.0, "nutrients": 1.0 },
+    "drying": { "base": 0.36, "drt_effect": 0.35, "tri_effect": 0.15 },
+    "dry_below": 0.35,
+    "water": { "moist_line": 0.75, "max": 1.5 },
+    "hungry_below": 0.20,
+    "feed": { "amount": 0.6, "max": 1.6 },
+    "nutrient_wash_out": 0.25
+  },
+  "stress": {
+    "rise": { "dry": 0.333333, "hungry": 0.10, "waterlogged": 0.15, "root_burn": 0.15 },
+    "other_needs_factor": 0.5,
+    "rise_vigour": { "base": 1.25, "vig_effect": -0.5 },
+    "slow_from": 0.5,
+    "slow_factor": 0.5,
+    "fall": 0.35,
+    "fall_vigour": { "base": 0.5, "vig_effect": 1.0 },
+    "damage_slows_fall": 0.5,
+    "bands": { "stressed": 0.25, "wilting": 0.5, "dying": 0.8 },
+    "band_margin": 0.05,
+    "lum_vigour_cost": 0.1
+  },
+  "damage": {
+    "wilting": 0.5,
+    "dying": 1.0,
+    "clears_when_healthy": 0.1,
+    "size_loss_dying": 0.10,
+    "size_loss_max": 0.5
+  },
+  "prune": {
+    "minimum_target": 0.05,
+    "healthy_cut": { "stress": 0.05, "size_loss": 0.05, "stress_limit": 0.75 },
+    "spent_flowers_per_biological_day": 0.04
+  },
+  "quality": { "average_low": 0.50, "average_high": 0.95, "share_low": 0.5 },
+  "traits": {
+    "carn": { "poor_soil_below": 0.4, "gain": 0.075, "sport_share": 0.25 },
+    "res": { "revive_stress": 0.75 },
+    "rebloom": { "average_at_least": 0.85, "flush_share": 0.5 },
+    "full_moon": { "phase_window": 0.10 }
+  },
+  "growth_forms": {
+    "a": {
+      "nutrient_use_per_biological_day": { "base": 0.0195, "nut_offset": 0.5 },
+      "deadhead_cap": 0.3,
+      "stage_shares": {
+        "seed": { "of": "MAT", "share": 0.03 },
+        "seedling": { "of": "MAT", "share": 0.12 },
+        "vegetative": { "of": "MAT", "share": 0.85 },
+        "flowering": { "of": "LONG", "share": 0.60 },
+        "seeding": { "of": "LONG", "share": 0.25 },
+        "senescent": { "of": "LONG", "share": 0.15 }
+      },
+      "milestones": [
+        { "code": "true_leaves", "stage": "seedling", "at": 0.50 },
+        { "code": "second_leaf_pair", "stage": "vegetative", "at": 0.15 },
+        { "code": "side_shoots", "stage": "vegetative", "at": 0.35 },
+        { "code": "half_height", "stage": "vegetative", "at": 0.55 },
+        { "code": "full_leaf", "stage": "vegetative", "at": 0.75 },
+        { "code": "buds_forming", "stage": "vegetative", "at": 0.90 },
+        { "code": "full_bloom", "stage": "flowering", "at": 0.30 }
+      ]
+    }
+  }
+}
