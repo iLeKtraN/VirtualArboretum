@@ -15,11 +15,12 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/VirtualArboretum.Plant.Core/VirtualArboretum.Plant.Core.csproj" />
+    <ProjectReference Include="../../src/VirtualArboretum.Environment.Fixed/VirtualArboretum.Environment.Fixed.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- The reviewed files themselves, so the tests check what ships. -->
-    <None Include="../../catalogue/gene-catalogue.v0001.json;../../founders/annual-01.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../catalogue/gene-catalogue.v0001.json;../../founders/annual-01.json;../../rules/core-rules.v0001.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

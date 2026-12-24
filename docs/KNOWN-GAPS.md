@@ -9,6 +9,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
 | G12 | Touch-closing leaves are triggered by a read-only tap (ADR 0009), which can't write a `trait_discovered` event. When is the trait discovered? | Trait discovery in catch-up | ADR 0017 |
+| G13 | Details the accepted rules leave open. The core is built on these readings: (a) deadheading after flowering has ended only tidies, since seeding has already started; (b) a rebloom lasts half as long as the first flowering including any deadheading; (c) `recovered` is written each time condition improves by a band, with from and to, so the host decides which ones to notify; (d) care given in the hour before a new plant's life starts counts in its first step; (e) catch-up must load care at or after `state_as_of` (Spec §8 says after), and all care for a plant still at its start | Nothing; confirm or change | ADR 0008, 0009, 0017 |
 
 ## Open: World layer (Phases 2–5, deferred)
 
@@ -24,6 +25,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | W8 | Does Wikidata list enough parks, gardens, reserves and resorts in rural regions to supply hotspots? (ADR 0018) | 4 |
 | W9 | Which further founder plants are needed: at least two more common annuals, then a first shrub or tree? (ADR 0018) | 2 |
 | W10 | How fast do shrubs and trees use nutrients? The annual's rate would starve a fast (`PACE`) tree within hours, so each growth form needs its own (ADR 0020 Q4) | 3 |
+| W11 | The stored life average is rounded to 6 places, so in a very long life small changes stop moving it: after two years a change in stress below about 0.01 no longer registers. Annuals are tested and unaffected. Does a tree need a more precise average? (ADR 0015) | 3 |
 
 ## Unconfirmed assumptions (from stubbing the docs)
 

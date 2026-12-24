@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using VirtualArboretum.Plant.Core.Life;
 
 namespace VirtualArboretum.Plant.Core.State;
 
@@ -51,7 +52,9 @@ internal abstract class CodeConverter<T>(params (T Value, string Code)[] codes) 
     }
 
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(codes.First(entry => EqualityComparer<T>.Default.Equals(entry.Value, value)).Code);
+        writer.WriteStringValue(ToCode(value));
+
+    public string ToCode(T value) => codes.First(entry => EqualityComparer<T>.Default.Equals(entry.Value, value)).Code;
 }
 
 internal sealed class ConditionBandConverter() : CodeConverter<ConditionBand>(
@@ -61,3 +64,11 @@ internal sealed class ConditionBandConverter() : CodeConverter<ConditionBand>(
     (ConditionBand.Dying, "dying"));
 
 internal sealed class DormancyReasonConverter() : CodeConverter<DormancyReason>((DormancyReason.Drought, "drought"));
+
+internal sealed class LifeStageConverter() : CodeConverter<LifeStage>(
+    (LifeStage.Seed, "seed"),
+    (LifeStage.Seedling, "seedling"),
+    (LifeStage.Vegetative, "vegetative"),
+    (LifeStage.Flowering, "flowering"),
+    (LifeStage.Seeding, "seeding"),
+    (LifeStage.Senescent, "senescent"));
