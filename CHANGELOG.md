@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 
 ## [Unreleased]
 
+### Fixed
+- The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
+
 ### Added
 - The page (SPEC §7) in `web/src/page/`: sign in, plant a seed, see and tend the plant, name it, past plants and history. The API serves it from `wwwroot` after `npm run build`, with a content security policy. Notices on the page and the service worker follow. Spec v0.25.1, Architecture v0.17.
 - The drawing of the plant (ADR 0024, SPEC §6) in `web/src/drawing/`: every stage and condition, the mutated branch and its hidden traits, day and night, movement, and a description in words. `web/preview/` shows every state. New development tools: Vite, TypeScript, Vitest.
