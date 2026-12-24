@@ -1,0 +1,43 @@
+using System.Globalization;
+
+namespace VirtualArboretum.Plant.Core.Genetics;
+
+/// <summary>One gene in a catalogue version.</summary>
+public abstract record Locus(string Code, string Name)
+{
+    /// <summary>Explains why a genome value is not a canonical value of this locus, or returns null if it is.</summary>
+    internal abstract string? FindProblem(string value);
+}
+
+/// <summary>One variant of a discrete locus.</summary>
+/// <param name="DominanceRank">The lower rank is dominant.</param>
+/// <param name="IsSilent">Expresses nothing (ADR 0003).</param>
+public sealed record Allele(string Symbol, string Name, int DominanceRank, bool IsSilent);
+
+/// <summary>A locus with named alleles and complete dominance (ADR 0007).</summary>
+public sealed record DiscreteLocus(string Code, string Name, IReadOnlyList<Allele> Alleles) : Locus(Code, Name)
+{
+    /// <summary>The allele with this symbol. Case matters.</summary>
+    public Allele GetAllele(string symbol) =>
+        FindAllele(symbol) ?? throw new KeyNotFoundException($"{symbol} is not an allele of {Code}.");
+
+    internal Allele? FindAllele(string symbol) => Alleles.FirstOrDefault(allele => allele.Symbol == symbol);
+
+    internal override string? FindProblem(string value) =>
+        FindAllele(value) is null ? $"{Code}={value} is not an allele of {Code}" : null;
+}
+
+/// <summary>A locus with a number in a range, written with a fixed count of decimals (ADR 0014).</summary>
+public sealed record ContinuousLocus(string Code, string Name, decimal Minimum, decimal Maximum, int Decimals) : Locus(Code, Name)
+{
+    internal override string? FindProblem(string value)
+    {
+        if (!decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number)
+            || number.ToString($"F{Decimals}", CultureInfo.InvariantCulture) != value)
+        {
+            return $"{Code}={value} is not written with {Decimals} decimal place(s)";
+        }
+
+        return number < Minimum || number > Maximum ? $"{Code}={value} is outside its range" : null;
+    }
+}

@@ -1,0 +1,171 @@
+using System.Text.Json;
+
+namespace VirtualArboretum.Plant.Core.Genetics;
+
+/// <summary>
+/// One version of the gene catalogue (ADR 0012, 0013): what each locus and trait means. Read from the reviewed
+/// file's text, never from the database. Fields the core doesn't use yet are ignored.
+/// </summary>
+public sealed class GeneCatalogue
+{
+    private const int SupportedFormatVersion = 1;
+
+    private readonly Dictionary<string, Locus> _lociByCode;
+
+    private GeneCatalogue(int version, IReadOnlyList<Locus> loci, IReadOnlyList<Trait> traits)
+    {
+        Version = version;
+        Loci = loci;
+        Traits = traits;
+        _lociByCode = loci.ToDictionary(locus => locus.Code);
+    }
+
+    /// <summary>The catalogue version that genomes name in their header.</summary>
+    public int Version { get; }
+
+    /// <summary>Every locus, in genome order.</summary>
+    public IReadOnlyList<Locus> Loci { get; }
+
+    /// <summary>Every trait, in file order.</summary>
+    public IReadOnlyList<Trait> Traits { get; }
+
+    /// <summary>The locus with this code.</summary>
+    public Locus GetLocus(string code) =>
+        _lociByCode.TryGetValue(code, out var locus)
+            ? locus
+            : throw new KeyNotFoundException($"Catalogue version {Version} has no locus {code}.");
+
+    /// <summary>Reads the text of a <c>gene-catalogue.vNNNN.json</c> file.</summary>
+    /// <exception cref="FormatException">The text is not a usable catalogue.</exception>
+    public static GeneCatalogue Parse(string json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+
+            var formatVersion = root.GetProperty("format_version").GetInt32();
+            Require(formatVersion == SupportedFormatVersion, $"format version {formatVersion} is not supported");
+
+            var loci = ReadLoci(root.GetProperty("loci"));
+            return new GeneCatalogue(root.GetProperty("version").GetInt32(), loci, ReadTraits(root.GetProperty("traits"), loci));
+        }
+        // What JsonDocument throws for bad text, a missing property and a value of the wrong type.
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            throw new FormatException($"Gene catalogue: {ex.Message}", ex);
+        }
+    }
+
+    private static List<Locus> ReadLoci(JsonElement array)
+    {
+        var elements = array.EnumerateArray().OrderBy(locus => locus.GetProperty("sort_order").GetInt32()).ToList();
+        RequireUnique(elements.Select(locus => locus.GetProperty("sort_order").GetInt32()), "locus sort order");
+
+        var loci = elements.ConvertAll(ReadLocus);
+        RequireUnique(loci.Select(locus => locus.Code), "locus");
+        return loci;
+    }
+
+    private static Locus ReadLocus(JsonElement element)
+    {
+        var code = ReadText(element, "code");
+        var name = ReadText(element, "name");
+        var kind = ReadText(element, "kind");
+
+        switch (kind)
+        {
+            case "discrete":
+                var alleles = element.GetProperty("alleles").EnumerateArray()
+                    .Select(allele => new Allele(
+                        ReadText(allele, "symbol"),
+                        ReadText(allele, "name"),
+                        allele.GetProperty("rank").GetInt32(),
+                        allele.TryGetProperty("silent", out var silent) && silent.GetBoolean()))
+                    .ToList();
+                Require(alleles.Count > 0, $"{code} has no alleles");
+                RequireUnique(alleles.Select(allele => allele.Symbol), $"{code} allele");
+                RequireUnique(alleles.Select(allele => allele.DominanceRank), $"{code} dominance rank");
+                return new DiscreteLocus(code, name, alleles);
+
+            case "continuous":
+                var range = element.GetProperty("range");
+                var minimum = range.GetProperty("min").GetDecimal();
+                var maximum = range.GetProperty("max").GetDecimal();
+                Require(minimum < maximum, $"{code} has an empty range");
+                return new ContinuousLocus(code, name, minimum, maximum, range.GetProperty("decimals").GetInt32());
+
+            default:
+                throw new FormatException($"Gene catalogue: {code} has unknown kind '{kind}'.");
+        }
+    }
+
+    private static List<Trait> ReadTraits(JsonElement array, List<Locus> loci)
+    {
+        var traits = array.EnumerateArray()
+            .Select(element =>
+            {
+                var code = ReadText(element, "code");
+                var requirements = element.GetProperty("requires").EnumerateArray()
+                    .Select(requirement => ReadRequirement(code, requirement, loci))
+                    .ToList();
+                Require(requirements.Count > 0, $"trait {code} requires nothing");
+                return new Trait(code, ReadText(element, "name"), element.GetProperty("effect_phase").GetInt32(), requirements);
+            })
+            .ToList();
+        RequireUnique(traits.Select(trait => trait.Code), "trait");
+        return traits;
+    }
+
+    private static TraitRequirement ReadRequirement(string traitCode, JsonElement element, List<Locus> loci)
+    {
+        var locusCode = ReadText(element, "locus");
+        var hasAllele = element.TryGetProperty("allele", out var allele);
+        decimal? minimum = element.TryGetProperty("min", out var min) ? min.GetDecimal() : null;
+        decimal? maximum = element.TryGetProperty("max", out var max) ? max.GetDecimal() : null;
+        var hasLimit = minimum is not null || maximum is not null;
+
+        switch (loci.Find(locus => locus.Code == locusCode))
+        {
+            case DiscreteLocus discrete when hasAllele && !hasLimit:
+                var symbol = allele.GetString() ?? "";
+                Require(discrete.FindAllele(symbol) is not null, $"trait {traitCode} requires unknown allele {locusCode}={symbol}");
+                return new AlleleRequirement(locusCode, symbol);
+
+            case ContinuousLocus when hasLimit && !hasAllele:
+                return new ValueRequirement(locusCode, minimum, maximum);
+
+            case null:
+                throw new FormatException($"Gene catalogue: trait {traitCode} requires unknown locus {locusCode}.");
+
+            default:
+                throw new FormatException($"Gene catalogue: trait {traitCode} needs an allele for a discrete locus or limits for a continuous one, at {locusCode}.");
+        }
+    }
+
+    private static string ReadText(JsonElement element, string property)
+    {
+        var text = element.GetProperty(property).GetString();
+        Require(!string.IsNullOrEmpty(text), $"'{property}' is empty");
+        return text!;
+    }
+
+    private static void RequireUnique<T>(IEnumerable<T> values, string what)
+    {
+        var seen = new HashSet<T>();
+        foreach (var value in values)
+        {
+            Require(seen.Add(value), $"{what} {value} appears more than once");
+        }
+    }
+
+    private static void Require(bool condition, string problem)
+    {
+        if (!condition)
+        {
+            throw new FormatException($"Gene catalogue: {problem}.");
+        }
+    }
+}

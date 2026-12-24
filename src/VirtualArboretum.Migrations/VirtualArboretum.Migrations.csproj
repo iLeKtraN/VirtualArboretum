@@ -21,4 +21,9 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Founder genomes are read and hashed by the core (ADR 0014, Decision 2). -->
+    <ProjectReference Include="../VirtualArboretum.Plant.Core/VirtualArboretum.Plant.Core.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Added
+- Plant core genetics (ADR 0017 build order, step 2): `GeneCatalogue` reads a catalogue file's text, `Genome` reads and hashes canonical genomes (`annual-01` matches the hash in the database), and `Phenotype` works out expressed alleles, blended values and carried traits. The migration runner now checks and hashes founders with the core instead of its own copy of the rules (ADR 0014, Decision 2).
 - .NET solution `VirtualArboretum.slnx`: `VirtualArboretum.Plant.Core` with the environment port (`IEnvironment`, `EnvironmentSnapshot`), `VirtualArboretum.Environment.Fixed` with the standard fixed environment (ADR 0019), and xUnit test projects including shared contract tests for every adapter. Adds `Directory.Build.props` and `global.json`. New test-only dependency: `xunit.v3`.
 - Spec §3, §4, §5 and §8 approved by Colin 2026-12-24. Spec v0.17.0, Architecture v0.10.
 - ADR `docs/adr/0020-care-and-stress-rates.md`, accepted 2026-12-24 (1A, 2C, 3B, 4B, Q1 to Q4): formulas and starting values for drying, hunger, stress, recovery, over-care, pruning and size, checked against ADR 0008's targets with a throwaway model. Adds `rules/core-rules.v0001.json` (also stage shares and milestones, ADR 0017). Amends ADR 0008 (excess nutrients wash out). Closes G11, raises W10. Spec v0.15.1, v0.16.0.

@@ -17,4 +17,9 @@
     <ProjectReference Include="../../src/VirtualArboretum.Plant.Core/VirtualArboretum.Plant.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The reviewed files themselves, so the tests check what ships. -->
+    <None Include="../../catalogue/gene-catalogue.v0001.json;../../founders/annual-01.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
