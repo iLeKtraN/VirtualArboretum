@@ -25,3 +25,11 @@ public sealed record PlantCheckpoint
 /// <param name="Checkpoint">The plant at the end of it.</param>
 /// <param name="Events">What happened on the way, in order.</param>
 public sealed record PlantAdvance(PlantCheckpoint Checkpoint, IReadOnlyList<PlantEvent> Events);
+
+/// <summary>What happens to a plant next if it gets no more care.</summary>
+/// <param name="Event">The event exactly as a catch-up will produce it.</param>
+/// <param name="ReadyAt">
+/// The end of the step it falls in, which is the earliest a catch-up can produce it. A job looking for plants to
+/// advance must wait for this, not for the event's own time, which is the start of that step.
+/// </param>
+public sealed record PredictedEvent(PlantEvent Event, DateTimeOffset ReadyAt);

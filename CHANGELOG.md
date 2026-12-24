@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Added
+- Prediction and path independence (ADR 0017 build order, steps 5 and 6): `PlantLife.PredictNext` lives ahead up to 14 days to find a plant's next event. Tests run 360 random lives of six kinds of plant, once whole and once in random saved and reloaded pieces, and check 360 predictions against what then happens.
 - The plant ages (ADR 0017 build order, step 4): `CoreRules` reads the rules file strictly, and `PlantLife` walks a plant hour by hour through drying, growth, hunger, stress, stages, milestones, care, dormancy, rebloom and death. Every row of ADR 0020's results table is a test. Sports and trait discovery are not built yet.
 - Spec v0.17.1: §3.3 now shows the stage shares ADR 0017 accepted (3%, 12% and 85% of `MAT`); it still had the earlier ones. Gaps G13 and W11 raised.
 - Plant core state and random source (ADR 0017 build order, step 3): `PlantState` reads and writes format v1 strictly (ADR 0015), `RandomSource` gives repeatable draws keyed by seed, step and purpose, and `StepGrid` holds the one-hour step. Numbers are written as plain decimals, because .NET would write 0.000001 as `1E-06`, a form not covered by the SQL Server round-trip check.

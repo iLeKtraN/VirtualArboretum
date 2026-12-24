@@ -10,7 +10,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 - Guidance documents and directory structure created (2026-12-09).
 - Spec v0.17.1: §3, §4, §5 and §8 are approved (2026-12-24). §6 (rendering), §7 (interface) and §9 (acceptance criteria) are open.
-- The solution builds and its tests pass (`dotnet test`): the environment port, the fixed environment and its contract tests, and the core's genetics (`VirtualArboretum.Plant.Core.Genetics`: catalogue, genome, expression), state document (`PlantState`) random source (`RandomSource`), rules file (`CoreRules`) and ageing (`PlantLife`). A plant can live a whole life in the tests. Sports, trait discovery and prediction are not built, and there is no API or front end.
+- The solution builds and its tests pass (`dotnet test`): the environment port, the fixed environment and its contract tests, and the core's genetics (`VirtualArboretum.Plant.Core.Genetics`: catalogue, genome, expression), state document (`PlantState`) random source (`RandomSource`), rules file (`CoreRules`) and ageing (`PlantLife`). A plant can live a whole life in the tests. It predicts its next event, and random-schedule tests show visits never change a life. Sports and trait discovery are not built, and there is no API or front end.
 - Local database `VirtualArboretum` exists on the SQL Server 2025 container (`SQLServer2025`, `localhost,1433`, CU11-GDR 17.0.5075.4) with migrations 0001 to 0009 applied (0002 on 2026-12-10: stage, dead-plant and care-action check constraints; 0003 on 2026-12-10: reference tables `life_stage` and `care_action` with foreign keys, replacing the stage and care-action checks, ADR 0011; 0004 on 2026-12-10: lookup `sort_order` renumbered to steps of 10; 0005 on 2026-12-10: gene catalogue tables, loader `dbo.load_gene_catalogue` and `genome.catalogue_version`, ADR 0013). Catalogue version 1 (`catalogue/gene-catalogue.v0001.json`: 45 loci, 67 alleles, 22 traits) is loaded. 0006 on 2026-12-10: `founder` table and `dbo.load_founder`; founder `annual-01` loaded (one genome, catalogue version 1). 0007 on 2026-12-10: `ck_plant_state_shape` on `plant.state` (ADR 0015). 0008 on 2026-12-10: notice lookups and tables (ADR 0016). Migration history is in `dbo.schema_version` (DbUp, ADR 0006); 0001 was baselined into it on 2026-12-10.
 
 ## In progress
@@ -25,10 +25,11 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. Plant core, ADR 0017 build order steps 5 and 6: predict the next event by walking forward 14 days, and the random-schedule path-independence test with save and reload. Then somatic sports and trait discovery (step 9 inside a step), which need the catalogue's weights, mutation and triggers, a branch key (G5) and G12; until then `discovered_traits` and `removed_branches` are carried unchanged and a sport branch can't be pruned. Projection to the current minute for display comes with the API. Colin to confirm the readings in G13.
-2. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
-3. Remaining Phase 1 spec gaps: rendering (§6, G5), gardener interface (§7), final acceptance criteria (§9).
-4. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
+1. Plant core: somatic sports and trait discovery (step 9 inside a step). They need the catalogue's weights, mutation and triggers, a branch key (G5) and G12; until then `discovered_traits` and `removed_branches` are carried unchanged and a sport branch can't be pruned.
+2. Persistence and API (ADR 0017 build order step 7, milestone 1.9). Settle G13 first. Projection to the current minute for display belongs here.
+3. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
+4. Remaining Phase 1 spec gaps: rendering (§6, G5), gardener interface (§7), final acceptance criteria (§9).
+5. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
 
 ## Decisions since the original handoff
 
@@ -112,3 +113,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-24 | Claude | Merged the scaffold (PR 7). Built the core's genetics: catalogue reader, genome parser and hash, expression; `annual-01` hashes to the stored 0x9CC6912A...67B7. The migration runner now uses the core to check founders: same output and same refusals as before up to the database connection; not run against a database |
 | 2026-12-24 | Claude | Merged the genetics (PR 8). Built `PlantState` (format v1, strict), `RandomSource` (golden values from a separate implementation) and `StepGrid`. No database change |
 | 2026-12-24 | Claude | Merged the state format (PR 9). Built `CoreRules` and `PlantLife`: ADR 0020's results table passes as tests, and 400 random care schedules matched the ADR's separate model. Spec v0.17.1 corrects stale stage shares; raised G13 and W11. No database change |
+| 2026-12-24 | Claude | Merged ageing (PR 10); Colin confirmed its three care readings (G14). Built `PlantLife.PredictNext` and the path-independence tests. Found that `next_event_at` must hold the end of the event's step (G13). No database change |

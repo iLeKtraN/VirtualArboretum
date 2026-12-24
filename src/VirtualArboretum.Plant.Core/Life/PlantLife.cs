@@ -82,49 +82,29 @@ public sealed class PlantLife
     public PlantAdvance Advance(PlantCheckpoint from, DateTimeOffset to, IReadOnlyList<CareEvent> care, IEnvironment environment)
     {
         ArgumentNullException.ThrowIfNull(from);
-        ArgumentNullException.ThrowIfNull(care);
-        ArgumentNullException.ThrowIfNull(environment);
-        RequireOnGrid(from.AsOf, nameof(from));
         RequireOnGrid(to, nameof(to));
-
-        if (from.State.Development.LifeRulesVersion != _lifeRulesVersion)
-        {
-            throw new ArgumentException($"The plant lives by rules version {from.State.Development.LifeRulesVersion}, not {_lifeRulesVersion}.", nameof(from));
-        }
-
-        if (from.AsOf < _plantedAt)
-        {
-            throw new ArgumentException("The checkpoint is from before the plant's life started.", nameof(from));
-        }
-
-        if (!from.IsAlive)
-        {
-            return new PlantAdvance(from, []);
-        }
-
-        if (to < from.AsOf)
+        if (from.IsAlive && to < from.AsOf)
         {
             throw new ArgumentException("Can't go back in time.", nameof(to));
         }
 
-        CheckCare(care, from.AsOf);
-
-        var stepsLived = (from.AsOf - _plantedAt).Ticks / StepGrid.Step.Ticks;
-        var walk = new PlantWalk(this, from, stepsLived);
-        var next = 0;
-        while (walk.IsAlive && walk.AsOf < to)
-        {
-            var end = walk.AsOf + StepGrid.Step;
-            var first = next;
-            while (next < care.Count && care[next].OccurredAt < end)
-            {
-                next++;
-            }
-
-            walk.Step(environment.Sample(walk.AsOf), care.Skip(first).Take(next - first));
-        }
-
+        var walk = Walk(from, to, care, environment, stopAtEvent: false);
         return new PlantAdvance(walk.ToCheckpoint(), walk.Events);
+    }
+
+    /// <summary>
+    /// Finds what happens to the plant next if nobody does anything more, by living ahead without saving (ADR 0017,
+    /// Decision 6). Null if nothing does within <see cref="EnvironmentPort.Horizon"/>, or the plant is dead.
+    /// </summary>
+    /// <param name="from">The checkpoint to look ahead from.</param>
+    /// <param name="care">Every care event since the checkpoint, as for <see cref="Advance"/>.</param>
+    /// <param name="environment">The world, already set up for the plant's place.</param>
+    public PredictedEvent? PredictNext(PlantCheckpoint from, IReadOnlyList<CareEvent> care, IEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+
+        var walk = Walk(from, from.AsOf + EnvironmentPort.Horizon, care, environment, stopAtEvent: true);
+        return walk.Events.Count > 0 ? new PredictedEvent(walk.Events[0], walk.AsOf) : null;
     }
 
     /// <summary>The share of its height potential (<c>HGT</c>) a plant in this condition reaches when full grown.</summary>
@@ -140,6 +120,41 @@ public sealed class PlantLife
         ArgumentNullException.ThrowIfNull(condition);
         var quality = Math.Clamp((condition.Average - Rules.Quality.AverageLow) / (Rules.Quality.AverageHigh - Rules.Quality.AverageLow), 0, 1);
         return Rules.Quality.ShareLow + ((1 - Rules.Quality.ShareLow) * quality);
+    }
+
+    private PlantWalk Walk(PlantCheckpoint from, DateTimeOffset to, IReadOnlyList<CareEvent> care, IEnvironment environment, bool stopAtEvent)
+    {
+        ArgumentNullException.ThrowIfNull(care);
+        ArgumentNullException.ThrowIfNull(environment);
+        RequireOnGrid(from.AsOf, nameof(from));
+
+        if (from.State.Development.LifeRulesVersion != _lifeRulesVersion)
+        {
+            throw new ArgumentException($"The plant lives by rules version {from.State.Development.LifeRulesVersion}, not {_lifeRulesVersion}.", nameof(from));
+        }
+
+        if (from.AsOf < _plantedAt)
+        {
+            throw new ArgumentException("The checkpoint is from before the plant's life started.", nameof(from));
+        }
+
+        CheckCare(care, from.AsOf);
+
+        var walk = new PlantWalk(this, from, stepsLived: (from.AsOf - _plantedAt).Ticks / StepGrid.Step.Ticks);
+        var next = 0;
+        while (walk.IsAlive && walk.AsOf < to && !(stopAtEvent && walk.Events.Count > 0))
+        {
+            var end = walk.AsOf + StepGrid.Step;
+            var first = next;
+            while (next < care.Count && care[next].OccurredAt < end)
+            {
+                next++;
+            }
+
+            walk.Step(environment.Sample(walk.AsOf), care.Skip(first).Take(next - first));
+        }
+
+        return walk;
     }
 
     // An event before the checkpoint would be silently lost, so it stops the catch-up (ADR 0017, Decision 7).
