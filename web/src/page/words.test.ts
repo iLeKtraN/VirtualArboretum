@@ -55,7 +55,7 @@ test.each([
 
 test('a dead plant says how far it got and how long it lived', () => {
   const plant = { stage: 'flowering', plantedAt: '2026-12-01T12:00:00Z', diedAt: '2026-12-23T18:00:00Z' } as Plant;
-  expect(describeStage(plant, now)).toBe('Flowered, and lived 22 days');
+  expect(describeStage(plant, now)).toBe('Flowered. It lived 22 days.');
   expect(describeStage({ ...plant, diedAt: null }, new Date('2026-12-04T13:00:00Z'))).toBe('In flower, 3 days old');
 });
 

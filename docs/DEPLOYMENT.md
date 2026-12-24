@@ -57,7 +57,8 @@ dotnet run --project src/VirtualArboretum.Migrations -- --database VirtualArbore
 #    with new keys every device has to be added again)
 #   (build the page first, so the API has it to serve; again after every change to it)
 cd web && npm install && npm run build && cd ..
-dotnet run --project src/VirtualArboretum.Api --environment Development      # then open http://localhost:5000
+#   (keep the lone --: without it the API starts in Production and doesn't read the user secrets)
+dotnet run --project src/VirtualArboretum.Api -- --environment Development      # then open http://localhost:5000
 
 # working on the page: changes show at once, and requests go to the API on port 5000, which must be running too
 cd web && npm run dev

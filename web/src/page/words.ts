@@ -51,7 +51,7 @@ export function describeStage(plant: Plant, now: Date): string {
     return `${stages[plant.stage]}, ${describeAge(plant, now)}`;
   }
   const days = Math.floor((Date.parse(plant.diedAt) - Date.parse(plant.plantedAt)) / 86_400_000);
-  return `${reached[plant.stage]}, and lived ${days <= 0 ? 'less than a day' : count(days, 'day')}`;
+  return `${reached[plant.stage]}. It lived ${days <= 0 ? 'less than a day' : count(days, 'day')}.`;
 }
 
 function describeAge(plant: Plant, now: Date): string {
