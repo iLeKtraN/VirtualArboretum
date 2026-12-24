@@ -1,0 +1,107 @@
+using VirtualArboretum.Plant.Core.Genetics;
+using VirtualArboretum.Plant.Core.Life;
+using VirtualArboretum.Plant.Core.State;
+using VirtualArboretum.Plant.Core.Tests.Genetics;
+
+namespace VirtualArboretum.Plant.Core.Tests.Life;
+
+/// <summary>
+/// How often a plant is visited must never change its life (ADR 0001). Each case is a random plant with random care,
+/// lived once straight through and once in random pieces, each saved as text and read back.
+/// </summary>
+public class PathIndependenceTests
+{
+    private const int LivesPerPlant = 60;
+
+    private static readonly Dictionary<string, Genome> Plants = new()
+    {
+        ["founder"] = TestGenetics.Founder,
+        ["resurrection"] = TestGenetics.FounderWith("RES=R"),
+        ["rebloom"] = TestGenetics.FounderWith("RBL1=b", "RBL2=b"),
+        ["glow and traps"] = TestGenetics.FounderWith("LUM=L", "GLD=g"),
+        ["fast"] = TestGenetics.FounderWith("PACE=7.13"),
+        ["frail"] = TestGenetics.FounderWith("VIG=0.00", "DRT=0.00", "TRI=0.00"),
+    };
+
+    public static TheoryData<string> PlantNames => [.. Plants.Keys];
+
+    [Theory]
+    [MemberData(nameof(PlantNames))]
+    public void VisitsNeverChangeALife(string plant)
+    {
+        var oldAge = 0;
+        for (var seed = 0; seed < LivesPerPlant; seed++)
+        {
+            var random = new Random(seed);
+            var life = new TestLife(Plants[plant], plantedHour: random.Next(24));
+            var end = life.PlantedAt.AddDays(45);
+            var care = RandomCare(random, life.PlantedAt, end);
+
+            var whole = life.Advance(life.Now, end, care);
+
+            var piece = life.Now;
+            var events = new List<PlantEvent>();
+            while (piece.AsOf < end && piece.IsAlive)
+            {
+                var to = piece.AsOf.AddHours(random.Next(0, random.Next(2) == 0 ? 4 : 200));
+                to = to < end ? to : end;
+
+                // What the host will load: care at or after the checkpoint, some of it still to come.
+                CareEvent[] recorded = [.. care.Where(item => item.OccurredAt >= piece.AsOf && item.OccurredAt < to.AddHours(1))];
+                var advance = life.Advance(piece, to, recorded);
+                events.AddRange(advance.Events);
+                piece = advance.Checkpoint with { State = PlantState.Read(PlantState.FormatVersion, advance.Checkpoint.State.Write()) };
+            }
+
+            Assert.Equal(whole.Checkpoint.State.Write(), piece.State.Write());
+            Assert.Equal(whole.Checkpoint with { State = piece.State }, piece);
+            Assert.Equal(whole.Events, events);
+            oldAge += events.Any(e => e.Detail?.Contains("old_age") == true) ? 1 : 0;
+        }
+
+        // The schedules must cover whole lives as well as early deaths.
+        Assert.InRange(oldAge, 5, LivesPerPlant - 5);
+    }
+
+    [Theory]
+    [MemberData(nameof(PlantNames))]
+    public void PredictionsComeTrue(string plant)
+    {
+        for (var seed = 0; seed < LivesPerPlant; seed++)
+        {
+            var random = new Random(seed);
+            var life = new TestLife(Plants[plant]);
+            var stop = life.PlantedAt.AddHours(random.Next(1, 24 * 25));
+            var now = life.Advance(life.Now, stop, RandomCare(random, life.PlantedAt, stop)).Checkpoint;
+
+            var later = life.Advance(now, now.IsAlive ? now.AsOf + EnvironmentPort.Horizon : now.AsOf).Events;
+            Assert.Equal(later.Count > 0 ? later[0] : null, life.Predict(now)?.Event);
+        }
+    }
+
+    // Sensible watering and feeding with gaps, and a few random taps, at any minute.
+    private static CareEvent[] RandomCare(Random random, DateTimeOffset start, DateTimeOffset end)
+    {
+        var care = new List<CareEvent>();
+        var missed = random.NextDouble() * 0.5;
+        Repeat(CareAction.Water, random.Next(30, 80), missed);
+        Repeat(CareAction.Feed, random.Next(100, 220), missed);
+        Repeat(CareAction.PruneSpentFlowers, random.Next(40, 400), 0.5);
+        Repeat(CareAction.PruneDamage, random.Next(100, 400), 0.5);
+        Repeat(CareAction.Water, 300, 0.5);
+        return [.. care.OrderBy(item => item.OccurredAt)];
+
+        void Repeat(CareAction action, int hours, double skipped)
+        {
+            for (var at = start.AddHours(hours); at < end; at = at.AddHours(hours))
+            {
+                // A third of the taps land exactly on the hour, where an off-by-one would show.
+                var time = random.Next(3) == 0 ? at : at.AddSeconds(random.Next(3600));
+                if (random.NextDouble() >= skipped && time < end)
+                {
+                    care.Add(new CareEvent(time, action));
+                }
+            }
+        }
+    }
+}

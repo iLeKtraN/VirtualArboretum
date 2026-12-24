@@ -63,6 +63,8 @@ internal sealed class TestLife
 
     public PlantAdvance Advance(PlantCheckpoint from, DateTimeOffset to, params CareEvent[] care) => _life.Advance(from, to, care, _environment);
 
+    public PredictedEvent? Predict(PlantCheckpoint from, params CareEvent[] care) => _life.PredictNext(from, care, _environment);
+
     /// <summary>Puts the plant in some other state.</summary>
     public TestLife With(Func<PlantState, PlantState> change)
     {

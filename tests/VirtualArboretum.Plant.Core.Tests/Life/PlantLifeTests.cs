@@ -71,7 +71,8 @@ public class PlantLifeTests
         var later = life.Advance(life.Now, life.Now.AsOf.AddDays(300), new CareEvent(life.Now.AsOf.AddDays(1), CareAction.Water));
 
         Assert.False(life.Now.IsAlive);
-        Assert.Same(life.Now, later.Checkpoint);
+        Assert.Equal(life.Now with { State = later.Checkpoint.State }, later.Checkpoint);
+        Assert.Equal(life.Now.State.Write(), later.Checkpoint.State.Write());
         Assert.Empty(later.Events);
     }
 
