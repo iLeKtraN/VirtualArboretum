@@ -117,6 +117,26 @@ public sealed class PlantLife
         return walk.FirstExpectedEvent is { } next ? new PredictedEvent(next, walk.AsOf) : null;
     }
 
+    /// <summary>
+    /// Whether a touch now would be the first to make leaves close, which is the only touch to record (ADR 0021,
+    /// Decision 2). It lives the coming step with the touch and without it, so it agrees with what a catch-up will find.
+    /// </summary>
+    /// <param name="from">The latest checkpoint.</param>
+    /// <param name="care">Every care event since the checkpoint, as for <see cref="Advance"/>.</param>
+    /// <param name="touchedAt">When the touch happened, within the step after the checkpoint.</param>
+    /// <param name="environment">The world, already set up for the plant's place.</param>
+    public bool IsFirstTouch(PlantCheckpoint from, IReadOnlyList<CareEvent> care, DateTimeOffset touchedAt, IEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(care);
+
+        return !ShowsTouch(care) && ShowsTouch([.. care, new CareEvent(touchedAt, CareAction.Touch)]);
+
+        bool ShowsTouch(IReadOnlyList<CareEvent> given) =>
+            Walk(from, from.AsOf + StepGrid.Step, given, environment, stopAtEvent: false)
+                .ToCheckpoint().State.DiscoveredTraits.Contains("TCH");
+    }
+
     /// <summary>The share of its height potential (<c>HGT</c>) a plant in this condition reaches when full grown.</summary>
     public double HeightShare(PlantCondition condition)
     {

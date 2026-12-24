@@ -16,7 +16,7 @@ The concept dates from about 2000. It was shelved because a persistent, always-o
 
 What has changed since then: a self-hosted .NET stack Colin already knows, agent-assisted implementation, and much cheaper persistent hosting. The project was restarted formally in November 2026 and is kept separate from DaviForm and the framework, so its context never competes with theirs.
 
-> **Status:** Phase 1 (One plant), early build. The solution, the environment port and the fixed test environment exist; the plant core comes next. Each part of the specification is approved before it is built.
+> **Status:** Phase 1 (One plant), early build. A plant can live its whole life in a fixed test environment and be saved in the database. The API comes next. Each part of the specification is approved before it is built.
 
 ## The governing constraint
 

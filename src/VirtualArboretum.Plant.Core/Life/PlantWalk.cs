@@ -112,7 +112,7 @@ internal sealed class PlantWalk
 
     private bool HasSport => _life.Sport is { } sport && _age >= sport.AgeSeconds;
 
-    private bool HasUncutSport => HasSport && !_removedBranches.Contains(Sport.BranchKey);
+    private bool HasUncutSport => HasSport && !_removedBranches.Contains(SportBranch.OnlyKey);
 
     /// <summary>Lives one step, under the conditions at its start.</summary>
     public void Step(EnvironmentSnapshot conditions, IEnumerable<CareEvent> care)
@@ -208,7 +208,7 @@ internal sealed class PlantWalk
                 // A second cut, such as a repeated tap, finds no branch.
                 if (HasUncutSport)
                 {
-                    _removedBranches = _removedBranches.Add(Sport.BranchKey);
+                    _removedBranches = _removedBranches.Add(SportBranch.OnlyKey);
                     CutHealthyGrowth();
                 }
 
@@ -452,8 +452,8 @@ internal sealed class PlantWalk
     {
         if (IsAlive && _life.Sport is { } sport && sport.AgeSeconds > _age - grown && sport.AgeSeconds <= _age)
         {
-            NewSport = new SportBranch(Sport.BranchKey, sport.Genome, AsOf);
-            Emit(PlantEventKinds.SportArose, new JsonObject { ["branch_key"] = Sport.BranchKey, ["locus"] = sport.LocusCode });
+            NewSport = new SportBranch(SportBranch.OnlyKey, sport.Genome, AsOf);
+            Emit(PlantEventKinds.SportArose, new JsonObject { ["branch_key"] = SportBranch.OnlyKey, ["locus"] = sport.LocusCode });
         }
     }
 
@@ -467,7 +467,7 @@ internal sealed class PlantWalk
         Discover(_life.Phenotype.Traits, conditions, branchKey: null);
         if (HasUncutSport)
         {
-            Discover(_life.Sport!.Phenotype.Traits, conditions, Sport.BranchKey);
+            Discover(_life.Sport!.Phenotype.Traits, conditions, SportBranch.OnlyKey);
         }
     }
 

@@ -8,9 +8,6 @@ namespace VirtualArboretum.Plant.Core.Life;
 /// <param name="AgeSeconds">The biological age it appears at.</param>
 internal sealed record Sport(string LocusCode, Genome Genome, long AgeSeconds)
 {
-    /// <summary>A plant has at most one sport, so one key is enough.</summary>
-    public const string BranchKey = "sport-1";
-
     public Phenotype Phenotype { get; } = Phenotype.Express(Genome);
 }
 

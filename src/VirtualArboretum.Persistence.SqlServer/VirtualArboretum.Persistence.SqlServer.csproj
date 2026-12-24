@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- ADR 0022. The same version the migration runner gets through DbUp. -->
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.4" />
+    <!-- Security pin, as in the migration runner: drop both once SqlClient ships a fixed dependency. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../VirtualArboretum.Plant.Core/VirtualArboretum.Plant.Core.csproj" />
+  </ItemGroup>
+
+</Project>

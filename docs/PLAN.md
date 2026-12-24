@@ -25,7 +25,7 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 | 1.6 | Solution scaffold | .NET solution, test projects, CI-free local build (`dotnet test`) | Done |
 | 1.7 | Plant core | Genome, life cycle, clocks, care, with deterministic tests | Done |
 | 1.8 | Fixed environment adapter | Scripted environments for tests and demo | Fixed environment done; conditions that change over time when a test needs them |
-| 1.9 | Persistence and API | Plant saved, restored and caught up; care commands | ○ |
+| 1.9 | Persistence and API | Plant saved, restored and caught up; care commands | Persistence done; API next |
 | 1.10 | Front end | Gardener can view and tend the plant | ○ |
 | 1.11 | Self-hosted deployment | Runs on Colin's own host per `DEPLOYMENT.md` | ○ |
 
@@ -40,6 +40,6 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 
 ## Next actions
 
-1. Persistence and API (milestone 1.9, ADR 0017 build order step 7).
+1. API (milestone 1.9): planting, viewing and caring for a plant, with the display brought up to the current minute. Settle G15 first.
 2. Rendering (G5) and the gardener interface: SPEC §6 and §7.
 3. Confirm the remaining assumptions in `KNOWN-GAPS.md` (stack, hosting).
