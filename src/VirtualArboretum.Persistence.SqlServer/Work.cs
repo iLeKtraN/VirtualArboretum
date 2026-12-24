@@ -27,6 +27,9 @@ internal sealed class Work : IAsyncDisposable
         }
     }
 
+    /// <summary>Notices to send once this is committed.</summary>
+    public List<long> Deliveries { get; } = [];
+
     public SqlCommand Command(string sql) => new(sql, _connection, _transaction);
 
     public static void AddTime(SqlCommand command, string name, DateTimeOffset? value)

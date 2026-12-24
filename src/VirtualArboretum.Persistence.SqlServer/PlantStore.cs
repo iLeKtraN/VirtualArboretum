@@ -1,4 +1,5 @@
 using System.Data;
+using System.Threading.Channels;
 using Microsoft.Data.SqlClient;
 using VirtualArboretum.Plant.Core;
 using VirtualArboretum.Plant.Core.Genetics;
@@ -20,16 +21,19 @@ public sealed class PlantStore
     private readonly string _connectionString;
     private readonly PlantWorld _world;
     private readonly TimeProvider _clock;
+    private readonly ChannelWriter<long>? _deliveries;
 
     /// <param name="connectionString">The project's database.</param>
     /// <param name="world">What plants need that the database doesn't hold.</param>
     /// <param name="clock">World time.</param>
-    public PlantStore(string connectionString, PlantWorld world, TimeProvider clock)
+    /// <param name="deliveries">Where to announce notices that are to be sent, once they are saved (ADR 0016, 5D). One that
+    /// doesn't fit is found in the database later.</param>
+    public PlantStore(string connectionString, PlantWorld world, TimeProvider clock, ChannelWriter<long>? deliveries = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(clock);
-        (_connectionString, _world, _clock) = (connectionString, world, clock);
+        (_connectionString, _world, _clock, _deliveries) = (connectionString, world, clock, deliveries);
     }
 
     /// <summary>
@@ -91,7 +95,7 @@ public sealed class PlantStore
         AddCheckpoint(insert, start, life.PredictNext(start, [], _world.Environment), genome);
         var publicId = (Guid)(await insert.ExecuteScalarAsync(cancellationToken))!;
 
-        await work.CommitAsync(cancellationToken);
+        await CommitAsync(work, cancellationToken);
         return new PlantingResult(PlantingOutcome.Planted, publicId);
     }
 
@@ -110,7 +114,7 @@ public sealed class PlantStore
             await SaveCheckpointAsync(work, stored, visit, cancellationToken);
         }
 
-        await work.CommitAsync(cancellationToken);
+        await CommitAsync(work, cancellationToken);
         return visit;
     }
 
@@ -146,6 +150,7 @@ public sealed class PlantStore
         if (outcome == CareOutcome.Recorded)
         {
             await InsertCareAsync(work, stored, action, now, requestId, cancellationToken);
+            await NoticeWriter.CancelCareAsync(work, stored.PlantId, cancellationToken);
             visit = Look(stored, visit.Plant, [.. visit.PendingCare, new CareEvent(now, action)], visit.NewEvents, now);
         }
 
@@ -155,8 +160,17 @@ public sealed class PlantStore
             await SaveCheckpointAsync(work, stored, visit, cancellationToken);
         }
 
-        await work.CommitAsync(cancellationToken);
+        await CommitAsync(work, cancellationToken);
         return new CareResult(outcome, visit);
+    }
+
+    private async Task CommitAsync(Work work, CancellationToken cancellationToken)
+    {
+        await work.CommitAsync(cancellationToken);
+        foreach (var delivery in work.Deliveries)
+        {
+            _deliveries?.TryWrite(delivery);
+        }
     }
 
     // The database keeps milliseconds. Cutting off the rest, not rounding, keeps a time in its own step.
@@ -273,7 +287,10 @@ public sealed class PlantStore
 
             if (NoticeText.Create(item, stored.Name, _world.NameTrait) is { } notice)
             {
-                await NoticeWriter.WriteAsync(work, stored.GardenerId, stored.PlantId, eventId, item, notice, cancellationToken);
+                var canPush = item == advance.Events.Last(other => other.Kind == item.Kind)
+                    && NoticeWriter.IsCurrent(item, advance.Checkpoint, _world.CurrentRules);
+                work.Deliveries.AddRange(await NoticeWriter.WriteAsync(
+                    work, stored.GardenerId, stored.PlantId, eventId, item, notice, canPush, now, cancellationToken));
             }
         }
 

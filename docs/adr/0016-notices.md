@@ -149,12 +149,18 @@ New dependencies when the code is written, to be noted in `ARCHITECTURE.md` then
 
 ## While building (2026-12-24)
 
-In-app notices are built; web push comes next, and until then the settings offer the `in_app` channel only.
+In-app notices and web push are built. The settings offer `web_push` only when the host has its keys.
 
 - The words are made in `NoticeText` (`VirtualArboretum.Persistence.SqlServer`), beside the transaction that saves them. A `milestone` gives no notice (ADR 0017).
 - Every notice so far comes from a logged event, thirst and hunger included, so the dedupe key is always `plant_event:<id>`.
-- An event found late, such as after the host was down, still gives a notice dated when it happened. Push must decide whether old news is worth sending.
+- An event found late, such as after the host was down, still gives a notice dated when it happened. A device is sent only what still holds: "needs water" isn't sent if the plant has been watered or has died, but a death or a discovery always is.
 - The API reads and replaces the gardener's rules for all their plants. Rules for one plant are honoured but can't be set yet: there is one living plant at a time.
+- Web push uses `Lib.Net.Http.WebPush` 3.3.1. The other candidate, `WebPush`, brings in `Portable.BouncyCastle`; this one uses .NET's own cryptography.
+- Taking a delivery counts the try and puts off the next one (1, 5, 30, then 120 minutes) before anything is sent. If the program stops halfway, the message is sent again, so in rare cases twice.
+- Any recorded care calls off that plant's waiting `care` notices. So does reading or dismissing the notice, or a day going by.
+- 404 and 410 remove the device; 400 and 413 give up at once; anything else is tried up to five times.
+- The channel wakes the sender. The database is what decides whether something is sent.
+- Signing out doesn't stop notices to a device. The page should offer to remove it.
 
 ## Migration `0008_notices.sql`
 

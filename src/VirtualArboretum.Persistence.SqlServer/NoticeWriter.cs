@@ -1,5 +1,7 @@
 using System.Data;
 using VirtualArboretum.Plant.Core.Life;
+using VirtualArboretum.Plant.Core.Rules;
+using VirtualArboretum.Plant.Core.State;
 
 namespace VirtualArboretum.Persistence.SqlServer;
 
@@ -9,22 +11,71 @@ namespace VirtualArboretum.Persistence.SqlServer;
 /// </summary>
 internal static class NoticeWriter
 {
-    /// <summary>Writes a notice for an event if its gardener wants to hear about it.</summary>
+    /// <summary>
+    /// Whether an event still says how things are. Events can be found long after they happened, and a phone shouldn't
+    /// buzz about thirst when the plant has died since. The list in the app tells everything.
+    /// </summary>
+    /// <param name="item">What happened.</param>
+    /// <param name="plant">The plant now.</param>
+    /// <param name="rules">Where the lines for thirst and hunger are.</param>
+    public static bool IsCurrent(PlantEvent item, PlantCheckpoint plant, CoreRules rules)
+    {
+        var state = plant.State;
+        return item.Kind switch
+        {
+            PlantEventKinds.NeedsWater => plant.IsAlive && state.Needs.Hydration < rules.Needs.DryBelow,
+            PlantEventKinds.NeedsFood => plant.IsAlive && state.Needs.Nutrients < rules.Needs.HungryBelow,
+            PlantEventKinds.Stressed => IsIn(ConditionBand.Stressed),
+            PlantEventKinds.Wilted => IsIn(ConditionBand.Wilting),
+            PlantEventKinds.Dying => IsIn(ConditionBand.Dying),
+            PlantEventKinds.Recovered => plant.IsAlive && state.Condition.Band < ConditionBand.Wilting,
+            PlantEventKinds.Dormant => plant.IsAlive && state.Dormancy is not null,
+            PlantEventKinds.Revived => plant.IsAlive && state.Dormancy is null,
+            PlantEventKinds.StageChanged => plant.IsAlive,
+            _ => true, // a death or a discovery stays news
+        };
+
+        bool IsIn(ConditionBand band) => plant.IsAlive && state.Condition.Band == band;
+    }
+
+    /// <summary>
+    /// Writes a notice for an event if its gardener wants to hear about it on some channel, and what is to be sent to
+    /// their devices. Returns the ids of those deliveries.
+    /// </summary>
     /// <remarks>
     /// The most specific rule decides: one for this plant before one for all plants, and then one for this kind before
     /// one for its category before one for everything. Without a rule the channel's own lowest level counts.
     /// </remarks>
-    public static async Task WriteAsync(
-        Work work, long gardenerId, long plantId, long plantEventId, PlantEvent item, NoticeText text, CancellationToken cancellationToken)
+    /// <param name="work">The transaction the event is logged in.</param>
+    /// <param name="gardenerId">Whom to tell.</param>
+    /// <param name="plantId">The plant.</param>
+    /// <param name="plantEventId">The logged event.</param>
+    /// <param name="item">The event.</param>
+    /// <param name="text">What to say.</param>
+    /// <param name="canPush">Whether it is worth sending to a device.</param>
+    /// <param name="now">World time.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public static async Task<List<long>> WriteAsync(
+        Work work,
+        long gardenerId,
+        long plantId,
+        long plantEventId,
+        PlantEvent item,
+        NoticeText text,
+        bool canPush,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         await using var insert = work.Command("""
-            INSERT dbo.notice
-                (gardener_id, kind_code, level_code, plant_id, plant_event_id, dedupe_key, title, body, occurred_at, in_app)
-            SELECT @gardener_id, kind.code, kind.level_code, @plant_id, @plant_event_id, CONCAT('plant_event:', @plant_event_id),
-                   @title, @body, @occurred_at, 1
+            DECLARE @accepted TABLE (channel_code varchar(32) NOT NULL PRIMARY KEY);
+
+            INSERT @accepted (channel_code)
+            SELECT channel.code
             FROM dbo.notice_kind AS kind
             JOIN dbo.notice_level AS level ON level.code = kind.level_code
             JOIN dbo.notice_channel AS channel ON channel.code = 'in_app'
+                OR (channel.code = 'web_push' AND @can_push = 1
+                    AND EXISTS (SELECT 1 FROM dbo.push_subscription WHERE gardener_id = @gardener_id AND revoked_at IS NULL))
             JOIN dbo.notice_level AS channel_level ON channel_level.code = channel.default_min_level_code
             OUTER APPLY
             (
@@ -40,6 +91,20 @@ internal static class NoticeWriter
             WHERE kind.code = @kind_code
                 AND COALESCE(chosen.is_enabled, 1) = 1
                 AND level.sort_order >= COALESCE(chosen.min_rank, channel_level.sort_order);
+
+            INSERT dbo.notice
+                (gardener_id, kind_code, level_code, plant_id, plant_event_id, dedupe_key, title, body, occurred_at, in_app)
+            SELECT @gardener_id, code, level_code, @plant_id, @plant_event_id, CONCAT('plant_event:', @plant_event_id),
+                   @title, @body, @occurred_at, IIF(EXISTS (SELECT 1 FROM @accepted WHERE channel_code = 'in_app'), 1, 0)
+            FROM dbo.notice_kind
+            WHERE code = @kind_code AND EXISTS (SELECT 1 FROM @accepted);
+
+            INSERT dbo.notice_delivery (notice_id, channel_code, push_subscription_id, next_attempt_at, created_at)
+            OUTPUT inserted.notice_delivery_id
+            SELECT SCOPE_IDENTITY(), a.channel_code, s.push_subscription_id, @now, @now
+            FROM @accepted AS a
+            JOIN dbo.push_subscription AS s ON s.gardener_id = @gardener_id AND s.revoked_at IS NULL
+            WHERE a.channel_code = 'web_push';
             """);
         insert.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
         insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
@@ -48,6 +113,32 @@ internal static class NoticeWriter
         insert.Parameters.Add("@title", SqlDbType.NVarChar, 200).Value = text.Title;
         insert.Parameters.Add("@body", SqlDbType.NVarChar, 1000).Value = text.Body;
         Work.AddTime(insert, "@occurred_at", item.OccurredAt);
-        await insert.ExecuteNonQueryAsync(cancellationToken);
+        insert.Parameters.Add("@can_push", SqlDbType.Bit).Value = canPush;
+        Work.AddTime(insert, "@now", now);
+
+        var deliveries = new List<long>();
+        await using var reader = await insert.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            deliveries.Add(reader.GetInt64(0));
+        }
+
+        return deliveries;
+    }
+
+    /// <summary>Calls off what a gardener who has just cared for a plant doesn't need to be told about it any more.</summary>
+    /// <remarks>Rows another transaction holds are passed over: they are being sent, or belong to another plant.</remarks>
+    public static async Task CancelCareAsync(Work work, long plantId, CancellationToken cancellationToken)
+    {
+        await using var update = work.Command("""
+            UPDATE d
+            SET status_code = 'cancelled', next_attempt_at = NULL
+            FROM dbo.notice_delivery AS d WITH (READPAST)
+            JOIN dbo.notice AS n WITH (READPAST) ON n.notice_id = d.notice_id
+            JOIN dbo.notice_kind AS k ON k.code = n.kind_code
+            WHERE d.status_code = 'pending' AND n.plant_id = @plant_id AND k.category_code = 'care';
+            """);
+        update.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
+        await update.ExecuteNonQueryAsync(cancellationToken);
     }
 }

@@ -2,12 +2,15 @@
 //
 //   dotnet run --project src/VirtualArboretum.Api                     serve
 //   dotnet run --project src/VirtualArboretum.Api -- hash-password    ask for a password and print the setting to store
+//   dotnet run --project src/VirtualArboretum.Api -- push-keys        make a pair of keys for web push
 //
-// Settings: ConnectionStrings:VirtualArboretum, Gardener:PasswordHash and Plants:CompressionFactor. The first two are
-// secrets: user secrets locally, environment variables on the host. Never commit them.
+// Settings: ConnectionStrings:VirtualArboretum, Gardener:PasswordHash and Plants:CompressionFactor. For web push also
+// Push:PublicKey, Push:PrivateKey and Push:Contact. The connection string, hash and private key are secrets: user
+// secrets locally, environment variables on the host. Never commit them.
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading.Channels;
 using VirtualArboretum.Api;
 using VirtualArboretum.Environment.Fixed;
 using VirtualArboretum.Persistence.SqlServer;
@@ -19,6 +22,11 @@ if (args is ["hash-password"])
     return PasswordTool.Run(Console.In, Console.Out, Console.Error);
 }
 
+if (args is ["push-keys"])
+{
+    return PushKeysTool.Run(Console.Out);
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = Required("ConnectionStrings:VirtualArboretum");
@@ -28,16 +36,27 @@ var world = new PlantWorld(
     ReadFiles("rules", CoreRules.Parse),
     builder.Configuration.GetValue<double>("Plants:CompressionFactor"),
     new FixedEnvironment());
+var pushSettings = PushSettings.Read(builder.Configuration);
+var deliveries = Channel.CreateBounded<long>(1000);
 
 builder.Services.AddSingleton(signIn);
 builder.Services.AddSingleton(world);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(new GardenStore(connectionString));
-builder.Services.AddSingleton(services => new PlantStore(connectionString, world, services.GetRequiredService<TimeProvider>()));
-builder.Services.AddSingleton(new NoticeStore(connectionString));
+builder.Services.AddSingleton(services => new PlantStore(connectionString, world, services.GetRequiredService<TimeProvider>(), deliveries.Writer));
+builder.Services.AddSingleton(services => new PushStore(connectionString, services.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton(new NoticeStore(connectionString, hasPush: pushSettings is not null));
 builder.Services.AddSingleton<Gardener>();
 builder.Services.AddSingleton<PlantWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<PlantWatch>());
+if (pushSettings is not null)
+{
+    builder.Services.AddSingleton(deliveries);
+    builder.Services.AddSingleton(_ => pushSettings.CreateClient(new SocketsHttpHandler { AllowAutoRedirect = false }));
+    builder.Services.AddSingleton<PushSender>();
+    builder.Services.AddHostedService(services => services.GetRequiredService<PushSender>());
+}
+
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -61,6 +80,7 @@ var api = app.MapGroup("/api").RequireAuthorization();
 SignIn.Map(api);
 PlantRequests.Map(api);
 NoticeRequests.Map(api);
+PushRequests.Map(api, pushSettings);
 
 // Stop now rather than on the first request if a migration is missing.
 await app.Services.GetRequiredService<Gardener>().StartAsync(app.Lifetime.ApplicationStopping);

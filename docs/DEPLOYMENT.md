@@ -48,6 +48,13 @@ dotnet run --project src/VirtualArboretum.Migrations -- --database VirtualArbore
 #   dotnet user-secrets set Gardener:PasswordHash "<the hash>" --project src/VirtualArboretum.Api
 #   dotnet user-secrets set ConnectionStrings:VirtualArboretum "<connection string>" --project src/VirtualArboretum.Api
 #   (it needs db_datareader and db_datawriter only; it stops at start-up if a migration is missing)
+#   for notices on a phone, three more. Without them everything else works:
+#   dotnet run --project src/VirtualArboretum.Api -- push-keys          (prints a pair of keys; make them once)
+#   dotnet user-secrets set Push:PublicKey "<public key>" --project src/VirtualArboretum.Api
+#   dotnet user-secrets set Push:PrivateKey "<private key>" --project src/VirtualArboretum.Api
+#   dotnet user-secrets set Push:Contact "<https: or mailto: address>" --project src/VirtualArboretum.Api
+#   (the contact goes to Google, Apple or Mozilla with every message, in case something is wrong with them;
+#    with new keys every device has to be added again)
 dotnet run --project src/VirtualArboretum.Api --environment Development
 
 # front end
@@ -58,7 +65,7 @@ cd web && npm install && npm run dev
 
 - Settings in `appsettings.json` with environment overrides; secrets (connection strings) in user secrets locally and environment variables on the host. Never commit secrets.
 
-- On the host the API needs `ConnectionStrings__VirtualArboretum` and `Gardener__PasswordHash`. Outside development its sign-in cookie is sent over HTTPS only.
+- On the host the API needs `ConnectionStrings__VirtualArboretum` and `Gardener__PasswordHash`, and for web push `Push__PublicKey`, `Push__PrivateKey` and `Push__Contact`, outgoing HTTPS to the push services, and a page served over HTTPS. Outside development its sign-in cookie is sent over HTTPS only.
 - Two things to settle with the host (A8): where ASP.NET Core keeps the keys that protect the cookie (if they are lost, every device is signed out), and passing on the visitor's address from a reverse proxy (without it, all visitors share one limit on password tries).
 
 ## Database migrations

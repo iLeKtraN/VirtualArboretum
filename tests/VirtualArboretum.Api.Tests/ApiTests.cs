@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using VirtualArboretum.Plant.Core.Tests.Genetics;
@@ -18,7 +19,10 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     private static readonly DateTimeOffset Morning = new(2027, 3, 14, 8, 20, 0, TimeSpan.Zero);
     private static readonly string PasswordHash = SignIn.Hash(Password);
 
+    private static readonly (string PublicKey, string PrivateKey) PushKeys = PushSettings.MakeKeys();
+
     private readonly TestClock _clock = new(Morning);
+    private readonly StandInPushService _pushService = new();
     private WebApplicationFactory<Program> _program = null!;
     private HttpClient _page = null!;
 
@@ -43,6 +47,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("DELETE", "/api/notices/7b1a3c1e-0000-4000-8000-000000000000")]
     [InlineData("GET", "/api/notices/settings")]
     [InlineData("PUT", "/api/notices/settings")]
+    [InlineData("GET", "/api/push")]
+    [InlineData("POST", "/api/push/devices")]
+    [InlineData("DELETE", "/api/push/devices/1")]
     public async Task NothingIsShownWithoutSigningIn(string method, string path)
     {
         var answer = await _page.SendAsync(new HttpRequestMessage(new HttpMethod(method), path) { Content = JsonContent.Create(new { }) }, Token);
@@ -236,7 +243,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         await SignInAsync(_page, Password);
         var settings = await GetAsync("/api/notices/settings");
         Assert.Empty(settings["rules"]!.AsArray());
-        Assert.Equal(["in_app"], settings["options"]!["channels"]!.AsArray().Select(channel => (string)channel!["code"]!)); // the only one built
+        Assert.Equal(["in_app", "web_push"], settings["options"]!["channels"]!.AsArray().Select(channel => (string)channel!["code"]!)); // email isn't built
 
         object[] rules =
         [
@@ -261,7 +268,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("""{"channel":"web_push","minLevel":"info","isEnabled":true,"category":null,"kind":null}""")] // not built yet
+    [InlineData("""{"channel":"email","minLevel":"info","isEnabled":true,"category":null,"kind":null}""")] // not built yet
     [InlineData("""{"channel":"in_app","minLevel":"loud","isEnabled":true,"category":null,"kind":null}""")]
     [InlineData("""{"channel":"in_app","minLevel":"info","isEnabled":true,"category":"care","kind":"died"}""")]
     [InlineData("""{"channel":"in_app","minLevel":"info","isEnabled":true,"category":null,"kind":"no_such"}""")]
@@ -297,6 +304,150 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             (await _page.PostAsJsonAsync("/api/plant/care", new { action = "water", requestId = Guid.NewGuid() }, Token)).StatusCode);
     }
 
+    [Fact]
+    public async Task APhoneIsTold()
+    {
+        await SignInAsync(_page, Password);
+        Assert.Equal(PushKeys.PublicKey, (string)(await GetAsync("/api/push"))["publicKey"]!);
+        var device = (long)(await PostAsync("/api/push/devices", new { subscription = _pushService.Subscription, label = " Pixel " }))["id"]!;
+        await PostAsync("/api/plant", new { seed = "annual-01", name = "Zoë" });
+        await NextNoticeAsync();
+
+        await Sender.SendDueAsync(Token);
+        await Sender.SendDueAsync(Token);
+
+        var (request, text) = Assert.Single(_pushService.Messages); // once, however often it looks
+        var notice = JsonNode.Parse(text)!;
+        Assert.Equal(("Zoë needs water", "important"), ((string)notice["title"]!, (string)notice["level"]!));
+        Assert.Equal((string)(await GetAsync("/api/notices"))["notices"]![0]!["id"]!, (string)notice["id"]!);
+        Assert.Equal(_pushService.Endpoint, request.RequestUri!.ToString());
+        Assert.Equal(("86400", "high", "aes128gcm"), (request.Headers.GetValues("TTL").Single(), request.Headers.GetValues("Urgency").Single(), request.Content!.Headers.ContentEncoding.Single()));
+        Assert.Contains($"k={PushKeys.PublicKey}", request.Headers.Authorization!.ToString());
+
+        var shown = Assert.Single((await GetAsync("/api/push"))["devices"]!.AsArray())!;
+        Assert.Equal((device, "Pixel", _clock.Now), ((long)shown["id"]!, (string)shown["label"]!, (DateTimeOffset)shown["lastSentAt"]!));
+        Assert.DoesNotContain("push.example", (await GetAsync("/api/push")).ToJsonString());
+
+        // The next message is signed with the same token (Apple allows a new one once an hour), and none come after removal.
+        _clock.Now += TimeSpan.FromHours(6);
+        await PostAsync("/api/plant/care", new { action = "water", requestId = Guid.NewGuid() });
+        await NextNoticeAsync();
+        await Sender.SendDueAsync(Token);
+        Assert.Equal(2, _pushService.Messages.Count);
+        Assert.Single(_pushService.Messages.Select(message => message.Request.Headers.Authorization!.ToString()).Distinct());
+        Assert.Equal(HttpStatusCode.NoContent, (await _page.DeleteAsync($"/api/push/devices/{device}", Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _page.DeleteAsync($"/api/push/devices/{device}", Token)).StatusCode);
+        await PostAsync("/api/plant/care", new { action = "water", requestId = Guid.NewGuid() });
+        await NextNoticeAsync();
+        await Sender.SendDueAsync(Token);
+        Assert.Equal(2, _pushService.Messages.Count);
+    }
+
+    [Fact]
+    public async Task ANoticeIsSentAsSoonAsItIsWritten()
+    {
+        await SignInAsync(_page, Password);
+        await PostAsync("/api/push/devices", new { subscription = _pushService.Subscription });
+        await PostAsync("/api/plant", new { seed = "annual-01" });
+        await Sender.StartAsync(Token);
+        try
+        {
+            // Its first look in the database is over, and the next is a minute away.
+            await Task.Delay(TimeSpan.FromSeconds(1), Token);
+            await NextNoticeAsync();
+            for (var i = 0; i < 100 && _pushService.Messages.IsEmpty; i++)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(100), Token);
+            }
+
+            Assert.Single(_pushService.Messages);
+        }
+        finally
+        {
+            await Sender.StopAsync(Token);
+        }
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError, 5, "failed", 1)] // tried again until it is given up
+    [InlineData(HttpStatusCode.Forbidden, 5, "failed", 1)]
+    [InlineData(HttpStatusCode.BadRequest, 1, "failed", 1)]
+    [InlineData(HttpStatusCode.Gone, 1, "failed", 0)] // the device unsubscribed
+    [InlineData(HttpStatusCode.NotFound, 1, "failed", 0)]
+    public async Task APushServiceCanRefuse(HttpStatusCode answer, int attempts, string status, int devicesLeft)
+    {
+        await SignInAsync(_page, Password);
+        await PostAsync("/api/push/devices", new { subscription = _pushService.Subscription });
+        await PostAsync("/api/plant", new { seed = "annual-01" });
+        await NextNoticeAsync();
+
+        _pushService.Answer = answer;
+        for (var i = 0; i < 8; i++)
+        {
+            await Sender.SendDueAsync(Token);
+            _clock.Now += TimeSpan.FromHours(2);
+        }
+
+        Assert.Equal(attempts, _pushService.Messages.Count);
+        Assert.Equal(devicesLeft, (await GetAsync("/api/push"))["devices"]!.AsArray().Count);
+        var row = Assert.Single(await database.RowsAsync("""
+            SELECT d.status_code, CAST(d.attempt_count AS int), d.last_error
+            FROM dbo.notice_delivery AS d JOIN dbo.notice AS n ON n.notice_id = d.notice_id WHERE n.gardener_id = @gardener;
+            """, ("@gardener", _program.Services.GetRequiredService<Gardener>().Id)));
+        Assert.Equal([status, attempts, $$"""{{(int)answer}} {"reason":"Test"}"""], row);
+    }
+
+    [Theory]
+    [InlineData("http://push.example/a", null, null)]
+    [InlineData("https://localhost/a", null, null)]
+    [InlineData("https://192.168.1.1/a", null, null)]
+    [InlineData("https://push.example:8443/a", null, null)]
+    [InlineData(null, "short", null)]
+    [InlineData(null, null, "not base64!")]
+    public async Task OnlyARealSubscriptionIsAdded(string? endpoint, string? p256dh, string? auth)
+    {
+        await SignInAsync(_page, Password);
+        var good = JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(_pushService.Subscription))!;
+        var subscription = new
+        {
+            endpoint = endpoint ?? (string)good["endpoint"]!,
+            keys = new { p256dh = p256dh ?? (string)good["keys"]!["p256dh"]!, auth = auth ?? (string)good["keys"]!["auth"]! },
+        };
+        Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync("/api/push/devices", new { subscription }, Token)).StatusCode);
+    }
+
+    [Fact]
+    public async Task WithoutKeysThereIsNoPush()
+    {
+        await using var program = Start(PasswordHash, hasPush: false);
+        var page = Open(program);
+        await SignInAsync(page, Password);
+        Assert.Null((await ReadAsync(await page.GetAsync("/api/push", Token)))["publicKey"]);
+        Assert.Equal(HttpStatusCode.Conflict, (await page.PostAsJsonAsync("/api/push/devices", new { subscription = _pushService.Subscription }, Token)).StatusCode);
+        var channels = (await ReadAsync(await page.GetAsync("/api/notices/settings", Token)))["options"]!["channels"]!.AsArray();
+        Assert.Equal("in_app", (string)Assert.Single(channels)!["code"]!);
+    }
+
+    private PushSender Sender => _program.Services.GetRequiredService<PushSender>();
+
+    // Moves on to the hour the plant next needs water.
+    private async Task NextNoticeAsync()
+    {
+        var before = (int)(await GetAsync("/api/notices"))["unread"]!;
+        for (var hours = 0; hours < 24 * 7; hours++)
+        {
+            _clock.Now += TimeSpan.FromHours(1);
+            await GetAsync("/api/plant");
+            var list = await GetAsync("/api/notices");
+            if ((int)list["unread"]! > before && list["notices"]!.AsArray().Take((int)list["unread"]! - before).Any(notice => (string)notice!["kind"]! == "needs_water"))
+            {
+                return;
+            }
+        }
+
+        Assert.Fail("The plant never got thirsty.");
+    }
+
     private static readonly Uri Address = new("https://localhost");
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -309,7 +460,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     private static Task<HttpResponseMessage> SignInAsync(HttpClient page, string password) =>
         page.PostAsJsonAsync("/api/session", new { password }, Token);
 
-    private WebApplicationFactory<Program> Start(string passwordHash)
+    private WebApplicationFactory<Program> Start(string passwordHash, bool hasPush = true)
     {
         var connectionString = database.ConnectionString;
         return new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
@@ -317,12 +468,28 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             host.UseEnvironment("Production");
             host.UseSetting("ConnectionStrings:VirtualArboretum", connectionString);
             host.UseSetting("Gardener:PasswordHash", passwordHash);
+            if (hasPush)
+            {
+                host.UseSetting("Push:PublicKey", PushKeys.PublicKey);
+                host.UseSetting("Push:PrivateKey", PushKeys.PrivateKey);
+                host.UseSetting("Push:Contact", "https://arboretum.example");
+            }
+
             host.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(_clock);
 
-                // Every test shares the database, so a test looks for due plants only when it means to.
-                services.Remove(services.Single(service => service.ServiceType == typeof(IHostedService) && service.ImplementationFactory?.Method.Module == typeof(Program).Module));
+                // Every test shares the database, so a test looks for due plants and sends notices only when it means to.
+                foreach (var job in services.Where(service => service.ServiceType == typeof(IHostedService)
+                    && service.ImplementationFactory?.Method.Module == typeof(Program).Module).ToList())
+                {
+                    services.Remove(job);
+                }
+
+                if (hasPush)
+                {
+                    services.AddSingleton(provider => PushSettings.Read(provider.GetRequiredService<IConfiguration>())!.CreateClient(_pushService));
+                }
             });
         });
     }
