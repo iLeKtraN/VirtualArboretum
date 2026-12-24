@@ -9,12 +9,13 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 ## Where things stand
 
 - Guidance documents and directory structure created (2026-12-09).
-- Spec v0.23.0: §3, §4, §5, §7 and §8 are approved (2026-12-24). §6 (rendering) and §9 (acceptance criteria) are open.
+- Spec v0.23.1: §3, §4, §5, §7 and §8 are approved (2026-12-24). §6 (rendering) and §9 (acceptance criteria) are open.
 - The solution builds and its tests pass (`dotnet test`): the environment port, the fixed environment and its contract tests, and the core's genetics (`VirtualArboretum.Plant.Core.Genetics`: catalogue, genome, expression), state document (`PlantState`) random source (`RandomSource`), rules file (`CoreRules`) and ageing (`PlantLife`). A plant can live a whole life in the tests. It predicts its next event, and random-schedule tests show visits never change a life. Sports and trait discovery are built too, so the Phase 1 plant core is complete. `PlantStore` (`VirtualArboretum.Persistence.SqlServer`) plants, records care and catches up against SQL Server. `VirtualArboretum.Api` serves it to a signed-in gardener: seeds, planting, the plant at the current minute, care, past plants and history. Events become notices in the same transaction, a job in the API finds plants whose next event has come, and the API lists notices and stores what the gardener wants to hear (in the app and on devices). `PushSender` sends to devices by web push, once the push settings are stored. There is no front end, so no device can be added yet.
 - Local database `VirtualArboretum` exists on the SQL Server 2025 container (`SQLServer2025`, `localhost,1433`, CU11-GDR 17.0.5075.4) with migrations 0001 to 0011 applied (0002 on 2026-12-10: stage, dead-plant and care-action check constraints; 0003 on 2026-12-10: reference tables `life_stage` and `care_action` with foreign keys, replacing the stage and care-action checks, ADR 0011; 0004 on 2026-12-10: lookup `sort_order` renumbered to steps of 10; 0005 on 2026-12-10: gene catalogue tables, loader `dbo.load_gene_catalogue` and `genome.catalogue_version`, ADR 0013). Catalogue version 1 (`catalogue/gene-catalogue.v0001.json`: 45 loci, 67 alleles, 22 traits) is loaded. 0006 on 2026-12-10: `founder` table and `dbo.load_founder`; founder `annual-01` loaded (one genome, catalogue version 1). 0007 on 2026-12-10: `ck_plant_state_shape` on `plant.state` (ADR 0015). 0008 on 2026-12-10: notice lookups and tables (ADR 0016). Migration history is in `dbo.schema_version` (DbUp, ADR 0006); 0001 was baselined into it on 2026-12-10.
 
 ## In progress
 
+- ADR 0024 (drawing the plant) **proposed** 2026-12-24: recommended 1A, 2A, 3A, 4A, 5A, 6B, D1 to D8. Waiting for Colin's choices, then Spec §6 for approval. Raises G18 (the fixed day runs on UTC), to settle before the first real seed.
 - ADR 0023 (the gardener's API) **accepted** 2026-12-24: 1B (one password), 2B (meters, words, predicted needs), 3A (asks every minute), R1 to R7. Spec §7 approved and the API built. Not run on Colin's PC yet; it needs its two settings first (`DEPLOYMENT.md`).
 - ADR 0022 (saving plants) **accepted** 2026-12-24 and built: plain SQL through `Microsoft.Data.SqlClient`, and the catch-up details from G13.
 - ADR 0021 (sports and trait discovery) **accepted** 2026-12-24: 1C, 2B, T1 to T7; built. Migration `0010_touch_action.sql` passed on a scratch SQL Server 2025 (2026-12-24); applied to the real database the same day (backup `VirtualArboretum-pre-0010-20261224T192041Z.bak`, verified).
@@ -28,7 +29,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. The page (milestone 1.10), with the service worker that shows pushed notices. It needs G5 (how the plant is drawn, §6) and G17 (what a seed says about itself).
+1. The page (milestone 1.10), with the service worker that shows pushed notices. It waits for ADR 0024 (G5, G17), Spec §6 and G18.
 2. Store the API's settings on Colin's PC and run it there for the first time (`DEPLOYMENT.md`).
 3. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
 4. Remaining Phase 1 spec gaps: rendering (§6, G5), final acceptance criteria (§9).
@@ -128,3 +129,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-24 | Claude | Colin chose optional plant names (G16). Wrote migration 0011 and checked it on a scratch database; not applied to the real one |
 | 2026-12-24 | Claude | Merged the API (PR 15). Applied migration 0011 to the real database at Colin's request: backup `VirtualArboretum-pre-0011-20261224T202641Z.bak` verified and copied to the PC, dry run showed only 0011, then `plant.name` and a trusted `ck_plant_name`, 11 `schema_version` rows, still 0 plants. Built in-app notices (ADR 0016) and tested them on a scratch SQL Server; the running program told a plant's news without being asked |
 | 2026-12-24 | Claude | Merged in-app notices (PR 16). Built web push with `Lib.Net.Http.WebPush`: deliveries written with the notice, `PushSender` with retries, devices added and removed through the API. Tested on a scratch SQL Server with a stand-in push service that decrypts the messages; not tried against a real push service or phone. No change to the real database |
+| 2026-12-24 | Claude | Merged web push (PR 17). Drafted proposed ADR 0024 (drawing the plant) with sketches from a throwaway script; raised G18. No code or database change |
