@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.23.1 · Status: **Draft; §3, §4, §5, §7 and §8 approved** · Owner: Colin
+Version 0.24.0 · Status: **Draft; §3, §4, §5, §7 and §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -197,7 +197,77 @@ A change to the fixed environment's standard values is treated as a rules change
 
 ## 6. Rendering
 
-TBD. Options and a recommendation: proposed `adr/0024-drawing-the-plant.md` (drawn by code in SVG, from what can be seen). Not decided.
+Status: **Draft, awaiting approval.** Choices behind it: proposed `adr/0024-drawing-the-plant.md`. The style is chosen (Colin, 2026-12-24); the rest follows the ADR's recommendations.
+
+The plant is drawn by code in the browser, as SVG, in the style of a botanical illustration: ink lines and soft colour on a paper background. There are no ready-made pictures. The same plant always looks the same, and no two plants look alike.
+
+### 6.1 What the page is told
+
+The server works out what can be seen and sends only that, with `GET /api/plant`. It never sends the genome, the random seed, stress numbers, or a trait before it shows.
+
+| Looks | From |
+| --- | --- |
+| Height in cm, now | `HGT`, how well the plant was kept, lasting size loss, and age |
+| Pairs of leaves, side shoots, buds, open flowers, spent flowers, seed pods | Age, flowering, and what was pruned |
+| Leaf form, glands, hairs; flower colour and form | The genes that show |
+| Droop and browning, each from 0 to 1 | Condition, damage, and age in the last stage |
+| The mutated branch, if it has grown: what is different about it, and whether it was cut | The branch's genome |
+| Hidden traits that show at this moment | §6.3 |
+| Day or night | The plant's environment |
+
+### 6.2 Growing, ailing and dying
+
+| Moment | What is seen |
+| --- | --- |
+| `seed` | A seed on the soil |
+| `seedling` | Two seed leaves, then the first true leaves |
+| `vegetative` | Height, leaves and side shoots increase bit by bit. Each milestone (ADR 0017) can be seen, up to the buds |
+| `flowering` | Flowers open one by one up to full bloom. A well-kept plant has more of them. Unpruned ones turn brown |
+| `seeding` | Seed pods replace the flowers, and the lowest leaves drop |
+| `senescent` | Leaves turn brown and thin out |
+| Stressed, wilting, dying | Leaves sink, then the stem tips bend, then all turns brown. Growing stops from wilting on |
+| Dead | Stays as it died, brown |
+| Dormant | Curled up and grey-brown. No plant can do this in Phase 1 |
+
+- Growth is smooth. It doesn't wait for the next stage.
+- After poor care a plant can end up a little shorter than it was, because its top dies back.
+- A mutated branch is a side shoot in the upper half. Cutting it leaves a stub.
+
+### 6.3 Hidden traits
+
+Drawn now are those a plant from the first founder can show in Phase 1. All of them appear on its mutated branch only.
+
+| Trait | What is seen |
+| --- | --- |
+| Sticky traps | Leaves edged with red hairs, each with a shining drop |
+| Glow | Light from the leaves at night in the gene's hue and strength, steady or pulsing |
+| Mimicry | Eye-spots, a bee-shaped lip or a moth-wing pattern on the petals, sharper with higher fidelity |
+| Touch-closing leaves | Leaves fold when tapped and open again after a while |
+| Night scent | Faint curls drifting from the flowers at night |
+| Condition-coloured leaves | Leaves change hue while the plant isn't healthy |
+| Stress thorns | Thorns grow on the stem once stressed, and stay |
+
+Every other trait is drawn in the phase, or with the founder, that makes it possible.
+
+### 6.4 Movement
+
+- Always: a slight sway.
+- After care: leaves lift when watered, and spent flowers or brown leaves fall when pruned.
+- When touched: only leaves that can close do.
+- If the device asks for reduced motion, things change without moving.
+- Later, not in the first version: playing back the growth since the last visit.
+
+### 6.5 The seed packet
+
+Before planting, each seed shows a packet: its name, a drawing of the plant well kept and in full flower, its flower colour and form, about how tall it gets and about how long it lives. All of it is worked out from the genes that show. The packet doesn't hint at hidden traits.
+
+### 6.6 Day and night
+
+The background is light by day and dark by night, following the plant's own environment. The host has a time zone setting, and the fixed environment's day runs from 06:00 to 18:00 there. It is set before the first real seed is planted.
+
+### 6.7 In words
+
+The drawing carries a description made from the same looks, such as "about 40 cm tall, five pairs of leaves, two red flowers, leaves drooping".
 
 ## 7. Gardener interface (Phase 1)
 
@@ -360,3 +430,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.22.1 | 2026-12-24 | §7.6: how the list of notices behaves; its requests are built, in-app only so far |
 | 0.23.0 | 2026-12-24 | §7.6: adding devices, and what is sent to them |
 | 0.23.1 | 2026-12-24 | §6 points to proposed ADR 0024 (drawing the plant); recommendation recorded, not decided. G18 raised |
+| 0.24.0 | 2026-12-24 | §6 drafted (ADR 0024; style 3A chosen by Colin) and put forward for approval |
