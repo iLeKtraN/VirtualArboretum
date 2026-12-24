@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-24 · Phase 1 (One plant), design stage
+Last updated: 2026-12-24 · Phase 1 (One plant), early build
 
 This is the living status file and the project's ground truth. It outranks anything a chat or agent assumes. Update it at the end of every working session. **(Assumption)** It fills the role the original handoff called `PROJECT-STATUS.md`; rename it if Colin prefers that name.
 
@@ -9,8 +9,9 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 ## Where things stand
 
 - Guidance documents and directory structure created (2026-12-09).
-- Spec v0.1 skeleton exists. Nothing is approved yet.
-- Local database `VirtualArboretum` exists on the SQL Server 2025 container (`SQLServer2025`, `localhost,1433`, CU11-GDR 17.0.5075.4) with migrations 0001 to 0009 applied (0002 on 2026-12-10: stage, dead-plant and care-action check constraints; 0003 on 2026-12-10: reference tables `life_stage` and `care_action` with foreign keys, replacing the stage and care-action checks, ADR 0011; 0004 on 2026-12-10: lookup `sort_order` renumbered to steps of 10; 0005 on 2026-12-10: gene catalogue tables, loader `dbo.load_gene_catalogue` and `genome.catalogue_version`, ADR 0013). Catalogue version 1 (`catalogue/gene-catalogue.v0001.json`: 45 loci, 67 alleles, 22 traits) is loaded. 0006 on 2026-12-10: `founder` table and `dbo.load_founder`; founder `annual-01` loaded (one genome, catalogue version 1). 0007 on 2026-12-10: `ck_plant_state_shape` on `plant.state` (ADR 0015). 0008 on 2026-12-10: notice lookups and tables (ADR 0016). No code or front end exists. Migration history is in `dbo.schema_version` (DbUp, ADR 0006); 0001 was baselined into it on 2026-12-10.
+- Spec v0.17.0: §3, §4, §5 and §8 are approved (2026-12-24). §6 (rendering), §7 (interface) and §9 (acceptance criteria) are open.
+- The solution builds and its tests pass (`dotnet test`): the environment port in `VirtualArboretum.Plant.Core`, the fixed environment, and contract tests. No plant logic, API or front end yet.
+- Local database `VirtualArboretum` exists on the SQL Server 2025 container (`SQLServer2025`, `localhost,1433`, CU11-GDR 17.0.5075.4) with migrations 0001 to 0009 applied (0002 on 2026-12-10: stage, dead-plant and care-action check constraints; 0003 on 2026-12-10: reference tables `life_stage` and `care_action` with foreign keys, replacing the stage and care-action checks, ADR 0011; 0004 on 2026-12-10: lookup `sort_order` renumbered to steps of 10; 0005 on 2026-12-10: gene catalogue tables, loader `dbo.load_gene_catalogue` and `genome.catalogue_version`, ADR 0013). Catalogue version 1 (`catalogue/gene-catalogue.v0001.json`: 45 loci, 67 alleles, 22 traits) is loaded. 0006 on 2026-12-10: `founder` table and `dbo.load_founder`; founder `annual-01` loaded (one genome, catalogue version 1). 0007 on 2026-12-10: `ck_plant_state_shape` on `plant.state` (ADR 0015). 0008 on 2026-12-10: notice lookups and tables (ADR 0016). Migration history is in `dbo.schema_version` (DbUp, ADR 0006); 0001 was baselined into it on 2026-12-10.
 
 ## In progress
 
@@ -24,9 +25,9 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. Colin's approval of Spec §3, §4, §5 and §8, so the plant core can start (build order in ADR 0017).
+1. Plant core, ADR 0017 build order step 2: catalogue reader, genome parser and expression. Then state, step function, prediction and path-independence tests.
 2. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
-3. Remaining Phase 1 spec gaps: rendering (§6, G5), gardener interface (§7), final acceptance criteria (§9). Then the plant core (parser, encoder, catch-up) once the spec is approved.
+3. Remaining Phase 1 spec gaps: rendering (§6, G5), gardener interface (§7), final acceptance criteria (§9).
 4. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
 
 ## Decisions since the original handoff
@@ -107,3 +108,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-22 | Claude | Colin accepted ADR 0019 as recommended (Spec v0.15.0, Architecture v0.9); A5 closed |
 | 2026-12-22 | Claude | Drafted proposed ADR 0020 care and stress rates (Spec v0.15.1); values checked with a throwaway hourly model, not kept in the repository. No code or database change |
 | 2026-12-24 | Claude | Colin accepted ADR 0020 with a middle option for two unmet needs (2C); model re-run with it; added `rules/core-rules.v0001.json` (Spec v0.16.0). No code or database change |
+| 2026-12-24 | Claude | Colin approved Spec §3, §4, §5 and §8 (Spec v0.17.0). Created the solution, the environment port, the fixed environment and their tests; built and tested with SDK 10.0.116 on Linux, not yet on Colin's PC (SDK 11). No database change |

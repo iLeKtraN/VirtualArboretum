@@ -1,0 +1,14 @@
+<Project>
+
+  <!-- Settings shared by every project (AGENTS.md, code conventions). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- The repository uses SHA-256 git objects, which the .NET 10 SDK's git lookup can't read, and it fails the
+         build. The only loss is the commit id in assembly versions. Remove once the SDK supports it. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+
+</Project>

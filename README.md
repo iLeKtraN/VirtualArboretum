@@ -16,7 +16,7 @@ The concept dates from about 2000. It was shelved because a persistent, always-o
 
 What has changed since then: a self-hosted .NET stack Colin already knows, agent-assisted implementation, and much cheaper persistent hosting. The project was restarted formally in November 2026 and is kept separate from DaviForm and the framework, so its context never competes with theirs.
 
-> **Status:** Phase 1 (One plant), design stage. No code yet. The specification is approved before any implementation begins.
+> **Status:** Phase 1 (One plant), early build. The solution, the environment port and the fixed test environment exist; the plant core comes next. Each part of the specification is approved before it is built.
 
 ## The governing constraint
 
@@ -38,7 +38,8 @@ What has changed since then: a self-hosted .NET stack Colin already knows, agent
 | `docs/DEPLOYMENT.md` | How to build, host and run it on self-hosted infrastructure |
 | `docs/adr/` | Architecture decision records (options before recommendations) |
 | `docs/spec/` | Annexes to the spec, as it grows (genome tables, care rules, etc.) |
-| `src/` | .NET solution source (empty until the spec is approved) |
+| `src/` | .NET source; the solution is `VirtualArboretum.slnx` at the root |
+| `rules/` | Versioned care, stress and life cycle numbers |
 | `tests/` | Automated tests |
 | `db/migrations/` | SQL Server schema migrations |
 | `web/` | TypeScript/CSS front end |
@@ -50,7 +51,7 @@ Self-hosted .NET 10 and SQL Server, a TypeScript and CSS front end, and no cloud
 
 ## Getting started
 
-There is nothing to build yet. Start by reading, in order:
+With the .NET SDK (10 or later) installed, `dotnet test` from the repository root builds everything and runs the tests. There is nothing to play with yet. To understand the project, read in order:
 
 1. `docs/HANDOFF.md` (current state)
 2. `docs/ARCHITECTURE.md` (settled decisions and system shape)

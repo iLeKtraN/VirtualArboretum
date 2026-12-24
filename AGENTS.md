@@ -40,12 +40,12 @@ These mirror how Colin already runs DaviForm and the framework, so the project s
 
 ## Build and test
 
-Not yet defined. When the solution exists, list the exact commands here, for example:
+```
+dotnet build     # warnings are errors
+dotnet test      # builds, then runs every test
+```
 
-```
-dotnet build
-dotnet test
-```
+Run both from the repository root (`VirtualArboretum.slnx`). `global.json` selects the test runner; no SDK version is pinned. A new environment adapter must pass `tests/Shared/EnvironmentContractTests.cs` (ADR 0019).
 
 ## Don't
 

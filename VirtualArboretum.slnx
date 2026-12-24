@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VirtualArboretum.Environment.Fixed/VirtualArboretum.Environment.Fixed.csproj" />
+    <Project Path="src/VirtualArboretum.Migrations/VirtualArboretum.Migrations.csproj" />
+    <Project Path="src/VirtualArboretum.Plant.Core/VirtualArboretum.Plant.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VirtualArboretum.Environment.Fixed.Tests/VirtualArboretum.Environment.Fixed.Tests.csproj" />
+    <Project Path="tests/VirtualArboretum.Plant.Core.Tests/VirtualArboretum.Plant.Core.Tests.csproj" />
+  </Folder>
+</Solution>
