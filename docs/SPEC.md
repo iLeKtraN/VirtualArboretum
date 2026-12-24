@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.19.0 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
+Version 0.19.1 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -9,7 +9,7 @@ Sections marked **TBD** are placeholders. Items marked **(Assumption)** are prop
 ## 1. Scope
 
 ### In scope
-- One plant, one gardener, one fixed test environment.
+- One living plant at a time, one gardener, one fixed test environment. A new seed can be planted once the plant has died; past plants stay viewable (Colin, 2026-12-24, G15).
 - Full life cycle from seed to death (or to seeding).
 - A genome present from the first plant, including fantasy traits.
 - Gardener care actions and the consequences of neglect.
@@ -201,7 +201,7 @@ TBD. Procedural from genome and stage, or assets chosen by them (open question).
 
 ## 7. Gardener interface (Phase 1)
 
-TBD. Minimum: view plant, see stage and health, perform care actions, see a short history.
+TBD. API proposed in `adr/0023-gardener-api.md`, not decided. Minimum: view plant, see stage and health, perform care actions, see a short history.
 
 ## 8. Persistence
 
@@ -298,4 +298,5 @@ TBD. Phase 1 is done when, at minimum:
 | 0.17.1 | 2026-12-24 | §3.3 corrected to the stage shares ADR 0017 accepted; no change of meaning |
 | 0.17.2 | 2026-12-24 | §3: points to proposed ADR 0021 (sports and trait discovery, G12); recommendation recorded, not decided |
 | 0.18.0 | 2026-12-24 | §3.2 gains sports and trait discovery (ADR 0021, 1C, 2B, T1 to T7); G12 closed |
-| 0.19.0 | 2026-12-24 | §8: catch-up reads care at or after the checkpoint; `next_event_at` is the end of the event's step; care is never dated behind what is saved (ADR 0022, proposed); G13 closed |
+| 0.19.0 | 2026-12-24 | §8: catch-up reads care at or after the checkpoint; `next_event_at` is the end of the event's step; care is never dated behind what is saved (ADR 0022); G13 closed |
+| 0.19.1 | 2026-12-24 | §1: one living plant at a time (G15); ADR 0022 accepted; §7 points to proposed ADR 0023 (gardener API) |

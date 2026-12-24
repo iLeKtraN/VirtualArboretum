@@ -1,6 +1,6 @@
 # 0022. Saving plants in SQL Server
 
-Date: 2026-12-24 · Status: **Proposed**, built on the recommended options
+Date: 2026-12-24 · Status: **Accepted** 2026-12-24 (Colin, by merging PR 13): 1A, P1 to P7
 
 How the host saves, cares for and catches up a plant (ADR 0017 build order, step 7). Most of it was settled already: the tables (ADR 0005), the state document (ADR 0015), and one transaction per write under a lock on the plant's row (ADR 0017, Decision 7). This record covers what was left: how the code talks to the database, and the details in `KNOWN-GAPS.md` G13.
 
