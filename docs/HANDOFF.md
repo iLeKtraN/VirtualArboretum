@@ -9,7 +9,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 ## Where things stand
 
 - Guidance documents and directory structure created (2026-12-09).
-- Spec v0.21.0: §3, §4, §5, §7 and §8 are approved (2026-12-24). §6 (rendering) and §9 (acceptance criteria) are open.
+- Spec v0.22.0: §3, §4, §5, §7 and §8 are approved (2026-12-24). §6 (rendering) and §9 (acceptance criteria) are open.
 - The solution builds and its tests pass (`dotnet test`): the environment port, the fixed environment and its contract tests, and the core's genetics (`VirtualArboretum.Plant.Core.Genetics`: catalogue, genome, expression), state document (`PlantState`) random source (`RandomSource`), rules file (`CoreRules`) and ageing (`PlantLife`). A plant can live a whole life in the tests. It predicts its next event, and random-schedule tests show visits never change a life. Sports and trait discovery are built too, so the Phase 1 plant core is complete. `PlantStore` (`VirtualArboretum.Persistence.SqlServer`) plants, records care and catches up against SQL Server. `VirtualArboretum.Api` serves it to a signed-in gardener: seeds, planting, the plant at the current minute, care, past plants and history. There is no front end, and no notices are written yet.
 - Local database `VirtualArboretum` exists on the SQL Server 2025 container (`SQLServer2025`, `localhost,1433`, CU11-GDR 17.0.5075.4) with migrations 0001 to 0010 applied (0002 on 2026-12-10: stage, dead-plant and care-action check constraints; 0003 on 2026-12-10: reference tables `life_stage` and `care_action` with foreign keys, replacing the stage and care-action checks, ADR 0011; 0004 on 2026-12-10: lookup `sort_order` renumbered to steps of 10; 0005 on 2026-12-10: gene catalogue tables, loader `dbo.load_gene_catalogue` and `genome.catalogue_version`, ADR 0013). Catalogue version 1 (`catalogue/gene-catalogue.v0001.json`: 45 loci, 67 alleles, 22 traits) is loaded. 0006 on 2026-12-10: `founder` table and `dbo.load_founder`; founder `annual-01` loaded (one genome, catalogue version 1). 0007 on 2026-12-10: `ck_plant_state_shape` on `plant.state` (ADR 0015). 0008 on 2026-12-10: notice lookups and tables (ADR 0016). Migration history is in `dbo.schema_version` (DbUp, ADR 0006); 0001 was baselined into it on 2026-12-10.
 
@@ -28,7 +28,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. Answer G16 (plant names; needs a small migration) and G17 (what a seed says about itself).
+1. Apply migration 0011 (plant names) to the real database with Colin's go-ahead: backup, dry run, apply. The API won't start until then. Answer G17 (what a seed says about itself).
 2. Notices and web push (ADR 0016), written inside `PlantStore`'s transaction. Then the page (milestone 1.10), which needs G5 for the plant's picture.
 3. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
 4. Remaining Phase 1 spec gaps: rendering (§6, G5), final acceptance criteria (§9).
@@ -125,3 +125,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-24 | Claude | Merged sports and discovery (PR 12). Built `PlantStore` and its tests against a throwaway SQL Server 2025 container (17.0.5075.4, the same build as Colin's), where the runner applied 0001 to 0010 from empty. Drafted proposed ADR 0022 (Spec v0.19.0), closed G13, raised G15. The real database was not touched |
 | 2026-12-24 | Claude | Merged saving plants (PR 13), which accepted ADR 0022. Applied migration 0010 to the real database at Colin's request: verified backup, dry run showed only 0010, then 4 `care_action` rows and 10 `schema_version` rows. The runner builds and runs on Colin's PC with the plant core. Colin chose one living plant at a time (G15). Drafted ADR 0023, which Colin accepted as recommended; wrote Spec §7 (v0.20.0) |
 | 2026-12-24 | Claude | Colin approved Spec §7. Built the API and its tests against a throwaway SQL Server; also ran the published program by hand. Found that founder descriptions give away hidden traits, so they are not sent (G17). No change to the real database |
+| 2026-12-24 | Claude | Colin chose optional plant names (G16). Wrote migration 0011 and checked it on a scratch database; not applied to the real one |

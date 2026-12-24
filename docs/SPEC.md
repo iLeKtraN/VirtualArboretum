@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.21.0 · Status: **Draft; §3, §4, §5, §7 and §8 approved** · Owner: Colin
+Version 0.22.0 · Status: **Draft; §3, §4, §5, §7 and §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -239,6 +239,7 @@ A tap that is sent twice counts once. If the plant turns out to have died, the p
 ### 7.4 Planting, and after a death
 
 - With no living plant, the page offers the founder seeds to choose from. Phase 1 has one.
+- A plant can have a name of up to 40 characters, given when planting or later, and changed or removed at any time. Without one the page says "your plant".
 - A plant that has died stays on the page with its cause of death until a new seed is planted. A living plant can't be thrown away.
 - Past plants are listed newest first, with their dates, how far they got and what they died of. Each opens its history.
 
@@ -353,3 +354,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.19.1 | 2026-12-24 | §1: one living plant at a time (G15); ADR 0022 accepted; §7 points to proposed ADR 0023 (gardener API) |
 | 0.20.0 | 2026-12-24 | §7 written (ADR 0023 accepted: 1B, 2B, 3A, R1 to R7) and put forward for approval |
 | 0.21.0 | 2026-12-24 | §7 approved by Colin; code for it may start |
+| 0.22.0 | 2026-12-24 | §7.4: an optional plant name (Colin, G16; migration 0011) |

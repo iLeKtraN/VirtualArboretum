@@ -148,6 +148,30 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task APlantCanHaveAName()
+    {
+        await SignInAsync(_page, Password);
+        var plant = (await PostAsync("/api/plant", new { seed = "annual-01", name = "  Zoë 🌱 " }))["plant"]!;
+        Assert.Equal("Zoë 🌱", (string)plant["name"]!);
+
+        var path = $"/api/plants/{(string)plant["id"]!}";
+        Assert.Equal(HttpStatusCode.NoContent, await RenameAsync(path, "Rosa"));
+        Assert.Equal("Rosa", (string)(await GetAsync(path))["plant"]!["name"]!);
+        Assert.Equal(HttpStatusCode.BadRequest, await RenameAsync(path, new string('a', 41)));
+        Assert.Equal(HttpStatusCode.BadRequest, await RenameAsync(path, "two\nlines"));
+        Assert.Equal("Rosa", (string)(await GetAsync("/api/plant"))["plant"]!["name"]!);
+        Assert.Equal(HttpStatusCode.NoContent, await RenameAsync(path, " "));
+        Assert.Null((await GetAsync("/api/plant"))["plant"]!["name"]);
+
+        // Somebody else's plant can't be named.
+        _program.Services.GetRequiredService<Gardener>().Id = await database.AddGardenerAsync();
+        Assert.Equal(HttpStatusCode.NotFound, await RenameAsync(path, "Mine"));
+
+        async Task<HttpStatusCode> RenameAsync(string plantPath, string name) =>
+            (await _page.PutAsJsonAsync($"{plantPath}/name", new { name }, Token)).StatusCode;
+    }
+
+    [Fact]
     public async Task WhatIsHiddenIsNotSent()
     {
         await database.AddFounderAsync("api-touch", TestGenetics.FounderWith("TCH=T"));

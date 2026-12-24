@@ -39,8 +39,10 @@ public sealed class PlantStore
     /// <param name="gardenerId">Whose plant it is.</param>
     /// <param name="founderCode">Which founder, such as <c>annual-01</c>.</param>
     /// <param name="randomSeed">The plant's own seed for chance, which must be different for every plant.</param>
+    /// <param name="name">What the gardener calls it, or null.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    public async Task<PlantingResult> PlantFounderAsync(long gardenerId, string founderCode, long randomSeed, CancellationToken cancellationToken = default)
+    public async Task<PlantingResult> PlantFounderAsync(
+        long gardenerId, string founderCode, long randomSeed, string? name = null, CancellationToken cancellationToken = default)
     {
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
         if (await HasLivingPlantAsync(work, gardenerId, cancellationToken))
@@ -74,15 +76,16 @@ public sealed class PlantStore
 
         await using var insert = work.Command("""
             INSERT dbo.plant
-                (gardener_id, genome_id, random_seed, planted_at, stage, is_alive, biological_age_s, state_as_of,
+                (gardener_id, genome_id, name, random_seed, planted_at, stage, is_alive, biological_age_s, state_as_of,
                  state_format_version, state, next_event_at, next_event_kind, has_sport, rules_version, compression_factor)
             OUTPUT inserted.public_id
             VALUES
-                (@gardener_id, @genome_id, @random_seed, @planted_at, @stage, @is_alive, @biological_age_s, @state_as_of,
+                (@gardener_id, @genome_id, @name, @random_seed, @planted_at, @stage, @is_alive, @biological_age_s, @state_as_of,
                  @state_format_version, @state, @next_event_at, @next_event_kind, @has_sport, @rules_version, @compression_factor);
             """);
         insert.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
         insert.Parameters.Add("@genome_id", SqlDbType.BigInt).Value = genomeId;
+        insert.Parameters.Add("@name", SqlDbType.NVarChar, 40).Value = (object?)name ?? DBNull.Value;
         insert.Parameters.Add("@random_seed", SqlDbType.BigInt).Value = randomSeed;
         Work.AddTime(insert, "@planted_at", plantedAt);
         AddCheckpoint(insert, start, life.PredictNext(start, [], _world.Environment), genome);

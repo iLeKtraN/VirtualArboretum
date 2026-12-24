@@ -11,7 +11,7 @@ internal sealed class Gardener(GardenStore garden)
     /// <summary>Checks the database and finds the gardener.</summary>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        await garden.CheckCodesAsync(cancellationToken);
+        await garden.CheckDatabaseAsync(cancellationToken);
         Id = await garden.GetOrAddGardenerAsync(cancellationToken);
     }
 }
