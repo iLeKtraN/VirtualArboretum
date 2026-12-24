@@ -277,4 +277,14 @@ public class PlantLifeTests
 
     private static PlantCheckpoint AfterOneHour(Func<PlantState, PlantState> start, params CareAction[] care) =>
         new TestLife().With(start).Live(1 / 24.0, Give(care)).Now;
+
+    [Fact]
+    public void EveryStageHasACodeThatReadsBack()
+    {
+        Assert.Equal(
+            ["seed", "seedling", "vegetative", "flowering", "seeding", "senescent"],
+            Enum.GetValues<LifeStage>().Select(LifeStageCodes.ToCode));
+        Assert.All(Enum.GetValues<LifeStage>(), stage => Assert.Equal(stage, LifeStageCodes.FromCode(LifeStageCodes.ToCode(stage))));
+        Assert.Throws<FormatException>(() => LifeStageCodes.FromCode("Seed"));
+    }
 }

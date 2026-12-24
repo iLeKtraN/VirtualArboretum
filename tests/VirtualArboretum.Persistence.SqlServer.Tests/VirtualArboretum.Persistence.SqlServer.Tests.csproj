@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/VirtualArboretum.Persistence.SqlServer/VirtualArboretum.Persistence.SqlServer.csproj" />
+    <ProjectReference Include="../../src/VirtualArboretum.Environment.Fixed/VirtualArboretum.Environment.Fixed.csproj" />
+    <!-- Not called from code: the tests run it to build their database, as anyone would. -->
+    <ProjectReference Include="../../src/VirtualArboretum.Migrations/VirtualArboretum.Migrations.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../VirtualArboretum.Plant.Core.Tests/Genetics/TestGenetics.cs" Link="TestGenetics.cs" />
+    <!-- The reviewed files themselves, so the tests check what ships. -->
+    <None Include="../../catalogue/gene-catalogue.v0001.json;../../founders/annual-01.json;../../rules/core-rules.v0001.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/*.sql" LinkBase="TestDatabase/migrations" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../catalogue/*.json" LinkBase="TestDatabase/catalogue" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../founders/*.json" LinkBase="TestDatabase/founders" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.18.0 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
+Version 0.19.0 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -227,9 +227,9 @@ Status: **Approved** 2026-12-24 (Colin)
 | `pruning.removed_branches` | string array | Sport `branch_key`s the gardener cut |
 | `dormancy` | object or null | `{ reason, since }`, reason `drought` (Phase 1) |
 | `discovered_traits` | string array | Trait codes already announced |
-- **Load and catch-up:** read the plant row and its care events after `state_as_of`; the core advances on the step grid (ADR 0001); every write path (care, catch-up save, notice job) first takes an update lock on the plant row and stamps world time inside it (ADR 0017); save the new checkpoint (`row_version` kept as a guard) and insert the `plant_event` rows produced. The view projects from the checkpoint to now without saving. A read-only advance saves nothing.
+- **Load and catch-up:** read the plant row and its care events at or after `state_as_of` (all of them for a plant still at its start, ADR 0022); the core advances on the step grid (ADR 0001); every write path (care, catch-up save, notice job) first takes an update lock on the plant row and stamps world time inside it (ADR 0017); save the new checkpoint (`row_version` kept as a guard) and insert the `plant_event` rows produced. `next_event_at` is when a catch-up can first produce the event, the end of its step (ADR 0022). The view projects from the checkpoint to now without saving. A read-only advance saves nothing.
 - **Notices:** living plants with `next_event_at` due are found through a filtered index. **Accepted 2026-12-10** (`adr/0016-notices.md`, migration 0008): channels `in_app`, `web_push` (Phase 1) and `email` (after G10); 12 notice kinds, each with a category (`care`, `growth`, `discovery`) and a fixed level (`info`, `notable`, `important`, `urgent`); `notice_subscription` rules by channel, scope (all my plants, one plant), category or kind and minimum level, most specific wins, channel defaults when no rule matches; `notice` per recipient (in-app list, read state, unique dedupe key) and `notice_delivery` per email or push device, written in the catch-up transaction and sent by an in-process sender woken by a `Channel<long>`, with retries and `failed` rows as dead letters.
-- **Care:** `occurred_at` is the server's world time at receipt; `client_request_id` makes retries safe.
+- **Care:** `occurred_at` is the server's world time at receipt, never earlier than what is already saved for the plant (ADR 0022); `client_request_id` makes retries safe.
 - All times are UTC `datetimeoffset`, enforced by check constraints.
 
 ## 9. Acceptance criteria
@@ -298,3 +298,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.17.1 | 2026-12-24 | §3.3 corrected to the stage shares ADR 0017 accepted; no change of meaning |
 | 0.17.2 | 2026-12-24 | §3: points to proposed ADR 0021 (sports and trait discovery, G12); recommendation recorded, not decided |
 | 0.18.0 | 2026-12-24 | §3.2 gains sports and trait discovery (ADR 0021, 1C, 2B, T1 to T7); G12 closed |
+| 0.19.0 | 2026-12-24 | §8: catch-up reads care at or after the checkpoint; `next_event_at` is the end of the event's step; care is never dated behind what is saved (ADR 0022, proposed); G13 closed |

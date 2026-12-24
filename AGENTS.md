@@ -45,7 +45,7 @@ dotnet build     # warnings are errors
 dotnet test      # builds, then runs every test
 ```
 
-Run both from the repository root (`VirtualArboretum.slnx`). `global.json` selects the test runner; no SDK version is pinned. A new environment adapter must pass `tests/Shared/EnvironmentContractTests.cs` (ADR 0019).
+Run both from the repository root (`VirtualArboretum.slnx`). `global.json` selects the test runner; no SDK version is pinned. The database tests need `VIRTUALARBORETUM_TEST_SERVER`, a connection string to a SQL Server 2025 where they may create and drop their own database; without it they are skipped. A new environment adapter must pass `tests/Shared/EnvironmentContractTests.cs` (ADR 0019).
 
 ## Don't
 

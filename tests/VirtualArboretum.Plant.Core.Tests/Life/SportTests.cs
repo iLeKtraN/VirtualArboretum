@@ -184,6 +184,22 @@ public class SportTests
     }
 
     [Fact]
+    public void OnlyTheFirstTouchThatClosesLeavesCounts()
+    {
+        var closing = new TestLife(TestGenetics.FounderWith("TCH=T"));
+        Assert.False(closing.IsFirstTouch()); // a seed
+
+        closing.Live(5, Every(2, 7));
+        Assert.True(closing.IsFirstTouch());
+        Assert.False(closing.IsFirstTouch(new CareEvent(closing.Now.AsOf.AddMinutes(5), CareAction.Touch))); // touched minutes ago
+
+        closing.Live(5 + (2 / 24.0), (_, _) => [CareAction.Touch]);
+        Assert.False(closing.IsFirstTouch());
+
+        Assert.False(new TestLife().Live(5, Every(2, 7)).IsFirstTouch());
+    }
+
+    [Fact]
     public void MoonBloomWaitsForTheFullMoon()
     {
         // The founder flowers on days 17 to 23. Planted on 14 March 2027 that is around a new moon, two weeks later a full one.

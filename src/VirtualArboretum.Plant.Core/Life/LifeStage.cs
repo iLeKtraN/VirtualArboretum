@@ -1,3 +1,5 @@
+using VirtualArboretum.Plant.Core.State;
+
 namespace VirtualArboretum.Plant.Core.Life;
 
 /// <summary>
@@ -23,4 +25,18 @@ public enum LifeStage
 
     /// <summary>Ageing towards death.</summary>
     Senescent,
+}
+
+/// <summary>The codes stages are stored under.</summary>
+public static class LifeStageCodes
+{
+    private static readonly LifeStageConverter Codes = new();
+
+    /// <summary>The code for a stage.</summary>
+    public static string ToCode(LifeStage stage) => Codes.ToCode(stage);
+
+    /// <summary>The stage a code stands for.</summary>
+    /// <exception cref="FormatException">No stage has this code.</exception>
+    public static LifeStage FromCode(string code) =>
+        Codes.TryFromCode(code, out var stage) ? stage : throw new FormatException($"Unknown life stage '{code}'.");
 }

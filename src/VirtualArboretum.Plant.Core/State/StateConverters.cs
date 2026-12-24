@@ -37,22 +37,28 @@ internal sealed class WorldTimeConverter : JsonConverter<DateTimeOffset>
 internal abstract class CodeConverter<T>(params (T Value, string Code)[] codes) : JsonConverter<T>
     where T : struct, Enum
 {
-    public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        var text = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
-        foreach (var (value, code) in codes)
-        {
-            if (code == text)
-            {
-                return value;
-            }
-        }
-
-        throw new JsonException($"Unknown {typeof(T).Name} code.");
-    }
+    public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        TryFromCode(reader.TokenType == JsonTokenType.String ? reader.GetString() : null, out var value)
+            ? value
+            : throw new JsonException($"Unknown {typeof(T).Name} code.");
 
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
         writer.WriteStringValue(ToCode(value));
+
+    public bool TryFromCode(string? text, out T value)
+    {
+        foreach (var entry in codes)
+        {
+            if (entry.Code == text)
+            {
+                value = entry.Value;
+                return true;
+            }
+        }
+
+        value = default;
+        return false;
+    }
 
     public string ToCode(T value) => codes.First(entry => EqualityComparer<T>.Default.Equals(entry.Value, value)).Code;
 }

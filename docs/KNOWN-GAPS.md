@@ -8,7 +8,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | --- | --- | --- | --- |
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
-| G13 | Details of the ageing engine for the database step to settle, built on these readings: (a) care given in the hour before a new plant's life starts counts in its first step; (b) catch-up must load care at or after `state_as_of` (Spec §8 says after), and all care for a plant still at its start; (c) an event is stamped with the start of its step but can only be produced at the end of it, so `next_event_at` should hold the end (`PredictedEvent.ReadyAt`), or the notice job would find the plant due an hour early and advance it for nothing | Persistence (milestone 1.9) | ADR 0017 |
+| G15 | How many plants may a Phase 1 gardener have? The scope says one, but the database allows any number. Can a new seed be planted while a plant is alive, or only after it dies, and does the dead plant stay to look at? | Planting in the API (milestone 1.9) | SPEC §1, §7 |
 
 ## Open: World layer (Phases 2–5, deferred)
 
@@ -69,3 +69,4 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G11 | Care and stress rates: formulas and starting values in a versioned rules file. Resurrection, rebloom, glow, sports, milestones and the moon window were not modelled; check them when the core is built. Follow-up: W10 | ADR 0020, SPEC §4.2 | 2026-12-24 |
 | G14 | Three care details, confirmed by Colin: deadheading after flowering has ended only tidies; a rebloom lasts half as long as the first flowering including any deadheading; `recovered` is recorded at each improvement of a band, with from and to | Colin, on PR 10; `PlantWalk` | 2026-12-24 |
 | G12 | Touch-closing leaves are discovered by the first tap that closes them, recorded as the care action `touch` | ADR 0021, SPEC §3.2 | 2026-12-24 |
+| G13 | Details of a catch-up: care in the hour before life starts counts; care at or after the checkpoint is read; `next_event_at` is the end of the event's step | ADR 0022 (proposed), SPEC §8 | 2026-12-24 |

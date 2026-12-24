@@ -35,7 +35,11 @@ public sealed record PlantAdvance(PlantCheckpoint Checkpoint, IReadOnlyList<Plan
 /// <param name="Key">Names the branch on its plant.</param>
 /// <param name="Genome">The mutated genome.</param>
 /// <param name="AroseAt">The start of the step it appeared in.</param>
-public sealed record SportBranch(string Key, Genome Genome, DateTimeOffset AroseAt);
+public sealed record SportBranch(string Key, Genome Genome, DateTimeOffset AroseAt)
+{
+    /// <summary>A plant has at most one sport, so one key is enough.</summary>
+    public const string OnlyKey = "sport-1";
+}
 
 /// <summary>What happens to a plant next if it gets no more care.</summary>
 /// <param name="Event">The event exactly as a catch-up will produce it.</param>
