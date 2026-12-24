@@ -18,7 +18,7 @@ Status: **Stub.** Nothing is deployable yet. This records the intended approach 
 | Database | SQL Server (Express or Developer for Phase 1) | |
 | Front end | Static files built from `web/`, served by the API host | Separate static host |
 | TLS | Reverse proxy or IIS certificate | |
-| Scheduler | None if ageing is computed on visit (see KNOWN-GAPS G2) | Hosted `BackgroundService` |
+| Scheduler | None. The API itself looks once a minute for plants with news (`PlantWatch`), so it must keep running between visits: on IIS, always-running with no idle time-out. If it stops, notices are only late | |
 
 ## Local development
 

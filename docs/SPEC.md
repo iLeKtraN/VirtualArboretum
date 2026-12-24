@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.22.0 · Status: **Draft; §3, §4, §5, §7 and §8 approved** · Owner: Colin
+Version 0.22.1 · Status: **Draft; §3, §4, §5, §7 and §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -249,7 +249,7 @@ What happened to the plant and what the gardener did, newest first, in plain sen
 
 ### 7.6 Notices
 
-The list of notices, a count of unread ones, and settings by channel, kind and level (ADR 0016). Built after the plant page.
+The list of notices, a count of unread ones, and settings by channel, kind and level (ADR 0016). Newest first, up to 100. Opening the list marks what it shows as read, and a notice can be dismissed. The page's part is built after the plant page. Milestones appear in the history only.
 
 ### 7.7 For everyone
 
@@ -355,3 +355,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.20.0 | 2026-12-24 | §7 written (ADR 0023 accepted: 1B, 2B, 3A, R1 to R7) and put forward for approval |
 | 0.21.0 | 2026-12-24 | §7 approved by Colin; code for it may start |
 | 0.22.0 | 2026-12-24 | §7.4: an optional plant name (Colin, G16; migration 0011) |
+| 0.22.1 | 2026-12-24 | §7.6: how the list of notices behaves; its requests are built, in-app only so far |
