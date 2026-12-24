@@ -8,6 +8,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="VirtualArboretum.Persistence.SqlServer.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../VirtualArboretum.Plant.Core/VirtualArboretum.Plant.Core.csproj" />
   </ItemGroup>
 

@@ -114,6 +114,14 @@ public sealed class PlantStore
         return visit;
     }
 
+    /// <summary>The living plants with something to tell: catching them up now would produce their next event (ADR 0001).</summary>
+    public Task<List<Guid>> FindDuePlantsAsync(CancellationToken cancellationToken = default) => Work.ReadAsync(
+        _connectionString,
+        "SELECT public_id FROM dbo.plant WHERE is_alive = 1 AND next_event_at <= @now ORDER BY next_event_at;",
+        reader => reader.GetGuid(0),
+        cancellationToken,
+        ("@now", Now()));
+
     /// <summary>Catches a plant up, then records care given now. Null if there is no such plant.</summary>
     /// <param name="publicId">The plant.</param>
     /// <param name="action">What the gardener did.</param>
@@ -172,7 +180,8 @@ public sealed class PlantStore
 
     private async Task<StoredPlant?> LockAsync(Work work, Guid publicId, CancellationToken cancellationToken)
     {
-        long plantId;
+        long plantId, gardenerId;
+        string? name;
         byte[] rowVersion;
         PlantLife life;
         PlantCheckpoint checkpoint;
@@ -181,7 +190,7 @@ public sealed class PlantStore
         await using (var select = work.Command("""
             SELECT p.plant_id, p.row_version, p.random_seed, p.planted_at, p.stage, p.is_alive, p.biological_age_s,
                    p.state_as_of, p.state_format_version, CAST(p.state AS nvarchar(max)), p.has_sport,
-                   g.sequence, g.catalogue_version
+                   g.sequence, g.catalogue_version, p.gardener_id, p.name
             FROM dbo.plant AS p WITH (UPDLOCK, ROWLOCK)
             JOIN dbo.genome AS g ON g.genome_id = p.genome_id
             WHERE p.public_id = @public_id;
@@ -195,6 +204,8 @@ public sealed class PlantStore
             }
 
             plantId = reader.GetInt64(0);
+            gardenerId = reader.GetInt64(13);
+            name = Work.TextOrNull(reader, 14);
             rowVersion = reader.GetFieldValue<byte[]>(1);
             plantedAt = reader.GetDateTimeOffset(3);
             checkpoint = new PlantCheckpoint
@@ -213,7 +224,7 @@ public sealed class PlantStore
         // A separate statement, so that it sees all care saved before this transaction got the lock.
         var isAtStart = checkpoint.AsOf == plantedAt;
         var care = await ReadCareAsync(work, plantId, isAtStart ? DateTimeOffset.MinValue : checkpoint.AsOf, cancellationToken);
-        return new StoredPlant(plantId, rowVersion, genome, life, checkpoint, isAtStart, care);
+        return new StoredPlant(plantId, gardenerId, name, rowVersion, genome, life, checkpoint, isAtStart, care);
     }
 
     // At or after the checkpoint: care on the boundary itself belongs to the step still to be lived. A plant at its
@@ -240,7 +251,7 @@ public sealed class PlantStore
         return care;
     }
 
-    /// <summary>Ages the plant to the last step boundary and logs what happened. The caller saves the checkpoint.</summary>
+    /// <summary>Ages the plant to the last step boundary and logs what happened, with the notices it leads to. The caller saves the checkpoint.</summary>
     private async Task<PlantVisit> LiveAsync(Work work, StoredPlant stored, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var from = stored.Checkpoint;
@@ -249,13 +260,21 @@ public sealed class PlantStore
 
         foreach (var item in advance.Events)
         {
-            await using var insert = work.Command(
-                "INSERT dbo.plant_event (plant_id, kind, detail, occurred_at) VALUES (@plant_id, @kind, @detail, @occurred_at);");
+            await using var insert = work.Command("""
+                INSERT dbo.plant_event (plant_id, kind, detail, occurred_at)
+                OUTPUT inserted.plant_event_id
+                VALUES (@plant_id, @kind, @detail, @occurred_at);
+                """);
             insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = stored.PlantId;
             insert.Parameters.Add("@kind", SqlDbType.VarChar, 32).Value = item.Kind;
             insert.Parameters.Add("@detail", SqlDbType.NVarChar, -1).Value = (object?)item.Detail ?? DBNull.Value;
             Work.AddTime(insert, "@occurred_at", item.OccurredAt);
-            await insert.ExecuteNonQueryAsync(cancellationToken);
+            var eventId = (long)(await insert.ExecuteScalarAsync(cancellationToken))!;
+
+            if (NoticeText.Create(item, stored.Name, _world.NameTrait) is { } notice)
+            {
+                await NoticeWriter.WriteAsync(work, stored.GardenerId, stored.PlantId, eventId, item, notice, cancellationToken);
+            }
         }
 
         if (advance.NewSport is { } sport)
@@ -400,5 +419,13 @@ public sealed class PlantStore
 
     /// <summary>A plant as read under the lock.</summary>
     private sealed record StoredPlant(
-        long PlantId, byte[] RowVersion, Genome Genome, PlantLife Life, PlantCheckpoint Checkpoint, bool IsAtStart, List<CareEvent> Care);
+        long PlantId,
+        long GardenerId,
+        string? Name,
+        byte[] RowVersion,
+        Genome Genome,
+        PlantLife Life,
+        PlantCheckpoint Checkpoint,
+        bool IsAtStart,
+        List<CareEvent> Care);
 }

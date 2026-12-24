@@ -147,6 +147,15 @@ New dependencies when the code is written, to be noted in `ARCHITECTURE.md` then
 - The front end gains a service worker for web push and a settings screen that reads the lookups.
 - Phase 4 adds scope rows and columns, not new tables.
 
+## While building (2026-12-24)
+
+In-app notices are built; web push comes next, and until then the settings offer the `in_app` channel only.
+
+- The words are made in `NoticeText` (`VirtualArboretum.Persistence.SqlServer`), beside the transaction that saves them. A `milestone` gives no notice (ADR 0017).
+- Every notice so far comes from a logged event, thirst and hunger included, so the dedupe key is always `plant_event:<id>`.
+- An event found late, such as after the host was down, still gives a notice dated when it happened. Push must decide whether old news is worth sending.
+- The API reads and replaces the gardener's rules for all their plants. Rules for one plant are honoured but can't be set yet: there is one living plant at a time.
+
 ## Migration `0008_notices.sql`
 
 ```sql

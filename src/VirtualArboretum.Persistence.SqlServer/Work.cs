@@ -36,6 +36,37 @@ internal sealed class Work : IAsyncDisposable
         parameter.Value = (object?)value ?? DBNull.Value;
     }
 
+    public static string? TextOrNull(SqlDataReader reader, int column) => reader.IsDBNull(column) ? null : reader.GetString(column);
+
+    /// <summary>Reads rows without a transaction. A parameter is a <see cref="Guid"/>, a <see cref="long"/> or a time.</summary>
+    public static async Task<List<T>> ReadAsync<T>(
+        string connectionString, string sql, Func<SqlDataReader, T> read, CancellationToken cancellationToken, params (string Name, object Value)[] parameters)
+    {
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new SqlCommand(sql, connection);
+        foreach (var (name, value) in parameters)
+        {
+            if (value is DateTimeOffset time)
+            {
+                AddTime(command, name, time);
+            }
+            else
+            {
+                command.Parameters.Add(name, value is Guid ? SqlDbType.UniqueIdentifier : SqlDbType.BigInt).Value = value;
+            }
+        }
+
+        var rows = new List<T>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            rows.Add(read(reader));
+        }
+
+        return rows;
+    }
+
     public Task CommitAsync(CancellationToken cancellationToken) => _transaction!.CommitAsync(cancellationToken);
 
     public async ValueTask DisposeAsync()

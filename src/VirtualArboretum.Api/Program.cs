@@ -34,7 +34,10 @@ builder.Services.AddSingleton(world);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(new GardenStore(connectionString));
 builder.Services.AddSingleton(services => new PlantStore(connectionString, world, services.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton(new NoticeStore(connectionString));
 builder.Services.AddSingleton<Gardener>();
+builder.Services.AddSingleton<PlantWatch>();
+builder.Services.AddHostedService(services => services.GetRequiredService<PlantWatch>());
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -57,6 +60,7 @@ app.UseRateLimiter();
 var api = app.MapGroup("/api").RequireAuthorization();
 SignIn.Map(api);
 PlantRequests.Map(api);
+NoticeRequests.Map(api);
 
 // Stop now rather than on the first request if a migration is missing.
 await app.Services.GetRequiredService<Gardener>().StartAsync(app.Lifetime.ApplicationStopping);
