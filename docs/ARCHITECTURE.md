@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.16 · Draft · Phase 1 focus
+Version 0.17 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -143,6 +143,10 @@ Test projects use `xunit.v3` 4.0.4 (Apache-2.0) on Microsoft Testing Platform, c
 Strict TypeScript, Vite and plain CSS with custom properties, with no framework (Colin, 2026-12-24). The packages are for development only, and nothing but our own code reaches the browser: `vite` 8.4.6 and `vitest` 5.1.2 (MIT), `typescript` 7.1.2 (Apache-2.0).
 
 `web/src/drawing/` draws the plant (ADR 0024). `drawPlant` turns the looks from the API into SVG text and reads nothing else, so it can be tested without a browser. `PlantPicture` puts that on the page and moves from one state to the next by drawing the states in between; `picture.css` holds the movement that never stops. `describe` says the same in words. `web/preview/` shows every state without the API.
+
+`web/src/page/` is the page (SPEC §7): `api.ts` makes the requests, `words.ts` holds every sentence worked out from the plant, and `plant.ts`, `planting.ts`, `past.ts`, `signIn.ts` and `dialogs.ts` are what is on screen. `main.ts` chooses between them by the address after `#`. A care request that is sent again after a lost connection keeps its id, so it counts once. The page has no notices yet.
+
+`npm run build` writes the page to the API's `wwwroot` (not in git), and the API serves it from the same address as its requests. `PageFiles` adds a content security policy that allows nothing from elsewhere and no inline scripts or styles, so the drawing sets no `style` attributes.
 
 ## Proposed solution layout (Assumption)
 

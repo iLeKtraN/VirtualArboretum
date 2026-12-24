@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.25.0 · Status: **Draft; §3 to §8 approved** · Owner: Colin
+Version 0.25.1 · Status: **Draft; §3 to §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -275,7 +275,7 @@ The drawing carries a description made from the same looks, such as "about 40 cm
 
 Status: **Approved** 2026-12-24 (Colin). Choices behind it: `adr/0023-gardener-api.md`
 
-A web page that works on a phone first and on a computer too. How the plant itself is drawn is §6; until that is settled, the page describes it in words. The requests behind the page are listed in ADR 0023.
+A web page that works on a phone first and on a computer too. How the plant itself is drawn is §6; it is also described in words for screen readers. The requests behind the page are listed in ADR 0023.
 
 ### 7.1 Signing in
 

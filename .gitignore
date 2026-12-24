@@ -18,3 +18,4 @@ appsettings.*.local.json
 # Misc
 *.bak
 node_modules/
+src/VirtualArboretum.Api/wwwroot/

@@ -6,7 +6,7 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 
 | # | Phase | Outcome | Status |
 | --- | --- | --- | --- |
-| 1 | One plant | Full life cycle from a genome, gardener care, fixed test environment behind the port | **In build** (§6, §7 still in design) |
+| 1 | One plant | Full life cycle from a genome, gardener care, fixed test environment behind the port | **In build** (§9 still in design) |
 | 2 | Real time and place | World clock: seasons and day/night from location, gating the biological clock | Not started |
 | 3 | A garden | Several plants per gardener, pollination and hybrids in one garden | Not started |
 | 4 | A regional arboretum | One H3 region as a shard, shared viewing, in-region pollinators | Not started, re-scope first |
@@ -20,13 +20,13 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 | 1.1 | Opening questions answered | SPEC §2 answered, ADRs written for compression and ageing model | Done |
 | 1.2 | Genome and life cycle specified | SPEC §3 approved | Done |
 | 1.3 | Care and neglect specified | SPEC §4 approved | Done |
-| 1.4 | Port, rendering, UI, persistence specified | SPEC §5–8 approved | §5, §7 and §8 done; §6 open |
+| 1.4 | Port, rendering, UI, persistence specified | SPEC §5–8 approved | Done |
 | 1.5 | Spec v1.0 approved | All sections approved, acceptance criteria final | ○ |
 | 1.6 | Solution scaffold | .NET solution, test projects, CI-free local build (`dotnet test`) | Done |
 | 1.7 | Plant core | Genome, life cycle, clocks, care, with deterministic tests | Done |
 | 1.8 | Fixed environment adapter | Scripted environments for tests and demo | Fixed environment done; conditions that change over time when a test needs them |
 | 1.9 | Persistence and API | Plant saved, restored and caught up; care commands | Done: `PlantStore`, `GardenStore`, the API, in-app notices and web push |
-| 1.10 | Front end | Gardener can view and tend the plant | ○ |
+| 1.10 | Front end | Gardener can view and tend the plant | Page and drawing done; notices on the page and the service worker left |
 | 1.11 | Self-hosted deployment | Runs on Colin's own host per `DEPLOYMENT.md` | ○ |
 
 ## Phase notes
@@ -40,5 +40,5 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 
 ## Next actions
 
-1. The page (milestone 1.10), with the service worker for web push, drawn as SPEC §6 says.
+1. Notices on the page and the service worker for web push (rest of milestone 1.10).
 2. Confirm the remaining assumptions in `KNOWN-GAPS.md` (stack, hosting).
