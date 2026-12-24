@@ -8,7 +8,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | --- | --- | --- | --- |
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
-| G15 | How many plants may a Phase 1 gardener have? The scope says one, but the database allows any number. Can a new seed be planted while a plant is alive, or only after it dies, and does the dead plant stay to look at? | Planting in the API (milestone 1.9) | SPEC §1, §7 |
 
 ## Open: World layer (Phases 2–5, deferred)
 
@@ -69,4 +68,5 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G11 | Care and stress rates: formulas and starting values in a versioned rules file. Resurrection, rebloom, glow, sports, milestones and the moon window were not modelled; check them when the core is built. Follow-up: W10 | ADR 0020, SPEC §4.2 | 2026-12-24 |
 | G14 | Three care details, confirmed by Colin: deadheading after flowering has ended only tidies; a rebloom lasts half as long as the first flowering including any deadheading; `recovered` is recorded at each improvement of a band, with from and to | Colin, on PR 10; `PlantWalk` | 2026-12-24 |
 | G12 | Touch-closing leaves are discovered by the first tap that closes them, recorded as the care action `touch` | ADR 0021, SPEC §3.2 | 2026-12-24 |
-| G13 | Details of a catch-up: care in the hour before life starts counts; care at or after the checkpoint is read; `next_event_at` is the end of the event's step | ADR 0022 (proposed), SPEC §8 | 2026-12-24 |
+| G13 | Details of a catch-up: care in the hour before life starts counts; care at or after the checkpoint is read; `next_event_at` is the end of the event's step | ADR 0022, SPEC §8 | 2026-12-24 |
+| G15 | One living plant at a time in Phase 1. A new seed can be planted once the plant has died; past plants stay viewable with their history | Colin, SPEC §1; ADR 0023 (proposed) | 2026-12-24 |
