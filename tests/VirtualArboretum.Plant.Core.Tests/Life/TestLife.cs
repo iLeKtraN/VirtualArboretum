@@ -71,6 +71,10 @@ internal sealed class TestLife
 
     public PredictedEvent? Predict(PlantCheckpoint from, params CareEvent[] care) => _life.PredictNext(from, care, _environment);
 
+    public PlantCheckpoint Project(double minutes, params CareEvent[] care) => _life.Project(Now, Now.AsOf.AddMinutes(minutes), care, _environment);
+
+    public NeedForecast PredictNeeds(params CareEvent[] care) => _life.PredictNeeds(Now, care, _environment);
+
     public bool IsFirstTouch(params CareEvent[] care) => _life.IsFirstTouch(Now, care, Now.AsOf.AddMinutes(30), _environment);
 
     /// <summary>Puts the plant in some other state.</summary>

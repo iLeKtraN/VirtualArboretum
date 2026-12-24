@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.12 · Draft · Phase 1 focus
+Version 0.13 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -133,7 +133,9 @@ Dependencies: `dbup-sqlserver` 7.2.0 and `Microsoft.Extensions.Configuration.Use
 
 `VirtualArboretum.Persistence.SqlServer` (ADR 0022) uses plain SQL through `Microsoft.Data.SqlClient` 6.1.4, the version the runner already gets through DbUp, with the same `Pkcs` pin. Its one class `PlantStore` plants, records care and catches up, each in one transaction that locks the plant's row first.
 
-Test projects use `xunit.v3` 4.0.4 (Apache-2.0) on Microsoft Testing Platform, chosen in `global.json`; `nuget.config` lets `xunit.*` through. The plant core has no package references, and a test enforces that. `Directory.Build.props` holds the shared build settings, and turns off the SDK's git lookup because the .NET 10 SDK can't read this repository's SHA-256 objects.
+`VirtualArboretum.Api` (ADR 0023) needs nothing beyond ASP.NET Core itself: cookie sign-in, its password hasher and its rate limiter. It carries every catalogue and rules file with it.
+
+Test projects use `xunit.v3` 4.0.4 (Apache-2.0) on Microsoft Testing Platform, chosen in `global.json`; `nuget.config` lets `xunit.*` through. The API's tests also use `Microsoft.AspNetCore.Mvc.Testing` 10.0.16 (MIT). The plant core has no package references, and a test enforces that. `Directory.Build.props` holds the shared build settings, and turns off the SDK's git lookup because the .NET 10 SDK can't read this repository's SHA-256 objects.
 
 ### Front end
 
@@ -153,7 +155,7 @@ tests/
   VirtualArboretum.Plant.Core.Tests/
   VirtualArboretum.Environment.Fixed.Tests/
   VirtualArboretum.Persistence.SqlServer.Tests/  against a real SQL Server, or skipped
-  Shared/                                 contract tests linked into each adapter's test project
+  Shared/                                 contract tests for adapters, and the test database, linked into the test projects that need them
   VirtualArboretum.Api.Tests/
 db/migrations/
 web/

@@ -1,15 +1,17 @@
 using System.Data;
 using System.Diagnostics;
+using System.Reflection;
 using Microsoft.Data.SqlClient;
 using VirtualArboretum.Environment.Fixed;
-using VirtualArboretum.Persistence.SqlServer.Tests;
+using VirtualArboretum.Persistence.SqlServer;
 using VirtualArboretum.Plant.Core.Genetics;
 using VirtualArboretum.Plant.Core.Rules;
 using VirtualArboretum.Plant.Core.Tests.Genetics;
+using VirtualArboretum.Tests.Shared;
 
 [assembly: AssemblyFixture(typeof(TestDatabase))]
 
-namespace VirtualArboretum.Persistence.SqlServer.Tests;
+namespace VirtualArboretum.Tests.Shared;
 
 /// <summary>
 /// A new database for each test run, built by the migration runner from the repository's own scripts and dropped at
@@ -125,7 +127,7 @@ public sealed class TestDatabase : IAsyncLifetime
         {
             ArgumentList =
             {
-                Path.Combine(AppContext.BaseDirectory, "VirtualArboretum.Migrations.dll"),
+                typeof(TestDatabase).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(item => item.Key == "MigrationRunner").Value!,
                 "--database", _name, "--create-database",
                 "--scripts", Path.Combine(files, "migrations"),
                 "--catalogue", Path.Combine(files, "catalogue"),

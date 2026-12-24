@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- For local development: dotnet user-secrets set <name> <value> (docs/DEPLOYMENT.md) -->
+    <UserSecretsId>virtualarboretum-api</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../VirtualArboretum.Environment.Fixed/VirtualArboretum.Environment.Fixed.csproj" />
+    <ProjectReference Include="../VirtualArboretum.Persistence.SqlServer/VirtualArboretum.Persistence.SqlServer.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VirtualArboretum.Api.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Every version of the reviewed files travels with the program: old plants still need old versions. -->
+    <Content Include="../../catalogue/*.json" LinkBase="catalogue" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../rules/*.json" LinkBase="rules" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

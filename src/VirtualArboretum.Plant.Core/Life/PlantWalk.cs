@@ -13,7 +13,6 @@ namespace VirtualArboretum.Plant.Core.Life;
 /// </summary>
 internal sealed class PlantWalk
 {
-    private const double DaysPerStep = 1.0 / 24;
     private const double SecondsPerDay = 86400;
 
     private static readonly LifeStageConverter StageCodes = new();
@@ -32,6 +31,10 @@ internal sealed class PlantWalk
     private readonly double? _trapsFeedBelow;
     private readonly double _trapGain;
     private readonly double _sportTrapGain;
+
+    // How long the current step is: the whole hour, except in a projection.
+    private double _days;
+    private long _growth;
 
     private long _stepsLived;
     private LifeStage _stage;
@@ -115,8 +118,13 @@ internal sealed class PlantWalk
     private bool HasUncutSport => HasSport && !_removedBranches.Contains(SportBranch.OnlyKey);
 
     /// <summary>Lives one step, under the conditions at its start.</summary>
-    public void Step(EnvironmentSnapshot conditions, IEnumerable<CareEvent> care)
+    /// <param name="conditions">The world at the start of the step.</param>
+    /// <param name="care">The care given in it.</param>
+    /// <param name="share">Less than 1 for a projection, which stops part of the way and must never be saved.</param>
+    public void Step(EnvironmentSnapshot conditions, IEnumerable<CareEvent> care, double share = 1)
     {
+        _days = StepGrid.Step.TotalDays * share;
+        _growth = (long)(_life.GrowthSecondsPerStep * share);
         (_wasPruned, _wasTouched) = (false, false);
         foreach (var item in care)
         {
@@ -242,7 +250,7 @@ internal sealed class PlantWalk
     private void Dry(EnvironmentSnapshot conditions)
     {
         var before = _hydration;
-        _hydration = PlantState.Round(Math.Max(0, before - (_drying * conditions.Evaporation * DaysPerStep)));
+        _hydration = PlantState.Round(Math.Max(0, before - (_drying * conditions.Evaporation * _days)));
         if (before >= _rules.Needs.DryBelow && _hydration < _rules.Needs.DryBelow)
         {
             Emit(PlantEventKinds.NeedsWater);
@@ -257,8 +265,8 @@ internal sealed class PlantWalk
             return 0;
         }
 
-        _age += _life.GrowthSecondsPerStep;
-        return _life.GrowthSecondsPerStep;
+        _age += _growth;
+        return _growth;
     }
 
     private void UseNutrients(long grown, EnvironmentSnapshot conditions)
@@ -268,7 +276,7 @@ internal sealed class PlantWalk
 
         if (level > 1)
         {
-            level = Math.Max(1, level - (_rules.Needs.NutrientWashOut * DaysPerStep));
+            level = Math.Max(1, level - (_rules.Needs.NutrientWashOut * _days));
         }
 
         if (level < _trapsFeedBelow
@@ -276,7 +284,7 @@ internal sealed class PlantWalk
             && _stage >= LifeStage.Seedling
             && _dormancy is null)
         {
-            level += (_trapGain + (HasUncutSport ? _sportTrapGain : 0)) * DaysPerStep;
+            level += (_trapGain + (HasUncutSport ? _sportTrapGain : 0)) * _days;
         }
 
         _nutrients = PlantState.Round(level);
@@ -308,12 +316,12 @@ internal sealed class PlantWalk
             var worst = Math.Max(Math.Max(dry, waterlogged), Math.Max(hungry, rootBurn));
             var rise = (worst + (rules.OtherNeedsFactor * (total - worst))) * _riseFactor;
             rise *= _stress >= rules.SlowFrom ? rules.SlowFactor : 1;
-            _stress = PlantState.Round(Math.Min(1, _stress + (rise * DaysPerStep)));
+            _stress = PlantState.Round(Math.Min(1, _stress + (rise * _days)));
         }
         else
         {
             var fall = _fall * (1 - (rules.DamageSlowsFall * _damagedGrowth));
-            _stress = PlantState.Round(Math.Max(0, _stress - (fall * DaysPerStep)));
+            _stress = PlantState.Round(Math.Max(0, _stress - (fall * _days)));
         }
 
         MoveBand();
@@ -373,16 +381,16 @@ internal sealed class PlantWalk
         switch (_band)
         {
             case ConditionBand.Healthy:
-                _damagedGrowth = PlantState.Round(Math.Max(0, _damagedGrowth - (damage.ClearsWhenHealthy * DaysPerStep)));
+                _damagedGrowth = PlantState.Round(Math.Max(0, _damagedGrowth - (damage.ClearsWhenHealthy * _days)));
                 break;
 
             case ConditionBand.Wilting when hasUnmetNeed:
-                _damagedGrowth = PlantState.Round(Math.Min(1, _damagedGrowth + (damage.Wilting * DaysPerStep)));
+                _damagedGrowth = PlantState.Round(Math.Min(1, _damagedGrowth + (damage.Wilting * _days)));
                 break;
 
             case ConditionBand.Dying when hasUnmetNeed:
-                _damagedGrowth = PlantState.Round(Math.Min(1, _damagedGrowth + (damage.Dying * DaysPerStep)));
-                LoseSize(damage.SizeLossDying * DaysPerStep);
+                _damagedGrowth = PlantState.Round(Math.Min(1, _damagedGrowth + (damage.Dying * _days)));
+                LoseSize(damage.SizeLossDying * _days);
                 break;
         }
     }

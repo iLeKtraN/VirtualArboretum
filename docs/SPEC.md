@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.20.0 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
+Version 0.21.0 · Status: **Draft; §3, §4, §5, §7 and §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -201,7 +201,7 @@ TBD. Procedural from genome and stage, or assets chosen by them (open question).
 
 ## 7. Gardener interface (Phase 1)
 
-Status: **Ready for approval** 2026-12-24 (choices accepted by Colin the same day, `adr/0023-gardener-api.md`)
+Status: **Approved** 2026-12-24 (Colin). Choices behind it: `adr/0023-gardener-api.md`
 
 A web page that works on a phone first and on a computer too. How the plant itself is drawn is §6; until that is settled, the page describes it in words. The requests behind the page are listed in ADR 0023.
 
@@ -352,3 +352,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.19.0 | 2026-12-24 | §8: catch-up reads care at or after the checkpoint; `next_event_at` is the end of the event's step; care is never dated behind what is saved (ADR 0022); G13 closed |
 | 0.19.1 | 2026-12-24 | §1: one living plant at a time (G15); ADR 0022 accepted; §7 points to proposed ADR 0023 (gardener API) |
 | 0.20.0 | 2026-12-24 | §7 written (ADR 0023 accepted: 1B, 2B, 3A, R1 to R7) and put forward for approval |
+| 0.21.0 | 2026-12-24 | §7 approved by Colin; code for it may start |

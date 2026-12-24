@@ -5,6 +5,7 @@ using VirtualArboretum.Plant.Core.Genetics;
 using VirtualArboretum.Plant.Core.Life;
 using VirtualArboretum.Plant.Core.State;
 using VirtualArboretum.Plant.Core.Tests.Genetics;
+using VirtualArboretum.Tests.Shared;
 
 namespace VirtualArboretum.Persistence.SqlServer.Tests;
 
@@ -41,8 +42,59 @@ public class PlantStoreTests(TestDatabase database)
     public async Task AFounderThatDoesNotExistIsRefused()
     {
         var gardener = await database.AddGardenerAsync();
-        await Assert.ThrowsAsync<ArgumentException>(() => Store().PlantFounderAsync(gardener, "no-such", 1, Token));
+        Assert.Equal(new PlantingResult(PlantingOutcome.UnknownFounder, null), await Store().PlantFounderAsync(gardener, "no-such", 1, Token));
     }
+
+    [Fact]
+    public async Task ANewSeedWaitsUntilThePlantHasDied()
+    {
+        var gardener = await database.AddGardenerAsync();
+        var first = await Store().PlantFounderAsync(gardener, "annual-01", 1, Token);
+        _clock.Now += TimeSpan.FromDays(3);
+        Assert.Equal(PlantingOutcome.PlantIsAlive, (await Store().PlantFounderAsync(gardener, "annual-01", 2, Token)).Outcome);
+
+        // It dies unseen, and planting is what finds out.
+        _clock.Now += TimeSpan.FromDays(20);
+        var second = await Store().PlantFounderAsync(gardener, "annual-01", 2, Token);
+        Assert.Equal(PlantingOutcome.Planted, second.Outcome);
+        await AssertMatchesOneWalkAsync(first.PublicId!.Value);
+
+        var garden = new GardenStore(database.ConnectionString);
+        Assert.Equal(second.PublicId, await garden.FindCurrentPlantAsync(gardener, Token));
+        var past = Assert.Single(await garden.ListPastPlantsAsync(gardener, Token));
+        Assert.Equal((first.PublicId!.Value, "neglect"), (past.PublicId, past.CauseOfDeath));
+        Assert.InRange(past.DiedAt!.Value, Morning.AddDays(6), Morning.AddDays(9));
+    }
+
+    [Fact]
+    public async Task SeedsPlantedAtTheSameMomentGiveOnePlant()
+    {
+        var gardener = await database.AddGardenerAsync();
+        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(seed => Store().PlantFounderAsync(gardener, "annual-01", seed, Token)));
+        Assert.Single(results, result => result.Outcome == PlantingOutcome.Planted);
+    }
+
+    [Fact]
+    public async Task HistoryTellsEventsAndCareInOrder()
+    {
+        var gardener = await database.AddGardenerAsync();
+        var plant = (await Store().PlantFounderAsync(gardener, "annual-01", 0, Token)).PublicId!.Value;
+        _clock.Now += TimeSpan.FromDays(1);
+        await CareAsync(plant, CareAction.PruneDamage);
+        _clock.Now += TimeSpan.FromDays(1);
+        await Store().CatchUpAsync(plant, Token);
+
+        var garden = new GardenStore(database.ConnectionString);
+        var history = (await garden.ReadHistoryAsync(gardener, plant, Token))!;
+        Assert.Equal(history.OrderByDescending(entry => StepGrid.AtOrBefore(entry.OccurredAt)), history);
+        Assert.Contains(history, entry => entry.Event?.Kind == PlantEventKinds.StageChanged);
+        Assert.Equal(CareAction.PruneDamage, Assert.Single(history, entry => entry.Care is not null).Care);
+
+        Assert.Null(await garden.ReadHistoryAsync(await database.AddGardenerAsync(), plant, Token)); // someone else's
+    }
+
+    [Fact]
+    public async Task TheCodesInTheDatabaseMatchTheCore() => await new GardenStore(database.ConnectionString).CheckCodesAsync(Token);
 
     [Fact]
     public async Task APlantThatDoesNotExistIsNull()
@@ -110,7 +162,7 @@ public class PlantStoreTests(TestDatabase database)
         // Each reading of the clock is ten minutes on, so hour boundaries keep falling between the requests.
         var clock = new TestClock(Morning, perReading: TimeSpan.FromMinutes(10));
         var store = new PlantStore(database.ConnectionString, TestDatabase.World, clock);
-        var plant = await store.PlantFounderAsync(await database.AddGardenerAsync(), "annual-01", 0, Token);
+        var plant = (await store.PlantFounderAsync(await database.AddGardenerAsync(), "annual-01", 0, Token)).PublicId!.Value;
 
         await Task.WhenAll(Enumerable.Range(0, 8).Select(worker => Task.Run(async () =>
         {
@@ -259,7 +311,7 @@ public class PlantStoreTests(TestDatabase database)
     private PlantStore Store() => new(database.ConnectionString, TestDatabase.World, _clock);
 
     private async Task<Guid> PlantAsync(long seed = 0, string founder = "annual-01") =>
-        await Store().PlantFounderAsync(await database.AddGardenerAsync(), founder, seed, Token);
+        (await Store().PlantFounderAsync(await database.AddGardenerAsync(), founder, seed, Token)).PublicId!.Value;
 
     private async Task<CareResult> CareAsync(Guid plant, CareAction action) =>
         (await Store().RecordCareAsync(plant, action, Guid.NewGuid(), Token))!;

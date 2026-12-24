@@ -1,4 +1,4 @@
-namespace VirtualArboretum.Persistence.SqlServer.Tests;
+namespace VirtualArboretum.Tests.Shared;
 
 /// <summary>World time set by the test. It can also move on by a fixed amount each time it is read.</summary>
 internal sealed class TestClock(DateTimeOffset start, TimeSpan perReading = default) : TimeProvider

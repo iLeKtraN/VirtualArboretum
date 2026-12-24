@@ -1,0 +1,26 @@
+<Project>
+
+  <!-- For test projects that need a real SQL Server: TestDatabase.cs and the files it builds the database from. -->
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/VirtualArboretum.Persistence.SqlServer/VirtualArboretum.Persistence.SqlServer.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/VirtualArboretum.Environment.Fixed/VirtualArboretum.Environment.Fixed.csproj" />
+    <!-- Only built, not referenced: the tests run it from its own folder to build their database, as anyone would. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/VirtualArboretum.Migrations/VirtualArboretum.Migrations.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="MigrationRunner" Value="$(MSBuildThisFileDirectory)../../src/VirtualArboretum.Migrations/bin/$(Configuration)/net10.0/VirtualArboretum.Migrations.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)TestDatabase.cs;$(MSBuildThisFileDirectory)TestClock.cs" LinkBase="Shared" />
+    <Compile Include="$(MSBuildThisFileDirectory)../VirtualArboretum.Plant.Core.Tests/Genetics/TestGenetics.cs" LinkBase="Shared" />
+    <!-- The reviewed files themselves, so the tests check what ships. -->
+    <None Include="$(MSBuildThisFileDirectory)../../catalogue/gene-catalogue.v0001.json;$(MSBuildThisFileDirectory)../../founders/annual-01.json;$(MSBuildThisFileDirectory)../../rules/core-rules.v0001.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(MSBuildThisFileDirectory)../../db/migrations/*.sql" LinkBase="TestDatabase/migrations" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(MSBuildThisFileDirectory)../../catalogue/*.json" LinkBase="TestDatabase/catalogue" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(MSBuildThisFileDirectory)../../founders/*.json" LinkBase="TestDatabase/founders" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

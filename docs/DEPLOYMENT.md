@@ -43,8 +43,12 @@ dotnet run --project src/VirtualArboretum.Migrations -- --database VirtualArbore
 dotnet run --project src/VirtualArboretum.Migrations -- --database VirtualArboretum
 # manual fallback: sqlcmd -S localhost -d VirtualArboretum -b -i db/migrations/NNNN_description.sql
 
-# api
-dotnet run --project src/VirtualArboretum.Api
+# api: two settings, once, in its own user secrets
+#   dotnet run --project src/VirtualArboretum.Api -- hash-password      (asks for a password, prints the hash to store)
+#   dotnet user-secrets set Gardener:PasswordHash "<the hash>" --project src/VirtualArboretum.Api
+#   dotnet user-secrets set ConnectionStrings:VirtualArboretum "<connection string>" --project src/VirtualArboretum.Api
+#   (it needs db_datareader and db_datawriter only; it stops at start-up if a migration is missing)
+dotnet run --project src/VirtualArboretum.Api --environment Development
 
 # front end
 cd web && npm install && npm run dev
@@ -53,6 +57,9 @@ cd web && npm install && npm run dev
 ## Configuration
 
 - Settings in `appsettings.json` with environment overrides; secrets (connection strings) in user secrets locally and environment variables on the host. Never commit secrets.
+
+- On the host the API needs `ConnectionStrings__VirtualArboretum` and `Gardener__PasswordHash`. Outside development its sign-in cookie is sent over HTTPS only.
+- Two things to settle with the host (A8): where ASP.NET Core keeps the keys that protect the cookie (if they are lost, every device is signed out), and passing on the visitor's address from a reverse proxy (without it, all visitors share one limit on password tries).
 
 ## Database migrations
 

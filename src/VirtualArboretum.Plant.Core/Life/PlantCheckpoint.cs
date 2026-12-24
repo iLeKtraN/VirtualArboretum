@@ -48,3 +48,8 @@ public sealed record SportBranch(string Key, Genome Genome, DateTimeOffset Arose
 /// advance must wait for this, not for the event's own time, which is the start of that step.
 /// </param>
 public sealed record PredictedEvent(PlantEvent Event, DateTimeOffset ReadyAt);
+
+/// <summary>When a plant will next need care if it gets none.</summary>
+/// <param name="WaterAt">When it becomes thirsty.</param>
+/// <param name="FoodAt">When it becomes hungry.</param>
+public sealed record NeedForecast(DateTimeOffset? WaterAt, DateTimeOffset? FoodAt);
