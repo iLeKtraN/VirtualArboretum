@@ -1,0 +1,47 @@
+using VirtualArboretum.Plant.Core.Genetics;
+using VirtualArboretum.Plant.Core.Rules;
+
+namespace VirtualArboretum.Plant.Core.Life;
+
+/// <summary>
+/// When each stage ends and each milestone falls, in biological seconds. Worked out from the rules the plant was
+/// planted with, which hold for its whole life (ADR 0017, Decision 8).
+/// </summary>
+internal sealed class LifePlan
+{
+    private const double SecondsPerDay = 86400;
+
+    private readonly long[] _stageEnds;
+
+    public LifePlan(Phenotype phenotype, GrowthFormRules form)
+    {
+        var shares = form.StageShares.InOrder;
+        _stageEnds = new long[shares.Count];
+        var end = 0.0;
+        for (var i = 0; i < shares.Count; i++)
+        {
+            end += shares[i].Share * (double)phenotype.GetValue(shares[i].Of) * SecondsPerDay;
+            _stageEnds[i] = (long)Math.Round(end);
+        }
+
+        // Flowering is the only stage care can lengthen. Its milestones ignore that, so none can move and happen twice.
+        Milestones = form.Milestones
+            .Select(milestone => (milestone.Code, milestone.Stage, Age: AgeAt(milestone.Stage, milestone.At)))
+            .OrderBy(milestone => milestone.Age)
+            .ToList();
+    }
+
+    public IReadOnlyList<(string Code, LifeStage Stage, long Age)> Milestones { get; }
+
+    /// <summary>The length of flowering before any deadheading or rebloom.</summary>
+    public long FloweringSeconds => EndOf(LifeStage.Flowering) - EndOf(LifeStage.Vegetative);
+
+    /// <summary>The age at which a stage ends, before any deadheading or rebloom.</summary>
+    public long EndOf(LifeStage stage) => _stageEnds[(int)stage];
+
+    private long AgeAt(LifeStage stage, double share)
+    {
+        var start = stage == LifeStage.Seed ? 0 : EndOf(stage - 1);
+        return start + (long)Math.Round(share * (EndOf(stage) - start));
+    }
+}

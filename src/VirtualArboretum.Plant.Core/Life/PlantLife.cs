@@ -1,0 +1,168 @@
+using VirtualArboretum.Plant.Core.Genetics;
+using VirtualArboretum.Plant.Core.Rules;
+using VirtualArboretum.Plant.Core.State;
+
+namespace VirtualArboretum.Plant.Core.Life;
+
+/// <summary>
+/// Ages one plant (ADR 0001, 0017). Everything that stays the same through a catch-up is given here; the plant itself
+/// goes in and comes out as a <see cref="PlantCheckpoint"/>. Nothing is saved and no clock is read, so the same inputs
+/// always give the same life, however the time is split.
+/// </summary>
+public sealed class PlantLife
+{
+    private readonly DateTimeOffset _plantedAt;
+    private readonly int _lifeRulesVersion;
+
+    /// <param name="genome">The plant's germline genome.</param>
+    /// <param name="plantedAt">When its life starts, on a step boundary (ADR 0017, Decision 4).</param>
+    /// <param name="rules">The rules in force now.</param>
+    /// <param name="lifeRules">The rules it was planted with, which fix its stages and milestones for life.</param>
+    /// <param name="compressionFactor">Biological time per world time, before the pace gene (ADR 0002).</param>
+    /// <exception cref="NotSupportedException">The rules don't cover the plant's growth form.</exception>
+    public PlantLife(Genome genome, DateTimeOffset plantedAt, CoreRules rules, CoreRules lifeRules, double compressionFactor)
+    {
+        ArgumentNullException.ThrowIfNull(genome);
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(lifeRules);
+        RequireOnGrid(plantedAt, nameof(plantedAt));
+        if (!(compressionFactor > 0 && double.IsFinite(compressionFactor)))
+        {
+            throw new ArgumentOutOfRangeException(nameof(compressionFactor), compressionFactor, "Must be a positive number.");
+        }
+
+        _plantedAt = plantedAt;
+        _lifeRulesVersion = lifeRules.Version;
+        Phenotype = Phenotype.Express(genome);
+        Rules = rules;
+
+        var growthForm = Phenotype.GetAllele("GF").Symbol;
+        Form = rules.GetGrowthForm(growthForm);
+        Plan = new LifePlan(Phenotype, lifeRules.GetGrowthForm(growthForm));
+        GrowthSecondsPerStep = (long)Math.Round(StepGrid.Step.TotalSeconds * compressionFactor * (double)Phenotype.GetValue("PACE"));
+    }
+
+    internal Phenotype Phenotype { get; }
+
+    internal CoreRules Rules { get; }
+
+    internal GrowthFormRules Form { get; }
+
+    internal LifePlan Plan { get; }
+
+    /// <summary>Biological seconds gained in one step of growth.</summary>
+    internal long GrowthSecondsPerStep { get; }
+
+    /// <summary>The plant at the moment its life starts.</summary>
+    public PlantCheckpoint Start() => new()
+    {
+        AsOf = _plantedAt,
+        Stage = LifeStage.Seed,
+        IsAlive = true,
+        BiologicalAgeSeconds = 0,
+        State = new PlantState
+        {
+            Needs = new PlantNeeds(Rules.Needs.Start.Hydration, Rules.Needs.Start.Nutrients),
+            Condition = new PlantCondition(ConditionBand.Healthy, Stress: 0, Average: 1, SizeLoss: 0),
+            Development = new PlantDevelopment(Cycle: 1, Flush: 1, DeadheadOffsetSeconds: 0, RebloomOffsetSeconds: 0, _lifeRulesVersion),
+            Pruning = new PlantPruning(SpentFlowers: 0, DamagedGrowth: 0, RemovedBranches: []),
+            Dormancy = null,
+            DiscoveredTraits = [],
+        },
+    };
+
+    /// <summary>Lives the hours from a checkpoint to a later step boundary, or to the plant's death.</summary>
+    /// <param name="from">Where to start.</param>
+    /// <param name="to">The step boundary to stop at.</param>
+    /// <param name="care">
+    /// Every care event since the checkpoint, oldest first. Later ones than <paramref name="to"/> are left for the next
+    /// catch-up. Care given in the hour before a new plant's life starts counts in its first step.
+    /// </param>
+    /// <param name="environment">The world, already set up for the plant's place.</param>
+    public PlantAdvance Advance(PlantCheckpoint from, DateTimeOffset to, IReadOnlyList<CareEvent> care, IEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(care);
+        ArgumentNullException.ThrowIfNull(environment);
+        RequireOnGrid(from.AsOf, nameof(from));
+        RequireOnGrid(to, nameof(to));
+
+        if (from.State.Development.LifeRulesVersion != _lifeRulesVersion)
+        {
+            throw new ArgumentException($"The plant lives by rules version {from.State.Development.LifeRulesVersion}, not {_lifeRulesVersion}.", nameof(from));
+        }
+
+        if (from.AsOf < _plantedAt)
+        {
+            throw new ArgumentException("The checkpoint is from before the plant's life started.", nameof(from));
+        }
+
+        if (!from.IsAlive)
+        {
+            return new PlantAdvance(from, []);
+        }
+
+        if (to < from.AsOf)
+        {
+            throw new ArgumentException("Can't go back in time.", nameof(to));
+        }
+
+        CheckCare(care, from.AsOf);
+
+        var stepsLived = (from.AsOf - _plantedAt).Ticks / StepGrid.Step.Ticks;
+        var walk = new PlantWalk(this, from, stepsLived);
+        var next = 0;
+        while (walk.IsAlive && walk.AsOf < to)
+        {
+            var end = walk.AsOf + StepGrid.Step;
+            var first = next;
+            while (next < care.Count && care[next].OccurredAt < end)
+            {
+                next++;
+            }
+
+            walk.Step(environment.Sample(walk.AsOf), care.Skip(first).Take(next - first));
+        }
+
+        return new PlantAdvance(walk.ToCheckpoint(), walk.Events);
+    }
+
+    /// <summary>The share of its height potential (<c>HGT</c>) a plant in this condition reaches when full grown.</summary>
+    public double HeightShare(PlantCondition condition)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+        return FlowerShare(condition) * (1 - condition.SizeLoss);
+    }
+
+    /// <summary>The share of its flowers a plant in this condition bears.</summary>
+    public double FlowerShare(PlantCondition condition)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+        var quality = Math.Clamp((condition.Average - Rules.Quality.AverageLow) / (Rules.Quality.AverageHigh - Rules.Quality.AverageLow), 0, 1);
+        return Rules.Quality.ShareLow + ((1 - Rules.Quality.ShareLow) * quality);
+    }
+
+    // An event before the checkpoint would be silently lost, so it stops the catch-up (ADR 0017, Decision 7).
+    private void CheckCare(IReadOnlyList<CareEvent> care, DateTimeOffset asOf)
+    {
+        var earliest = asOf == _plantedAt ? DateTimeOffset.MinValue : asOf;
+        foreach (var item in care)
+        {
+            EnvironmentPort.RequireUtc(item.OccurredAt);
+            if (item.OccurredAt < earliest)
+            {
+                throw new ArgumentException($"Care at {item.OccurredAt:O} is out of order or before the checkpoint.", nameof(care));
+            }
+
+            earliest = item.OccurredAt;
+        }
+    }
+
+    private static void RequireOnGrid(DateTimeOffset worldTime, string parameter)
+    {
+        if (!StepGrid.IsOnGrid(worldTime))
+        {
+            throw new ArgumentException($"{worldTime:O} is not on a step boundary.", parameter);
+        }
+    }
+}

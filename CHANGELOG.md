@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Added
+- The plant ages (ADR 0017 build order, step 4): `CoreRules` reads the rules file strictly, and `PlantLife` walks a plant hour by hour through drying, growth, hunger, stress, stages, milestones, care, dormancy, rebloom and death. Every row of ADR 0020's results table is a test. Sports and trait discovery are not built yet.
+- Spec v0.17.1: §3.3 now shows the stage shares ADR 0017 accepted (3%, 12% and 85% of `MAT`); it still had the earlier ones. Gaps G13 and W11 raised.
 - Plant core state and random source (ADR 0017 build order, step 3): `PlantState` reads and writes format v1 strictly (ADR 0015), `RandomSource` gives repeatable draws keyed by seed, step and purpose, and `StepGrid` holds the one-hour step. Numbers are written as plain decimals, because .NET would write 0.000001 as `1E-06`, a form not covered by the SQL Server round-trip check.
 - Plant core genetics (ADR 0017 build order, step 2): `GeneCatalogue` reads a catalogue file's text, `Genome` reads and hashes canonical genomes (`annual-01` matches the hash in the database), and `Phenotype` works out expressed alleles, blended values and carried traits. The migration runner now checks and hashes founders with the core instead of its own copy of the rules (ADR 0014, Decision 2).
 - .NET solution `VirtualArboretum.slnx`: `VirtualArboretum.Plant.Core` with the environment port (`IEnvironment`, `EnvironmentSnapshot`), `VirtualArboretum.Environment.Fixed` with the standard fixed environment (ADR 0019), and xUnit test projects including shared contract tests for every adapter. Adds `Directory.Build.props` and `global.json`. New test-only dependency: `xunit.v3`.

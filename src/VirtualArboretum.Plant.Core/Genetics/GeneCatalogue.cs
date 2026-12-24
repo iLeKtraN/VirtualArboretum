@@ -112,7 +112,9 @@ public sealed class GeneCatalogue
                     .Select(requirement => ReadRequirement(code, requirement, loci))
                     .ToList();
                 Require(requirements.Count > 0, $"trait {code} requires nothing");
-                return new Trait(code, ReadText(element, "name"), element.GetProperty("effect_phase").GetInt32(), requirements);
+                decimal? selfFeedsBelow = element.TryGetProperty("effects", out var effects)
+                    && effects.TryGetProperty("self_feed_when_nutrients_below", out var line) ? line.GetDecimal() : null;
+                return new Trait(code, ReadText(element, "name"), element.GetProperty("effect_phase").GetInt32(), requirements, selfFeedsBelow);
             })
             .ToList();
         RequireUnique(traits.Select(trait => trait.Code), "trait");

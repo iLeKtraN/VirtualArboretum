@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.17.0 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
+Version 0.17.1 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -99,7 +99,7 @@ Settled shape (from the handoff): genetic principles applied loosely, with room 
 | Rebloom | `RBL1`, `RBL2` | M3 | After first flowering, if well kept | Phase 1 |
 
 - Founder: M1 and M2 loci silent on both strings with varied parameters; for each M3 trait the founder carries one recessive piece at one locus only.
-- Stage durations (§3.3) are shares of `MAT` and `LONG`, set per growth form (`GF`) in the catalogue. `MAT` and `LONG` ranges widen when the first shrub or tree founder is authored (catalogue change, no migration).
+- Stage durations (§3.3) are shares of `MAT` and `LONG`, set per growth form (`GF`) in the rules file (ADR 0017). `MAT` and `LONG` ranges widen when the first shrub or tree founder is authored (catalogue change, no migration).
 
 ### 3.3 Life cycle stages
 **Accepted 2026-12-10 (`adr/0010-life-cycle-stages.md`).** Six stages for every growth form: `seed`, `seedling`, `vegetative`, `flowering`, `seeding`, `senescent`. Separate axes, not stages: alive (`plant.is_alive`), condition (§4.1 bands) and dormancy (`state.dormancy`, reason `drought` in Phase 1, `winter` from Phase 2). Germination is the `seed` to `seedling` transition. Death sets `is_alive = 0`; the stage freezes where the plant died; the `died` event records the cause (`neglect`, `old_age`).
@@ -108,14 +108,14 @@ Transitions happen when biological age crosses a boundary set by shares of `MAT`
 
 | Stage | Entry condition | Share (annual, starting) | Exit condition |
 | --- | --- | --- | --- |
-| `seed` | Planted | 6% of `MAT` | Germinates |
-| `seedling` | Germinated | 19% of `MAT` | Biological age passes 25% of `MAT` |
-| `vegetative` | From seedling, or (perennials) after seeding | 75% of `MAT`; perennials: rest share of the cycle | Biological age reaches `MAT` (first flower), or next cycle starts |
+| `seed` | Planted | 3% of `MAT` | Germinates |
+| `seedling` | Germinated | 12% of `MAT` | Biological age passes 15% of `MAT` |
+| `vegetative` | From seedling, or (perennials) after seeding | 85% of `MAT`; perennials: rest share of the cycle | Biological age reaches `MAT` (first flower), or next cycle starts |
 | `flowering` | First flower or next cycle | 60% of `LONG`; deadheading delays seeding (cap +30%, life extends by the same) | Seeding starts; rebloom adds one flush first if expressed and well kept |
 | `seeding` | Flowering ends | 25% of `LONG` | Annual: senescence. Perennial: back to `vegetative` unless `LONG` is used up |
 | `senescent` | Seeding ends (annual) or `LONG` used up (perennial) | 15% of `LONG` | Death from old age |
 
-Founder annual: about 27 real days from planting to death (seed ~1 day, seedling ~3, vegetative ~13, flowering ~6, seeding ~2, senescent ~1.5). Stage codes are rows in `dbo.life_stage`, enforced by a foreign key (ADR 0011, migration 0003).
+Founder annual: about 27 real days from planting to death (seed ~0.5 day, seedling ~2, vegetative ~14.5, flowering ~6, seeding ~2, senescent ~1.5). Stage codes are rows in `dbo.life_stage`, enforced by a foreign key (ADR 0011, migration 0003).
 
 ### 3.4 Clocks
 - **Two clocks (settled):** a real-time world clock (seasons, day/night) gates a compressed biological clock (rate of maturation).
