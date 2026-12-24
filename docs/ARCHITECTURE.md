@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.15 · Draft · Phase 1 focus
+Version 0.16 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -140,7 +140,9 @@ Test projects use `xunit.v3` 4.0.4 (Apache-2.0) on Microsoft Testing Platform, c
 
 ### Front end
 
-**(Assumption)** TypeScript with a lightweight build (Vite) and plain CSS with custom properties. Rendering approach (procedural from genome, or assets) is an open question. Candidate for procedural: Canvas 2D or SVG with L-system-style growth.
+Strict TypeScript, Vite and plain CSS with custom properties, with no framework (Colin, 2026-12-24). The packages are for development only, and nothing but our own code reaches the browser: `vite` 8.4.6 and `vitest` 5.1.2 (MIT), `typescript` 7.1.2 (Apache-2.0).
+
+`web/src/drawing/` draws the plant (ADR 0024). `drawPlant` turns the looks from the API into SVG text and reads nothing else, so it can be tested without a browser. `PlantPicture` puts that on the page and moves from one state to the next by drawing the states in between; `picture.css` holds the movement that never stops. `describe` says the same in words. `web/preview/` shows every state without the API.
 
 ## Proposed solution layout (Assumption)
 
@@ -160,6 +162,8 @@ tests/
   VirtualArboretum.Api.Tests/
 db/migrations/
 web/
+  src/drawing/                            the plant as SVG
+  preview/                                every state of the drawing, for development
 ```
 
 ## Cross-cutting concerns

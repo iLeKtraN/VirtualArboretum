@@ -1,0 +1,87 @@
+import { describe as group, expect, test } from 'vitest';
+import { samples } from '../../preview/samples';
+import { describe } from './describe';
+import type { Looks } from './looks';
+import { drawPlant } from './plant';
+import { variationOf } from './variation';
+
+const bloom = samples['Full bloom']!;
+const count = (drawing: string, part: string) => drawing.split(part).length - 1;
+
+group('the drawing', () => {
+  test.each(Object.entries(samples))('%s can be drawn', (_, looks) => {
+    for (const id of ['a', 'b', 'c']) {
+      expect(drawPlant(looks, id)).not.toMatch(/NaN|undefined|Infinity/);
+    }
+  });
+
+  test('is the same for the same plant and different for another', () => {
+    expect(drawPlant(bloom, 'a')).toBe(drawPlant(bloom, 'a'));
+    expect(drawPlant(bloom, 'a')).not.toBe(drawPlant(bloom, 'b'));
+  });
+
+  test('shows as many flowers and pods as there are', () => {
+    expect(count(drawPlant(bloom, 'a'), 'class="head')).toBe(10);
+    expect(count(drawPlant(samples['Spent flowers']!, 'a'), 'class="head spent')).toBe(5);
+  });
+
+  test('gives the mutated branch a place without moving the rest', () => {
+    const alone = drawPlant({ ...bloom, branch: null }, 'a');
+    const branch = { size: 0.5, part: bloom.plant };
+    const without = drawPlant({ ...bloom, branch }, 'a').replace(/<g transform="[^"]*" class="branch">/, '|').split('|')[0]!;
+    expect(alone.startsWith(without)).toBe(true);
+    expect(count(drawPlant({ ...bloom, branch: { size: 1, part: null } }, 'a'), 'class="stub"')).toBe(1);
+  });
+
+  // Positions of the leaves' stalks: a step in growth must not make any of them jump.
+  test('grows without jumps', () => {
+    let before = positions(growing(0));
+    for (let i = 1; i <= 400; i++) {
+      const now = positions(growing(i / 400));
+      before.forEach(([x, y], leaf) => {
+        const [newX, newY] = now[leaf] ?? [x, y];
+        expect(Math.hypot(newX - x, newY - y), `leaf ${leaf} at ${i}`).toBeLessThan(6);
+      });
+      before = now;
+    }
+  });
+});
+
+function growing(share: number): Looks {
+  return {
+    ...bloom, heightCm: 1 + 64 * share, leafPairs: 6.5 * share, sideShoots: 0, flowers: { buds: 0, opened: 0, spent: 0, pods: 0 },
+  };
+}
+
+// By pair, though every second one is drawn first. The two at the tip come last and are left out.
+function positions(looks: Looks): [number, number][] {
+  const drawn = [...drawPlant(looks, 'a').matchAll(/translate\((\S+) (\S+)\) rotate\(\S+\)" class="leaf/g)];
+  const pairs = Math.ceil(looks.leafPairs);
+  expect(drawn.length).toBe(pairs === 0 ? 0 : 2 * pairs + 2);
+  return Array.from({ length: 2 * pairs }, (_, leaf) => {
+    const pair = Math.floor(leaf / 2);
+    const place = pair % 2 === 1 ? (pair - 1) / 2 : Math.floor(pairs / 2) + pair / 2;
+    const match = drawn[2 * place + (leaf % 2)]!;
+    return [Number(match[1]), Number(match[2])];
+  });
+}
+
+group('the words', () => {
+  test.each([
+    ['Seed', 'A seed on the soil.'],
+    ['Sprout', 'A plant about 2 cm tall, two seed leaves.'],
+    ['Full bloom', 'A plant about 65 cm tall, seven pairs of leaves, ten red flowers.'],
+    ['Setting seed', 'A plant about 65 cm tall, six pairs of leaves, one red flower, three spent flowers, six seed pods.'],
+    ['Stressed', 'A plant about 65 cm tall, seven pairs of leaves, three buds, seven red flowers, leaves drooping.'],
+    ['Double white branch', 'A plant about 65 cm tall, seven pairs of leaves, three buds, seven red flowers. One branch is different: double white flowers.'],
+    ['Cut branch', 'A plant about 65 cm tall, seven pairs of leaves, three buds, seven red flowers. A stub where a branch was cut.'],
+  ])('%s', (name, words) => expect(describe(samples[name]!)).toBe(words));
+});
+
+test('variation is spread evenly from -1 to 1', () => {
+  const values = Array.from({ length: 2000 }, (_, i) => variationOf('plant')(`leaf ${i}`));
+  expect(Math.min(...values)).toBeGreaterThanOrEqual(-1);
+  expect(Math.max(...values)).toBeLessThanOrEqual(1);
+  expect(values.filter((value) => value < -0.5).length / 2000).toBeCloseTo(0.25, 1);
+  expect(values.reduce((sum, value) => sum + value) / 2000).toBeCloseTo(0, 1);
+});

@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Added
+- The drawing of the plant (ADR 0024, SPEC §6) in `web/src/drawing/`: every stage and condition, the mutated branch and its hidden traits, day and night, movement, and a description in words. `web/preview/` shows every state. New development tools: Vite, TypeScript, Vitest.
 - What the plant's picture is drawn from (ADR 0024, SPEC §6): `PlantLife.Look` works out what can be seen, `DescribeSeed` a seed packet; `GET /api/plant` and `GET /api/seeds` send them. The fixed environment's day follows the new setting `Plants:TimeZone`. Spec v0.25.0.
 - ADR `docs/adr/0024-drawing-the-plant.md` (G5, G17): where the picture comes from, what it is drawn with, its style, what the page is told, which traits are drawn now, and what a seed packet shows, with sketches. Accepted 2026-12-24 (1A, 2A, 3A, 4A, 5A, 6B, 7B, D1 to D8). Spec §6 approved, v0.24.1. G5, G17 and G18 closed.
 - Web push (ADR 0016): notices are also queued for the gardener's devices, `PushSender` sends them and tries again up to five times, and requests under `/api/push` add and remove devices. Care calls off care notices that are still waiting. `push-keys` makes the keys; without the `Push` settings there is no web push. New dependency: `Lib.Net.Http.WebPush` 3.3.1 (MIT). Spec v0.23.0, Architecture v0.15.

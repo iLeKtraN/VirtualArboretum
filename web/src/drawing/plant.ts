@@ -1,0 +1,316 @@
+import { css, mix, rgb } from './colour';
+import type { Flowers, Looks, Part } from './looks';
+import {
+  along, bud, clamp, dot, flower, followStem, glowColour, leaf, n, Palette, place, pod, seedLeaf, stemOutline, thorns,
+  type StemPoint,
+} from './organs';
+import { variationOf, type Variation } from './variation';
+
+/** The size of the picture. The plant stands on the soil in the middle, near the bottom. */
+export const width = 360;
+export const height = 520;
+const ground = 450;
+
+/**
+ * Draws a plant as the content of an `<svg>` (SPEC §6). The same plant at the same moment always gives the same text,
+ * and it holds nothing but shapes, so it needs no escaping.
+ *
+ * Classes mark what `picture.css` moves and what `PlantPicture` looks for: `sway`, `leaf`, `spent`, `brown`, `closes`,
+ * `glow`, `pulses` and `scent`.
+ *
+ * @param looks What can be seen.
+ * @param id The plant's public id, or a seed's code. It settles the small differences between plants.
+ * @param night 0 by day and 1 by night.
+ */
+export function drawPlant(looks: Looks, id: string, night = looks.isDaylight ? 0 : 1): string {
+  const palette = new Palette(night);
+  const plant = looks.heightCm > 0 ? new Drawing(looks, variationOf(id), palette).draw() : drawSeed(palette);
+  return drawSoil(palette) + place(width / 2, ground, 0, plant);
+}
+
+/** Tall plants are drawn smaller, so that a seedling can be seen and a giant still fits. */
+const pixels = (cm: number): number => (470 * cm) / (cm + 40);
+
+class Drawing {
+  private readonly size: number;
+  /** Which side the mutated branch is on, also before there is one. */
+  private readonly branchSide: 1 | -1;
+
+  constructor(
+    private readonly looks: Looks,
+    private readonly vary: Variation,
+    private readonly palette: Palette,
+  ) {
+    this.size = pixels(looks.heightCm);
+    this.branchSide = vary('branch side') < 0 ? -1 : 1;
+  }
+
+  draw(): string {
+    const { looks, vary, palette, size } = this;
+    const lean = vary('lean');
+    const wave = vary('wave') * Math.PI;
+    const topples = lean < 0 ? -1 : 1;
+    const stem = followStem(size, -90 + lean * 2.5, (at) =>
+      Math.sin(at * 5 + wave) * 0.8 + topples * looks.droop * at * at * 11);
+    const stemWidth = 2.2 + 7 * (size / 300) ** 1.3;
+
+    let back = '';
+    let front = '';
+    for (let i = 0; i < looks.leafPairs; i++) {
+      // Every second pair is seen end on, so it is smaller and behind the stem.
+      const pair = this.drawPair(i, stem);
+      if (i % 2 === 1) {
+        back += pair;
+      } else {
+        front += pair;
+      }
+    }
+
+    const outline = `<path d="${stemOutline(stem, stemWidth)}" fill="${palette.stem(this.browningAt(0.4))}" stroke="${palette.ink(looks.browning)}" stroke-width="1" stroke-linejoin="round"/>`;
+    return `<g class="sway">${back}${outline}${this.drawSeedLeaves(stem)}${front}${this.drawShoots(stem)}${this.drawTop(stem)}</g>`;
+  }
+
+  /** Browning starts with the lowest leaves. */
+  private browningAt(height: number): number {
+    return clamp(this.looks.browning * (1.7 - height * 0.7) - (1 - this.looks.browning) * this.looks.browning * height * 0.7);
+  }
+
+  private drawPair(index: number, stem: readonly StemPoint[]): string {
+    const { looks, size } = this;
+    const fallen = looks.fallenLeafPairs - index;
+    const at = 0.1 + (0.86 * index) / Math.max(1.6, looks.leafPairs);
+    const grown = clamp((looks.leafPairs - index) / 1.4, 0.18) ** 0.8;
+    const profile = Math.sin(Math.PI * Math.min(0.92, 0.3 + at * 0.62));
+    const length = (14 + 82 * (size / 300) ** 0.8) * profile * grown * (index % 2 === 1 ? 0.8 : 1);
+    let drawn = '';
+    for (const side of [1, -1] as const) {
+      const first = this.vary(`first to fall ${index}`) < 0 ? -1 : 1;
+      if (fallen >= (side === first ? 0.4 : 0.9)) {
+        continue;
+      }
+      const name = `leaf ${index} ${side}`;
+      drawn += this.drawLeaf(name, along(stem, at), looks.plant, length * (1 + 0.09 * this.vary(name)), side, 32 - 14 * at, this.browningAt(at), clamp(fallen + 0.6) * 0.4);
+    }
+    return drawn;
+  }
+
+  /**
+   * @param rise How many degrees above level it is held when fresh.
+   * @param loose How far it is towards falling off.
+   * @param base Where the coordinates of `at` start, if it is on a side shoot.
+   */
+  private drawLeaf(name: string, at: StemPoint, part: Part, length: number, side: 1 | -1, rise: number, browning: number, loose = 0, base = 0): string {
+    const droop = clamp(this.looks.droop + loose);
+    const hanging = rise + (7 + 12 * droop) * this.vary(`${name} angle`) - droop * (64 + rise);
+    // A low leaf comes to rest on the soil.
+    const above = Math.max(hanging, -(at.y + base) > length ? -90 : -Math.asin(clamp(-(at.y + base) / length)) / (Math.PI / 180));
+    const angle = side === 1 ? -above : 180 + above;
+    const blade = leaf(this.palette, part, length, side, browning, droop);
+    const halo = part.glow === null ? '' : this.drawHalo(part.glow, length);
+    const classes = ['leaf', ...(browning > 0.3 ? ['brown'] : []), ...(part.closingSpeed === null ? [] : ['closes'])];
+    return place(at.x, at.y, angle, `${halo}<g class="blade">${blade}</g>`, ` class="${classes.join(' ')}"`);
+  }
+
+  private drawHalo(glow: NonNullable<Part['glow']>, length: number): string {
+    const colour = css(glowColour(glow.hue));
+    const middle = `cx="${n(length * 0.5)}" cy="0"`;
+    const strength = 0.1 + 0.14 * glow.strength;
+    let rings = '';
+    for (const reach of [1, 0.78, 0.58]) {
+      rings += `<ellipse ${middle} rx="${n(length * 0.85 * reach)}" ry="${n(length * 0.55 * reach)}"/>`;
+    }
+    return `<g class="glow${glow.isPulsing ? ' pulses' : ''}" fill="${colour}" fill-opacity="${strength.toFixed(2)}">${rings}</g>`;
+  }
+
+  // They unfold at the top, are left behind as the stem grows, and wither once there are enough true leaves.
+  private drawSeedLeaves(stem: readonly StemPoint[]): string {
+    const { looks, size } = this;
+    const length = (4 + Math.min(15, size * 0.5)) * clamp(3 - looks.leafPairs);
+    if (length < 2 || looks.fallenLeafPairs > 0) {
+      return '';
+    }
+    const point = along(stem, 1 - 0.93 * clamp(looks.leafPairs / 1.5) ** 0.6);
+    const shape = seedLeaf(this.palette, length, this.browningAt(0));
+    const sink = 95 * looks.droop - 25;
+    return place(point.x, point.y, sink, shape) + place(point.x, point.y, -sink, `<g transform="scale(-1 1)">${shape}</g>`);
+  }
+
+  private drawShoots(stem: readonly StemPoint[]): string {
+    const { looks, branchSide } = this;
+    const { flowers, plant } = looks;
+
+    // The mutated branch has a place of its own in the upper half (SPEC §6.2), so that it moves nothing when it comes.
+    const places = [[0.44, -1], [0.3, 1], [0.7, -1], [0.82, 1], [0.2, -1], [0.88, -1]] as const;
+    const shoots = Math.min(places.length, Math.ceil(looks.sideShoots));
+    let drawn = '';
+    for (let i = 0; i < shoots; i++) {
+      const [at, side] = places[i]!;
+      const grown = clamp(looks.sideShoots - i);
+      drawn += this.drawShoot(`shoot ${i}`, along(stem, at), plant, (side * branchSide) as 1 | -1, grown, 1.35 - 0.75 * at, at, (place) =>
+        this.headAt(flowers, 1 + i + place * shoots));
+    }
+
+    // What the shoots have no room for stands around the top.
+    for (let i = 1 + 2 * shoots; i < flowers.buds; i++) {
+      const extra = i - 2 * shoots;
+      const side = (extra % 2 === 0 ? -branchSide : branchSide) as 1 | -1;
+      drawn += this.drawTwig(this.headAt(flowers, i), along(stem, 0.95 - 0.045 * extra), plant, side, this.size * 0.15, this.browningAt(1));
+    }
+
+    if (looks.branch !== null) {
+      const at = along(stem, 0.54);
+      const { part, size } = looks.branch;
+      drawn += part === null
+        ? this.drawStub(at)
+        : this.drawShoot('branch', at, part, branchSide, 0.15 + 0.85 * size, 1.15, 0.54, (place) => this.branchHead(size, place));
+    }
+    return drawn;
+  }
+
+  private drawShoot(
+    name: string, from: StemPoint, part: Part, side: 1 | -1, grown: number, reach: number, height: number, headAt: (place: 0 | 1) => Head,
+  ): string {
+    const { looks, palette, vary } = this;
+    const length = this.size * 0.42 * reach * grown * (1 + 0.1 * vary(name));
+    if (length < 3) {
+      return '';
+    }
+    const browning = this.browningAt(height);
+    const points = followStem(length, -90 + side * (56 + 6 * vary(`${name} angle`)), (at, angle) =>
+      (-90 - angle) * 0.022 + side * looks.droop * at * 13);
+    let drawn = `<path d="${stemOutline(points, 1.6 + 2.4 * grown)}" fill="${palette.stem(browning)}" stroke="${palette.ink(browning)}" stroke-width=".9"/>`;
+    if (part.thornLength !== null) {
+      drawn += thorns(palette, points, part.thornLength, browning);
+    }
+
+    drawn += this.drawTwig(headAt(1), along(points, 0.5), part, side, length * 0.4, browning);
+
+    const fallen = clamp(looks.fallenLeafPairs / Math.max(1, looks.leafPairs)) * 3;
+    for (let i = 0; i < 3; i++) {
+      if (fallen - i > 0.9) {
+        continue;
+      }
+      for (const leafSide of [1, -1] as const) {
+        drawn += this.drawLeaf(`${name} leaf ${i} ${leafSide}`, along(points, [0.36, 0.64, 0.9][i]!), part, (38 - i * 7) * Math.sqrt(grown * (this.size / 300)), leafSide, 22, browning, 0, from.y);
+      }
+    }
+    drawn += this.drawHead(headAt(0), points.at(-1)!, part, 0.8);
+    if (part.scent !== null) {
+      drawn += this.drawScent(points.at(-1)!, part.scent);
+    }
+    return place(from.x, from.y, 0, `<g class="sway shoot">${drawn}</g>`, name === 'branch' ? ' class="branch"' : '');
+  }
+
+  /** A flower on a short stalk of its own. */
+  private drawTwig(head: Head, from: StemPoint, part: Part, side: 1 | -1, length: number, browning: number): string {
+    if (head.size <= 0) {
+      return '';
+    }
+    const { palette, looks } = this;
+    const points = followStem(length, from.angle + side * 30, () => side * looks.droop * 5);
+    return place(from.x, from.y, 0,
+      `<path d="${stemOutline(points, 1.8)}" fill="${palette.stem(browning)}" stroke="${palette.ink(browning)}" stroke-width=".7"/>`
+      + this.drawHead(head, points.at(-1)!, part, 0.68));
+  }
+
+  private drawStub(from: StemPoint): string {
+    const side = this.branchSide;
+    const points = followStem(11, -90 + side * 50, () => 0);
+    const end = points.at(-1)!;
+    return place(from.x, from.y, 0, `<path d="${stemOutline(points, 5)}" fill="${this.palette.stem(0.5)}" stroke="${this.palette.ink()}" stroke-width=".9"/>`
+      + place(end.x, end.y, end.angle, `<ellipse rx="1.6" ry="2.6" fill="${this.palette.lit(rgb('#d9c39a'))}" stroke="${this.palette.ink(1)}" stroke-width=".7"/>`), ' class="stub"');
+  }
+
+  // The tip of the main stem: the first flower, or the youngest leaves while there is no bud yet.
+  private drawTop(stem: readonly StemPoint[]): string {
+    const { looks } = this;
+    const top = stem.at(-1)!;
+    const head = this.headAt(looks.flowers, 0);
+    if (head.size > 0) {
+      return this.drawHead(head, top, looks.plant, 0.95);
+    }
+    if (looks.leafPairs === 0) {
+      return '';
+    }
+    const length = 7 + 13 * clamp(looks.leafPairs / 4);
+    const browning = this.browningAt(1);
+    return this.drawLeaf('tip 1', top, looks.plant, length, 1, 60, browning) + this.drawLeaf('tip -1', top, looks.plant, length, -1, 60, browning);
+  }
+
+  /** How far a flower head is, counted from the oldest. */
+  private headAt({ buds, opened, spent, pods }: Flowers, index: number): Head {
+    return {
+      size: clamp(buds - index),
+      open: clamp(opened - index),
+      wilt: clamp(spent - index),
+      pod: clamp(pods - index),
+      turn: 9 * this.vary(`head ${index}`),
+    };
+  }
+
+  // The flowers on the mutated branch are its own and come on top of the plant's, at the plant's pace.
+  private branchHead(size: number, place: 0 | 1): Head {
+    const { buds, opened, spent, pods } = this.looks.flowers;
+    const grown = clamp((size - 0.25 - 0.2 * place) * 3);
+    const share = (count: number, of: number) => (of > 0 ? clamp((count / of) * 2 - place) : 0);
+    return {
+      size: buds > 0 ? grown : 0,
+      open: opened > 0 ? clamp((size - 0.45 - 0.2 * place) * 4) : 0,
+      wilt: share(spent, opened),
+      pod: share(pods, opened),
+      turn: 9 * this.vary(`branch head ${place}`),
+    };
+  }
+
+  private drawHead(head: Head, at: StemPoint, part: Part, scale: number): string {
+    if (head.size <= 0) {
+      return '';
+    }
+    const { palette } = this;
+    const browning = this.browningAt(1);
+    const upright = at.angle + 90;
+    if (head.pod > 0.5) {
+      return place(at.x, at.y, upright, pod(palette, 10 * scale * (0.5 + 0.5 * head.pod), browning), ' class="head"');
+    }
+    if (head.open <= 0) {
+      return place(at.x, at.y, upright, bud(palette, part, 8.5 * scale * (0.35 + 0.65 * head.size), browning), ' class="head"');
+    }
+    const wilt = Math.max(head.wilt, browning, head.pod > 0 ? 0.8 : 0);
+    const radius = 27 * scale * (0.4 + 0.6 * head.open) * (1 - 0.3 * wilt) * (1 - head.pod);
+    return place(at.x, at.y, upright * 0.6 + head.turn, `<g transform="scale(1 .84)">${flower(palette, part, radius, wilt)}</g>`, ` class="head${wilt > 0.5 ? ' spent' : ''}"`);
+  }
+
+  private drawScent(at: StemPoint, strength: number): string {
+    const colour = css(mix(rgb('#cdbfe8'), rgb('#ffffff'), 0.3));
+    let curls = '';
+    for (let i = 0; i < 3; i++) {
+      const x = at.x + (i - 1) * 15;
+      const y = at.y - 32 - (i % 2) * 9;
+      curls += `<path style="--turn:${i}" d="M${n(x)} ${n(y)}c-9 -9 9 -15 0 -25c-7 -9 5 -17 9 -10c2 5 -5 6 -5 2"/>`;
+    }
+    return `<g class="scent" fill="none" stroke="${colour}" stroke-width="1.5" stroke-linecap="round" opacity="${(0.35 + 0.5 * strength).toFixed(2)}">${curls}</g>`;
+  }
+}
+
+/** Each from 0 to 1. */
+interface Head {
+  size: number;
+  open: number;
+  wilt: number;
+  pod: number;
+  /** In degrees. */
+  turn: number;
+}
+
+function drawSoil(palette: Palette): string {
+  const line = palette.ink(1);
+  return place(width / 2, ground, 0,
+    `<path d="M-108 3q22 -10 52 -7q50 -9 98 0q36 -3 64 9q-20 12 -103 13q-92 0 -111 -15z" fill="${palette.lit(rgb('#a78a68'))}" stroke="${line}"/>`
+    + `<path d="M-82 8h30M-10 12h42M46 6h26M-46 14h18" stroke="${line}" stroke-width=".7" opacity=".6"/>`);
+}
+
+function drawSeed(palette: Palette): string {
+  return place(0, -4, -25,
+    `<path d="M-9 0C-9 -7 7 -8 11 0C7 7 -9 7 -9 0Z" fill="${palette.lit(rgb('#8a6237'))}" stroke="${palette.ink(1)}"/>`
+    + `<path d="M-4 -2q6 -3 11 0" fill="none" stroke="${palette.lit(rgb('#e2c08e'))}"/><path d="${dot(-6, 0, 0.8)}" fill="${palette.ink(1)}"/>`, ' class="seed"');
+}
