@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.24.0 · Status: **Draft; §3, §4, §5, §7 and §8 approved** · Owner: Colin
+Version 0.24.1 · Status: **Draft; §3 to §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -197,7 +197,7 @@ A change to the fixed environment's standard values is treated as a rules change
 
 ## 6. Rendering
 
-Status: **Draft, awaiting approval.** Choices behind it: proposed `adr/0024-drawing-the-plant.md`. The style is chosen (Colin, 2026-12-24); the rest follows the ADR's recommendations.
+Status: **Approved** 2026-12-24 (Colin). Choices behind it: `adr/0024-drawing-the-plant.md`
 
 The plant is drawn by code in the browser, as SVG, in the style of a botanical illustration: ink lines and soft colour on a paper background. There are no ready-made pictures. The same plant always looks the same, and no two plants look alike.
 
@@ -431,3 +431,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.23.0 | 2026-12-24 | §7.6: adding devices, and what is sent to them |
 | 0.23.1 | 2026-12-24 | §6 points to proposed ADR 0024 (drawing the plant); recommendation recorded, not decided. G18 raised |
 | 0.24.0 | 2026-12-24 | §6 drafted (ADR 0024; style 3A chosen by Colin) and put forward for approval |
+| 0.24.1 | 2026-12-24 | §6 approved, ADR 0024 accepted. G5, G17 and G18 closed |
