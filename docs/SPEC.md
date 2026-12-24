@@ -294,3 +294,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.15.1 | 2026-12-22 | §4: points to proposed ADR 0020 (care and stress rates, G11); recommendation recorded, not decided |
 | 0.16.0 | 2026-12-24 | §4.2 added and §9 extended: care and stress rates accepted (ADR 0020, 1A, 2C, 3B, 4B); rules file version 1; G11 closed |
 | 0.17.0 | 2026-12-24 | §3, §4, §5 and §8 approved by Colin; code for them may start. §6, §7 and §9 still open |
+| 0.17.1 | 2026-12-24 | §3.3 corrected to the stage shares ADR 0017 accepted; no change of meaning |
