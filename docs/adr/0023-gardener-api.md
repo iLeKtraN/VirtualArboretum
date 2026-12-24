@@ -47,8 +47,8 @@ ASP.NET Core minimal APIs, answering in JSON (confirms assumption A2).
 | Request | What it does |
 | --- | --- |
 | `POST /api/session`, `DELETE /api/session` | Sign in and out |
-| `GET /api/seeds` | The seeds on offer, by name (added while building). The stored founder descriptions are not sent, because they give away hidden traits |
-| `GET /api/plant` | The current plant, caught up to now. The latest plant if it has died, or none if nothing was ever planted |
+| `GET /api/seeds` | The seeds on offer, by name (added while building), with a packet of how the plant will look (ADR 0024). The stored founder descriptions are not sent, because they give away hidden traits |
+| `GET /api/plant` | The current plant, caught up to now, with its looks (ADR 0024). The latest plant if it has died, or none if nothing was ever planted |
 | `POST /api/plant` | Plants a seed. Refused while a plant is alive |
 | `POST /api/plant/care` | Water, feed, prune or touch, with a request id so that a repeated tap counts once |
 | `GET /api/plants` | Past plants, newest first |

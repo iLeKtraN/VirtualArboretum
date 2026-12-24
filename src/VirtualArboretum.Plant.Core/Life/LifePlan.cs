@@ -39,6 +39,21 @@ internal sealed class LifePlan
     /// <summary>The age at which a stage ends, before any deadheading or rebloom.</summary>
     public long EndOf(LifeStage stage) => _stageEnds[(int)stage];
 
+    /// <summary>The age at which a milestone falls.</summary>
+    /// <exception cref="KeyNotFoundException">The plant's rules have no such milestone.</exception>
+    public long AgeOf(string milestone)
+    {
+        foreach (var (code, _, age) in Milestones)
+        {
+            if (code == milestone)
+            {
+                return age;
+            }
+        }
+
+        throw new KeyNotFoundException($"The rules have no milestone '{milestone}'.");
+    }
+
     private long AgeAt(LifeStage stage, double share)
     {
         var start = stage == LifeStage.Seed ? 0 : EndOf(stage - 1);

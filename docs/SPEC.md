@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.24.1 · Status: **Draft; §3 to §8 approved** · Owner: Colin
+Version 0.25.0 · Status: **Draft; §3 to §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -176,7 +176,7 @@ Status: **Approved** 2026-12-24 (Colin)
 | Value | Range | Meaning | Fixed environment (Phase 1) |
 | --- | --- | --- | --- |
 | `GrowthPermitted` | true/false | The world clock's gate on the biological clock | Same as daylight |
-| `SunAzimuthDegrees` | 0 up to 360, none at night | Compass direction of the sun; `IsDaylight` is worked out from it | 90 at 06:00, 180 at noon, 15 degrees an hour; night from 18:00 to 06:00 UTC |
+| `SunAzimuthDegrees` | 0 up to 360, none at night | Compass direction of the sun; `IsDaylight` is worked out from it | 90 at 06:00, 180 at noon, 15 degrees an hour; night from 18:00 to 06:00, in the host's time zone setting (§6.6) |
 | `MoonPhase` | 0 up to 1 | 0 new, 0.5 full | From the date, average lunar cycle |
 | `Evaporation` | 0 to 5 | Multiplier on the drying rate in the rules file; 1.0 is normal | 1.0 |
 | `SoilNutrients` | 0 to 1 | Richness of the ground; sticky-trap leaves feed the plant when it is poor | 0.3 (poor) |
@@ -214,6 +214,8 @@ The server works out what can be seen and sends only that, with `GET /api/plant`
 | The mutated branch, if it has grown: what is different about it, and whether it was cut | The branch's genome |
 | Hidden traits that show at this moment | §6.3 |
 | Day or night | The plant's environment |
+
+The numbers behind the picture, such as how many leaves a height brings, are not part of the versioned rules: they change nothing about how a plant lives.
 
 ### 6.2 Growing, ailing and dying
 
@@ -432,3 +434,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.23.1 | 2026-12-24 | §6 points to proposed ADR 0024 (drawing the plant); recommendation recorded, not decided. G18 raised |
 | 0.24.0 | 2026-12-24 | §6 drafted (ADR 0024; style 3A chosen by Colin) and put forward for approval |
 | 0.24.1 | 2026-12-24 | §6 approved, ADR 0024 accepted. G5, G17 and G18 closed |
+| 0.25.0 | 2026-12-24 | The API sends the looks and the seed packet; the fixed day follows `Plants:TimeZone` (§5, §6) |

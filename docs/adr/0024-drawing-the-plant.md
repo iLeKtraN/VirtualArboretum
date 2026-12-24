@@ -120,3 +120,12 @@ If accepted:
 - Milestone 1.10 can start, with the front-end tools still to be confirmed (`ARCHITECTURE.md`).
 - The fixed environment gains a time zone, UTC unless set, and the host a setting for it.
 - No migration.
+
+## Settled while building the looks (2026-12-24)
+
+- The looks are worked out in the core (`PlantLife.Look`, `Portrait`), beside the rules they depend on. Their numbers live in code, not in the rules file, because they change nothing about how a plant lives.
+- Counts have a fraction, so that growth is smooth: 3.4 pairs of leaves are three full ones and a fourth that is 40% grown.
+- Watering lifts drooping leaves part of the way at once. The rest follows as stress falls over the next days.
+- A hidden trait is in the looks only after it was found, and glow, scent and changed leaf colour only while they can be seen.
+- Day turns to night on the hour, together with growth.
+- The host's setting is `Plants:TimeZone`, America/Los_Angeles in `appsettings.json`. The API won't start without one.

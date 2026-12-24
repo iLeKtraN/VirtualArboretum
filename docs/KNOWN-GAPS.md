@@ -70,3 +70,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G15 | One living plant at a time in Phase 1. A new seed can be planted once the plant has died; past plants stay viewable with their history | Colin, SPEC §1; ADR 0023, SPEC §7 | 2026-12-24 |
 | A2 | ASP.NET Core minimal APIs as the host | ADR 0023 | 2026-12-24 |
 | G16 | A gardener may name their plant, up to 40 characters, optional | Colin, SPEC §7.4, migration 0011 | 2026-12-24 |
+| G5 | How the plant is drawn: by code in the browser, as SVG, in a botanical illustration style | ADR 0024, SPEC §6 | 2026-12-24 |
+| G17 | What a seed says before planting: a packet worked out from the genes that show | ADR 0024, SPEC §6.5 | 2026-12-24 |
+| G18 | The fixed day follows a time zone set on the host (`Plants:TimeZone`, America/Los_Angeles) | ADR 0024, SPEC §6.6 | 2026-12-24 |

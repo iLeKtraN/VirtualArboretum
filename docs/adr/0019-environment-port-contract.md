@@ -84,7 +84,7 @@ A deliberate change to the fixed environment's own values is treated like a rule
 
 | Value | Setting |
 | --- | --- |
-| Daylight | From 06:00 up to 18:00 UTC (S5), so 12 one-hour steps a day |
+| Daylight | From 06:00 up to 18:00 UTC (S5), so 12 one-hour steps a day. Since ADR 0024 the host can set another time zone |
 | Growth permitted | Same as daylight |
 | Sun direction | East (90) at 06:00, south (180) at noon, moving 15 degrees an hour |
 | Moon phase | From the date: days since the new moon of 2000-01-06 18:14 UTC, over an average cycle of 29.530588853 days |

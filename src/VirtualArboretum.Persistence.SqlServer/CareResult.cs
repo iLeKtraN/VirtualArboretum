@@ -8,8 +8,10 @@ namespace VirtualArboretum.Persistence.SqlServer;
 /// <param name="NewEvents">What happened since it was last saved, in order.</param>
 /// <param name="Seen">The plant at this moment, care included, to show and never to save.</param>
 /// <param name="Needs">When it will next need water and food.</param>
+/// <param name="Looks">What can be seen of it at this moment.</param>
 public sealed record PlantVisit(
-    PlantCheckpoint Plant, IReadOnlyList<CareEvent> PendingCare, IReadOnlyList<PlantEvent> NewEvents, PlantCheckpoint Seen, NeedForecast Needs);
+    PlantCheckpoint Plant, IReadOnlyList<CareEvent> PendingCare, IReadOnlyList<PlantEvent> NewEvents, PlantCheckpoint Seen, NeedForecast Needs,
+    PlantLooks Looks);
 
 /// <summary>What came of planting a seed.</summary>
 /// <param name="Outcome">Whether it was planted.</param>
