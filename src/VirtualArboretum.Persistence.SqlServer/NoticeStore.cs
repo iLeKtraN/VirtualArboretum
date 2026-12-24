@@ -5,16 +5,16 @@ namespace VirtualArboretum.Persistence.SqlServer;
 /// <summary>A gardener's notices and which ones they want (ADR 0016). <see cref="PlantStore"/> writes them.</summary>
 public sealed class NoticeStore
 {
-    // Device push and email join this once they are built.
-    private const string Channels = "'in_app'";
-
     private readonly string _connectionString;
+    private readonly string _channels; // email joins these once it is built
 
     /// <param name="connectionString">The project's database.</param>
-    public NoticeStore(string connectionString)
+    /// <param name="hasPush">Whether the host can send to devices. If not, that isn't offered.</param>
+    public NoticeStore(string connectionString, bool hasPush = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         _connectionString = connectionString;
+        _channels = hasPush ? "'in_app', 'web_push'" : "'in_app'";
     }
 
     /// <summary>The newest notices that weren't dismissed, newest first, and how many of all of them are unread.</summary>
@@ -88,7 +88,7 @@ public sealed class NoticeStore
     public async Task<NoticeOptions> ReadOptionsAsync(CancellationToken cancellationToken = default) => new(
         await Work.ReadAsync(
             _connectionString,
-            $"SELECT code, name, description, default_min_level_code FROM dbo.notice_channel WHERE code IN ({Channels}) ORDER BY sort_order;",
+            $"SELECT code, name, description, default_min_level_code FROM dbo.notice_channel WHERE code IN ({_channels}) ORDER BY sort_order;",
             reader => new NoticeChannel(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3)),
             cancellationToken),
         await Work.ReadAsync(
@@ -113,7 +113,7 @@ public sealed class NoticeStore
         $"""
         SELECT channel_code, category_code, kind_code, min_level_code, is_enabled
         FROM dbo.notice_subscription
-        WHERE gardener_id = @gardener_id AND scope_code = 'own_plants' AND channel_code IN ({Channels})
+        WHERE gardener_id = @gardener_id AND scope_code = 'own_plants' AND channel_code IN ({_channels})
         ORDER BY notice_subscription_id;
         """,
         reader => new NoticeRule(
@@ -131,7 +131,7 @@ public sealed class NoticeStore
         await using (var clear = work.Command($"""
             SELECT gardener_id FROM dbo.gardener WITH (UPDLOCK, ROWLOCK) WHERE gardener_id = @gardener_id;
             DELETE dbo.notice_subscription
-            WHERE gardener_id = @gardener_id AND scope_code = 'own_plants' AND channel_code IN ({Channels});
+            WHERE gardener_id = @gardener_id AND scope_code = 'own_plants' AND channel_code IN ({_channels});
             """))
         {
             clear.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;

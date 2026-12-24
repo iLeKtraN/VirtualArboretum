@@ -76,4 +76,4 @@ Pass with the recommended options: one process, eight kinds of request, no new l
 - `SPEC.md` §7 gains the requests and what each view contains, and is put forward for approval. Code waits for that approval.
 - The core gains the projection to the current minute (ADR 0017, 3B), and a prediction for water and food each, since the stored next event can be something the gardener isn't told about.
 - While building: a plant in its last hour is shown as dying, not dead, until the hour is over, because care given before then still counts from the start of the hour and can save it. A new password signs every device out.
-- Notices (ADR 0016) add `GET /api/notices`, `POST /api/notices/read` (up to the newest one seen), `DELETE /api/notices/{id}`, and `GET` and `PUT /api/notices/settings`. Web push comes after.
+- Notices (ADR 0016) add `GET /api/notices`, `POST /api/notices/read` (up to the newest one seen), `DELETE /api/notices/{id}`, and `GET` and `PUT /api/notices/settings`. Web push adds `GET /api/push` (the public key and the devices), `POST /api/push/devices` and `DELETE /api/push/devices/{id}`.

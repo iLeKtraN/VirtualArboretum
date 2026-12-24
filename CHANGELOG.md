@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Added
+- Web push (ADR 0016): notices are also queued for the gardener's devices, `PushSender` sends them and tries again up to five times, and requests under `/api/push` add and remove devices. Care calls off care notices that are still waiting. `push-keys` makes the keys; without the `Push` settings there is no web push. New dependency: `Lib.Net.Http.WebPush` 3.3.1 (MIT). Spec v0.23.0, Architecture v0.15.
 - In-app notices (ADR 0016): `PlantStore` writes a notice with each event the gardener wants to hear about, `PlantWatch` catches up plants whose next event has come, `NoticeStore` and five requests under `/api/notices` list them, mark them read, dismiss them and store the gardener's rules. The start-up check covers `notice_kind`. Web push follows. Spec v0.22.1, Architecture v0.14.
 - Migration `0011_plant_name.sql` applied to the local database 2026-12-24.
 - Optional plant names (Colin, G16): migration `0011_plant_name.sql`. The API won't start without it. Spec v0.22.0.

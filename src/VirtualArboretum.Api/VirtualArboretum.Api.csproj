@@ -6,6 +6,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- ADR 0016: encrypts and signs messages for the browsers' push services. -->
+    <PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../VirtualArboretum.Environment.Fixed/VirtualArboretum.Environment.Fixed.csproj" />
     <ProjectReference Include="../VirtualArboretum.Persistence.SqlServer/VirtualArboretum.Persistence.SqlServer.csproj" />
   </ItemGroup>

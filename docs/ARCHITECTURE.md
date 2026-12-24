@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.14 · Draft · Phase 1 focus
+Version 0.15 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -125,7 +125,7 @@ Self-hosted .NET 10 (still to confirm) with ASP.NET Core minimal APIs (ADR 0023)
 
 ### Persistence
 
-SQL Server, per the handoff's proposed stack (to confirm). A plant is stored as genome + state + last-evaluated timestamp. Ageing uses lazy catch-up (ADR 0001): the plant stores its state as of a world time plus an append-only care-event log; no scheduler is needed for state. Notices use a small in-process job (`PlantWatch` in the API, once a minute) that advances only plants whose predicted next event is due. In-app notices are built; still to come, the transaction also writes `notice_delivery` rows for web push, and hands delivery ids to an in-process sender over a bounded `Channel<long>` (ADR 0016). New dependencies when built: a Web Push library and, for email, MailKit.
+SQL Server, per the handoff's proposed stack (to confirm). A plant is stored as genome + state + last-evaluated timestamp. Ageing uses lazy catch-up (ADR 0001): the plant stores its state as of a world time plus an append-only care-event log; no scheduler is needed for state. Notices use a small in-process job (`PlantWatch` in the API, once a minute) that advances only plants whose predicted next event is due. The transaction writes `notice` and `notice_delivery` rows, and hands delivery ids to an in-process sender (`PushSender`) over a bounded `Channel<long>` (ADR 0016). Email, once G10 is settled, needs MailKit.
 
 Migrations: forward-only SQL files in `db/migrations/`, applied by `src/VirtualArboretum.Migrations` (DbUp, ADR 0006), journal `dbo.schema_version`.
 
@@ -133,7 +133,7 @@ Dependencies: `dbup-sqlserver` 7.2.0 and `Microsoft.Extensions.Configuration.Use
 
 `VirtualArboretum.Persistence.SqlServer` (ADR 0022) uses plain SQL through `Microsoft.Data.SqlClient` 6.1.4, the version the runner already gets through DbUp, with the same `Pkcs` pin. `PlantStore` plants, records care and catches up, each in one transaction that locks the plant's row first and also writes the events and the notices they lead to. `GardenStore` and `NoticeStore` read and change what is around the plant.
 
-`VirtualArboretum.Api` (ADR 0023) needs nothing beyond ASP.NET Core itself: cookie sign-in, its password hasher and its rate limiter. It carries every catalogue and rules file with it.
+`VirtualArboretum.Api` (ADR 0023) uses ASP.NET Core's own cookie sign-in, password hasher and rate limiter. Its one package is `Lib.Net.Http.WebPush` 3.3.1 (MIT), with `Lib.Net.Http.EncryptedContentEncoding` 2.1.1 behind it: it encrypts and signs messages for the browsers' push services (ADR 0016). `nuget.config` lets `Lib.Net.Http.*` through. It carries every catalogue and rules file with it.
 
 Test projects use `xunit.v3` 4.0.4 (Apache-2.0) on Microsoft Testing Platform, chosen in `global.json`; `nuget.config` lets `xunit.*` through. The API's tests also use `Microsoft.AspNetCore.Mvc.Testing` 10.0.16 (MIT). The plant core has no package references, and a test enforces that. `Directory.Build.props` holds the shared build settings, and turns off the SDK's git lookup because the .NET 10 SDK can't read this repository's SHA-256 objects.
 
