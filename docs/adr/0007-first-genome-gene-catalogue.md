@@ -1,6 +1,6 @@
 # 0007. First genome: gene catalogue for the Phase 1 plant
 
-Date: 2026-12-10 · Status: **Accepted** 2026-12-10 (Colin) · Amended by ADR 0009 (more hidden traits, shared rarity budget)
+Date: 2026-12-10 · Status: **Accepted** 2026-12-10 (Colin) · Amended by ADR 0009 (more hidden traits, shared rarity budget) and ADR 0021 (a sport picks only a change that shows)
 
 Answers `KNOWN-GAPS.md` G3 and fills `SPEC.md` §3.2's gene table once accepted. Builds on ADR 0002 (pace gene, stage durations in biological time), ADR 0003 (diploid locus strings, data-defined catalogue, dormancy) and ADR 0004 (latent loci, compound traits, mutable parameters, somatic sports). No code or catalogue file is written until this ADR is accepted.
 

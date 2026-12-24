@@ -8,7 +8,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | --- | --- | --- | --- |
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
-| G12 | Touch-closing leaves are triggered by a read-only tap (ADR 0009), which can't write a `trait_discovered` event. When is the trait discovered? | Trait discovery in catch-up | ADR 0017; proposed answer in ADR 0021 |
 | G13 | Details of the ageing engine for the database step to settle, built on these readings: (a) care given in the hour before a new plant's life starts counts in its first step; (b) catch-up must load care at or after `state_as_of` (Spec §8 says after), and all care for a plant still at its start; (c) an event is stamped with the start of its step but can only be produced at the end of it, so `next_event_at` should hold the end (`PredictedEvent.ReadyAt`), or the notice job would find the plant due an hour early and advance it for nothing | Persistence (milestone 1.9) | ADR 0017 |
 
 ## Open: World layer (Phases 2–5, deferred)
@@ -69,3 +68,4 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | A5 | Environment port contract: seven values (daylight worked out from the sun), bound to a place by the host, past answers fixed. Follow-ups: base drying rate, poor-soil line and full-moon window go to G11; frost and winter join in Phase 2 | ADR 0019, SPEC §5 | 2026-12-22 |
 | G11 | Care and stress rates: formulas and starting values in a versioned rules file. Resurrection, rebloom, glow, sports, milestones and the moon window were not modelled; check them when the core is built. Follow-up: W10 | ADR 0020, SPEC §4.2 | 2026-12-24 |
 | G14 | Three care details, confirmed by Colin: deadheading after flowering has ended only tidies; a rebloom lasts half as long as the first flowering including any deadheading; `recovered` is recorded at each improvement of a band, with from and to | Colin, on PR 10; `PlantWalk` | 2026-12-24 |
+| G12 | Touch-closing leaves are discovered by the first tap that closes them, recorded as the care action `touch` | ADR 0021, SPEC §3.2 | 2026-12-24 |

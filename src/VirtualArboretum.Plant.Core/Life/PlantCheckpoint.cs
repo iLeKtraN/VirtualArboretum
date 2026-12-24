@@ -1,3 +1,4 @@
+using VirtualArboretum.Plant.Core.Genetics;
 using VirtualArboretum.Plant.Core.State;
 
 namespace VirtualArboretum.Plant.Core.Life;
@@ -17,6 +18,9 @@ public sealed record PlantCheckpoint
     /// <summary>Accumulated biological age in whole seconds (ADR 0017, S1).</summary>
     public required long BiologicalAgeSeconds { get; init; }
 
+    /// <summary>Whether a branch has ever mutated, cut or not.</summary>
+    public required bool HasSport { get; init; }
+
     /// <summary>Everything else.</summary>
     public required PlantState State { get; init; }
 }
@@ -24,7 +28,14 @@ public sealed record PlantCheckpoint
 /// <summary>What a catch-up produced.</summary>
 /// <param name="Checkpoint">The plant at the end of it.</param>
 /// <param name="Events">What happened on the way, in order.</param>
-public sealed record PlantAdvance(PlantCheckpoint Checkpoint, IReadOnlyList<PlantEvent> Events);
+/// <param name="NewSport">The branch that mutated on the way, if one did.</param>
+public sealed record PlantAdvance(PlantCheckpoint Checkpoint, IReadOnlyList<PlantEvent> Events, SportBranch? NewSport = null);
+
+/// <summary>A branch with its own genome (ADR 0005).</summary>
+/// <param name="Key">Names the branch on its plant.</param>
+/// <param name="Genome">The mutated genome.</param>
+/// <param name="AroseAt">The start of the step it appeared in.</param>
+public sealed record SportBranch(string Key, Genome Genome, DateTimeOffset AroseAt);
 
 /// <summary>What happens to a plant next if it gets no more care.</summary>
 /// <param name="Event">The event exactly as a catch-up will produce it.</param>

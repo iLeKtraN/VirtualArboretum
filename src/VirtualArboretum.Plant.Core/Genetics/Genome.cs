@@ -74,6 +74,16 @@ public sealed class Genome : IEquatable<Genome>
     /// <summary>The two values at a locus, given by its position in the catalogue: seed parent's, then pollen parent's.</summary>
     internal (string Seed, string Pollen) ValuesAt(int locusIndex) => (_strands[0][locusIndex], _strands[1][locusIndex]);
 
+    /// <summary>The same genome with one value changed on one strand, 0 for the seed parent's or 1 for the pollen parent's.</summary>
+    internal Genome With(int strand, int locusIndex, string value)
+    {
+        string[][] strands = [[.. _strands[0]], [.. _strands[1]]];
+        strands[strand][locusIndex] = value;
+        return FromStrands(Write(strands[0]), Write(strands[1]), Catalogue);
+
+        string Write(string[] values) => string.Join(' ', values.Select((item, index) => $"{Catalogue.Loci[index].Code}={item}"));
+    }
+
     /// <inheritdoc />
     public bool Equals(Genome? other) => other is not null && CanonicalText == other.CanonicalText;
 

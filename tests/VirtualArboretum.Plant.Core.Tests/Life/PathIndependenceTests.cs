@@ -29,11 +29,11 @@ public class PathIndependenceTests
     [MemberData(nameof(PlantNames))]
     public void VisitsNeverChangeALife(string plant)
     {
-        var oldAge = 0;
+        var (oldAge, grown) = (0, 0);
         for (var seed = 0; seed < LivesPerPlant; seed++)
         {
             var random = new Random(seed);
-            var life = new TestLife(Plants[plant], plantedHour: random.Next(24));
+            var life = new TestLife(Plants[plant], plantedHour: random.Next(24), seed: SeedFor(plant, seed));
             var end = life.PlantedAt.AddDays(45);
             var care = RandomCare(random, life.PlantedAt, end);
 
@@ -41,6 +41,7 @@ public class PathIndependenceTests
 
             var piece = life.Now;
             var events = new List<PlantEvent>();
+            var sports = new List<SportBranch>();
             while (piece.AsOf < end && piece.IsAlive)
             {
                 var to = piece.AsOf.AddHours(random.Next(0, random.Next(2) == 0 ? 4 : 200));
@@ -50,17 +51,21 @@ public class PathIndependenceTests
                 CareEvent[] recorded = [.. care.Where(item => item.OccurredAt >= piece.AsOf && item.OccurredAt < to.AddHours(1))];
                 var advance = life.Advance(piece, to, recorded);
                 events.AddRange(advance.Events);
+                sports.AddRange(advance.NewSport is { } sport ? [sport] : Array.Empty<SportBranch>());
                 piece = advance.Checkpoint with { State = PlantState.Read(PlantState.FormatVersion, advance.Checkpoint.State.Write()) };
             }
 
             Assert.Equal(whole.Checkpoint.State.Write(), piece.State.Write());
             Assert.Equal(whole.Checkpoint with { State = piece.State }, piece);
             Assert.Equal(whole.Events, events);
+            Assert.Equal(whole.NewSport is null ? [] : [whole.NewSport], sports);
+            grown += sports.Count;
             oldAge += events.Any(e => e.Detail?.Contains("old_age") == true) ? 1 : 0;
         }
 
         // The schedules must cover whole lives as well as early deaths.
         Assert.InRange(oldAge, 5, LivesPerPlant - 5);
+        Assert.True(grown >= 5);
     }
 
     [Theory]
@@ -70,14 +75,29 @@ public class PathIndependenceTests
         for (var seed = 0; seed < LivesPerPlant; seed++)
         {
             var random = new Random(seed);
-            var life = new TestLife(Plants[plant]);
+            var life = new TestLife(Plants[plant], seed: SeedFor(plant, seed));
             var stop = life.PlantedAt.AddHours(random.Next(1, 24 * 25));
             var now = life.Advance(life.Now, stop, RandomCare(random, life.PlantedAt, stop)).Checkpoint;
 
             var later = life.Advance(now, now.IsAlive ? now.AsOf + EnvironmentPort.Horizon : now.AsOf).Events;
-            Assert.Equal(later.Count > 0 ? later[0] : null, life.Predict(now)?.Event);
+            Assert.Equal(later.FirstOrDefault(e => e.Kind is not ("sport_arose" or "trait_discovered")), life.Predict(now)?.Event);
         }
     }
+
+    // Every other life is given a sport, which would otherwise be 1 in 20.
+    private static long SeedFor(string plant, int number) =>
+        number % 2 == 0 ? number : SeedWithSport[plant].Value[number / 2];
+
+    private static readonly Dictionary<string, Lazy<long[]>> SeedWithSport = Plants.ToDictionary(
+        plant => plant.Key,
+        plant => new Lazy<long[]>(() =>
+        {
+            var options = new SportOptions(plant.Value);
+            var plan = new LifePlan(Phenotype.Express(plant.Value), TestLife.Rules.GetGrowthForm("a"));
+            return [.. Enumerable.Range(0, 5000).Select(seed => (long)seed)
+                .Where(seed => options.Draw(seed, plan, TestLife.Rules.Sports) is not null)
+                .Take((LivesPerPlant / 2) + 1)];
+        }));
 
     // Sensible watering and feeding with gaps, and a few random taps, at any minute.
     private static CareEvent[] RandomCare(Random random, DateTimeOffset start, DateTimeOffset end)
@@ -89,6 +109,8 @@ public class PathIndependenceTests
         Repeat(CareAction.PruneSpentFlowers, random.Next(40, 400), 0.5);
         Repeat(CareAction.PruneDamage, random.Next(100, 400), 0.5);
         Repeat(CareAction.Water, 300, 0.5);
+        Repeat(CareAction.PruneSport, random.Next(200, 700), 0.5);
+        Repeat(CareAction.Touch, 90, 0.5);
         return [.. care.OrderBy(item => item.OccurredAt)];
 
         void Repeat(CareAction action, int hours, double skipped)

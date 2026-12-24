@@ -41,4 +41,13 @@ public static class PlantEventKinds
 
     /// <summary>The plant woke from dormancy.</summary>
     public const string Revived = "revived";
+
+    /// <summary>A branch mutated; the detail gives its key and the locus.</summary>
+    public const string SportArose = "sport_arose";
+
+    /// <summary>A hidden trait showed itself for the first time; the detail gives its code, and the branch if only that has it.</summary>
+    public const string TraitDiscovered = "trait_discovered";
+
+    /// <summary>Whether predictions must keep quiet about it (ADR 0017, Decision 5b; ADR 0021, T7).</summary>
+    internal static bool IsSurprise(string kind) => kind is SportArose or TraitDiscovered;
 }

@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.17.2 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
+Version 0.18.0 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -40,7 +40,7 @@ The handoff states these two shape the plant core and belong in the spec's openi
 
 ## 3. Domain model
 
-Status: **Approved** 2026-12-24 (Colin). Open detail: how a sport is chosen and when a trait counts as discovered (G12), proposed in `adr/0021-sports-and-trait-discovery.md`.
+Status: **Approved** 2026-12-24 (Colin).
 
 ### 3.1 Plant
 Identity (internal id plus a public id), owning gardener, germline genome, random seed, planted time, stage, alive flag, accumulated biological age, checkpoint time (`state_as_of`), a versioned core-owned state document (health, hydration, nutrients and so on, shape set by §4; format version 1 in §8, ADR 0015), predicted next event, and any somatic sports. Care history and notable events are append-only logs. Stored shape: ADR 0005.
@@ -99,6 +99,7 @@ Settled shape (from the handoff): genetic principles applied loosely, with room 
 | Rebloom | `RBL1`, `RBL2` | M3 | After first flowering, if well kept | Phase 1 |
 
 - Founder: M1 and M2 loci silent on both strings with varied parameters; for each M3 trait the founder carries one recessive piece at one locus only.
+- **Sports and discovery (accepted 2026-12-24, `adr/0021-sports-and-trait-discovery.md`):** 1 in 20 lives has one sport, settled by the plant's seed, and it always shows. 48 in 50 change the branch's looks, 1 in 50 completes a hidden trait the plant is one change away from, and 1 in 50 switches on a dormant single-activation trait. A change to flowers waits for the first flower. Only sticky traps on a branch affect the plant's life. The gardener can cut the branch for good, at the price of a healthy cut. A trait counts as discovered the first time it shows (table in the ADR); touch-closing leaves are discovered by the first tap that closes them, recorded as the care action `touch`. Predictions never reveal a coming sport or discovery.
 - Stage durations (§3.3) are shares of `MAT` and `LONG`, set per growth form (`GF`) in the rules file (ADR 0017). `MAT` and `LONG` ranges widen when the first shrub or tree founder is authored (catalogue change, no migration).
 
 ### 3.3 Life cycle stages
@@ -296,3 +297,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.17.0 | 2026-12-24 | §3, §4, §5 and §8 approved by Colin; code for them may start. §6, §7 and §9 still open |
 | 0.17.1 | 2026-12-24 | §3.3 corrected to the stage shares ADR 0017 accepted; no change of meaning |
 | 0.17.2 | 2026-12-24 | §3: points to proposed ADR 0021 (sports and trait discovery, G12); recommendation recorded, not decided |
+| 0.18.0 | 2026-12-24 | §3.2 gains sports and trait discovery (ADR 0021, 1C, 2B, T1 to T7); G12 closed |

@@ -1,6 +1,6 @@
 # 0009. More hidden traits, and how they stay rare
 
-Date: 2026-12-10 · Status: **Accepted** 2026-12-10 (Colin)
+Date: 2026-12-10 · Status: **Accepted** 2026-12-10 (Colin) · Amended by ADR 0021 (two-step traits take no sport; the first tap that closes leaves is recorded as the care action `touch`)
 
 Amends ADR 0007 (first genome gene catalogue, accepted 2026-12-10). Builds on ADR 0004 (latent loci, compound traits, mutable parameters, somatic sports) and ADR 0008 (care and neglect, accepted 2026-12-10). No code is written until this ADR is accepted.
 

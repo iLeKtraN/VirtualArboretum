@@ -3,4 +3,8 @@
   <!-- The plant core: pure, no I/O. It must never reference another project or a package
        (AGENTS.md, architecture guard rails); CoreReferencesTests checks this. -->
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="VirtualArboretum.Plant.Core.Tests" />
+  </ItemGroup>
+
 </Project>

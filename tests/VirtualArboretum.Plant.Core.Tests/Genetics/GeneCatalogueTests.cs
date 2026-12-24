@@ -24,6 +24,8 @@ public class GeneCatalogueTests
 
         var iridescence = Assert.IsType<DiscreteLocus>(TestGenetics.Catalogue.GetLocus("IRI"));
         Assert.Equal(["I", "p", "0"], iridescence.Alleles.OrderBy(allele => allele.DominanceRank).Select(allele => allele.Symbol));
+        Assert.Equal((LocusRole.Latent, true), (iridescence.Role, iridescence.IsSomatic));
+        Assert.False(pace.IsSomatic);
         Assert.Equal([false, true, true], iridescence.Alleles.OrderBy(allele => allele.DominanceRank).Select(allele => allele.IsSilent));
     }
 
@@ -47,9 +49,11 @@ public class GeneCatalogueTests
         { """{ "format_version": 1, "version": 1, "loci": 5, "traits": [] }""", "Gene catalogue" },
         { Json(Discrete("A", 10) + "," + Discrete("A", 20)), "locus A appears more than once" },
         { Json(Discrete("A", 10) + "," + Discrete("B", 10)), "sort order 10 appears more than once" },
-        { Json("""{ "code": "A", "name": "A", "kind": "odd", "sort_order": 10 }"""), "unknown kind" },
-        { Json("""{ "code": "A", "name": "A", "kind": "discrete", "sort_order": 10, "alleles": [] }"""), "no alleles" },
-        { Json("""{ "code": "A", "name": "A", "kind": "continuous", "sort_order": 10, "range": { "min": 1, "max": 1, "decimals": 0 } }"""), "empty range" },
+        { Json("""{ "code": "A", "name": "A", "kind": "odd", "role": "ordinary", "somatic": true, "sort_order": 10 }"""), "unknown kind" },
+        { Json(Discrete("A", 10).Replace("ordinary", "odd")), "unknown role" },
+        { Json(Discrete("A", 10)).Replace("0.05", "1.5"), "somatic_sport_per_plant_life must be from 0 to 1" },
+        { Json("""{ "code": "A", "name": "A", "kind": "discrete", "role": "ordinary", "somatic": true, "sort_order": 10, "alleles": [] }"""), "no alleles" },
+        { Json("""{ "code": "A", "name": "A", "kind": "continuous", "role": "ordinary", "somatic": true, "sort_order": 10, "range": { "min": 1, "max": 1, "decimals": 0 } }"""), "empty range" },
         { Json(Discrete("A", 10), """{ "locus": "B", "allele": "x" }"""), "unknown locus B" },
         { Json(Discrete("A", 10), """{ "locus": "A", "allele": "z" }"""), "unknown allele A=z" },
         { Json(Discrete("A", 10), """{ "locus": "A", "min": 0.5 }"""), "needs an allele" },
@@ -61,11 +65,11 @@ public class GeneCatalogueTests
         Assert.Contains(reason, Assert.Throws<FormatException>(() => GeneCatalogue.Parse(json)).Message);
 
     private static string Discrete(string code, int sortOrder) =>
-        $$"""{ "code": "{{code}}", "name": "{{code}}", "kind": "discrete", "sort_order": {{sortOrder}}, "alleles": [{ "symbol": "x", "name": "X", "rank": 10 }] }""";
+        $$"""{ "code": "{{code}}", "name": "{{code}}", "kind": "discrete", "role": "ordinary", "somatic": true, "sort_order": {{sortOrder}}, "alleles": [{ "symbol": "x", "name": "X", "rank": 10 }] }""";
 
     private static string Json(string loci, string? requirement = null)
     {
-        var traits = requirement is null ? "" : $$"""{ "code": "T", "name": "T", "effect_phase": 1, "requires": [{{requirement}}] }""";
-        return $$"""{ "format_version": 1, "version": 1, "loci": [{{loci}}], "traits": [{{traits}}] }""";
+        var traits = requirement is null ? "" : $$"""{ "code": "T", "name": "T", "mechanism": "compound", "effect_phase": 1, "requires": [{{requirement}}] }""";
+        return $$"""{ "format_version": 1, "version": 1, "loci": [{{loci}}], "traits": [{{traits}}], "tuning": { "somatic_sport_per_plant_life": 0.05, "latent_activation_share_of_sports": 0.02 } }""";
     }
 }

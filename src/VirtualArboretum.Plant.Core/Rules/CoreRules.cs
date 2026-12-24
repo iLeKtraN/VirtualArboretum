@@ -17,6 +17,7 @@ public sealed record CoreRules(
     PruneRules Prune,
     QualityRules Quality,
     TraitRules Traits,
+    SportRules Sports,
     IReadOnlyDictionary<string, GrowthFormRules> GrowthForms)
 {
     private const int SupportedFormatVersion = 1;
@@ -63,6 +64,7 @@ public sealed record CoreRules(
             "stress bands must rise from above 0 to below 1");
         Require(Stress.BandMargin >= 0 && Stress.BandMargin < Stress.Bands.Stressed, "band_margin must be smaller than the first band");
         Require(Quality.AverageLow < Quality.AverageHigh, "quality average_low must be below average_high");
+        Require(Sports.CompletesTraitShare is >= 0 and <= 1, "sports completes_trait_share must be from 0 to 1");
         Require(GrowthForms.Count > 0, "there are no growth forms");
 
         foreach (var (code, form) in GrowthForms)
@@ -158,6 +160,10 @@ public sealed record RebloomRules(double AverageAtLeast, double FlushShare);
 
 /// <summary>How near to full the moon must be.</summary>
 public sealed record FullMoonRules(double PhaseWindow);
+
+/// <summary>How sports are shared out (ADR 0021).</summary>
+/// <param name="CompletesTraitShare">The share that complete a hidden trait the plant is one change away from.</param>
+public sealed record SportRules(double CompletesTraitShare);
 
 /// <summary>What differs between annuals, shrubs and trees.</summary>
 public sealed record GrowthFormRules(
