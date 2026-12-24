@@ -8,7 +8,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | --- | --- | --- | --- |
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
-| G12 | Touch-closing leaves are triggered by a read-only tap (ADR 0009), which can't write a `trait_discovered` event. When is the trait discovered? | Trait discovery in catch-up | ADR 0017 |
+| G12 | Touch-closing leaves are triggered by a read-only tap (ADR 0009), which can't write a `trait_discovered` event. When is the trait discovered? | Trait discovery in catch-up | ADR 0017; proposed answer in ADR 0021 |
 | G13 | Details of the ageing engine for the database step to settle, built on these readings: (a) care given in the hour before a new plant's life starts counts in its first step; (b) catch-up must load care at or after `state_as_of` (Spec §8 says after), and all care for a plant still at its start; (c) an event is stamped with the start of its step but can only be produced at the end of it, so `next_event_at` should hold the end (`PredictedEvent.ReadyAt`), or the notice job would find the plant due an hour early and advance it for nothing | Persistence (milestone 1.9) | ADR 0017 |
 
 ## Open: World layer (Phases 2–5, deferred)

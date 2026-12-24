@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.17.1 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
+Version 0.17.2 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -40,7 +40,7 @@ The handoff states these two shape the plant core and belong in the spec's openi
 
 ## 3. Domain model
 
-Status: **Approved** 2026-12-24 (Colin). Open detail: when touch-closing leaves count as discovered (G12).
+Status: **Approved** 2026-12-24 (Colin). Open detail: how a sport is chosen and when a trait counts as discovered (G12), proposed in `adr/0021-sports-and-trait-discovery.md`.
 
 ### 3.1 Plant
 Identity (internal id plus a public id), owning gardener, germline genome, random seed, planted time, stage, alive flag, accumulated biological age, checkpoint time (`state_as_of`), a versioned core-owned state document (health, hydration, nutrients and so on, shape set by §4; format version 1 in §8, ADR 0015), predicted next event, and any somatic sports. Care history and notable events are append-only logs. Stored shape: ADR 0005.
@@ -295,3 +295,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.16.0 | 2026-12-24 | §4.2 added and §9 extended: care and stress rates accepted (ADR 0020, 1A, 2C, 3B, 4B); rules file version 1; G11 closed |
 | 0.17.0 | 2026-12-24 | §3, §4, §5 and §8 approved by Colin; code for them may start. §6, §7 and §9 still open |
 | 0.17.1 | 2026-12-24 | §3.3 corrected to the stage shares ADR 0017 accepted; no change of meaning |
+| 0.17.2 | 2026-12-24 | §3: points to proposed ADR 0021 (sports and trait discovery, G12); recommendation recorded, not decided |
