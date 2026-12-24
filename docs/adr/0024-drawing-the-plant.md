@@ -1,6 +1,6 @@
 # 0024. Drawing the plant
 
-Date: 2026-12-24 · Status: **Proposed**
+Date: 2026-12-24 · Status: **Proposed**; style (3A) chosen by Colin 2026-12-24, the rest awaiting approval with `SPEC.md` §6
 
 Answers `KNOWN-GAPS.md` G5 (how the plant is drawn) and G17 (what the page says about a seed), and fills `SPEC.md` §6. The page (milestone 1.10) waits for it. No drawing code is written until this is decided and §6 is approved.
 
@@ -47,7 +47,7 @@ A can grow into C later, one part at a time, if a part drawn by code disappoints
 | B. Flat and modern | Clean and quick. Sharp when small | Small traits such as hairs are hard to show |
 | C. Pixel art | Charming, and suits a virtual pet | Too coarse for hairs and glands. Growth and droop look jumpy. A code-made version needs hand touch-up |
 
-This is mostly taste. All three are possible with Decisions 1A and 2A, and the code differs mainly in the last step.
+**Chosen by Colin, 2026-12-24: A.** This is mostly taste. All three are possible with Decisions 1A and 2A, and the code differs mainly in the last step.
 
 ![Stages, conditions and mutated branches in style A](images/0024-states.png)
 
@@ -86,15 +86,21 @@ The plant core already handles all of them. This is only about drawing.
 | D1 | The small differences between plants (which way a stem leans, how leaves are spaced) come from the plant's public id. They stay the same for its whole life and give nothing away. Its secret seed is not used |
 | D2 | The picture grows smoothly, not only when a stage changes |
 | D3 | A mutated branch is a side shoot in the upper half. If it is cut, a stub stays |
-| D4 | Closing leaves, droop and glow move gently. With the device's "reduce motion" setting on, they change without moving |
+| D4 | The plant moves (added after Colin asked about animation): a slight sway, leaves that lift after watering, spent flowers that fall when pruned, leaves that close when touched, and a glow that can pulse. Whole leaves and branches move, not single lines, to stay smooth on a phone. With the device's "reduce motion" setting on, things change without moving. Playing back the growth since the last visit is left for later |
 | D5 | The picture has a description in words, made from the same looks. It never replaces the words and meters of SPEC §7.2 |
 | D6 | Scent can't be drawn, so it shows as faint drifting curls at night |
 | D7 | A plant that has died stays drawn as it died, brown |
-| D8 | The background is light by day and dark by night, following the plant's own world. See the open question below |
+| D8 | The background is light by day and dark by night, following the plant's own world. See Decision 7 |
 
-## Open question raised here (G18)
+## Decision 7: when the plant's day is (G18)
 
-The fixed environment's day runs from 06:00 to 18:00 UTC (ADR 0019). In Los Angeles that is about 22:00 to 10:00, so the plant's night would fall in the gardener's day. Until now nobody could see it. With D8, and glow and scent that show at night, it becomes visible. A likely answer is a setting that shifts the fixed day to the gardener's time zone, which would count as a rules change (SPEC §5). It should be settled before the first real seed is planted.
+The fixed environment's day runs from 06:00 to 18:00 UTC (ADR 0019). In Los Angeles that is about 22:00 to 10:00, so the plant's night would fall in the gardener's day. Until now nobody could see it. With D8, and glow and scent that show at night, it becomes visible.
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. Leave it on UTC | Nothing to do | The plant sleeps through the gardener's day, and glow shows at noon |
+| **B. A time zone setting on the host, so the fixed day is 06:00 to 18:00 there (recommended)** | Day and night match the window. One setting, one small change to the fixed environment. Still 12 hours of growth on every date, also when the clocks change | Changing it later alters the day a living plant is in, so set it before the first real seed is planted |
+| C. Take the time zone from the gardener's device | Nothing to set | The device can travel, and a past day must never change (SPEC §5). Real location is Phase 2 |
 
 ## One-person test
 
@@ -102,14 +108,15 @@ Pass with the recommended options: no art to make, no service, no drawing librar
 
 ## Recommendation
 
-**1A, 2A, 3A, 4A, 5A, 6B, and D1 to D8.**
+**1A, 2A, 3A, 4A, 5A, 6B, 7B, and D1 to D8.**
 
 ## Consequences
 
 If accepted:
 
-- `SPEC.md` §6 is written with what is drawn and what the page is told, and put forward for approval. G5 and G17 close.
+- `SPEC.md` §6, drafted from these recommendations, is approved. G5, G17 and G18 close.
 - The core or host gains the looks: a tested step from genome, state and time to what can be seen.
 - `GET /api/plant` gains the looks, and `GET /api/seeds` gains the packet.
 - Milestone 1.10 can start, with the front-end tools still to be confirmed (`ARCHITECTURE.md`).
+- The fixed environment gains a time zone, UTC unless set, and the host a setting for it.
 - No migration.

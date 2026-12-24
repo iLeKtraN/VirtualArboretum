@@ -8,7 +8,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | --- | --- | --- | --- |
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | Proposed answer: ADR 0024 |
 | G17 | What does the page say about a seed before it is planted? The stored founder description is for designers and lists hidden traits, so the API leaves it out and sends only the name | Planting page | SPEC §7.4, ADR 0023. Proposed answer: ADR 0024, Decision 6 |
-| G18 | The fixed environment's day is 06:00 to 18:00 UTC, which is night in Los Angeles. Should it shift to the gardener's time zone? Settle before the first real seed, since it counts as a rules change | Day and night in the picture | ADR 0024, ADR 0019, SPEC §5 |
+| G18 | The fixed environment's day is 06:00 to 18:00 UTC, which is night in Los Angeles. Should it shift to the gardener's time zone? Settle before the first real seed, since it counts as a rules change | Day and night in the picture | ADR 0019, SPEC §5. Proposed answer: ADR 0024, Decision 7 |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
 
 ## Open: World layer (Phases 2–5, deferred)
