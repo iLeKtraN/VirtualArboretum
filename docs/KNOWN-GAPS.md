@@ -7,6 +7,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | # | Gap | Blocks | Notes |
 | --- | --- | --- | --- |
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
+| G16 | May a gardener name their plant? It would need a `name` column on `plant`, cheapest to add before any plant exists | Planting page and history | SPEC §7.4 |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
 
 ## Open: World layer (Phases 2–5, deferred)
@@ -30,7 +31,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | # | Assumption | Made in |
 | --- | --- | --- |
 | A1 | Self-hosted .NET 10 + SQL Server with no cloud-only dependencies is the handoff's proposed stack, still to confirm. The TypeScript/CSS front end is my addition. SQL Server version confirmed as 2025 (Colin, 2026-12-09) | Handoff, ARCHITECTURE |
-| A2 | ASP.NET Core minimal APIs as the host | ARCHITECTURE |
 | A3 | Vite + plain CSS custom properties for the front end | ARCHITECTURE |
 | A4 | xUnit, Conventional Commits, forward-only numbered SQL migrations (SQL naming settled by ADR 0005; runner settled by ADR 0006: DbUp) | AGENTS, DEPLOYMENT |
 | A7 | `docs/HANDOFF.md` replaces the handoff's planned `PROJECT-STATUS.md` (a status file uploaded periodically that outranks chat) | HANDOFF |
@@ -69,4 +69,5 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G14 | Three care details, confirmed by Colin: deadheading after flowering has ended only tidies; a rebloom lasts half as long as the first flowering including any deadheading; `recovered` is recorded at each improvement of a band, with from and to | Colin, on PR 10; `PlantWalk` | 2026-12-24 |
 | G12 | Touch-closing leaves are discovered by the first tap that closes them, recorded as the care action `touch` | ADR 0021, SPEC §3.2 | 2026-12-24 |
 | G13 | Details of a catch-up: care in the hour before life starts counts; care at or after the checkpoint is read; `next_event_at` is the end of the event's step | ADR 0022, SPEC §8 | 2026-12-24 |
-| G15 | One living plant at a time in Phase 1. A new seed can be planted once the plant has died; past plants stay viewable with their history | Colin, SPEC §1; ADR 0023 (proposed) | 2026-12-24 |
+| G15 | One living plant at a time in Phase 1. A new seed can be planted once the plant has died; past plants stay viewable with their history | Colin, SPEC §1; ADR 0023, SPEC §7 | 2026-12-24 |
+| A2 | ASP.NET Core minimal APIs as the host | ADR 0023 | 2026-12-24 |

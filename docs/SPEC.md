@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.19.1 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
+Version 0.20.0 · Status: **Draft; §3, §4, §5 and §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -201,7 +201,58 @@ TBD. Procedural from genome and stage, or assets chosen by them (open question).
 
 ## 7. Gardener interface (Phase 1)
 
-TBD. API proposed in `adr/0023-gardener-api.md`, not decided. Minimum: view plant, see stage and health, perform care actions, see a short history.
+Status: **Ready for approval** 2026-12-24 (choices accepted by Colin the same day, `adr/0023-gardener-api.md`)
+
+A web page that works on a phone first and on a computer too. How the plant itself is drawn is §6; until that is settled, the page describes it in words. The requests behind the page are listed in ADR 0023.
+
+### 7.1 Signing in
+
+One gardener with one password. The device stays signed in for 30 days after its last visit. Repeated wrong passwords are slowed down. Everything below needs a sign-in.
+
+### 7.2 The plant
+
+| Shown | How |
+| --- | --- |
+| Stage and age | The stage in words, and days since planting |
+| Condition | Healthy, stressed, wilting, dying, dormant or dead, with one sentence on why, such as "dry" or "too much food" |
+| Water and food | Two meters from empty to full, with the line where the plant starts to suffer marked. Above full reads "too wet" or "too much food" |
+| Next need | When it will next need water and food if nothing is done, as a part of a day ("tomorrow afternoon"). "Now" once the line is crossed. Nothing is said if it is more than 14 days away |
+| To prune | Spent flowers, damaged growth and a mutated branch, each only when there is one |
+| Discoveries | Hidden traits already found |
+
+- Values are worked out to the current minute. The page asks again every minute while it is open, and after each action.
+- Times are shown in the device's own time zone.
+- Coming stage changes, milestones, mutations and hidden traits are never announced ahead. Stress numbers, genome text and the plant's random seed are never sent to the page.
+- If the server can't be reached, the page keeps the last view, says when it is from, and turns the actions off.
+
+### 7.3 Caring for it
+
+| Action | On the page |
+| --- | --- |
+| Water, feed | One tap, always available. The meters show beforehand if it would be too much; there is no other warning |
+| Prune spent flowers, trim damage | One tap, offered when there is something to remove. Pruning when there is nothing is still possible behind a "prune anyway" choice, which says that it cuts healthy growth |
+| Cut the mutated branch | Asks first, because it is final |
+| Touch | A tap on the plant. Leaves that can close do. Any other tap does nothing and isn't recorded |
+
+A tap that is sent twice counts once. If the plant turns out to have died, the page says so and nothing is recorded.
+
+### 7.4 Planting, and after a death
+
+- With no living plant, the page offers the founder seeds to choose from. Phase 1 has one.
+- A plant that has died stays on the page with its cause of death until a new seed is planted. A living plant can't be thrown away.
+- Past plants are listed newest first, with their dates, how far they got and what they died of. Each opens its history.
+
+### 7.5 History
+
+What happened to the plant and what the gardener did, newest first, in plain sentences with dates.
+
+### 7.6 Notices
+
+The list of notices, a count of unread ones, and settings by channel, kind and level (ADR 0016). Built after the plant page.
+
+### 7.7 For everyone
+
+Every meter and state also reads as text, colour is never the only sign, and everything works from a keyboard.
 
 ## 8. Persistence
 
@@ -300,3 +351,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.18.0 | 2026-12-24 | §3.2 gains sports and trait discovery (ADR 0021, 1C, 2B, T1 to T7); G12 closed |
 | 0.19.0 | 2026-12-24 | §8: catch-up reads care at or after the checkpoint; `next_event_at` is the end of the event's step; care is never dated behind what is saved (ADR 0022); G13 closed |
 | 0.19.1 | 2026-12-24 | §1: one living plant at a time (G15); ADR 0022 accepted; §7 points to proposed ADR 0023 (gardener API) |
+| 0.20.0 | 2026-12-24 | §7 written (ADR 0023 accepted: 1B, 2B, 3A, R1 to R7) and put forward for approval |
