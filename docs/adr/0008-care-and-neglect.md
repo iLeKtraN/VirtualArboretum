@@ -152,6 +152,8 @@ None. Everything lives in the `state` json and the existing `care_event` and `pl
 
 **Accepted by Colin, 2026-12-10: 1B, 2A, 3C, 4B, 5B, 6C, 7B, 8A**, with the bands, timings and care rules above as starting values, to be tuned in play. ADR 0009 (accepted 2026-12-10) adds one exception: a resurrection plant goes dormant instead of dying when dryness alone would kill it.
 
+Amended by ADR 0020 (2026-12-24): nutrients above 1.0 also wash out over world time, so one mistimed feed can't trap a wilting plant. ADR 0020 also sets the formulas and starting values.
+
 ## Consequences
 
 - `SPEC.md` §4 care table and §4.1 neglect filled from this ADR; spec minor version bump.

@@ -1,8 +1,8 @@
 # 0020. Care and stress rates
 
-Date: 2026-12-22 · Status: **Proposed**
+Date: 2026-12-22 · Status: **Accepted** 2026-12-24 (Colin)
 
-Answers `KNOWN-GAPS.md` G11. ADR 0008 set how care and neglect work and gave targets. ADR 0017 (8B) put the numbers in a versioned rules file. This ADR proposes the formulas and the starting numbers. Everything here is a starting value to tune in play; a retune is a new rules file version, not a new ADR.
+Answers `KNOWN-GAPS.md` G11. ADR 0008 set how care and neglect work and gave targets. ADR 0017 (8B) put the numbers in a versioned rules file. This ADR sets the formulas and the starting numbers. Everything here is a starting value to tune in play; a retune is a new rules file version, not a new ADR.
 
 ## Context
 
@@ -31,8 +31,11 @@ ADR 0017 found two readings. Both reach wilting at ~4 days and death at ~7.
 
 | Option | For | Against |
 | --- | --- | --- |
-| **A. The worst one sets the rate (recommended)** | Predictable: neglect never moves faster than the drought timings. One cause to show the gardener | A hungry, dry plant fares no worse than a dry one |
+| A. The worst one sets the rate (first recommended) | Predictable: neglect never moves faster than the drought timings. One cause to show the gardener | A hungry, dry plant fares no worse than a dry one |
 | B. The rates add up | More realistic | A plant that is also hungry dies about a day sooner, for a reason that is hard to see |
+| **C. The worst one sets the rate, and any other unmet need adds half of its own (chosen, added 2026-12-24)** | Nearer to life: a hungry, dry plant is worse off than a dry one. The app can still name one main cause and mention the other | In the model, that plant dies about 14 hours sooner than with A |
+
+Colin asked whether A favoured the code or the gardener. It was for the gardener (one clear cause); the code is about the same either way. He chose the middle option, C.
 
 ## Decision 3: how much a watering gives
 
@@ -53,7 +56,7 @@ Nutrients are only used by growth, and a wilting plant doesn't grow. So an overf
 | **B. Anything above 1.0 also washes out at 0.25 a day (recommended)** | The same mistake now costs a few hours of mild stress. Overfeeding again and again still hurts | A small addition to ADR 0008's rule that nutrients drain on growth. It applies only above 1.0 |
 | C. Watering flushes the excess | Realistic, and teaches a remedy | The gardener has to know it, and the fix risks waterlogging |
 
-## Proposed formulas and values
+## Formulas and values
 
 Rates are per real day unless marked. A step uses 1/24 of them. Gene names stand for the expressed value.
 
@@ -75,6 +78,7 @@ Rates are per real day unless marked. A step uses 1/24 of them. Gene names stand
 | Rise while dry | 1/3 |
 | Rise while hungry | 0.10 |
 | Rise while waterlogged or root-burned | 0.15 |
+| Several needs unmet | the largest rise, plus half of each other one |
 | Gene effect on rise | × (1.25 − 0.5 × `VIG`) |
 | From stress 0.5 up | rise is halved, whatever the cause |
 | Fall while all needs are met | 0.35 × (0.5 + `VIG`) × (1 − 0.5 × damaged growth) |
@@ -107,6 +111,8 @@ Size follows the running average, so a full-grown plant neglected late looks sli
 
 ## What the model showed
 
+Run with the accepted options, including 2C.
+
 | Care pattern | Result |
 | --- | --- |
 | None | Dry at 2.5 days, stressed 3.2, wilting 4.0, dying 5.8, dead 7.0. Same for plantings at 00:00, 06:00, 09:00, 12:00 and 18:00 UTC |
@@ -122,7 +128,7 @@ Size follows the running average, so a full-grown plant neglected late looks sli
 | Fed every 5 or 10 days | Full size |
 | Fed on the day of planting | Mild stress for a few hours, full size |
 | Water double-tapped once | No visible effect |
-| Watered twice a day | Stressed day 2.5, wilting 4, dead 11 |
+| Watered twice a day | Stressed day 2.5, wilting 4, dead 10 |
 | Weakest and toughest genes, no care | Dead at 5.4 and 9.6 days |
 
 With 200 random care schedules, each run once straight through and once split at random days, every pair ended identically.
@@ -134,11 +140,11 @@ With 200 random care schedules, each run once straight through and once split at
 | Q1 | The `needs_water` and `needs_food` events happen when the dry or hungry line is crossed |
 | Q2 | Care never kills at the tap. A healthy cut can't lift stress above 0.75 |
 | Q3 | Seeds dry out and use nutrients by the same rules as grown plants |
-| Q4 | Nutrient use is set per growth form, and only the annual's is set now. Shrubs and trees run many times faster (`PACE`), so the annual's rate would starve a fast tree within hours. New gap for Phase 3 |
+| Q4 | Nutrient use is set per growth form, and only the annual's is set now. Shrubs and trees run many times faster (`PACE`), so the annual's rate would starve a fast tree within hours. Gap W10, for Phase 3 |
 
-## Proposed rules file
+## Rules file
 
-`rules/core-rules.v0001.json`, written once this is accepted. It also carries the stage shares and milestones ADR 0017 accepted. Every rate is per real day unless its name says otherwise.
+`rules/core-rules.v0001.json`. It also carries the stage shares and milestones ADR 0017 accepted. Every rate is per real day unless its name says otherwise.
 
 ```json
 {
@@ -155,7 +161,7 @@ With 200 random care schedules, each run once straight through and once split at
   },
   "stress": {
     "rise": { "dry": 0.333333, "hungry": 0.10, "waterlogged": 0.15, "root_burn": 0.15 },
-    "combine": "worst",
+    "other_needs_factor": 0.5,
     "rise_vigour": { "base": 1.25, "vig_effect": -0.5 },
     "slow_from": 0.5,
     "slow_factor": 0.5,
@@ -221,14 +227,12 @@ Pass. One file of numbers and about a dozen short formulas. No new dependency, t
 
 ## Decision
 
-Not decided. **Recommended: 1A, 2A, 3B, 4B**, the values above, and Q1 to Q4.
+**Accepted by Colin, 2026-12-24: 1A, 2C, 3B, 4B**, the values above as starting values, and Q1 to Q4. Amends ADR 0008: nutrients above 1.0 also wash out over time.
 
 ## Consequences
-
-If accepted:
 
 - `rules/core-rules.v0001.json` is added and G11 closes.
 - `SPEC.md` §4 gains the formulas and points to the rules file. §9 gains the care patterns above as tests.
 - ADR 0008 gains a note for Decision 4 (excess nutrients wash out).
-- A new Phase 3 gap covers nutrient use for shrubs and trees (Q4).
+- Gap W10 (Phase 3) covers nutrient use for shrubs and trees (Q4).
 - Spec §3, §4, §5 and §8 are then ready for Colin's approval, which lets the plant core start.

@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.15.1 · Status: **Draft skeleton** · Owner: Colin
+Version 0.16.0 · Status: **Draft skeleton** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. The spec is approved before any code is written.
 
@@ -149,7 +149,18 @@ One `stress` value (0 to 1) rises while any need is unmet and falls while all ar
 
 Starting targets for the founder with no care: stress starts at ~2.5 real days, wilting at ~4 days, death at ~7 days. Water every 2 to 3 days and feed about weekly. No holiday mode in Phase 1. Exception (ADR 0009): a resurrection plant (`RES`) goes dormant instead of dying when dryness alone would kill it, and revives when watered.
 
-**Rates:** formulas and starting values are proposed in `adr/0020-care-and-stress-rates.md` (2026-12-22), not decided.
+### 4.2 Rates
+
+**Accepted 2026-12-24 (`adr/0020-care-and-stress-rates.md`).** Values live in `rules/core-rules.v0001.json`; the ADR holds every formula. Rates are per real day unless marked, and a retune is a new rules file version.
+
+- **Drying:** 0.36 × evaporation × (1 − 0.35 × `DRT` − 0.15 × `TRI`). Dry below 0.35, which the founder reaches at 2.5 days.
+- **Hunger:** 0.0195 × (0.5 + `NUT`) per biological day. Hungry below 0.20.
+- **Water:** fills to 1.0. Only water given above a moist line of 0.75 overflows, up to 1.5.
+- **Feed:** adds 0.6, up to 1.6. Anything above 1.0 also washes out at 0.25 a day.
+- **Stress rises** by 1/3 while dry, 0.10 while hungry, 0.15 while waterlogged or root-burned. The largest applies, plus half of each other one. From stress 0.5 up, the rise is halved. `VIG` slows it.
+- **Stress falls** by 0.35 while all needs are met, faster with `VIG`, slower with untrimmed damage. A band is left 0.05 below the line it was entered at.
+- **Size and flowers** reach half their potential at a life average of 0.50 and all of it at 0.95, less any lasting size loss.
+- **Events:** `needs_water` and `needs_food` happen when the dry or hungry line is crossed. A healthy cut can't lift stress above 0.75.
 
 ## 5. Environment port contract
 
@@ -219,6 +230,7 @@ TBD. Phase 1 is done when, at minimum:
 - [ ] Two plants with the same genome, seed and care history live identical lives (determinism).
 - [ ] Path independence: random care schedules advanced in one walk or split at random points, including save and reload, end in identical states (ADR 0017).
 - [ ] The predicted next event equals the event the walk then produces.
+- [ ] The founder, under each care pattern in ADR 0020's results table, matches the listed outcome.
 - [ ] A care action racing a catch-up save is never lost.
 - [ ] Neglect leads to wilting and, if continued, death.
 - [ ] Care changes the outcome in a visible way.
@@ -272,3 +284,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.14.1 | 2026-12-22 | §5: points to proposed ADR 0019 (environment port contract, A5); recommendation recorded, not decided |
 | 0.15.0 | 2026-12-22 | §5 filled: environment port contract accepted (ADR 0019); A5 closed |
 | 0.15.1 | 2026-12-22 | §4: points to proposed ADR 0020 (care and stress rates, G11); recommendation recorded, not decided |
+| 0.16.0 | 2026-12-24 | §4.2 added and §9 extended: care and stress rates accepted (ADR 0020, 1A, 2C, 3B, 4B); rules file version 1; G11 closed |
