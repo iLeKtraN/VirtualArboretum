@@ -17,12 +17,18 @@ public sealed class GardenStore
         _connectionString = connectionString;
     }
 
-    /// <summary>Stops a host whose codes differ from the database's lookup tables, such as when a migration is missing (ADR 0011).</summary>
-    /// <exception cref="InvalidOperationException">They differ.</exception>
-    public async Task CheckCodesAsync(CancellationToken cancellationToken = default)
+    /// <summary>Stops a host that doesn't fit the database, such as when a migration is missing: the codes must match the lookup tables
+    /// (ADR 0011).</summary>
+    /// <exception cref="InvalidOperationException">It doesn't fit.</exception>
+    public async Task CheckDatabaseAsync(CancellationToken cancellationToken = default)
     {
         await CheckAsync("SELECT code FROM dbo.life_stage;", "life stages", Enum.GetValues<LifeStage>().Select(LifeStageCodes.ToCode));
         await CheckAsync("SELECT code FROM dbo.care_action;", "care actions", CareCodes.All);
+
+        if ((await ReadAsync("SELECT COL_LENGTH('dbo.plant', 'name');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database's plants have no name column. Has every migration been applied?");
+        }
 
         async Task CheckAsync(string sql, string what, IEnumerable<string> expected)
         {
@@ -81,6 +87,20 @@ public sealed class GardenStore
             "p.gardener_id = @gardener_id AND p.public_id = @public_id", cancellationToken, ("@gardener_id", gardenerId), ("@public_id", publicId)))
         .FirstOrDefault();
 
+    /// <summary>Names one of the gardener's plants, or takes its name away. False if they have no such plant.</summary>
+    /// <remarks>A name changes nothing about how the plant lives, so there is nothing to catch up first.</remarks>
+    public async Task<bool> RenamePlantAsync(long gardenerId, Guid publicId, string? name, CancellationToken cancellationToken = default)
+    {
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        await using var update = work.Command("UPDATE dbo.plant SET name = @name WHERE gardener_id = @gardener_id AND public_id = @public_id;");
+        update.Parameters.Add("@name", SqlDbType.NVarChar, 40).Value = (object?)name ?? DBNull.Value;
+        update.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
+        update.Parameters.Add("@public_id", SqlDbType.UniqueIdentifier).Value = publicId;
+        var isFound = await update.ExecuteNonQueryAsync(cancellationToken) == 1;
+        await work.CommitAsync(cancellationToken);
+        return isFound;
+    }
+
     /// <summary>
     /// What happened to a plant and what was done for it, newest first. Null if the gardener has no such plant.
     /// </summary>
@@ -122,7 +142,7 @@ public sealed class GardenStore
     private Task<List<PlantSummary>> ReadSummariesAsync(string where, CancellationToken cancellationToken, params (string Name, object Value)[] parameters) =>
         ReadAsync(
             $"""
-            SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause')
+            SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause'), p.name
             FROM dbo.plant AS p
             LEFT JOIN dbo.plant_event AS died ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
             WHERE {where}
@@ -134,7 +154,8 @@ public sealed class GardenStore
                 LifeStageCodes.FromCode(reader.GetString(2)),
                 reader.GetBoolean(3),
                 reader.IsDBNull(4) ? null : reader.GetDateTimeOffset(4),
-                TextOrNull(reader, 5)),
+                TextOrNull(reader, 5),
+                TextOrNull(reader, 6)),
             cancellationToken,
             parameters);
 
@@ -172,7 +193,9 @@ public sealed record FounderSeed(string Code, string Name);
 /// <param name="IsAlive">False once dead.</param>
 /// <param name="DiedAt">When it died, if it did.</param>
 /// <param name="CauseOfDeath"><c>neglect</c> or <c>old_age</c>, if it died.</param>
-public sealed record PlantSummary(Guid PublicId, DateTimeOffset PlantedAt, LifeStage Stage, bool IsAlive, DateTimeOffset? DiedAt, string? CauseOfDeath);
+/// <param name="Name">What the gardener calls it, or null.</param>
+public sealed record PlantSummary(
+    Guid PublicId, DateTimeOffset PlantedAt, LifeStage Stage, bool IsAlive, DateTimeOffset? DiedAt, string? CauseOfDeath, string? Name);
 
 /// <summary>One line of a plant's history: something that happened, or something the gardener did.</summary>
 public sealed record HistoryEntry(DateTimeOffset OccurredAt, PlantEvent? Event, CareAction? Care);

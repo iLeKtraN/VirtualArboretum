@@ -8,7 +8,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | --- | --- | --- | --- |
 | G5 | Rendering: procedural from genome and stage, or assets chosen by them? | SPEC §6, front end | |
 | G17 | What does the page say about a seed before it is planted? The stored founder description is for designers and lists hidden traits, so the API leaves it out and sends only the name | Planting page | SPEC §7.4, ADR 0023 |
-| G16 | May a gardener name their plant? It would need a `name` column on `plant`, cheapest to add before any plant exists | Planting page and history | SPEC §7.4 |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
 
 ## Open: World layer (Phases 2–5, deferred)
@@ -72,3 +71,4 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G13 | Details of a catch-up: care in the hour before life starts counts; care at or after the checkpoint is read; `next_event_at` is the end of the event's step | ADR 0022, SPEC §8 | 2026-12-24 |
 | G15 | One living plant at a time in Phase 1. A new seed can be planted once the plant has died; past plants stay viewable with their history | Colin, SPEC §1; ADR 0023, SPEC §7 | 2026-12-24 |
 | A2 | ASP.NET Core minimal APIs as the host | ADR 0023 | 2026-12-24 |
+| G16 | A gardener may name their plant, up to 40 characters, optional | Colin, SPEC §7.4, migration 0011 | 2026-12-24 |

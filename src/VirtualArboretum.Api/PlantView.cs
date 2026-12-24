@@ -15,6 +15,9 @@ internal sealed record PlantView
 {
     public required Guid Id { get; init; }
 
+    /// <summary>What the gardener calls it, or null.</summary>
+    public required string? Name { get; init; }
+
     public required DateTimeOffset PlantedAt { get; init; }
 
     /// <summary>The moment all this is true for.</summary>
@@ -55,6 +58,7 @@ internal sealed record PlantView
         return new PlantView
         {
             Id = summary.PublicId,
+            Name = summary.Name,
             PlantedAt = summary.PlantedAt,
             SeenAt = seen.AsOf,
             Stage = seen.Stage,
@@ -124,9 +128,11 @@ internal enum Trouble
 }
 
 /// <summary>A plant in the list of past plants.</summary>
-internal sealed record PastPlantView(Guid Id, DateTimeOffset PlantedAt, LifeStage Stage, DateTimeOffset? DiedAt, string? CauseOfDeath)
+internal sealed record PastPlantView(
+    Guid Id, string? Name, DateTimeOffset PlantedAt, LifeStage Stage, DateTimeOffset? DiedAt, string? CauseOfDeath)
 {
-    public static PastPlantView Create(PlantSummary plant) => new(plant.PublicId, plant.PlantedAt, plant.Stage, plant.DiedAt, plant.CauseOfDeath);
+    public static PastPlantView Create(PlantSummary plant) =>
+        new(plant.PublicId, plant.Name, plant.PlantedAt, plant.Stage, plant.DiedAt, plant.CauseOfDeath);
 }
 
 /// <summary>A line of history (SPEC §7.5). The page turns it into a sentence.</summary>

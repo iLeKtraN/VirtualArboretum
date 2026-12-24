@@ -53,6 +53,7 @@ ASP.NET Core minimal APIs, answering in JSON (confirms assumption A2).
 | `POST /api/plant/care` | Water, feed, prune or touch, with a request id so that a repeated tap counts once |
 | `GET /api/plants` | Past plants, newest first |
 | `GET /api/plants/{id}` | One plant with its history |
+| `PUT /api/plants/{id}/name` | Names a plant, or takes its name away (added while building, G16) |
 
 ## Small rules
 
@@ -68,7 +69,7 @@ ASP.NET Core minimal APIs, answering in JSON (confirms assumption A2).
 
 ## One-person test
 
-Pass with the recommended options: one process, seven kinds of request, no new library. C in Decision 1 would not pass in Phase 1.
+Pass with the recommended options: one process, eight kinds of request, no new library. C in Decision 1 would not pass in Phase 1.
 
 ## Consequences
 

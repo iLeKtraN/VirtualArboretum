@@ -8,6 +8,8 @@ namespace VirtualArboretum.Api;
 /// <summary>Looking at, planting and caring for the plant (ADR 0023).</summary>
 internal static class PlantRequests
 {
+    private const int LongestName = 40; // as in dbo.plant
+
     public static void Map(RouteGroupBuilder api)
     {
         api.MapGet("/plant", GetPlantAsync);
@@ -15,6 +17,7 @@ internal static class PlantRequests
         api.MapPost("/plant/care", CareAsync);
         api.MapGet("/plants", ListPastAsync);
         api.MapGet("/plants/{id:guid}", GetHistoryAsync);
+        api.MapPut("/plants/{id:guid}/name", RenameAsync);
         api.MapGet("/seeds", (GardenStore garden, CancellationToken stop) => garden.ListFoundersAsync(stop));
     }
 
@@ -31,9 +34,14 @@ internal static class PlantRequests
     private static async Task<IResult> PlantAsync(
         PlantRequest request, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, CancellationToken stop)
     {
+        if (!TryReadName(request.Name, out var name))
+        {
+            return NameProblem();
+        }
+
         // Never sent out: it settles whether the plant will have a mutated branch.
         var seed = BinaryPrimitives.ReadInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(long)));
-        var result = await plants.PlantFounderAsync(gardener.Id, request.Seed, seed, stop);
+        var result = await plants.PlantFounderAsync(gardener.Id, request.Seed, seed, name, stop);
         return result.Outcome switch
         {
             PlantingOutcome.PlantIsAlive => Results.Problem("Your plant is still alive.", statusCode: StatusCodes.Status409Conflict),
@@ -67,6 +75,28 @@ internal static class PlantRequests
         return Results.Ok(new PlantHistory(PastPlantView.Create(plant), history.Select(entry => HistoryView.Create(entry, world.NameTrait))));
     }
 
+    private static async Task<IResult> RenameAsync(Guid id, NameRequest request, Gardener gardener, GardenStore garden, CancellationToken stop)
+    {
+        if (!TryReadName(request.Name, out var name))
+        {
+            return NameProblem();
+        }
+
+        return await garden.RenamePlantAsync(gardener.Id, id, name, stop)
+            ? Results.NoContent()
+            : Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound);
+    }
+
+    // Blank means no name.
+    private static bool TryReadName(string? given, out string? name)
+    {
+        name = string.IsNullOrWhiteSpace(given) ? null : given.Trim();
+        return name is null || (name.Length <= LongestName && !name.Any(char.IsControl));
+    }
+
+    private static IResult NameProblem() =>
+        Results.Problem($"A name is one line of at most {LongestName} characters.", statusCode: StatusCodes.Status400BadRequest);
+
     private static async Task<PlantView> ViewAsync(
         Gardener gardener, GardenStore garden, PlantWorld world, Guid id, PlantVisit visit, CancellationToken stop)
     {
@@ -75,8 +105,13 @@ internal static class PlantRequests
     }
 }
 
-/// <summary>Which founder's seed to plant, by its code.</summary>
-internal sealed record PlantRequest(string Seed);
+/// <summary>What to plant.</summary>
+/// <param name="Seed">Which founder's seed, by its code.</param>
+/// <param name="Name">What to call the plant, or nothing.</param>
+internal sealed record PlantRequest(string Seed, string? Name = null);
+
+/// <summary>A plant's new name, or null for none.</summary>
+internal sealed record NameRequest(string? Name);
 
 /// <summary>What the gardener did.</summary>
 /// <param name="Action">The action.</param>

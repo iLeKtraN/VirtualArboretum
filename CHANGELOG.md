@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Added
+- Optional plant names (Colin, G16): migration `0011_plant_name.sql`, written and checked on a scratch database, **not applied**. The API won't start until it is. Spec v0.22.0.
 - The API (ADR 0023, SPEC §7): `VirtualArboretum.Api` with sign-in, planting, viewing, care, past plants and history. The core gains `PlantLife.Project` (the plant at the current minute) and `PredictNeeds` (next thirst and hunger); `GardenStore` reads what is around the plant; planting is refused while a plant is alive. New test-only dependency: `Microsoft.AspNetCore.Mvc.Testing`. Spec v0.21.0 (§7 approved), Architecture v0.13. Raises G17.
 - Migration `0010_touch_action.sql` applied to the local database 2026-12-24.
 - ADR `docs/adr/0023-gardener-api.md` accepted 2026-12-24 (1B, 2B, 3A, R1 to R7): sign-in, what the gardener is told, how a page stays current, and the requests. ADR 0022 accepted. G15 closed: one living plant at a time. Spec v0.19.1, then v0.20.0 with §7 written and awaiting approval. Raises G16 (plant names). Architecture v0.12.
