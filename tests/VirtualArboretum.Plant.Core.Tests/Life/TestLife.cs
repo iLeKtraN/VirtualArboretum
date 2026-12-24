@@ -13,10 +13,10 @@ internal sealed class TestLife
     private readonly PlantLife _life;
     private readonly FixedEnvironment _environment;
 
-    public TestLife(Genome? genome = null, CoreRules? rules = null, FixedEnvironmentSettings? settings = null, int plantedHour = 9)
+    public TestLife(Genome? genome = null, CoreRules? rules = null, FixedEnvironmentSettings? settings = null, int plantedHour = 9, long seed = 0)
     {
         PlantedAt = new DateTimeOffset(2027, 3, 14, plantedHour, 0, 0, TimeSpan.Zero);
-        _life = new PlantLife(genome ?? TestGenetics.Founder, PlantedAt, rules ?? Rules, rules ?? Rules, compressionFactor: 9);
+        _life = new PlantLife(genome ?? TestGenetics.Founder, seed, PlantedAt, rules ?? Rules, rules ?? Rules, compressionFactor: 9);
         _environment = new FixedEnvironment(settings);
         Now = _life.Start();
     }
@@ -32,6 +32,11 @@ internal sealed class TestLife
     public List<PlantEvent> Events { get; } = [];
 
     public List<CareEvent> Care { get; } = [];
+
+    public List<SportBranch> Sports { get; } = [];
+
+    /// <summary>The sport this seed brings, whether or not the plant lives to grow it. Seed 0 brings none.</summary>
+    public Sport? ComingSport => _life.Sport;
 
     public double WorstStress { get; private set; }
 
@@ -51,6 +56,7 @@ internal sealed class TestLife
             var advance = _life.Advance(Now, Now.AsOf + StepGrid.Step, given, _environment);
             Now = advance.Checkpoint;
             Events.AddRange(advance.Events);
+            Sports.AddRange(advance.NewSport is { } sport ? [sport] : Array.Empty<SportBranch>());
             WorstStress = Math.Max(WorstStress, Now.State.Condition.Stress);
             ExactAverage += (1 - Now.State.Condition.Stress - ExactAverage) / (hour + 1);
         }
@@ -87,6 +93,20 @@ internal sealed class TestLife
     ];
 
     public static int Hours(TimeSpan time) => (int)(time / StepGrid.Step);
+
+    /// <summary>The first seed that gives this plant a sport of the kind wanted.</summary>
+    public static long SeedWithSport(Genome genome, Func<Sport, bool> wanted)
+    {
+        var options = new SportOptions(genome);
+        var plan = new LifePlan(Phenotype.Express(genome), Rules.GetGrowthForm("a"));
+        for (var seed = 0L; ; seed++)
+        {
+            if (options.Draw(seed, plan, Rules.Sports) is { } sport && wanted(sport))
+            {
+                return seed;
+            }
+        }
+    }
 
     private static bool Due(int hour, double days) => days > 0 && hour > 0 && hour % (int)(days * 24) == 0;
 }

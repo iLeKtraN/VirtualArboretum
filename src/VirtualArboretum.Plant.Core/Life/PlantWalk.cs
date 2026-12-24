@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using System.Text.Json.Nodes;
+using VirtualArboretum.Plant.Core.Genetics;
 using VirtualArboretum.Plant.Core.Rules;
 using VirtualArboretum.Plant.Core.State;
 
@@ -7,7 +9,7 @@ namespace VirtualArboretum.Plant.Core.Life;
 /// <summary>
 /// A plant being walked forward one step at a time. The order of work inside a step is part of the rules (ADR 0017),
 /// because changing it changes how plants live. Each value is rounded as it is set, so a saved plant and one never
-/// saved can't drift apart. Sports and trait discovery (step 9 of that order) are not built yet.
+/// saved can't drift apart.
 /// </summary>
 internal sealed class PlantWalk
 {
@@ -29,6 +31,7 @@ internal sealed class PlantWalk
     private readonly double _fall;
     private readonly double? _trapsFeedBelow;
     private readonly double _trapGain;
+    private readonly double _sportTrapGain;
 
     private long _stepsLived;
     private LifeStage _stage;
@@ -45,6 +48,12 @@ internal sealed class PlantWalk
     private double _spentFlowers;
     private double _damagedGrowth;
     private PlantDormancy? _dormancy;
+    private ImmutableArray<string> _removedBranches;
+    private ImmutableArray<string> _discoveredTraits;
+
+    // What the gardener did this step.
+    private bool _wasPruned;
+    private bool _wasTouched;
 
     public PlantWalk(PlantLife life, PlantCheckpoint from, long stepsLived)
     {
@@ -65,6 +74,8 @@ internal sealed class PlantWalk
         _spentFlowers = _original.Pruning.SpentFlowers;
         _damagedGrowth = _original.Pruning.DamagedGrowth;
         _dormancy = _original.Dormancy;
+        _removedBranches = _original.Pruning.RemovedBranches;
+        _discoveredTraits = _original.DiscoveredTraits;
 
         var hairs = Gene("TRI");
         var drying = _rules.Needs.Drying;
@@ -79,8 +90,11 @@ internal sealed class PlantWalk
         _riseFactor = stress.RiseVigour.Base + (stress.RiseVigour.VigEffect * vigour);
         _fall = stress.Fall * (stress.FallVigour.Base + (stress.FallVigour.VigEffect * vigour));
 
-        _trapsFeedBelow = (double?)life.Phenotype.Traits.FirstOrDefault(trait => trait.Code == "CARN")?.SelfFeedsBelow;
-        _trapGain = _rules.Traits.Carn.Gain * hairs;
+        var traps = life.Phenotype.HasTrait("CARN");
+        var sportTraps = !traps && life.Sport?.Phenotype.HasTrait("CARN") == true;
+        _trapsFeedBelow = (double?)life.Catalogue.Traits.FirstOrDefault(trait => trait.Code == "CARN")?.SelfFeedsBelow;
+        _trapGain = traps ? _rules.Traits.Carn.Gain * hairs : 0;
+        _sportTrapGain = sportTraps ? _rules.Traits.Carn.Gain * _rules.Traits.Carn.SportShare * (double)life.Sport!.Phenotype.GetValue("TRI") : 0;
     }
 
     public DateTimeOffset AsOf { get; private set; }
@@ -89,11 +103,21 @@ internal sealed class PlantWalk
 
     public IReadOnlyList<PlantEvent> Events => _events;
 
+    /// <summary>The first event that a prediction may give away.</summary>
+    public PlantEvent? FirstExpectedEvent { get; private set; }
+
+    public SportBranch? NewSport { get; private set; }
+
     private LifePlan Plan => _life.Plan;
+
+    private bool HasSport => _life.Sport is { } sport && _age >= sport.AgeSeconds;
+
+    private bool HasUncutSport => HasSport && !_removedBranches.Contains(Sport.BranchKey);
 
     /// <summary>Lives one step, under the conditions at its start.</summary>
     public void Step(EnvironmentSnapshot conditions, IEnumerable<CareEvent> care)
     {
+        (_wasPruned, _wasTouched) = (false, false);
         foreach (var item in care)
         {
             Apply(item.Action);
@@ -108,7 +132,10 @@ internal sealed class PlantWalk
         {
             ChangeDamage(hasUnmetNeed);
             ChangeStage(grown);
+            GrowSport(grown);
         }
+
+        DiscoverTraits(conditions);
 
         _average = PlantState.Round(((_average * _stepsLived) + 1 - _stress) / (_stepsLived + 1));
         _stepsLived++;
@@ -121,13 +148,15 @@ internal sealed class PlantWalk
         Stage = _stage,
         IsAlive = IsAlive,
         BiologicalAgeSeconds = _age,
+        HasSport = HasSport,
         State = _original with
         {
             Needs = new PlantNeeds(_hydration, _nutrients),
             Condition = new PlantCondition(_band, _stress, _average, _sizeLoss),
             Development = _original.Development with { Flush = _flush, DeadheadOffsetSeconds = _deadheadOffset, RebloomOffsetSeconds = _rebloomOffset },
-            Pruning = _original.Pruning with { SpentFlowers = _spentFlowers, DamagedGrowth = _damagedGrowth },
+            Pruning = _original.Pruning with { SpentFlowers = _spentFlowers, DamagedGrowth = _damagedGrowth, RemovedBranches = _removedBranches },
             Dormancy = _dormancy,
+            DiscoveredTraits = _discoveredTraits,
         },
     };
 
@@ -135,6 +164,8 @@ internal sealed class PlantWalk
 
     private void Apply(CareAction action)
     {
+        _wasPruned |= action is CareAction.PruneSpentFlowers or CareAction.PruneDamage or CareAction.PruneSport;
+
         switch (action)
         {
             case CareAction.Water:
@@ -169,15 +200,35 @@ internal sealed class PlantWalk
                 break;
 
             case CareAction.PruneSpentFlowers or CareAction.PruneDamage:
-                // Nothing to prune, so the cut takes healthy growth. It never kills by itself (ADR 0020, Q2).
-                var cut = _rules.Prune.HealthyCut;
-                _stress = PlantState.Round(Math.Min(Math.Max(_stress, cut.StressLimit), _stress + cut.Stress));
-                LoseSize(cut.SizeLoss);
+                // Nothing to prune, so the cut takes healthy growth.
+                CutHealthyGrowth();
+                break;
+
+            case CareAction.PruneSport:
+                // A second cut, such as a repeated tap, finds no branch.
+                if (HasUncutSport)
+                {
+                    _removedBranches = _removedBranches.Add(Sport.BranchKey);
+                    CutHealthyGrowth();
+                }
+
+                break;
+
+            case CareAction.Touch:
+                _wasTouched = true;
                 break;
 
             default:
                 throw new ArgumentOutOfRangeException(nameof(action), action, "Unknown care action.");
         }
+    }
+
+    // It never kills by itself (ADR 0020, Q2).
+    private void CutHealthyGrowth()
+    {
+        var cut = _rules.Prune.HealthyCut;
+        _stress = PlantState.Round(Math.Min(Math.Max(_stress, cut.StressLimit), _stress + cut.Stress));
+        LoseSize(cut.SizeLoss);
     }
 
     private void Revive()
@@ -225,7 +276,7 @@ internal sealed class PlantWalk
             && _stage >= LifeStage.Seedling
             && _dormancy is null)
         {
-            level += _trapGain * DaysPerStep;
+            level += (_trapGain + (HasUncutSport ? _sportTrapGain : 0)) * DaysPerStep;
         }
 
         _nutrients = PlantState.Round(level);
@@ -397,5 +448,82 @@ internal sealed class PlantWalk
         Emit(PlantEventKinds.Died, new JsonObject { ["cause"] = cause });
     }
 
-    private void Emit(string kind, JsonObject? detail = null) => _events.Add(new PlantEvent(AsOf, kind, detail?.ToJsonString()));
+    private void GrowSport(long grown)
+    {
+        if (IsAlive && _life.Sport is { } sport && sport.AgeSeconds > _age - grown && sport.AgeSeconds <= _age)
+        {
+            NewSport = new SportBranch(Sport.BranchKey, sport.Genome, AsOf);
+            Emit(PlantEventKinds.SportArose, new JsonObject { ["branch_key"] = Sport.BranchKey, ["locus"] = sport.LocusCode });
+        }
+    }
+
+    private void DiscoverTraits(EnvironmentSnapshot conditions)
+    {
+        if (!IsAlive)
+        {
+            return;
+        }
+
+        Discover(_life.Phenotype.Traits, conditions, branchKey: null);
+        if (HasUncutSport)
+        {
+            Discover(_life.Sport!.Phenotype.Traits, conditions, Sport.BranchKey);
+        }
+    }
+
+    private void Discover(IReadOnlyList<Trait> traits, EnvironmentSnapshot conditions, string? branchKey)
+    {
+        foreach (var trait in traits)
+        {
+            if (!_discoveredTraits.Contains(trait.Code) && Shows(trait.Code, conditions))
+            {
+                _discoveredTraits = _discoveredTraits.Add(trait.Code);
+                var detail = new JsonObject { ["trait"] = trait.Code };
+                if (branchKey is not null)
+                {
+                    detail["branch_key"] = branchKey;
+                }
+
+                Emit(PlantEventKinds.TraitDiscovered, detail);
+            }
+        }
+    }
+
+    // The table in ADR 0021. A sleeping plant shows nothing but its sleep.
+    private bool Shows(string traitCode, EnvironmentSnapshot conditions)
+    {
+        if (_dormancy is not null)
+        {
+            return traitCode == "RES";
+        }
+
+        var hasLeaves = _stage >= LifeStage.Seedling;
+        var inFlower = _stage == LifeStage.Flowering;
+        return traitCode switch
+        {
+            "CARN" => hasLeaves,
+            "LUM" => hasLeaves && !conditions.IsDaylight,
+            "NFR" => inFlower && !conditions.IsDaylight,
+            "MOOD" or "THN" => hasLeaves && _band >= ConditionBand.Stressed,
+            "MIME" or "MIMB" or "MIMM" or "IRI" => inFlower,
+            "MNB" => inFlower && Math.Abs(conditions.MoonPhase - 0.5) <= _rules.Traits.FullMoon.PhaseWindow,
+            "XSP" => _wasPruned,
+            "SUN" => hasLeaves && conditions.IsDaylight,
+            "FRMW" or "FRMK" => _stage >= LifeStage.Vegetative,
+            "PODR" or "PODX" => _stage == LifeStage.Seeding,
+            "RBL" => _flush == 2,
+            "TCH" => hasLeaves && _wasTouched,
+            _ => false, // RES while awake, and traits whose effect belongs to a later phase
+        };
+    }
+
+    private void Emit(string kind, JsonObject? detail = null)
+    {
+        var item = new PlantEvent(AsOf, kind, detail?.ToJsonString());
+        _events.Add(item);
+        if (!PlantEventKinds.IsSurprise(kind))
+        {
+            FirstExpectedEvent ??= item;
+        }
+    }
 }

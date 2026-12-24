@@ -5,8 +5,27 @@ namespace VirtualArboretum.Plant.Core.Genetics;
 /// <summary>One gene in a catalogue version.</summary>
 public abstract record Locus(string Code, string Name)
 {
+    /// <summary>What the locus is for.</summary>
+    public required LocusRole Role { get; init; }
+
+    /// <summary>Whether a sport can change it (ADR 0007, Decision 8).</summary>
+    public required bool IsSomatic { get; init; }
+
     /// <summary>Explains why a genome value is not a canonical value of this locus, or returns null if it is.</summary>
     internal abstract string? FindProblem(string value);
+}
+
+/// <summary>What a locus is for (ADR 0013).</summary>
+public enum LocusRole
+{
+    /// <summary>Always at work.</summary>
+    Ordinary,
+
+    /// <summary>Holds a dormant trait.</summary>
+    Latent,
+
+    /// <summary>Tunes a latent locus, and shows nothing while that is silent.</summary>
+    Parameter,
 }
 
 /// <summary>One variant of a discrete locus.</summary>

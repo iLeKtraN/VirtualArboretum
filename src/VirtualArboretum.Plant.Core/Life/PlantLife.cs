@@ -15,12 +15,13 @@ public sealed class PlantLife
     private readonly int _lifeRulesVersion;
 
     /// <param name="genome">The plant's germline genome.</param>
+    /// <param name="randomSeed">The plant's own seed, which settles whether it will have a sport.</param>
     /// <param name="plantedAt">When its life starts, on a step boundary (ADR 0017, Decision 4).</param>
     /// <param name="rules">The rules in force now.</param>
     /// <param name="lifeRules">The rules it was planted with, which fix its stages and milestones for life.</param>
     /// <param name="compressionFactor">Biological time per world time, before the pace gene (ADR 0002).</param>
     /// <exception cref="NotSupportedException">The rules don't cover the plant's growth form.</exception>
-    public PlantLife(Genome genome, DateTimeOffset plantedAt, CoreRules rules, CoreRules lifeRules, double compressionFactor)
+    public PlantLife(Genome genome, long randomSeed, DateTimeOffset plantedAt, CoreRules rules, CoreRules lifeRules, double compressionFactor)
     {
         ArgumentNullException.ThrowIfNull(genome);
         ArgumentNullException.ThrowIfNull(rules);
@@ -33,14 +34,18 @@ public sealed class PlantLife
 
         _plantedAt = plantedAt;
         _lifeRulesVersion = lifeRules.Version;
+        Catalogue = genome.Catalogue;
         Phenotype = Phenotype.Express(genome);
         Rules = rules;
 
         var growthForm = Phenotype.GetAllele("GF").Symbol;
         Form = rules.GetGrowthForm(growthForm);
         Plan = new LifePlan(Phenotype, lifeRules.GetGrowthForm(growthForm));
+        Sport = new SportOptions(genome).Draw(randomSeed, Plan, lifeRules.Sports);
         GrowthSecondsPerStep = (long)Math.Round(StepGrid.Step.TotalSeconds * compressionFactor * (double)Phenotype.GetValue("PACE"));
     }
+
+    internal GeneCatalogue Catalogue { get; }
 
     internal Phenotype Phenotype { get; }
 
@@ -49,6 +54,9 @@ public sealed class PlantLife
     internal GrowthFormRules Form { get; }
 
     internal LifePlan Plan { get; }
+
+    /// <summary>The sport this plant will have if it lives long enough, or null. The same for its whole life.</summary>
+    internal Sport? Sport { get; }
 
     /// <summary>Biological seconds gained in one step of growth.</summary>
     internal long GrowthSecondsPerStep { get; }
@@ -60,6 +68,7 @@ public sealed class PlantLife
         Stage = LifeStage.Seed,
         IsAlive = true,
         BiologicalAgeSeconds = 0,
+        HasSport = false,
         State = new PlantState
         {
             Needs = new PlantNeeds(Rules.Needs.Start.Hydration, Rules.Needs.Start.Nutrients),
@@ -89,12 +98,13 @@ public sealed class PlantLife
         }
 
         var walk = Walk(from, to, care, environment, stopAtEvent: false);
-        return new PlantAdvance(walk.ToCheckpoint(), walk.Events);
+        return new PlantAdvance(walk.ToCheckpoint(), walk.Events, walk.NewSport);
     }
 
     /// <summary>
     /// Finds what happens to the plant next if nobody does anything more, by living ahead without saving (ADR 0017,
-    /// Decision 6). Null if nothing does within <see cref="EnvironmentPort.Horizon"/>, or the plant is dead.
+    /// Decision 6). Null if nothing does within <see cref="EnvironmentPort.Horizon"/>, or the plant is dead. Sports and
+    /// trait discoveries stay a surprise, so they are passed over.
     /// </summary>
     /// <param name="from">The checkpoint to look ahead from.</param>
     /// <param name="care">Every care event since the checkpoint, as for <see cref="Advance"/>.</param>
@@ -104,7 +114,7 @@ public sealed class PlantLife
         ArgumentNullException.ThrowIfNull(from);
 
         var walk = Walk(from, from.AsOf + EnvironmentPort.Horizon, care, environment, stopAtEvent: true);
-        return walk.Events.Count > 0 ? new PredictedEvent(walk.Events[0], walk.AsOf) : null;
+        return walk.FirstExpectedEvent is { } next ? new PredictedEvent(next, walk.AsOf) : null;
     }
 
     /// <summary>The share of its height potential (<c>HGT</c>) a plant in this condition reaches when full grown.</summary>
@@ -142,7 +152,7 @@ public sealed class PlantLife
 
         var walk = new PlantWalk(this, from, stepsLived: (from.AsOf - _plantedAt).Ticks / StepGrid.Step.Ticks);
         var next = 0;
-        while (walk.IsAlive && walk.AsOf < to && !(stopAtEvent && walk.Events.Count > 0))
+        while (walk.IsAlive && walk.AsOf < to && !(stopAtEvent && walk.FirstExpectedEvent is not null))
         {
             var end = walk.AsOf + StepGrid.Step;
             var first = next;

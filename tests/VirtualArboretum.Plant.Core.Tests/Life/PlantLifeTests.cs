@@ -257,7 +257,7 @@ public class PlantLifeTests
 
         PlantAdvance Live(CoreRules now, CoreRules planted)
         {
-            var life = new PlantLife(TestGenetics.Founder, plantedAt, now, planted, 9);
+            var life = new PlantLife(TestGenetics.Founder, 0, plantedAt, now, planted, 9);
             return life.Advance(life.Start(), plantedAt.AddDays(3), [], environment);
         }
 

@@ -1,8 +1,8 @@
 # 0021. Sports and trait discovery
 
-Date: 2026-12-24 · Status: **Proposed**
+Date: 2026-12-24 · Status: **Accepted** 2026-12-24 (Colin)
 
-Settles how a mutated branch (a sport) is chosen and when a hidden trait counts as discovered, which closes `KNOWN-GAPS.md` G12. This is step 9 inside a step in ADR 0017, the last part of the plant core. No code for it is written until this ADR is accepted.
+Settles how a mutated branch (a sport) is chosen and when a hidden trait counts as discovered, which closes `KNOWN-GAPS.md` G12. This is step 9 inside a step in ADR 0017, the last part of the plant core.
 
 ## Context
 
@@ -92,15 +92,20 @@ The first step in which the plant is alive, not dormant, and this holds. A sport
 - Decision 2B: one forward migration adds `touch` to `care_action`. It is applied to the real database only after Colin's go-ahead.
 - `plant_sport`, `has_sport` and the state document already hold the rest. No format change.
 
+Two details settled while building:
+
+- A sport never completes the rebloom trait. A second flush belongs to the whole plant, so on a branch it would show nothing.
+- The core works a plant's sport out again from its seed on every catch-up, so nothing extra is stored. `plant_sport` is the record for display and history.
+
 ## One-person test
 
 Pass. A few keyed draws, one table of conditions and one lookup row. No new dependency or service.
 
 ## Decision
 
-Proposed: **1C, 2B**, and T1 to T7.
+**Accepted by Colin, 2026-12-24: 1C, 2B**, and T1 to T7. Amends ADR 0007 and 0009.
 
-## Consequences (once accepted)
+## Consequences
 
 - `SPEC.md` §3.2 gains the kinds of sport and the discovery table; G12 closes.
 - ADR 0007 and 0009 gain a note: sports pick only changes that show, and two-step traits take no sport.

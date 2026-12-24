@@ -12,8 +12,10 @@ public sealed class GeneCatalogue
 
     private readonly Dictionary<string, Locus> _lociByCode;
 
-    private GeneCatalogue(int version, IReadOnlyList<Locus> loci, IReadOnlyList<Trait> traits)
+    private GeneCatalogue(int version, IReadOnlyList<Locus> loci, IReadOnlyList<Trait> traits, double sportChance, double activationShare)
     {
+        SportChance = sportChance;
+        ActivationShareOfSports = activationShare;
         Version = version;
         Loci = loci;
         Traits = traits;
@@ -22,6 +24,12 @@ public sealed class GeneCatalogue
 
     /// <summary>The catalogue version that genomes name in their header.</summary>
     public int Version { get; }
+
+    /// <summary>The chance that a plant's life has a sport.</summary>
+    public double SportChance { get; }
+
+    /// <summary>The share of sports that switch on a dormant trait.</summary>
+    public double ActivationShareOfSports { get; }
 
     /// <summary>Every locus, in genome order.</summary>
     public IReadOnlyList<Locus> Loci { get; }
@@ -50,7 +58,13 @@ public sealed class GeneCatalogue
             Require(formatVersion == SupportedFormatVersion, $"format version {formatVersion} is not supported");
 
             var loci = ReadLoci(root.GetProperty("loci"));
-            return new GeneCatalogue(root.GetProperty("version").GetInt32(), loci, ReadTraits(root.GetProperty("traits"), loci));
+            var tuning = root.GetProperty("tuning");
+            return new GeneCatalogue(
+                root.GetProperty("version").GetInt32(),
+                loci,
+                ReadTraits(root.GetProperty("traits"), loci),
+                ReadShare(tuning, "somatic_sport_per_plant_life"),
+                ReadShare(tuning, "latent_activation_share_of_sports"));
         }
         // What JsonDocument throws for bad text, a missing property and a value of the wrong type.
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
@@ -74,6 +88,14 @@ public sealed class GeneCatalogue
         var code = ReadText(element, "code");
         var name = ReadText(element, "name");
         var kind = ReadText(element, "kind");
+        var isSomatic = element.GetProperty("somatic").GetBoolean();
+        var role = ReadText(element, "role") switch
+        {
+            "ordinary" => LocusRole.Ordinary,
+            "latent" => LocusRole.Latent,
+            "parameter" => LocusRole.Parameter,
+            var other => throw new FormatException($"Gene catalogue: {code} has unknown role '{other}'."),
+        };
 
         switch (kind)
         {
@@ -88,14 +110,14 @@ public sealed class GeneCatalogue
                 Require(alleles.Count > 0, $"{code} has no alleles");
                 RequireUnique(alleles.Select(allele => allele.Symbol), $"{code} allele");
                 RequireUnique(alleles.Select(allele => allele.DominanceRank), $"{code} dominance rank");
-                return new DiscreteLocus(code, name, alleles);
+                return new DiscreteLocus(code, name, alleles) { Role = role, IsSomatic = isSomatic };
 
             case "continuous":
                 var range = element.GetProperty("range");
                 var minimum = range.GetProperty("min").GetDecimal();
                 var maximum = range.GetProperty("max").GetDecimal();
                 Require(minimum < maximum, $"{code} has an empty range");
-                return new ContinuousLocus(code, name, minimum, maximum, range.GetProperty("decimals").GetInt32());
+                return new ContinuousLocus(code, name, minimum, maximum, range.GetProperty("decimals").GetInt32()) { Role = role, IsSomatic = isSomatic };
 
             default:
                 throw new FormatException($"Gene catalogue: {code} has unknown kind '{kind}'.");
@@ -114,7 +136,18 @@ public sealed class GeneCatalogue
                 Require(requirements.Count > 0, $"trait {code} requires nothing");
                 decimal? selfFeedsBelow = element.TryGetProperty("effects", out var effects)
                     && effects.TryGetProperty("self_feed_when_nutrients_below", out var line) ? line.GetDecimal() : null;
-                return new Trait(code, ReadText(element, "name"), element.GetProperty("effect_phase").GetInt32(), requirements, selfFeedsBelow);
+                return new Trait(code, ReadText(element, "name"), element.GetProperty("effect_phase").GetInt32(), requirements, selfFeedsBelow)
+                {
+                    Mechanism = ReadText(element, "mechanism") switch
+                    {
+                        "compound" => TraitMechanism.Compound,
+                        "single_activation" => TraitMechanism.SingleActivation,
+                        "two_step_activation" => TraitMechanism.TwoStepActivation,
+                        "recessive_pieces" => TraitMechanism.RecessivePieces,
+                        var other => throw new FormatException($"Gene catalogue: trait {code} has unknown mechanism '{other}'."),
+                    },
+                    Weight = element.TryGetProperty("weight", out var weight) ? weight.GetDouble() : 0,
+                };
             })
             .ToList();
         RequireUnique(traits.Select(trait => trait.Code), "trait");
@@ -145,6 +178,13 @@ public sealed class GeneCatalogue
             default:
                 throw new FormatException($"Gene catalogue: trait {traitCode} needs an allele for a discrete locus or limits for a continuous one, at {locusCode}.");
         }
+    }
+
+    private static double ReadShare(JsonElement element, string property)
+    {
+        var share = element.GetProperty(property).GetDouble();
+        Require(share is >= 0 and <= 1, $"{property} must be from 0 to 1");
+        return share;
     }
 
     private static string ReadText(JsonElement element, string property)
