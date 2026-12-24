@@ -1,6 +1,6 @@
 # 0024. Drawing the plant
 
-Date: 2026-12-24 · Status: **Proposed**; style (3A) chosen by Colin 2026-12-24, the rest awaiting approval with `SPEC.md` §6
+Date: 2026-12-24 · Status: **Accepted** 2026-12-24 (Colin): 1A, 2A, 3A, 4A, 5A, 6B, 7B, D1 to D8
 
 Answers `KNOWN-GAPS.md` G5 (how the plant is drawn) and G17 (what the page says about a seed), and fills `SPEC.md` §6. The page (milestone 1.10) waits for it. No drawing code is written until this is decided and §6 is approved.
 

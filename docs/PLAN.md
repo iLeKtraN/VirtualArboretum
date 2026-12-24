@@ -40,6 +40,5 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 
 ## Next actions
 
-1. The page (milestone 1.10), with the service worker for web push, which needs G5 settled for the plant's picture.
-2. Rendering (G5): SPEC §6.
-3. Confirm the remaining assumptions in `KNOWN-GAPS.md` (stack, hosting).
+1. The page (milestone 1.10), with the service worker for web push, drawn as SPEC §6 says.
+2. Confirm the remaining assumptions in `KNOWN-GAPS.md` (stack, hosting).
