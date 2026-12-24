@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Added
+- The page (SPEC §7) in `web/src/page/`: sign in, plant a seed, see and tend the plant, name it, past plants and history. The API serves it from `wwwroot` after `npm run build`, with a content security policy. Notices on the page and the service worker follow. Spec v0.25.1, Architecture v0.17.
 - The drawing of the plant (ADR 0024, SPEC §6) in `web/src/drawing/`: every stage and condition, the mutated branch and its hidden traits, day and night, movement, and a description in words. `web/preview/` shows every state. New development tools: Vite, TypeScript, Vitest.
 - What the plant's picture is drawn from (ADR 0024, SPEC §6): `PlantLife.Look` works out what can be seen, `DescribeSeed` a seed packet; `GET /api/plant` and `GET /api/seeds` send them. The fixed environment's day follows the new setting `Plants:TimeZone`. Spec v0.25.0.
 - ADR `docs/adr/0024-drawing-the-plant.md` (G5, G17): where the picture comes from, what it is drawn with, its style, what the page is told, which traits are drawn now, and what a seed packet shows, with sketches. Accepted 2026-12-24 (1A, 2A, 3A, 4A, 5A, 6B, 7B, D1 to D8). Spec §6 approved, v0.24.1. G5, G17 and G18 closed.

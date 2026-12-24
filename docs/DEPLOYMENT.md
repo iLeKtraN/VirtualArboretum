@@ -55,10 +55,12 @@ dotnet run --project src/VirtualArboretum.Migrations -- --database VirtualArbore
 #   dotnet user-secrets set Push:Contact "<https: or mailto: address>" --project src/VirtualArboretum.Api
 #   (the contact goes to Google, Apple or Mozilla with every message, in case something is wrong with them;
 #    with new keys every device has to be added again)
-dotnet run --project src/VirtualArboretum.Api --environment Development
+#   (build the page first, so the API has it to serve; again after every change to it)
+cd web && npm install && npm run build && cd ..
+dotnet run --project src/VirtualArboretum.Api --environment Development      # then open http://localhost:5000
 
-# front end
-cd web && npm install && npm run dev
+# working on the page: changes show at once, and requests go to the API on port 5000, which must be running too
+cd web && npm run dev
 ```
 
 ## Configuration
@@ -75,7 +77,7 @@ cd web && npm install && npm run dev
 
 ## Release procedure
 
-TBD. Expected: build, run tests, apply migrations, publish, restart service, smoke test.
+TBD. Expected: build the page (`npm run build`), build, run tests, apply migrations, publish, restart service, smoke test.
 
 ## Backup and recovery
 

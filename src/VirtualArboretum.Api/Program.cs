@@ -1,4 +1,4 @@
-// The gardener's API (SPEC §7, ADR 0023).
+// The gardener's API and page (SPEC §7, ADR 0023).
 //
 //   dotnet run --project src/VirtualArboretum.Api                     serve
 //   dotnet run --project src/VirtualArboretum.Api -- hash-password    ask for a password and print the setting to store
@@ -72,6 +72,7 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+PageFiles.Use(app);
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

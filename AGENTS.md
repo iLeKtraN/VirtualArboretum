@@ -50,7 +50,8 @@ For the page, in `web/` (once `npm install` has run):
 ```
 npm run typecheck
 npm test
-npm run dev      # then open /preview/ to see the drawing in every state
+npm run dev      # needs the API on port 5000; /preview/ shows the drawing in every state without it
+npm run build    # typechecks, then writes the page to the API's wwwroot
 ```
 
 Run the `dotnet` commands from the repository root (`VirtualArboretum.slnx`). `global.json` selects the test runner; no SDK version is pinned. The database tests need `VIRTUALARBORETUM_TEST_SERVER`, a connection string to a SQL Server 2025 where they may create and drop their own database; without it they are skipped. A new environment adapter must pass `tests/Shared/EnvironmentContractTests.cs` (ADR 0019).

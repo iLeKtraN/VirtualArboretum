@@ -286,7 +286,7 @@ class Drawing {
     for (let i = 0; i < 3; i++) {
       const x = at.x + (i - 1) * 15;
       const y = at.y - 32 - (i % 2) * 9;
-      curls += `<path style="--turn:${i}" d="M${n(x)} ${n(y)}c-9 -9 9 -15 0 -25c-7 -9 5 -17 9 -10c2 5 -5 6 -5 2"/>`;
+      curls += `<path d="M${n(x)} ${n(y)}c-9 -9 9 -15 0 -25c-7 -9 5 -17 9 -10c2 5 -5 6 -5 2"/>`;
     }
     return `<g class="scent" fill="none" stroke="${colour}" stroke-width="1.5" stroke-linecap="round" opacity="${(0.35 + 0.5 * strength).toFixed(2)}">${curls}</g>`;
   }

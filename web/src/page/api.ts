@@ -1,0 +1,134 @@
+import type { Looks } from '../drawing/looks';
+
+/** The requests in ADR 0023. Names and codes are as the API sends them. */
+
+export type Stage = 'seed' | 'seedling' | 'vegetative' | 'flowering' | 'seeding' | 'senescent';
+export type Condition = 'healthy' | 'stressed' | 'wilting' | 'dying' | 'dormant' | 'dead';
+export type Trouble = 'dry' | 'too_wet' | 'hungry' | 'too_much_food';
+export type CareAction = 'water' | 'feed' | 'prune_spent_flowers' | 'prune_damage' | 'prune_sport' | 'touch';
+export type CareOutcome = 'recorded' | 'already_recorded' | 'plant_is_dead' | 'touch_not_recorded';
+export type CauseOfDeath = 'neglect' | 'old_age';
+
+export interface Meter {
+  /** 0 is empty and 1 is full. Above 1 is too much. */
+  level: number;
+  /** Below this the plant suffers. */
+  needBelow: number;
+  isNeededNow: boolean;
+  neededAt: string | null;
+}
+
+export interface Plant {
+  id: string;
+  name: string | null;
+  plantedAt: string;
+  seenAt: string;
+  stage: Stage;
+  condition: Condition;
+  troubles: Trouble[];
+  water: Meter;
+  food: Meter;
+  canPrune: { spentFlowers: boolean; damagedGrowth: boolean; branch: boolean };
+  discoveries: { code: string; name: string }[];
+  looks: Looks;
+  diedAt: string | null;
+  causeOfDeath: CauseOfDeath | null;
+}
+
+export interface Seed {
+  code: string;
+  name: string;
+  packet: { looks: Looks; lifeDays: number };
+}
+
+export interface PastPlant {
+  id: string;
+  name: string | null;
+  plantedAt: string;
+  stage: Stage;
+  diedAt: string | null;
+  causeOfDeath: CauseOfDeath | null;
+}
+
+export interface HistoryLine {
+  at: string;
+  /** An event kind, or `care`. */
+  kind: string;
+  care: CareAction | null;
+  detail: Record<string, string>;
+}
+
+/** The gardener has to sign in first. */
+export class SignedOutError extends Error {}
+
+/** The server said no, and why. */
+export class RefusedError extends Error {}
+
+/** No usable answer came, so whether the request was carried out isn't known. */
+export class UnreachableError extends Error {}
+
+export const api = {
+  signIn: async (password: string): Promise<void> => {
+    await send('POST', 'session', { password });
+  },
+  signOut: async (): Promise<void> => {
+    await send('DELETE', 'session');
+  },
+  getPlant: async (): Promise<Plant | null> => (await read<{ plant: Plant | null }>('GET', 'plant')).plant,
+  plant: async (seed: string, name: string): Promise<Plant> => (await read<{ plant: Plant }>('POST', 'plant', { seed, name })).plant,
+  care: (action: CareAction, requestId: string) =>
+    read<{ outcome: CareOutcome; plant: Plant }>('POST', 'plant/care', { action, requestId }),
+  listSeeds: () => read<Seed[]>('GET', 'seeds'),
+  listPastPlants: () => read<PastPlant[]>('GET', 'plants'),
+  getHistory: (id: string) => read<{ plant: PastPlant; history: HistoryLine[] }>('GET', `plants/${id}`),
+  rename: async (id: string, name: string): Promise<void> => {
+    await send('PUT', `plants/${id}/name`, { name });
+  },
+};
+
+async function read<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const answer = await send(method, path, body);
+  try {
+    return (await answer.json()) as T;
+  } catch {
+    throw new UnreachableError('The answer was cut off.');
+  }
+}
+
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
+  let answer: Response;
+  try {
+    answer = await fetch(`/api/${path}`, {
+      method,
+      signal: AbortSignal.timeout(20_000),
+      ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }),
+    });
+  } catch {
+    throw new UnreachableError('No answer.');
+  }
+
+  if (answer.ok) {
+    return answer;
+  }
+  if (answer.status === 401) {
+    throw new SignedOutError();
+  }
+  if (answer.status === 429) {
+    throw new RefusedError('Too many tries. Wait a minute, then try again.');
+  }
+  if (answer.status >= 500) {
+    throw new UnreachableError(`The server answered ${answer.status}.`);
+  }
+  const problem = (await answer.json().catch(() => null)) as { title?: string; detail?: string } | null;
+  throw new RefusedError(problem?.detail ?? problem?.title ?? `The server answered ${answer.status}.`);
+}
+
+/** Names one tap, so that sending it again doesn't count twice. */
+export function newRequestId(): string {
+  // crypto.randomUUID is missing when the page isn't served over https, as on a phone during development.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}

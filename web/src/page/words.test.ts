@@ -1,0 +1,66 @@
+import { describe, expect, test } from 'vitest';
+import { newRequestId, type HistoryLine, type Meter, type Plant } from './api';
+import { describeCondition, describeEvent, describeMeter, describeNeed, describeStage, partOfDay } from './words';
+
+// A Thursday, in the time zone of whoever runs the tests.
+const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute);
+const now = at(24, 14, 30);
+
+describe('when a need comes', () => {
+  test.each([
+    [at(24, 15, 10), 'within the hour'],
+    [at(24, 17), 'in a few hours'],
+    [at(24, 20), 'this evening'],
+    [at(25, 3), 'tonight'],
+    [at(25, 13), 'tomorrow afternoon'],
+    [at(26, 2), 'tomorrow night'],
+    [at(27, 8), 'on Sunday morning'],
+    [at(28, 1), 'on Sunday night'],
+  ])('%s', (time, words) => expect(partOfDay(time, now)).toBe(words));
+
+  test('a week or more away has a date', () => expect(partOfDay(at(31, 20), now)).toMatch(/^on .*31.* evening$/));
+
+  test('is left out when it is not in sight', () => {
+    const meter: Meter = { level: 0.8, needBelow: 0.35, isNeededNow: false, neededAt: null };
+    expect(describeNeed(meter, 'water', now)).toBe('');
+    expect(describeNeed({ ...meter, neededAt: at(25, 13).toISOString() }, 'water', now)).toBe('Needs water tomorrow afternoon');
+    expect(describeNeed({ ...meter, isNeededNow: true }, 'food', now)).toBe('Needs food now');
+  });
+});
+
+test('a meter above full says so', () => {
+  const meter: Meter = { level: 1.2, needBelow: 0.35, isNeededNow: false, neededAt: null };
+  expect(describeMeter(meter, 'Too wet')).toBe('Too wet');
+  expect(describeMeter({ ...meter, level: 0.642 }, 'Too wet')).toBe('64%');
+});
+
+test.each([
+  ['healthy', [], 'Healthy.'],
+  ['healthy', ['dry'], 'Healthy, but too dry.'],
+  ['stressed', ['dry', 'too_much_food'], 'Stressed. It is too dry and overfed.'],
+  ['wilting', [], 'Wilting, and recovering.'],
+] as const)('%s with %s', (condition, troubles, words) =>
+  expect(describeCondition({ condition, troubles, causeOfDeath: null } as unknown as Plant)).toBe(words));
+
+test.each([
+  ['stage_changed', { from: 'seed', to: 'seedling' }, 'It sprouted.'],
+  ['milestone', { code: 'full_bloom' }, 'It was in full bloom.'],
+  ['recovered', { from: 'dying', to: 'wilting' }, 'It got better, from dying to wilting.'],
+  ['died', { cause: 'old_age' }, 'It died of old age.'],
+  ['trait_discovered', { trait: 'LUM', trait_name: 'Bioluminescence', branch_key: 'sport-1' }, 'It showed a hidden trait: Bioluminescence, on its mutated branch.'],
+] as [string, Record<string, string>, string][])('history of %s', (kind, detail, words) => {
+  const line: HistoryLine = { at: now.toISOString(), kind, care: null, detail };
+  expect(describeEvent(line)).toBe(words);
+});
+
+test('a dead plant says how far it got and how long it lived', () => {
+  const plant = { stage: 'flowering', plantedAt: '2026-12-01T12:00:00Z', diedAt: '2026-12-23T18:00:00Z' } as Plant;
+  expect(describeStage(plant, now)).toBe('Flowered, and lived 22 days');
+  expect(describeStage({ ...plant, diedAt: null }, new Date('2026-12-04T13:00:00Z'))).toBe('In flower, 3 days old');
+});
+
+test('request ids are UUIDs, each different', () => {
+  const ids = Array.from({ length: 50 }, newRequestId);
+  expect(new Set(ids).size).toBe(50);
+  ids.forEach((id) => expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/));
+});

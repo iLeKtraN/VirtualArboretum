@@ -72,6 +72,32 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ThePageIsServedToAnyoneAndAllowsNothingFromElsewhere()
+    {
+        var folder = Directory.CreateTempSubdirectory("arboretum-page");
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "index.html"), "<title>Arboretum</title>", Token);
+            await File.WriteAllTextAsync(Path.Combine(folder.CreateSubdirectory("assets").FullName, "page-1a2b.js"), "", Token);
+            await using var program = Start(PasswordHash).WithWebHostBuilder(host => host.UseWebRoot(folder.FullName));
+            var page = Open(program);
+
+            var shell = await page.GetAsync("/", Token);
+            Assert.Contains("Arboretum", await shell.Content.ReadAsStringAsync(Token));
+            Assert.Equal("no-cache", shell.Headers.CacheControl!.ToString());
+            Assert.Contains("default-src 'self'", shell.Headers.GetValues("Content-Security-Policy").Single());
+            Assert.Contains("immutable", (await page.GetAsync("/assets/page-1a2b.js", Token)).Headers.CacheControl!.ToString());
+
+            var refused = await page.GetAsync("/api/plant", Token);
+            Assert.Equal((HttpStatusCode.Unauthorized, "no-store"), (refused.StatusCode, refused.Headers.CacheControl!.ToString()));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task GuessingIsSlowedDown()
     {
         for (var i = 0; i < 5; i++)

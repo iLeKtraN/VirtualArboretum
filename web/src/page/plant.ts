@@ -1,0 +1,284 @@
+import { describe } from '../drawing/describe';
+import { PlantPicture } from '../drawing/picture';
+import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type CareAction, type Meter, type Plant } from './api';
+import { askName, confirmCut } from './dialogs';
+import { make, type View } from './html';
+import { seedPackets } from './planting';
+import { careDone, describeCondition, describeMeter, describeNeed, describeStage, formatTime, nameOf } from './words';
+
+const refreshMs = 60_000;
+
+/** The gardener's plant and its care (SPEC §7.2 to §7.4). It keeps itself up to date until it is closed. */
+export class PlantView implements View {
+  readonly element = make('main', { class: 'plant' });
+
+  private readonly picture = new PlantPicture();
+  private readonly pictureWords = make('p', { id: 'picture-words', class: 'only-spoken' });
+  private readonly plate = make('button', { type: 'button', class: 'plate', 'aria-label': 'Touch the plant', 'aria-describedby': 'picture-words', onclick: () => void this.touch() }, this.picture.element);
+  private readonly name = make('h1');
+  private readonly summary = make('p', { class: 'summary' });
+  private readonly condition = make('p', { class: 'condition' });
+  private readonly status = make('p', { class: 'status', role: 'status' });
+  private readonly water = new MeterRow('Water', 'water', 'Too wet', () => void this.care('water'));
+  private readonly food = new MeterRow('Food', 'food', 'Too much food', () => void this.care('feed'), 'Feed');
+  private readonly pruneFlowers = make('button', { type: 'button', onclick: () => void this.care('prune_spent_flowers') }, 'Prune spent flowers');
+  private readonly trim = make('button', { type: 'button', onclick: () => void this.care('prune_damage') }, 'Trim damaged growth');
+  private readonly cut = make('button', { type: 'button', onclick: () => void this.cutBranch() }, 'Cut the mutated branch');
+  private readonly pruneAnyway = make('details', {},
+    make('summary', {}, 'Prune anyway'),
+    make('p', {}, 'There is nothing that needs pruning. This cuts healthy growth, which weakens the plant and makes it smaller for good.'),
+    make('button', { type: 'button', onclick: () => void this.care('prune_damage', 'Cut some healthy growth.') }, 'Cut healthy growth'));
+  private readonly discoveries = make('ul');
+  private readonly discoveriesPart = make('section', { class: 'discoveries' }, make('h2', {}, 'Discoveries'), this.discoveries);
+  private readonly caring = make('section', { class: 'care', 'aria-label': 'Care' },
+    this.water.element, this.food.element,
+    make('div', { class: 'pruning' }, this.pruneFlowers, this.trim, this.cut), this.pruneAnyway);
+  private readonly historyLink = make('a', {}, 'History');
+  private readonly planting = make('div');
+
+  private plant: Plant | null = null;
+  private isClosed = false;
+  private isBusy = false;
+  private isReachable = true;
+  /** Requests that may or may not have arrived. Trying again uses the same id. */
+  private readonly unanswered = new Map<CareAction, string>();
+  private readonly timer = window.setInterval(() => void this.refresh(), refreshMs);
+  private readonly onVisible = () => void this.refresh();
+
+  constructor(plant: Plant | null, private readonly onSignedOut: () => void) {
+    document.addEventListener('visibilitychange', this.onVisible);
+    this.show(plant);
+  }
+
+  close(): void {
+    this.isClosed = true;
+    clearInterval(this.timer);
+    document.removeEventListener('visibilitychange', this.onVisible);
+    delete document.documentElement.dataset.night;
+  }
+
+  private show(plant: Plant | null): void {
+    if (this.isClosed) {
+      return; // an answer that came too late
+    }
+    const before = this.plant;
+    const isNew = plant?.id !== before?.id || this.element.childElementCount === 0;
+    this.plant = plant;
+    this.isReachable = true;
+    if (isNew) {
+      this.layOut(plant);
+    }
+    if (plant === null) {
+      if (isNew) {
+        void this.offerSeeds();
+      }
+      return;
+    }
+
+    const now = new Date();
+    this.picture.show(plant.looks, plant.id);
+    this.pictureWords.textContent = describe(plant.looks);
+    document.documentElement.toggleAttribute('data-night', !plant.looks.isDaylight);
+    this.name.textContent = nameOf(plant);
+    this.summary.textContent = describeStage(plant, now);
+    setText(this.condition, describeCondition(plant));
+    this.condition.dataset.condition = plant.condition;
+    this.water.show(plant.water, now);
+    this.food.show(plant.food, now);
+    this.pruneFlowers.hidden = !plant.canPrune.spentFlowers;
+    this.trim.hidden = !plant.canPrune.damagedGrowth;
+    this.cut.hidden = !plant.canPrune.branch;
+    this.pruneAnyway.hidden = plant.canPrune.spentFlowers || plant.canPrune.damagedGrowth;
+    this.discoveries.replaceChildren(...plant.discoveries.map((found) => make('li', {}, found.name)));
+    this.discoveriesPart.hidden = plant.discoveries.length === 0;
+    this.caring.hidden = plant.condition === 'dead';
+    this.enable();
+
+    if (plant.condition === 'dead' && (isNew || before?.condition !== 'dead')) {
+      void this.offerSeeds();
+    }
+  }
+
+  private layOut(plant: Plant | null): void {
+    this.planting.replaceChildren();
+    if (plant === null) {
+      this.element.replaceChildren(make('div', { class: 'tending' }, make('h1', {}, 'Arboretum'), this.status, this.planting));
+      return;
+    }
+    this.historyLink.href = `#plant-${plant.id}`;
+    this.element.replaceChildren(
+      make('div', { class: 'stage' }, this.plate, this.pictureWords),
+      make('div', { class: 'tending' },
+        make('header', {}, this.name, make('button', { type: 'button', class: 'quiet', onclick: () => void this.rename() }, 'Rename')),
+        this.summary, this.condition, this.status, this.caring, this.discoveriesPart, this.planting,
+        make('nav', { 'aria-label': 'More' }, this.historyLink, make('a', { href: '#past' }, 'Past plants'), make('button', { type: 'button', class: 'quiet', onclick: () => void this.signOut() }, 'Sign out'))));
+  }
+
+  private async refresh(): Promise<void> {
+    if (document.hidden || this.isBusy) {
+      return;
+    }
+    await this.run(async () => {
+      this.show(await api.getPlant());
+      this.unanswered.clear(); // what is on show now says whether they counted
+      if (this.status.dataset.isProblem !== undefined) {
+        this.say('');
+      }
+    });
+  }
+
+  private async care(action: CareAction, done = careDone[action]): Promise<void> {
+    const requestId = this.unanswered.get(action) ?? newRequestId();
+    this.unanswered.set(action, requestId);
+    await this.run(async () => {
+      const { outcome, plant } = await api.care(action, requestId);
+      this.unanswered.delete(action);
+      this.show(plant);
+      if (outcome === 'plant_is_dead') {
+        this.say('The plant had already died, so nothing was recorded.');
+      } else if (outcome !== 'touch_not_recorded') {
+        this.say(done);
+      }
+    });
+  }
+
+  private async cutBranch(): Promise<void> {
+    if (await confirmCut()) {
+      await this.care('prune_sport');
+    }
+  }
+
+  // Leaves known to close do so at once. Any other tap is for the server to judge, since only it knows what is hidden.
+  private async touch(): Promise<void> {
+    if (this.plant === null || this.plant.condition === 'dead') {
+      return;
+    }
+    if (canClose(this.plant)) {
+      this.picture.touch();
+    } else if (!this.isBusy && this.isReachable) {
+      await this.care('touch');
+      if (canClose(this.plant)) {
+        this.picture.touch();
+      }
+    }
+  }
+
+  private async rename(): Promise<void> {
+    const { plant } = this;
+    const name = plant === null ? null : await askName(plant.name);
+    if (plant === null || name === null) {
+      return;
+    }
+    await this.run(async () => {
+      await api.rename(plant.id, name);
+      this.show(await api.getPlant());
+      this.say('Name saved.');
+    });
+  }
+
+  private async signOut(): Promise<void> {
+    await this.run(async () => {
+      await api.signOut();
+      this.onSignedOut();
+    });
+  }
+
+  private async offerSeeds(): Promise<void> {
+    await this.run(async () => {
+      const seeds = await api.listSeeds();
+      this.planting.replaceChildren(seedPackets(
+        seeds,
+        (plant) => {
+          this.show(plant);
+          this.say('Planted.');
+          scrollTo({ top: 0 });
+        },
+        (error) => this.fail(error)));
+    }, true);
+  }
+
+  /** Does one thing at a time, with the buttons off meanwhile. */
+  private async run(work: () => Promise<void>, evenIfBusy = false): Promise<void> {
+    if (this.isBusy && !evenIfBusy) {
+      return;
+    }
+    this.isBusy = true;
+    this.enable();
+    try {
+      await work();
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.isBusy = false;
+      this.enable();
+    }
+  }
+
+  private fail(error: unknown): void {
+    if (this.isClosed) {
+      return;
+    }
+    if (error instanceof SignedOutError) {
+      this.onSignedOut();
+    } else if (error instanceof RefusedError) {
+      this.say(error.message, true);
+    } else {
+      this.isReachable = false;
+      const from = this.plant === null ? '' : ` This is how it was at ${formatTime(new Date(this.plant.seenAt))}.`;
+      this.say(`Can't reach the arboretum.${from} Trying again every minute.`, true);
+      if (!(error instanceof UnreachableError)) {
+        console.error(error);
+      }
+    }
+  }
+
+  // Marked as busy rather than disabled while a request runs, so that the keyboard's place isn't lost.
+  private enable(): void {
+    this.caring.setAttribute('aria-busy', String(this.isBusy));
+    for (const button of this.element.querySelectorAll<HTMLButtonElement>('.care button, header button')) {
+      button.disabled = !this.isReachable;
+    }
+  }
+
+  private say(text: string, isProblem = false): void {
+    this.status.textContent = text;
+    this.status.toggleAttribute('data-is-problem', isProblem);
+  }
+}
+
+const canClose = ({ looks }: Plant): boolean => (looks.branch?.part?.closingSpeed ?? looks.plant.closingSpeed) !== null;
+
+/** Leaves the same words alone, so that a screen reader doesn't read them out again. */
+function setText(element: HTMLElement, text: string): void {
+  if (element.textContent !== text) {
+    element.textContent = text;
+  }
+}
+
+class MeterRow {
+  readonly element: HTMLElement;
+  private readonly fill = make('div', { class: 'fill' });
+  private readonly line = make('div', { class: 'line' });
+  private readonly level = make('span', { class: 'level' });
+  private readonly need = make('p', { class: 'need' });
+  private readonly bar: HTMLElement;
+
+  constructor(name: string, private readonly what: string, private readonly tooMuch: string, onCare: () => void, action = name) {
+    this.bar = make('div', { class: 'bar', role: 'meter', 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': 100 }, this.fill, this.line);
+    this.element = make('div', { class: `meter ${what}` },
+      make('div', { class: 'reading' }, make('p', {}, `${name} `, this.level), this.bar, this.need),
+      make('button', { type: 'button', class: 'main-action', onclick: onCare }, action));
+  }
+
+  show(meter: Meter, now: Date): void {
+    const [level, need] = [describeMeter(meter, this.tooMuch), describeNeed(meter, this.what, now)];
+    this.level.textContent = level;
+    this.need.textContent = need;
+    this.fill.style.width = `${Math.min(1, meter.level) * 100}%`;
+    this.line.style.left = `${meter.needBelow * 100}%`;
+    this.bar.setAttribute('aria-valuenow', String(Math.round(Math.min(1, meter.level) * 100)));
+    this.bar.setAttribute('aria-valuetext', [level, need].filter((text) => text !== '').join('. '));
+    this.element.classList.toggle('is-low', meter.isNeededNow);
+    this.element.classList.toggle('is-over', meter.level > 1);
+  }
+}

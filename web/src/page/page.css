@@ -1,0 +1,446 @@
+:root {
+  color-scheme: light;
+  --paper: #f3ecd9;
+  --panel: #fbf8ef;
+  --ink: #23382b;
+  --soft-ink: #56655a;
+  --line: #cfc9b4;
+  --action: #2f5d40;
+  --on-action: #ffffff;
+  --water: #2f7597;
+  --food: #a8741a;
+  --alarm: #a82c26;
+  --plant-name: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+}
+
+:root[data-night] {
+  color-scheme: dark;
+  --paper: #1a2440;
+  --panel: #111a31;
+  --ink: #e8ead9;
+  --soft-ink: #aeb8c4;
+  --line: #3a4868;
+  --action: #a9c97f;
+  --on-action: #14210f;
+  --water: #6fb7da;
+  --food: #dfb052;
+  --alarm: #ff9a8c;
+}
+
+*,
+*::before {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  font: 1.0625rem/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--panel);
+  transition: background-color 1.2s, color 1.2s;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--plant-name);
+  font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: 2.25rem;
+}
+
+h2 {
+  font-size: 1.375rem;
+}
+
+h3 {
+  font-size: 1.5rem;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--action);
+}
+
+button,
+input {
+  min-height: 2.75rem;
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0.4rem 1rem;
+  border: 1.5px solid var(--action);
+  border-radius: 0.5rem;
+  color: var(--action);
+  background: transparent;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.main-action {
+  color: var(--on-action);
+  background: var(--action);
+}
+
+.quiet {
+  border-color: transparent;
+  padding-inline: 0.25rem;
+  text-decoration: underline;
+}
+
+input {
+  width: 100%;
+  padding: 0.4rem 0.75rem;
+  border: 1.5px solid var(--soft-ink);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--food);
+  outline-offset: 2px;
+}
+
+/* The plant fills the top of a phone, or the left half of a wide window. */
+
+.stage {
+  background: var(--paper);
+  transition: background-color 1.2s;
+}
+
+.plate {
+  display: block;
+  width: 100%;
+  height: clamp(18rem, 56svh, 40rem);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.plate:focus-visible {
+  outline-offset: -4px;
+}
+
+/* The picture has room for a tall plant. The name below doesn't need the soil's lower margin. */
+.plate .picture {
+  height: 108%;
+}
+
+.tending {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 2.5rem;
+}
+
+.tending header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.summary {
+  margin-top: -0.75rem;
+  color: var(--soft-ink);
+}
+
+.condition {
+  font-size: 1.25rem;
+}
+
+.condition:is([data-condition='wilting'], [data-condition='dying']) {
+  color: var(--alarm);
+}
+
+.status:empty {
+  display: none;
+}
+
+.status {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--paper);
+}
+
+.status[data-is-problem],
+.problem {
+  color: var(--alarm);
+}
+
+.care {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.care[aria-busy='true'] button {
+  cursor: progress;
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem;
+  gap: 1rem;
+  align-items: center;
+}
+
+.reading {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.level {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  position: relative;
+  height: 0.875rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 0.2rem;
+}
+
+.fill {
+  height: 100%;
+  background: var(--colour);
+  transition: width 0.8s;
+}
+
+.water {
+  --colour: var(--water);
+}
+
+.food {
+  --colour: var(--food);
+}
+
+.is-over .fill {
+  background: repeating-linear-gradient(-45deg, var(--colour) 0 6px, var(--panel) 6px 9px);
+}
+
+/* Below this the plant suffers. */
+.line {
+  position: absolute;
+  inset-block: -5px;
+  width: 2px;
+  background: var(--ink);
+}
+
+.need {
+  min-height: 1.5em;
+  font-size: 0.9375rem;
+  color: var(--soft-ink);
+}
+
+.is-low .need {
+  font-weight: 600;
+  color: var(--alarm);
+}
+
+.pruning {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.pruning:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+summary {
+  min-height: 2.75rem;
+  align-content: center;
+  color: var(--soft-ink);
+  cursor: pointer;
+}
+
+details p {
+  margin-bottom: 0.75rem;
+}
+
+.discoveries ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  align-items: center;
+}
+
+nav a {
+  min-height: 2.75rem;
+  align-content: center;
+}
+
+.packet {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.packet-front {
+  height: 13rem;
+  border: 1.5px solid var(--ink);
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.packet-back {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+}
+
+.packet-back label {
+  margin-bottom: -0.35rem;
+}
+
+.sign-in {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 22rem;
+  margin: 0 auto;
+  padding: 20svh 1.25rem 2rem;
+}
+
+.sign-in form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sign-in label {
+  margin-bottom: -0.5rem;
+}
+
+.problem:empty {
+  display: none;
+}
+
+.reading-page {
+  display: grid;
+  gap: 1rem;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 3rem;
+  justify-items: start;
+}
+
+.past,
+.history {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.past a {
+  font: 600 1.25rem var(--plant-name);
+}
+
+.history {
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.history li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+}
+
+.history time,
+.care-given {
+  color: var(--soft-ink);
+}
+
+dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 0.5rem;
+  color: var(--ink);
+  background: var(--panel);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+dialog form {
+  display: grid;
+  gap: 1rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.only-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (width >= 56rem) {
+  .plant:has(.stage) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(24rem, 1fr);
+    min-height: 100svh;
+  }
+
+  .plate {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+
+  .plant:has(.stage) .tending {
+    margin: 0;
+    padding: 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .stage,
+  .fill {
+    transition: none;
+  }
+}

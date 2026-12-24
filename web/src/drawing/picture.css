@@ -32,7 +32,15 @@
 }
 
 .picture .scent path {
-  animation: drift 6s linear calc(var(--moving-since) - var(--turn) * 2s) infinite;
+  animation: drift 6s linear calc(var(--moving-since) - var(--turn, 0) * 2s) infinite;
+}
+
+.picture .scent path:nth-child(2) {
+  --turn: 1;
+}
+
+.picture .scent path:nth-child(3) {
+  --turn: 2;
 }
 
 .picture .falling > * {
