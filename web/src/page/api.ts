@@ -58,6 +58,53 @@ export interface HistoryLine {
   detail: Record<string, string>;
 }
 
+export interface Notice {
+  id: string;
+  kind: string;
+  level: string;
+  title: string;
+  body: string;
+  occurredAt: string;
+  plantId: string | null;
+  isRead: boolean;
+}
+
+/** `unread` counts older ones too, which aren't in the list. */
+export interface NoticeList {
+  unread: number;
+  notices: Notice[];
+}
+
+interface Option {
+  code: string;
+  name: string;
+  description: string;
+}
+
+/** What there is to choose from. Levels come lowest first. */
+export interface NoticeOptions {
+  channels: (Option & { defaultMinLevel: string })[];
+  levels: Option[];
+  categories: Option[];
+  kinds: (Option & { category: string; level: string })[];
+}
+
+/** The most specific rule counts: kind, then category, then neither. */
+export interface NoticeRule {
+  channel: string;
+  category: string | null;
+  kind: string | null;
+  minLevel: string;
+  isEnabled: boolean;
+}
+
+export interface Device {
+  id: number;
+  label: string | null;
+  addedAt: string;
+  lastSentAt: string | null;
+}
+
 /** The gardener has to sign in first. */
 export class SignedOutError extends Error {}
 
@@ -83,6 +130,24 @@ export const api = {
   getHistory: (id: string) => read<{ plant: PastPlant; history: HistoryLine[] }>('GET', `plants/${id}`),
   rename: async (id: string, name: string): Promise<void> => {
     await send('PUT', `plants/${id}/name`, { name });
+  },
+  listNotices: () => read<NoticeList>('GET', 'notices'),
+  markRead: async (newestSeen: string): Promise<void> => {
+    await send('POST', 'notices/read', { newestSeen });
+  },
+  dismiss: async (id: string): Promise<void> => {
+    await send('DELETE', `notices/${id}`);
+  },
+  getNoticeSettings: () => read<{ options: NoticeOptions; rules: NoticeRule[] }>('GET', 'notices/settings'),
+  saveNoticeRules: async (rules: NoticeRule[]): Promise<void> => {
+    await send('PUT', 'notices/settings', { rules });
+  },
+  /** `publicKey` is null if the server can't send to devices. */
+  getPush: () => read<{ publicKey: string | null; devices: Device[] }>('GET', 'push'),
+  addDevice: async (subscription: PushSubscriptionJSON, label: string): Promise<number> =>
+    (await read<{ id: number }>('POST', 'push/devices', { subscription, label })).id,
+  removeDevice: async (id: number): Promise<void> => {
+    await send('DELETE', `push/devices/${id}`);
   },
 };
 

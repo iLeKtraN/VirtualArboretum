@@ -2,7 +2,7 @@ import { type HistoryLine, type PastPlant } from './api';
 import { make, type View } from './html';
 import { describeEvent, describePast, formatDate, formatTime, nameOf } from './words';
 
-const back = (): HTMLElement => make('nav', { 'aria-label': 'Back' }, make('a', { href: '#' }, 'Back to the plant'));
+export const back = (): HTMLElement => make('nav', { 'aria-label': 'Back' }, make('a', { href: '#' }, 'Back to the plant'));
 
 export function pastPlantsView(plants: readonly PastPlant[]): View {
   return {

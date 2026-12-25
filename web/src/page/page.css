@@ -76,7 +76,8 @@ a {
 }
 
 button,
-input {
+input,
+select {
   min-height: 2.75rem;
   font: inherit;
   color: inherit;
@@ -107,7 +108,8 @@ button:disabled {
   text-decoration: underline;
 }
 
-input {
+input,
+select {
   width: 100%;
   padding: 0.4rem 0.75rem;
   border: 1.5px solid var(--soft-ink);
@@ -384,6 +386,111 @@ nav a {
 .history time,
 .care-given {
   color: var(--soft-ink);
+}
+
+nav a[data-has-new] {
+  font-weight: 600;
+}
+
+.notices,
+.devices ul {
+  display: grid;
+  gap: 1.25rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notices li {
+  display: grid;
+  gap: 0.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1.5px solid var(--line);
+}
+
+.notices :is([data-level='urgent'], [data-level='important']) h2 {
+  color: var(--alarm);
+}
+
+.new {
+  margin-left: 0.6rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.3rem;
+  font: 600 0.8125rem/1.4 system-ui, sans-serif;
+  color: var(--on-action);
+  background: var(--action);
+  vertical-align: middle;
+}
+
+.notices footer,
+.devices li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.notices time {
+  font-size: 0.9375rem;
+  color: var(--soft-ink);
+}
+
+.devices,
+.devices > div,
+.devices form,
+.choosing {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  width: 100%;
+}
+
+.devices ul:empty {
+  display: none;
+}
+
+.devices label {
+  margin-bottom: -0.5rem;
+}
+
+.choosing {
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+fieldset {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.channel > legend {
+  margin-bottom: 0.5rem;
+  font: 600 1.375rem/1.15 var(--plant-name);
+}
+
+.channel fieldset {
+  margin-bottom: 1rem;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 12rem);
+  gap: 1rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.choice label {
+  margin: 0;
 }
 
 dialog {

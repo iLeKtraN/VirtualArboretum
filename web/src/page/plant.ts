@@ -33,6 +33,7 @@ export class PlantView implements View {
   private readonly caring = make('section', { class: 'care', 'aria-label': 'Care' },
     this.water.element, this.food.element,
     make('div', { class: 'pruning' }, this.pruneFlowers, this.trim, this.cut), this.pruneAnyway);
+  private readonly noticesLink = make('a', { href: '#notices' }, 'Notices');
   private readonly historyLink = make('a', {}, 'History');
   private readonly planting = make('div');
 
@@ -48,6 +49,7 @@ export class PlantView implements View {
   constructor(plant: Plant | null, private readonly onSignedOut: () => void) {
     document.addEventListener('visibilitychange', this.onVisible);
     this.show(plant);
+    void this.countUnread();
   }
 
   close(): void {
@@ -111,7 +113,7 @@ export class PlantView implements View {
       make('div', { class: 'tending' },
         make('header', {}, this.name, make('button', { type: 'button', class: 'quiet', onclick: () => void this.rename() }, 'Rename')),
         this.summary, this.condition, this.status, this.caring, this.discoveriesPart, this.planting,
-        make('nav', { 'aria-label': 'More' }, this.historyLink, make('a', { href: '#past' }, 'Past plants'), make('button', { type: 'button', class: 'quiet', onclick: () => void this.signOut() }, 'Sign out'))));
+        make('nav', { 'aria-label': 'More' }, this.noticesLink, this.historyLink, make('a', { href: '#past' }, 'Past plants'), make('button', { type: 'button', class: 'quiet', onclick: () => void this.signOut() }, 'Sign out'))));
   }
 
   private async refresh(): Promise<void> {
@@ -125,6 +127,17 @@ export class PlantView implements View {
         this.say('');
       }
     });
+    await this.countUnread();
+  }
+
+  private async countUnread(): Promise<void> {
+    try {
+      const { unread } = await api.listNotices();
+      setText(this.noticesLink, unread === 0 ? 'Notices' : `Notices (${unread} new)`);
+      this.noticesLink.toggleAttribute('data-has-new', unread > 0);
+    } catch {
+      // The count can wait a minute. If something is wrong, asking for the plant says so.
+    }
   }
 
   private async care(action: CareAction, done = careDone[action]): Promise<void> {
