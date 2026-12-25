@@ -26,7 +26,7 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 | 1.7 | Plant core | Genome, life cycle, clocks, care, with deterministic tests | Done |
 | 1.8 | Fixed environment adapter | Scripted environments for tests and demo | Fixed environment done; conditions that change over time when a test needs them |
 | 1.9 | Persistence and API | Plant saved, restored and caught up; care commands | Done: `PlantStore`, `GardenStore`, the API, in-app notices and web push |
-| 1.10 | Front end | Gardener can view and tend the plant | Page and drawing done; notices on the page and the service worker left |
+| 1.10 | Front end | Gardener can view and tend the plant | Done; to be tried on a real phone |
 | 1.11 | Self-hosted deployment | Runs on Colin's own host per `DEPLOYMENT.md` | ○ |
 
 ## Phase notes
@@ -40,5 +40,5 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 
 ## Next actions
 
-1. Notices on the page and the service worker for web push (rest of milestone 1.10).
+1. First run on Colin's PC, then the acceptance criteria (SPEC §9).
 2. Confirm the remaining assumptions in `KNOWN-GAPS.md` (stack, hosting).

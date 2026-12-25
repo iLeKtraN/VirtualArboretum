@@ -1,6 +1,9 @@
 import { api, SignedOutError } from './page/api';
 import { make, type View } from './page/html';
+import { keepDevice } from './page/device';
 import { historyView, pastPlantsView } from './page/past';
+import { noticesView } from './page/notices';
+import { noticeSettingsView } from './page/noticeSettings';
 import { PlantView } from './page/plant';
 import { signInView } from './page/signIn';
 
@@ -17,7 +20,7 @@ function show(view: View): void {
 
 const askToSignIn = (): void => show(signInView(() => void open()));
 
-/** Shows what the address asks for: the plant, `#past`, or `#plant-` and an id for a history. */
+/** Shows what the address asks for: the plant, `#notices`, `#notice-settings`, `#past`, or `#plant-` and an id for a history. */
 async function open(): Promise<void> {
   const turn = ++latest;
   try {
@@ -48,13 +51,31 @@ async function load(hash: string): Promise<View> {
   if (hash === '#past') {
     return pastPlantsView(await api.listPastPlants());
   }
+  if (hash === '#notices') {
+    return noticesView(await api.listNotices(), askToSignIn);
+  }
+  if (hash === '#notice-settings') {
+    const [{ options, rules }, push] = await Promise.all([api.getNoticeSettings(), api.getPush()]);
+    return noticeSettingsView(options, rules, push, askToSignIn);
+  }
   const id = /^#plant-([0-9a-f-]{36})$/.exec(hash)?.[1];
   if (id !== undefined) {
     const { plant, history } = await api.getHistory(id);
     return historyView(plant, history);
   }
-  return new PlantView(await api.getPlant(), askToSignIn);
+  const plant = await api.getPlant();
+  void keepDevice();
+  return new PlantView(plant, askToSignIn);
 }
 
 addEventListener('hashchange', () => void open());
+// The gardener tapped a notice while the page was open. Browsers have no service workers on an address without https.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (event.data === 'show-plant') {
+      location.hash = '';
+    }
+  });
+  navigator.serviceWorker.startMessages();
+}
 void open();

@@ -62,6 +62,8 @@ dotnet run --project src/VirtualArboretum.Api -- --environment Development      
 
 # working on the page: changes show at once, and requests go to the API on port 5000, which must be running too
 cd web && npm run dev
+#   (notices on a device only work in the built page. Browsers allow them on https, and on http only for localhost on the
+#    same computer, so a phone needs the page to be hosted with https first)
 ```
 
 ## Configuration

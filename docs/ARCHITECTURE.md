@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.17 · Draft · Phase 1 focus
+Version 0.18 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -144,9 +144,11 @@ Strict TypeScript, Vite and plain CSS with custom properties, with no framework 
 
 `web/src/drawing/` draws the plant (ADR 0024). `drawPlant` turns the looks from the API into SVG text and reads nothing else, so it can be tested without a browser. `PlantPicture` puts that on the page and moves from one state to the next by drawing the states in between; `picture.css` holds the movement that never stops. `describe` says the same in words. `web/preview/` shows every state without the API.
 
-`web/src/page/` is the page (SPEC §7): `api.ts` makes the requests, `words.ts` holds every sentence worked out from the plant, and `plant.ts`, `planting.ts`, `past.ts`, `signIn.ts` and `dialogs.ts` are what is on screen. `main.ts` chooses between them by the address after `#`. A care request that is sent again after a lost connection keeps its id, so it counts once. The page has no notices yet.
+`web/src/page/` is the page (SPEC §7): `api.ts` makes the requests, `words.ts` holds every sentence worked out from the plant, and `plant.ts`, `planting.ts`, `past.ts`, `signIn.ts` and `dialogs.ts` are what is on screen. `main.ts` chooses between them by the address after `#`. A care request that is sent again after a lost connection keeps its id, so it counts once.
 
 `npm run build` writes the page to the API's `wwwroot` (not in git), and the API serves it from the same address as its requests. `PageFiles` adds a content security policy that allows nothing from elsewhere and no inline scripts or styles, so the drawing sets no `style` attributes.
+
+Notices (SPEC §7.6): `notices.ts` is the list, `noticeSettings.ts` the choices and devices, and `noticeChoices.ts` turns the choices into ADR 0016's rules and back. It offers a level per channel and "always" or "never" per kind; a rule for a category, which the page never writes, shows as its kinds. `device.ts` subscribes the browser and, when the plant is opened, tells the server if the browser has replaced its subscription. `web/worker/worker.ts` is the service worker, built to `/worker.js`: it shows what is pushed and opens the plant on a tap, and keeps nothing for use offline. `app.webmanifest` and the icons, drawn from `icon.svg`, let the page be added to a home screen, which iPhones need before they allow notices.
 
 ## Proposed solution layout (Assumption)
 
