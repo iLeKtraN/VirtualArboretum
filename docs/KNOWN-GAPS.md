@@ -7,7 +7,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | # | Gap | Blocks | Notes |
 | --- | --- | --- | --- |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
-| G19 | Should plants with the same genes differ a little in how they live (height, pace), or only in the shape they are drawn with, as now? Asked by Colin 2026-12-24, who chose small differences in how they live. What and how much: ADR 0025, proposed. Best settled before the first real plant | Core rules, if yes | SPEC §3, ADR 0024 D1 |
 
 ## Open: World layer (Phases 2–5, deferred)
 
@@ -74,3 +73,4 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G17 | What a seed says before planting: a packet worked out from the genes that show | ADR 0024, SPEC §6.5 | 2026-12-24 |
 | G18 | The fixed day follows a time zone set on the host (`Plants:TimeZone`, America/Los_Angeles) | ADR 0024, SPEC §6.6 | 2026-12-24 |
 | A3 | Front end: TypeScript and Vite, plain CSS, no framework | ARCHITECTURE | 2026-12-24 |
+| G19 | Plants with the same genes differ a little in height, flowering day and lifespan (5%), from their own seed and not inherited | ADR 0025, SPEC §3.2 | 2026-12-24 |

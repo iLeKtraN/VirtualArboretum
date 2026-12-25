@@ -31,7 +31,7 @@ internal sealed class Portrait(PlantLife life)
     public PlantLooks Draw(PlantCheckpoint plant, bool isDaylight)
     {
         var (age, condition) = (plant.BiologicalAgeSeconds, plant.State.Condition);
-        var fullHeight = (double)life.Phenotype.GetValue("HGT") * life.HeightShare(condition);
+        var fullHeight = life.FullHeightCm * life.HeightShare(condition);
         var fullLeafPairs = Math.Max(FewestLeafPairs, fullHeight / CmPerLeafPair);
         var leafPairs = Along(age, (_trueLeaves, 0), (_secondLeafPair, 1), (_fullLeaf, fullLeafPairs));
         var (seeding, ageing) = (ShareOf(LifeStage.Seeding, plant), ShareOf(LifeStage.Senescent, plant));
@@ -54,7 +54,7 @@ internal sealed class Portrait(PlantLife life)
     private FlowerLooks DrawFlowers(PlantCheckpoint plant, double seeding)
     {
         var age = plant.BiologicalAgeSeconds;
-        var most = Math.Max(1, Math.Round((double)life.Phenotype.GetValue("HGT") * FlowersPerCm * life.FlowerShare(plant.State.Condition)));
+        var most = Math.Max(1, Math.Round(life.FullHeightCm * FlowersPerCm * life.FlowerShare(plant.State.Condition)));
         var opened = age < _firstFlower ? 0 : Along(age, (_firstFlower, Math.Min(1, most)), (_fullBloom, most));
         return new FlowerLooks(
             Round(Along(age, (_budsForming, 0), (_firstFlower, most))),

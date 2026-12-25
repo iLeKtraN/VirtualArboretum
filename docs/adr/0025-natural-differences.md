@@ -1,9 +1,8 @@
 # 0025. Natural differences between plants
 
-Date: 2026-12-24 · Status: **Proposed**
+Date: 2026-12-24 · Status: **Accepted** 2026-12-24 (Colin): 1B, 2B, I1 to I6
 
-Answers `KNOWN-GAPS.md` G19. Colin asked whether plants of the same kind are identical, and chose small natural differences (2026-12-24). This settles what differs and by how much. No code is written until it is accepted.
-
+Answers `KNOWN-GAPS.md` G19. Colin asked whether plants of the same kind are identical, and chose small natural differences (2026-12-24). This settles what differs and by how much. 
 ## Context
 
 As built, two plants with the same genes, planting time and care live the same life. They are drawn a little differently (ADR 0024, D1), and about 1 in 20 has a mutated branch (ADR 0021). There is one kind of seed until breeding (Phase 3), so one plant after another would reach the same height and flower on the same day.
@@ -40,17 +39,17 @@ A would pass unseen by someone growing one plant at a time. With C, chance start
 | --- | --- |
 | I1 | The factors come from the plant's own random seed, each under its own name. They are worked out when needed, so nothing new is stored and no migration is needed. The same seed always gives the same plant |
 | I2 | The size is in the rules file (`individuality`). `core-rules.v0001.json` is amended in place, since no real plant has been planted under it. A later change holds only for plants planted after it |
-| I3 | Differences are not inherited. Breeding passes on genes only |
+| I3 | Differences are not inherited. Breeding (Phase 3) passes on genes only: a plant whose genes say 80 cm has tall offspring, one that reached 69 cm by luck does not |
 | I4 | A seed packet describes the kind ("about 65 cm tall, about 27 days"), not the plant to come. The page says nothing about a plant's own factors; the gardener finds out by growing it |
 | I5 | Care still acts as before, on top of the plant's own height. The number of flowers follows the height, as now |
 | I6 | The odds of a mutation or hidden trait don't change |
 
-## Text for the spec, if accepted as recommended
+## Text in the spec
 
 > **Natural differences (`adr/0025-natural-differences.md`):** each plant's height, time to first flower and time from first flower to death differ from its genes' values by its own fixed factors, typically up to 5%, drawn from its random seed. They are not inherited.
 
 ## Consequences
 
 - `PlantLife` applies the factors to `HGT`, `MAT` and `LONG` when it sets up a life, and the seed packet leaves them out.
-- Tests that expect exact days use a rules file with the size set to 0. New tests check the spread, that the same seed gives the same life, and that splitting a catch-up still changes nothing.
+- Tests that expect exact days use the rules with the size set to 0. New tests check the spread and that the same seed gives the same life, and the random-schedule tests run with the differences on.
 - Best done before the first real seed is planted, so that every real plant has it.

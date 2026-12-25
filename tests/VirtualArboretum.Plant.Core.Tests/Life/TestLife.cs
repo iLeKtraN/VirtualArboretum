@@ -23,7 +23,11 @@ internal sealed class TestLife
 
     public static string RulesJson { get; } = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", "core-rules.v0001.json"));
 
-    public static CoreRules Rules { get; } = CoreRules.Parse(RulesJson);
+    /// <summary>The rules as they are, with every plant a little different.</summary>
+    public static CoreRules RealRules { get; } = CoreRules.Parse(RulesJson);
+
+    /// <summary>The same without those differences (ADR 0025), so that a test can name exact days and heights.</summary>
+    public static CoreRules Rules { get; } = RealRules with { Individuality = new IndividualityRules(Spread: 0) };
 
     public DateTimeOffset PlantedAt { get; }
 
@@ -115,7 +119,7 @@ internal sealed class TestLife
     public static long SeedWithSport(Genome genome, Func<Sport, bool> wanted)
     {
         var options = new SportOptions(genome);
-        var plan = new LifePlan(Phenotype.Express(genome), Rules.GetGrowthForm("a"));
+        var plan = new LifePlan(Phenotype.Express(genome), Rules.GetGrowthForm("a"), Individuality.None);
         for (var seed = 0L; ; seed++)
         {
             if (options.Draw(seed, plan, Rules.Sports) is { } sport && wanted(sport))

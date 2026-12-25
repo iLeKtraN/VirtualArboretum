@@ -18,6 +18,7 @@ public sealed record CoreRules(
     QualityRules Quality,
     TraitRules Traits,
     SportRules Sports,
+    IndividualityRules Individuality,
     IReadOnlyDictionary<string, GrowthFormRules> GrowthForms)
 {
     private const int SupportedFormatVersion = 1;
@@ -65,6 +66,7 @@ public sealed record CoreRules(
         Require(Stress.BandMargin >= 0 && Stress.BandMargin < Stress.Bands.Stressed, "band_margin must be smaller than the first band");
         Require(Quality.AverageLow < Quality.AverageHigh, "quality average_low must be below average_high");
         Require(Sports.CompletesTraitShare is >= 0 and <= 1, "sports completes_trait_share must be from 0 to 1");
+        Require(Individuality.Spread is >= 0 and <= 0.2, "individuality spread must be from 0 to 0.2");
         Require(GrowthForms.Count > 0, "there are no growth forms");
 
         foreach (var (code, form) in GrowthForms)
@@ -164,6 +166,10 @@ public sealed record FullMoonRules(double PhaseWindow);
 /// <summary>How sports are shared out (ADR 0021).</summary>
 /// <param name="CompletesTraitShare">The share that complete a hidden trait the plant is one change away from.</param>
 public sealed record SportRules(double CompletesTraitShare);
+
+/// <summary>How much plants with the same genes differ (ADR 0025).</summary>
+/// <param name="Spread">The standard deviation, as a share of what the genes give.</param>
+public sealed record IndividualityRules(double Spread);
 
 /// <summary>What differs between annuals, shrubs and trees.</summary>
 public sealed record GrowthFormRules(

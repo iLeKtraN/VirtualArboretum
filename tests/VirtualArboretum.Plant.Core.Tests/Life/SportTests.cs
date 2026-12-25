@@ -10,7 +10,7 @@ public class SportTests
 {
     private const long Day = 86400;
 
-    private static readonly LifePlan Plan = new(Phenotype.Express(TestGenetics.Founder), TestLife.Rules.GetGrowthForm("a"));
+    private static readonly LifePlan Plan = new(Phenotype.Express(TestGenetics.Founder), TestLife.Rules.GetGrowthForm("a"), Individuality.None);
 
     // The odds Colin chose in ADR 0021, 1C, over enough plants to see the rarest kinds.
     [Fact]
@@ -236,7 +236,7 @@ public class SportTests
     private static List<Sport> Draw(Genome genome, int lives)
     {
         var options = new SportOptions(genome);
-        var plan = new LifePlan(Phenotype.Express(genome), TestLife.Rules.GetGrowthForm("a"));
+        var plan = new LifePlan(Phenotype.Express(genome), TestLife.Rules.GetGrowthForm("a"), Individuality.None);
         return [.. Enumerable.Range(0, lives).Select(seed => options.Draw(seed, plan, TestLife.Rules.Sports)).OfType<Sport>()];
     }
 

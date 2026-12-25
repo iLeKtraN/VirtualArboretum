@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.25.2 · Status: **Draft; §3 to §8 approved** · Owner: Colin
+Version 0.26.0 · Status: **Draft; §3 to §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -101,6 +101,8 @@ Settled shape (from the handoff): genetic principles applied loosely, with room 
 - Founder: M1 and M2 loci silent on both strings with varied parameters; for each M3 trait the founder carries one recessive piece at one locus only.
 - **Sports and discovery (accepted 2026-12-24, `adr/0021-sports-and-trait-discovery.md`):** 1 in 20 lives has one sport, settled by the plant's seed, and it always shows. 48 in 50 change the branch's looks, 1 in 50 completes a hidden trait the plant is one change away from, and 1 in 50 switches on a dormant single-activation trait. A change to flowers waits for the first flower. Only sticky traps on a branch affect the plant's life. The gardener can cut the branch for good, at the price of a healthy cut. A trait counts as discovered the first time it shows (table in the ADR); touch-closing leaves are discovered by the first tap that closes them, recorded as the care action `touch`. Predictions never reveal a coming sport or discovery.
 - Stage durations (§3.3) are shares of `MAT` and `LONG`, set per growth form (`GF`) in the rules file (ADR 0017). `MAT` and `LONG` ranges widen when the first shrub or tree founder is authored (catalogue change, no migration).
+
+- **Natural differences (accepted 2026-12-24, `adr/0025-natural-differences.md`):** each plant's height, time to first flower and time from first flower to death differ from its genes' values by its own fixed factors, typically up to 5%, drawn from its random seed. They are not inherited; genes are.
 
 ### 3.3 Life cycle stages
 **Accepted 2026-12-10 (`adr/0010-life-cycle-stages.md`).** Six stages for every growth form: `seed`, `seedling`, `vegetative`, `flowering`, `seeding`, `senescent`. Separate axes, not stages: alive (`plant.is_alive`), condition (§4.1 bands) and dormancy (`state.dormancy`, reason `drought` in Phase 1, `winter` from Phase 2). Germination is the `seed` to `seedling` transition. Death sets `is_alive = 0`; the stage freezes where the plant died; the `died` event records the cause (`neglect`, `old_age`).

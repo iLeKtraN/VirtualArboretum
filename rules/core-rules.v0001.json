@@ -43,6 +43,7 @@
     "full_moon": { "phase_window": 0.10 }
   },
   "sports": { "completes_trait_share": 0.02 },
+  "individuality": { "spread": 0.05 },
   "growth_forms": {
     "a": {
       "nutrient_use_per_biological_day": { "base": 0.0195, "nut_offset": 0.5 },
