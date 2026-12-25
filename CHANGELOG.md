@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- Proposed ADR `docs/adr/0025-natural-differences.md` (G19): what differs between plants with the same genes, and by how much. Not decided.
 - Notices on the page (SPEC §7.6): the list with a count of new ones, choices by level and kind, and notices on a device through a service worker (`web/worker/`). The page can be added to a home screen. Spec v0.25.2, Architecture v0.18. Raises G19 (natural differences between plants).
 - The page (SPEC §7) in `web/src/page/`: sign in, plant a seed, see and tend the plant, name it, past plants and history. The API serves it from `wwwroot` after `npm run build`, with a content security policy. Notices on the page and the service worker follow. Spec v0.25.1, Architecture v0.17.
 - The drawing of the plant (ADR 0024, SPEC §6) in `web/src/drawing/`: every stage and condition, the mutated branch and its hidden traits, day and night, movement, and a description in words. `web/preview/` shows every state. New development tools: Vite, TypeScript, Vitest.

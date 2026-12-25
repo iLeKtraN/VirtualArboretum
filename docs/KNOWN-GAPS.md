@@ -7,7 +7,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | # | Gap | Blocks | Notes |
 | --- | --- | --- | --- |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
-| G19 | Should plants with the same genes differ a little in how they live (height, pace), or only in the shape they are drawn with, as now? Asked by Colin 2026-12-24. Each plant's own seed could supply it without breaking §9's determinism. Best settled before the first real plant | Core rules, if yes | SPEC §3, ADR 0024 D1 |
+| G19 | Should plants with the same genes differ a little in how they live (height, pace), or only in the shape they are drawn with, as now? Asked by Colin 2026-12-24, who chose small differences in how they live. What and how much: ADR 0025, proposed. Best settled before the first real plant | Core rules, if yes | SPEC §3, ADR 0024 D1 |
 
 ## Open: World layer (Phases 2–5, deferred)
 
