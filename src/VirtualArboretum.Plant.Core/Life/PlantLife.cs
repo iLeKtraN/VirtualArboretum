@@ -13,12 +13,13 @@ public sealed class PlantLife
 {
     private readonly DateTimeOffset _plantedAt;
     private readonly int _lifeRulesVersion;
+    private readonly Func<PlantLife> _typical;
 
     /// <param name="genome">The plant's germline genome.</param>
-    /// <param name="randomSeed">The plant's own seed, which settles whether it will have a sport.</param>
+    /// <param name="randomSeed">The plant's own seed, which settles how it differs from others and whether it will have a sport.</param>
     /// <param name="plantedAt">When its life starts, on a step boundary (ADR 0017, Decision 4).</param>
     /// <param name="rules">The rules in force now.</param>
-    /// <param name="lifeRules">The rules it was planted with, which fix its stages and milestones for life.</param>
+    /// <param name="lifeRules">The rules it was planted with, which fix its stages, milestones and differences for life.</param>
     /// <param name="compressionFactor">Biological time per world time, before the pace gene (ADR 0002).</param>
     /// <exception cref="NotSupportedException">The rules don't cover the plant's growth form.</exception>
     public PlantLife(Genome genome, long randomSeed, DateTimeOffset plantedAt, CoreRules rules, CoreRules lifeRules, double compressionFactor)
@@ -40,9 +41,13 @@ public sealed class PlantLife
 
         var growthForm = Phenotype.GetAllele("GF").Symbol;
         Form = rules.GetGrowthForm(growthForm);
-        Plan = new LifePlan(Phenotype, lifeRules.GetGrowthForm(growthForm));
+        var individuality = Individuality.Draw(randomSeed, lifeRules.Individuality.Spread);
+        FullHeightCm = (double)Phenotype.GetValue("HGT") * individuality.Height;
+        Plan = new LifePlan(Phenotype, lifeRules.GetGrowthForm(growthForm), individuality);
         Sport = new SportOptions(genome).Draw(randomSeed, Plan, lifeRules.Sports);
         GrowthSecondsPerStep = (long)Math.Round(StepGrid.Step.TotalSeconds * compressionFactor * (double)Phenotype.GetValue("PACE"));
+        _typical = () => new PlantLife(
+            genome, randomSeed, plantedAt, rules, lifeRules with { Individuality = new IndividualityRules(Spread: 0) }, compressionFactor);
     }
 
     internal GeneCatalogue Catalogue { get; }
@@ -52,6 +57,9 @@ public sealed class PlantLife
     internal CoreRules Rules { get; }
 
     internal GrowthFormRules Form { get; }
+
+    /// <summary>The height this plant reaches if it is kept well.</summary>
+    internal double FullHeightCm { get; }
 
     internal LifePlan Plan { get; }
 
@@ -201,12 +209,19 @@ public sealed class PlantLife
         return new Portrait(this).Draw(plant, environment.Sample(StepGrid.AtOrBefore(now)).IsDaylight);
     }
 
-    /// <summary>What the seed of such a plant says about itself before it is planted (SPEC §6.5).</summary>
+    /// <summary>
+    /// What the seed of such a plant says about itself before it is planted (SPEC §6.5). It tells of the kind, not of how
+    /// this plant will differ from it (ADR 0025, I4).
+    /// </summary>
     /// <param name="environment">The world it would live in.</param>
     public SeedPacket DescribeSeed(IEnvironment environment)
     {
         ArgumentNullException.ThrowIfNull(environment);
+        return _typical().DescribeItself(environment);
+    }
 
+    private SeedPacket DescribeItself(IEnvironment environment)
+    {
         // Start is healthy, with no branch and nothing discovered, which is all the packet may show.
         var portrait = new Portrait(this);
         var inBloom = Start() with { Stage = LifeStage.Flowering, BiologicalAgeSeconds = portrait.FullBloom };
@@ -217,7 +232,7 @@ public sealed class PlantLife
         return new SeedPacket(looks, Math.Round(lifeDays, 1));
     }
 
-    /// <summary>The share of its height potential (<c>HGT</c>) a plant in this condition reaches when full grown.</summary>
+    /// <summary>The share of its own full height a plant in this condition reaches when full grown.</summary>
     public double HeightShare(PlantCondition condition)
     {
         ArgumentNullException.ThrowIfNull(condition);

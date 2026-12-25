@@ -13,14 +13,15 @@ internal sealed class LifePlan
 
     private readonly long[] _stageEnds;
 
-    public LifePlan(Phenotype phenotype, GrowthFormRules form)
+    public LifePlan(Phenotype phenotype, GrowthFormRules form, Individuality individuality)
     {
         var shares = form.StageShares.InOrder;
         _stageEnds = new long[shares.Count];
         var end = 0.0;
         for (var i = 0; i < shares.Count; i++)
         {
-            end += shares[i].Share * (double)phenotype.GetValue(shares[i].Of) * SecondsPerDay;
+            var factor = shares[i].Of == "MAT" ? individuality.Maturity : individuality.Longevity;
+            end += shares[i].Share * (double)phenotype.GetValue(shares[i].Of) * factor * SecondsPerDay;
             _stageEnds[i] = (long)Math.Round(end);
         }
 

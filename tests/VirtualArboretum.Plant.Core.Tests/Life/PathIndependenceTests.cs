@@ -33,7 +33,7 @@ public class PathIndependenceTests
         for (var seed = 0; seed < LivesPerPlant; seed++)
         {
             var random = new Random(seed);
-            var life = new TestLife(Plants[plant], plantedHour: random.Next(24), seed: SeedFor(plant, seed));
+            var life = new TestLife(Plants[plant], TestLife.RealRules, plantedHour: random.Next(24), seed: SeedFor(plant, seed));
             var end = life.PlantedAt.AddDays(45);
             var care = RandomCare(random, life.PlantedAt, end);
 
@@ -75,7 +75,7 @@ public class PathIndependenceTests
         for (var seed = 0; seed < LivesPerPlant; seed++)
         {
             var random = new Random(seed);
-            var life = new TestLife(Plants[plant], seed: SeedFor(plant, seed));
+            var life = new TestLife(Plants[plant], TestLife.RealRules, seed: SeedFor(plant, seed));
             var stop = life.PlantedAt.AddHours(random.Next(1, 24 * 25));
             var now = life.Advance(life.Now, stop, RandomCare(random, life.PlantedAt, stop)).Checkpoint;
 
@@ -93,7 +93,7 @@ public class PathIndependenceTests
         plant => new Lazy<long[]>(() =>
         {
             var options = new SportOptions(plant.Value);
-            var plan = new LifePlan(Phenotype.Express(plant.Value), TestLife.Rules.GetGrowthForm("a"));
+            var plan = new LifePlan(Phenotype.Express(plant.Value), TestLife.Rules.GetGrowthForm("a"), Individuality.None);
             return [.. Enumerable.Range(0, 5000).Select(seed => (long)seed)
                 .Where(seed => options.Draw(seed, plan, TestLife.Rules.Sports) is not null)
                 .Take((LivesPerPlant / 2) + 1)];
