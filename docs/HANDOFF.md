@@ -30,7 +30,8 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. Store the API's settings on Colin's PC, build the page and run it there for the first time (`DEPLOYMENT.md`).
+1. Notices to devices on Colin's PC: store the three `Push` settings (`DEPLOYMENT.md`). The API and page run there since 2026-12-24.
+   **The first real plant is alive** (planted 2026-12-24, sprouted 2026-12-25). `core-rules.v0001.json` and `Plants:TimeZone` must not change any more: new rules go in a new version file.
 2. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
 3. Remaining Phase 1 spec gap: final acceptance criteria (§9).
 4. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
@@ -135,3 +136,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-24 | Claude | Merged PR 19 (looks, seed packet, time zone). Colin chose TypeScript and Vite without a framework (A3). Built the drawing and its movement; checked in a browser at phone size, not on a real phone |
 | 2026-12-24 | Claude | Merged PR 20 (the drawing). Built the page and let the API serve it. Tried in a browser at phone and computer size against the real API and a scratch SQL Server, with a plant moved through time by changing its dates; not on a real phone. No change to the real database |
 | 2026-12-24 | Claude | Merged PR 21 (the page). Built notices on the page, their settings and the service worker. Tried in a browser against the real API and a scratch SQL Server with a stand-in for the browser's push service; not with a real push service or phone. Colin asked how alike plants are, chose small natural differences and accepted ADR 0025 (5%); built and tested, also on a scratch SQL Server. No change to the real database |
+| 2026-12-25 | Claude | Merged PR 22 (notices on the page, natural differences). Colin stored the settings and runs the arboretum on their PC; the first real plant sprouted. Recorded Colin's endgame goal of a self-sustaining garden (W12) |
