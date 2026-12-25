@@ -29,7 +29,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. Colin's answer on natural differences between plants (G19).
+1. ADR 0025 (natural differences between plants, G19), proposed 2026-12-24 and waiting for Colin's choices. Build it before the first real seed is planted.
 2. Store the API's settings on Colin's PC, build the page and run it there for the first time (`DEPLOYMENT.md`).
 3. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
 4. Remaining Phase 1 spec gap: final acceptance criteria (§9).
