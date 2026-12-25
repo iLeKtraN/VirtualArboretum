@@ -24,6 +24,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | W10 | How fast do shrubs and trees use nutrients? The annual's rate would starve a fast (`PACE`) tree within hours, so each growth form needs its own (ADR 0020 Q4) | 3 |
 | W11 | The stored life average is rounded to 6 places, so in a very long life small changes stop moving it: after two years a change in stress below about 0.01 no longer registers. Annuals are tested and unaffected. Does a tree need a more precise average? (ADR 0015) | 3 |
 | W12 | Endgame goal proposed by Colin, 2026-12-25: a mature garden that waters and feeds itself, so that the gardener tends it by choice. Needs an ADR before Phase 3: rain (weather is Phase 5 now; a simple local rain could come earlier), shade and mulch slowing drying, fallen leaves and dead plants feeding the soil, self-sown seedlings, and plants with roles. Plants that affect each other must be caught up together, garden by garden | 3 |
+| W13 | Could self-sustaining gardens (W12) be living parks and hotspots, and what if visitors take too many seeds or cuttings? A thought from Colin, 2026-12-25, not a decision. ADR 0018's finds are generated and taking one removes nothing (3B, 4C), so a living park would be a second kind beside them. Idea to weigh: only a park's surplus can be taken, taking slows as it thins, and visitors can help it recover. Cuttings don't exist yet | 4 |
 
 ## Unconfirmed assumptions (from stubbing the docs)
 
