@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-25 · Phase 1 (One plant), early build
+Last updated: 2026-12-25 · Phase 1 (One plant) running, Phase 2 (seasons, weather, place) being built
 
 This is the living status file and the project's ground truth. It outranks anything a chat or agent assumes. Update it at the end of every working session. **(Assumption)** It fills the role the original handoff called `PROJECT-STATUS.md`; rename it if Colin prefers that name.
 
@@ -15,7 +15,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## In progress
 
-- ADR 0029 (Phase 2: weather, climate, winter, place, scope) **accepted** 2026-12-25 with Colin's own ideas: 1D (real weather kept per zone, made-up weather for gaps), 2D (NASA POWER climate asked once per zone), 3D (outdoors and a greenhouse with today's conditions), 4C (an H3 hexagon, no coordinates), 5A (seasons, weather, seed shelf; one living plant), S1 to S6. The Phase 2 spec (`spec/phase-2.md`) is **approved** 2026-12-25. Part 1 (seasons) is being built.
+- ADR 0029 (Phase 2: weather, climate, winter, place, scope) **accepted** 2026-12-25 with Colin's own ideas: 1D (real weather kept per zone, made-up weather for gaps), 2D (NASA POWER climate asked once per zone), 3D (outdoors and a greenhouse with today's conditions), 4C (an H3 hexagon, no coordinates), 5A (seasons, weather, seed shelf; one living plant), S1 to S6. The Phase 2 spec (`spec/phase-2.md`) is **approved** 2026-12-25. Part 1 (seasons) is **built** (ADR 0030, proposed): place, greenhouse and outdoors, frost, made-up weather, `core-rules.v0002.json`. **Migration 0015 is not applied to the real database**, and the API won't start without it. Before applying it, restore a copy of the real database, apply it there and check that the first plant and its replay come out the same (D1). Next are part 2 (real weather) and part 3 (the seed shelf).
 - Phase 1b (`spec/phase-1b.md`, ADR 0028) **approved** 2026-12-25: 1A, 2B, 3A, 4B, 5B, 6B. All three parts are built: growth replay (no migration), journal (0013) and guesses (0014), both applied. The API on the main PC still runs the version of 2026-12-24 until Colin rebuilds the page and restarts it. B4 to B6 wait for the first real plant, a restore and a phone. Phase 1's open criteria (SPEC §9) go on beside it.
 - ADR 0027 (a notice when backups stop) **accepted** 2026-12-25: 1A (the API looks), 2A (a new category); built, Spec v1.1.0. Migration 0012 is applied to the real database.
 - ADR 0026 (hosting) **accepted** 2026-12-25: Colin's main PC while developing (Tailscale in front of what runs now), then a separate PC Colin has (containers, Express, backups). Steps for the phone are in `DEPLOYMENT.md`, "On a phone". That PC has an 11th Gen Intel Core i7-1165G7, 16 GB and Windows 11 Pro, so it will use Docker Desktop, where `deploy/` hasn't been tried yet.
@@ -158,3 +158,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-25 | Claude | Merged PR 31. Applied migration 0013 to the real database at Colin's request: backup `VirtualArboretum-pre-0013-20261226T041054Z.bak` verified and copied to the PC, dry run showed only 0013, 13 `schema_version` rows, the plant untouched. The API on the main PC wasn't restarted and still runs the version of 2026-12-24. Built the guesses with migration 0014 (not applied), tried on a scratch database by keyboard and at phone size, from planting to death |
 | 2026-12-25 | Claude | Merged PR 32. Applied migration 0014 to the real database at Colin's request: backup `VirtualArboretum-pre-0014-20261226T042105Z.bak` verified and copied to the PC, dry run showed only 0014, 14 `schema_version` rows, the plant untouched. Drafted ADR 0029 with the first choices for Phase 2 |
 | 2026-12-25 | Claude | Colin gave ADR 0029 ideas of their own (shared real weather, a greenhouse, a place by grid) and accepted it. Merged PR 33. Tried frost, rain and drying numbers with a throwaway simulation of five cities, and drafted `spec/phase-2.md` |
+| 2026-12-25 | Claude | Colin approved `spec/phase-2.md`; merged PR 34. Built part 1 (seasons) with migration 0015 (not applied), tried on a scratch database in a browser by keyboard and at phone size, with the climate service off. 256 trial lives in four cities agree with the table in the spec |

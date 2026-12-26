@@ -1,5 +1,5 @@
 import type { Looks } from '../drawing/looks';
-import type { CareAction, CauseOfDeath, HistoryLine, Meter, PastPlant, Plant, Seed, Stage, Trouble } from './api';
+import type { CareAction, CauseOfDeath, HistoryLine, Meter, PastPlant, Place, Plant, Seed, Spot, Stage, Trouble } from './api';
 
 /** Everything the page says about a plant. Times are in the device's own time zone (SPEC §7.2). */
 
@@ -19,14 +19,20 @@ const troubleWords: Record<Trouble, string> = {
   too_wet: 'too wet',
   hungry: 'short of food',
   too_much_food: 'overfed',
+  too_cold: 'too cold',
 };
 
-const deaths: Record<CauseOfDeath, string> = { neglect: 'neglect', old_age: 'old age' };
+const deaths: Record<CauseOfDeath, string> = { neglect: 'neglect', frost: 'frost', old_age: 'old age' };
 
 const list = (words: string[]): string => words.join(' and ');
 
 /** The condition in one sentence, with the reason. */
 export function describeCondition(plant: Plant): string {
+  if (plant.rest) {
+    return plant.rest.until === null
+      ? "Resting. It never gets warm enough here for it to sprout. In the greenhouse it would."
+      : `Resting until about ${formatDate(dayOf(plant.rest.until))}, when it gets warm enough to sprout. It needs nothing until then.`;
+  }
   const troubles = list(plant.troubles.map((trouble) => troubleWords[trouble]));
   const why = troubles === '' ? '' : ` It is ${troubles}.`;
   switch (plant.condition) {
@@ -70,6 +76,52 @@ export function describeNeed(meter: Meter, what: string, now: Date): string {
   }
   return meter.neededAt === null ? '' : `Needs ${what} ${partOfDay(new Date(meter.neededAt), now)}`;
 }
+
+export const spots: Record<Spot, string> = { greenhouse: 'In the greenhouse', outdoors: 'Outdoors' };
+
+/** The frost to come, or nothing. */
+export function describeFrost({ frostAt }: Plant, now: Date): string {
+  if (frostAt === null) {
+    return '';
+  }
+  const at = new Date(frostAt);
+  return at.getTime() <= now.getTime() ? 'It is freezing outdoors.' : `Frost is expected ${partOfDay(at, now)}. It harms the plant from the first hour.`;
+}
+
+/** The coldest and the warmest month at a place, and how much it rains. */
+export function describeClimate({ months }: Place, region = regionOf(navigator.language)): string {
+  const warmth = months.map((month) => month.dayTemperature + month.nightTemperature);
+  const [coldest, warmest] = [warmth.indexOf(Math.min(...warmth)), warmth.indexOf(Math.max(...warmth))];
+  const wetDays = Math.round(months.reduce((sum, month) => sum + month.wetDays, 0));
+  const during = (month: number) => `${monthName(month)} it is ${degrees(months[month]!.nightTemperature, region)} at night and ${degrees(months[month]!.dayTemperature, region)} by day`;
+  return `In ${during(coldest)}, in ${during(warmest)}. It rains on ${count(wetDays, 'day')} a year.`;
+}
+
+/** Whether seeds sprout outdoors now, or from when. */
+export function describeSeason({ isGrowingSeason, seasonStarts }: Place, now: Date): string {
+  if (isGrowingSeason) {
+    return 'It is warm enough now for a seed to sprout outdoors.';
+  }
+  if (seasonStarts === null) {
+    return 'It never gets warm enough there for a seed to sprout outdoors. Use the greenhouse for that.';
+  }
+  const start = dayOf(seasonStarts);
+  const until = start.getFullYear() === now.getFullYear() ? formatDate(start)
+    : start.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  return `A seed planted outdoors now rests until about ${until}, when it gets warm enough. In the greenhouse it sprouts at once.`;
+}
+
+const monthName = (month: number): string => new Date(2026, month, 15).toLocaleDateString(undefined, { month: 'long' });
+
+/** A date without a time, as that day where the device is. */
+const dayOf = (date: string): Date => new Date(`${date}T00:00:00`);
+
+const degrees = (celsius: number, region: string | undefined): string =>
+  region !== undefined && fahrenheit.has(region) ? `${Math.round(celsius * 1.8 + 32)} °F` : `${Math.round(celsius)} °C`;
+
+const fahrenheit = new Set(['US', 'BS', 'BZ', 'FM', 'KY', 'LR', 'MH', 'PW', 'PR', 'GU', 'VI', 'AS', 'MP']);
+
+const regionOf = (language: string): string | undefined => new Intl.Locale(language).maximize().region;
 
 const parts = ['night', 'morning', 'afternoon', 'evening'] as const;
 
@@ -215,6 +267,12 @@ export function describeEvent({ kind, care, detail }: HistoryLine): string {
       return arrivals[detail.to ?? ''] ?? 'It reached a new stage.';
     case 'milestone':
       return milestones[detail.code ?? ''] ?? 'It grew.';
+    case 'planted_in':
+      return `You planted it ${detail.to === 'outdoors' ? 'outdoors' : 'in the greenhouse'}.`;
+    case 'moved':
+      return `You moved it ${detail.to === 'outdoors' ? 'outdoors' : 'into the greenhouse'}.`;
+    case 'place_changed':
+      return 'You changed your place, and it came along.';
     case 'dormant':
       return 'It dried out and went dormant.';
     case 'revived':

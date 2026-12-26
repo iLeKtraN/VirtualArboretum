@@ -1,13 +1,13 @@
 import { describe } from '../drawing/describe';
 import { PlantPicture } from '../drawing/picture';
-import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type CareAction, type Meter, type Plant } from './api';
+import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type CareAction, type Meter, type Plant, type Spot } from './api';
 import { askName, confirmCut } from './dialogs';
 import { resultsSince } from './guesses';
 import { make, moveTo, setTitle, type View } from './html';
 import { noteLook, type LookedBefore } from './lastLook';
 import { seedPackets } from './planting';
 import { loadLife, Replay } from './replay';
-import { careDone, describeCondition, describeMeter, describeNeed, describeStage, formatTime, nameOf, pastDay } from './words';
+import { careDone, describeCondition, describeFrost, describeMeter, describeNeed, describeStage, formatTime, nameOf, pastDay, spots } from './words';
 
 const refreshMs = 60_000;
 
@@ -36,6 +36,12 @@ export class PlantView implements View {
   private readonly caring = make('section', { class: 'care', 'aria-label': 'Care' },
     this.water.element, this.food.element,
     make('div', { class: 'pruning' }, this.pruneFlowers, this.trim, this.cut), this.pruneAnyway);
+  private readonly frost = make('p', { class: 'frost', role: 'status' });
+  private readonly spot = make('p');
+  private readonly move = make('button', { type: 'button', onclick: () => void this.moveTo(this.plant?.spot === 'outdoors' ? 'greenhouse' : 'outdoors') });
+  private readonly setPlace = make('a', { href: '#place' }, 'Set your place to move it outdoors');
+  private readonly standing = make('section', { class: 'standing', 'aria-label': 'Where it is' }, this.frost, this.spot, this.move, this.setPlace);
+  private hasPlace = false;
   private readonly noticesLink = make('a', { href: '#notices' }, 'Notices');
   private readonly journalLink = make('a', {}, 'Journal');
   private readonly planting = make('div');
@@ -55,6 +61,7 @@ export class PlantView implements View {
     document.addEventListener('visibilitychange', this.onVisible);
     this.show(plant);
     void this.countUnread();
+    void this.askForPlace();
   }
 
   close(): void {
@@ -100,7 +107,8 @@ export class PlantView implements View {
     this.pruneAnyway.hidden = plant.canPrune.spentFlowers || plant.canPrune.damagedGrowth;
     this.discoveries.replaceChildren(...plant.discoveries.map((found) => make('li', {}, found.name)));
     this.discoveriesPart.hidden = plant.discoveries.length === 0;
-    this.caring.hidden = plant.condition === 'dead';
+    this.caring.hidden = plant.condition === 'dead' || plant.rest !== null;
+    this.showSpot(plant, now);
     this.enable();
     if (place !== null && this.element.contains(place) && !place.checkVisibility()) {
       moveTo(this.condition); // what was just used is no longer offered
@@ -130,8 +138,8 @@ export class PlantView implements View {
       this.stage,
       make('div', { class: 'tending' },
         make('header', {}, this.name, make('button', { type: 'button', class: 'quiet', onclick: () => void this.rename() }, 'Rename')),
-        this.summary, this.lookingBack, this.condition, this.status, this.caring, this.discoveriesPart, this.planting,
-        make('nav', { 'aria-label': 'More' }, this.noticesLink, this.journalLink, make('a', { href: '#past' }, 'Past plants'), make('button', { type: 'button', class: 'quiet', onclick: () => void this.signOut() }, 'Sign out'))));
+        this.summary, this.lookingBack, this.condition, this.status, this.standing, this.caring, this.discoveriesPart, this.planting,
+        make('nav', { 'aria-label': 'More' }, this.noticesLink, this.journalLink, make('a', { href: '#past' }, 'Past plants'), make('a', { href: '#place' }, 'Your place'), make('button', { type: 'button', class: 'quiet', onclick: () => void this.signOut() }, 'Sign out'))));
   }
 
   private async refresh(): Promise<void> {
@@ -158,6 +166,39 @@ export class PlantView implements View {
     }
   }
 
+  private showSpot(plant: Plant, now: Date): void {
+    const isDead = plant.condition === 'dead';
+    setText(this.frost, describeFrost(plant, now));
+    this.frost.hidden = plant.frostAt === null;
+    this.spot.textContent = isDead ? `It stood ${plant.spot === 'outdoors' ? 'outdoors' : 'in the greenhouse'}.` : `${spots[plant.spot]}.`;
+    this.move.textContent = plant.spot === 'outdoors' ? 'Move into the greenhouse' : 'Move outdoors';
+    this.move.classList.toggle('main-action', plant.frostAt !== null);
+    this.move.hidden = isDead || (plant.spot === 'greenhouse' && !this.hasPlace);
+    this.setPlace.hidden = isDead || !this.move.hidden;
+  }
+
+  private async askForPlace(): Promise<void> {
+    try {
+      this.hasPlace = (await api.getPlace()) !== null;
+      if (this.plant !== null && !this.isClosed) {
+        this.showSpot(this.plant, new Date());
+      }
+    } catch {
+      // The link to set one stays, which shows the one there is.
+    }
+  }
+
+  private async moveTo(spot: Spot): Promise<void> {
+    if (!this.isReachable) {
+      return;
+    }
+    await this.run(async () => {
+      this.show(await api.move(spot));
+      this.say(this.plant?.condition === 'dead' ? 'The plant had already died, so it stays where it is.'
+        : spot === 'outdoors' ? 'Moved outdoors.' : 'Moved into the greenhouse.');
+    });
+  }
+
   private async care(action: CareAction, done = careDone[action]): Promise<void> {
     if (!this.isReachable) {
       return;
@@ -170,6 +211,8 @@ export class PlantView implements View {
       this.show(plant);
       if (outcome === 'plant_is_dead') {
         this.say('The plant had already died, so nothing was recorded.');
+      } else if (outcome === 'plant_is_resting') {
+        this.say('The seed is resting and needs nothing, so nothing was recorded.');
       } else if (outcome !== 'touch_not_recorded') {
         this.say(done);
       }
@@ -184,7 +227,7 @@ export class PlantView implements View {
 
   // Leaves known to close do so at once. Any other tap is for the server to judge, since only it knows what is hidden.
   private async touch(): Promise<void> {
-    if (this.plant === null || this.plant.condition === 'dead') {
+    if (this.plant === null || this.plant.condition === 'dead' || this.plant.rest !== null) {
       return;
     }
     if (canClose(this.plant)) {
@@ -256,9 +299,10 @@ export class PlantView implements View {
 
   private async offerSeeds(): Promise<void> {
     await this.run(async () => {
-      const seeds = await api.listSeeds();
+      const [seeds, place] = await Promise.all([api.listSeeds(), api.getPlace()]);
       this.planting.replaceChildren(seedPackets(
         seeds,
+        place,
         (plant) => {
           this.show(plant);
           moveTo(this.name);
@@ -307,7 +351,7 @@ export class PlantView implements View {
   // Marked as busy or off rather than disabled, so that the keyboard's place isn't lost.
   private enable(): void {
     this.caring.setAttribute('aria-busy', String(this.isBusy));
-    for (const button of this.element.querySelectorAll<HTMLButtonElement>('.care button, header button')) {
+    for (const button of this.element.querySelectorAll<HTMLButtonElement>('.care button, .standing button, header button')) {
       button.ariaDisabled = this.isReachable ? null : 'true';
     }
   }

@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.25 · Draft · Phase 1 focus
+Version 0.26 · Draft · Phases 1 and 2
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -136,6 +136,8 @@ Dependencies: `dbup-sqlserver` 7.2.0 and `Microsoft.Extensions.Configuration.Use
 
 `VirtualArboretum.Persistence.SqlServer` (ADR 0022) uses plain SQL through `Microsoft.Data.SqlClient` 6.1.4, the version the runner already gets through DbUp, with the same `Pkcs` pin. `PlantStore` plants, records care and catches up, each in one transaction that locks the plant's row first and also writes the events and the notices they lead to. `GardenStore` and `NoticeStore` read and change what is around the plant. `PlantStore.ReplayAsync` works a life out again from the care log and stores nothing (ADR 0028). `NoteStore` keeps the gardener's notes, the only rows about a plant that can be edited and deleted. `GuessStore` keeps guesses, which never change; what came of them is worked out by the page.
 
+`VirtualArboretum.Environment.World` (ADR 0029, 0030) is the outdoors behind the environment port: `Sun` works out the sun above a hexagon, `MadeUpWeather` its weather from the climate, `OutdoorEnvironment` puts them together with the hours that are kept, and `MovingEnvironment` joins the spots a plant has been in. `PowerClimate` asks NASA's POWER service for the climate, once per hexagon. It uses `pocketken.H3` 4.5.0.1 (Apache-2.0) with `NetTopologySuite` 2.6.0 (BSD-3-Clause) behind it, and `nuget.config` lets both through. In the persistence project `PlaceStore` keeps hexagons and climates, and `Surroundings` loads where a plant was and keeps the weather of hours that have passed before a plant lives them.
+
 `VirtualArboretum.Api` (ADR 0023) uses ASP.NET Core's own cookie sign-in, password hasher and rate limiter. Its one package is `Lib.Net.Http.WebPush` 3.3.1 (MIT), with `Lib.Net.Http.EncryptedContentEncoding` 2.1.1 behind it: it encrypts and signs messages for the browsers' push services (ADR 0016). `nuget.config` lets `Lib.Net.Http.*` through. It carries every catalogue and rules file with it.
 
 `deploy/` (ADR 0026) puts the API, the migration runner and SQL Server Express in containers with Docker Compose, and adds one that backs up. Images: `mcr.microsoft.com/dotnet/aspnet`, `runtime` and `sdk` 10.0, `mcr.microsoft.com/mssql/server:2025-latest`, and `node:24-alpine` to build the page. `HostSettings` in the API holds what only the host needs, and there `BackupWatch` tells the gardener when backups have stopped (ADR 0027). No new packages.
@@ -144,11 +146,13 @@ Test projects use `xunit.v3` 4.0.4 (Apache-2.0) on Microsoft Testing Platform, c
 
 ### Front end
 
-Strict TypeScript, Vite and plain CSS with custom properties, with no framework (Colin, 2026-12-24). The packages are for development only, and nothing but our own code reaches the browser: `vite` 8.4.6 and `vitest` 5.1.2 (MIT), `typescript` 7.1.2 (Apache-2.0).
+Strict TypeScript, Vite and plain CSS with custom properties, with no framework (Colin, 2026-12-24). One package reaches the browser: `h3-js` 4.5.0 (Apache-2.0), which works out the hexagon on the device (ADR 0030). The others are for development only: `vite` 8.4.6 and `vitest` 5.1.2 (MIT), `typescript` 7.1.2 (Apache-2.0).
 
 `web/src/drawing/` draws the plant (ADR 0024). `drawPlant` turns the looks from the API into SVG text and reads nothing else, so it can be tested without a browser. `PlantPicture` puts that on the page and moves from one state to the next by drawing the states in between; `picture.css` holds the movement that never stops. `describe` says the same in words. `web/preview/` shows every state without the API.
 
 `web/src/page/` is the page (SPEC §7): `api.ts` makes the requests, `words.ts` holds every sentence worked out from the plant, and `plant.ts`, `planting.ts`, `past.ts`, `signIn.ts` and `dialogs.ts` are what is on screen. `main.ts` chooses between them by the address after `#`. A care request that is sent again after a lost connection keeps its id, so it counts once.
+
+`place.ts` sets the gardener's place, from the device's location or on a map drawn in the page, and sends only the hexagon's number. It loads when it is opened. The map in `world.ts` is made from Natural Earth's public domain data by `scripts/make-world-map.mjs`.
 
 `npm run build` writes the page to the API's `wwwroot` (not in git), and the API serves it from the same address as its requests. `PageFiles` adds a content security policy that allows nothing from elsewhere and no inline scripts or styles, so the drawing sets no `style` attributes.
 
@@ -159,7 +163,8 @@ Notices (SPEC §7.6): `notices.ts` is the list, `noticeSettings.ts` the choices 
 ```
 src/
   VirtualArboretum.Plant.Core/            domain: genome, life cycle, clocks, care
-  VirtualArboretum.Environment.Fixed/     Phase 1 adapter
+  VirtualArboretum.Environment.Fixed/     Phase 1 adapter, and the greenhouse
+  VirtualArboretum.Environment.World/     outdoors: sun, climate and weather of a hexagon (ADR 0030)
   VirtualArboretum.Persistence.SqlServer/ plants kept in SQL Server (ADR 0022)
   VirtualArboretum.Api/                   ASP.NET Core host
   VirtualArboretum.Migrations/            DbUp migration runner (ADR 0006)
@@ -167,6 +172,7 @@ src/
 tests/
   VirtualArboretum.Plant.Core.Tests/
   VirtualArboretum.Environment.Fixed.Tests/
+  VirtualArboretum.Environment.World.Tests/
   VirtualArboretum.Persistence.SqlServer.Tests/  against a real SQL Server, or skipped
   Shared/                                 contract tests for adapters, and the test database, linked into the test projects that need them
   VirtualArboretum.Api.Tests/

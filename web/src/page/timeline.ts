@@ -94,4 +94,7 @@ const openFlowers = ({ looks: { flowers } }: Moment): number => flowers.opened -
 
 const isOnlyANeed = ({ kind }: HistoryLine): boolean => kind === 'needs_water' || kind === 'needs_food';
 
-const isNotable = (line: HistoryLine): boolean => line.care === null && !isOnlyANeed(line);
+/** Like care, a move is the gardener's own doing and no news to them. */
+const isAMove = ({ kind }: HistoryLine): boolean => kind === 'planted_in' || kind === 'moved' || kind === 'place_changed';
+
+const isNotable = (line: HistoryLine): boolean => line.care === null && !isOnlyANeed(line) && !isAMove(line);
