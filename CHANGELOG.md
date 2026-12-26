@@ -11,7 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
-- ADR `docs/adr/0032-six-new-annuals.md`, proposed: two more common annuals and one for each season, with their genomes, how they live and a picture. ADR 0031 accepted.
+- ADR `docs/adr/0032-six-new-annuals.md`, proposed: two more common annuals and one for each season, with their genomes, Latin names (one invented genus, *Horanthus*), how they live and a picture. ADR 0031 accepted.
 - Real weather (Phase 2, part 2; ADR 0031): outdoors now has the weather of the gardener's hexagon from Open-Meteo, 16 days ahead, and made-up weather where that is missing. Frost warnings and the time of the next watering follow the forecast. The page shows the weather in one line and where it comes from, and the drawing shows rain, and frost on the ground. No migration. Phase 2 spec v1.0.2, Architecture v0.27.
 - Seasons (Phase 2, part 1; ADR 0030): a gardener can set a place as a hexagon, plant or move a plant outdoors, and is warned of frost. Outdoors has the real sun and made-up weather from the hexagon's climate, which comes from NASA POWER. New project `VirtualArboretum.Environment.World`, `rules/core-rules.v0002.json`, dependencies `pocketken.H3` and `h3-js`. Migration `0015_place_and_weather.sql`, applied to the real database 2026-12-25; the API won't start without it. Plants in the greenhouse live exactly as before. Spec v1.1.3, Phase 2 spec v1.0.1, Architecture v0.26.
 - `docs/spec/phase-2.md` v1.0, approved by Colin 2026-12-25: place, the two spots, seasons, frost, weather and the seed shelf, with 30 rules and 9 acceptance criteria.
