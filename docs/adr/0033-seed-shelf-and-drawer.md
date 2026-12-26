@@ -1,8 +1,8 @@
 # 0033. The seed shelf and the drawer
 
-Date: 2026-12-25 · Status: **Proposed**, for Colin to accept with the pull request
+Date: 2026-12-25 · Status: **Accepted** 2026-12-25 (1A, 2A, K1 to K9)
 
-The Phase 2 spec (`docs/spec/phase-2.md`, R25 to R30) says what the seed shelf does, and ADR 0032 which seeds are on it. This records how it is built and the small rules the spec left open. It adds migration `0016_seed_drawer.sql`, which waits for Colin's go-ahead.
+The Phase 2 spec (`docs/spec/phase-2.md`, R25 to R30) says what the seed shelf does, and ADR 0032 which seeds are on it. This records how it is built and the small rules the spec left open. It adds migration `0016_seed_drawer.sql`, applied to the real database 2026-12-25.
 
 ## Decision 1. Where the shelf is written down
 
