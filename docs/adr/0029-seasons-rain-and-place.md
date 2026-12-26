@@ -1,6 +1,6 @@
 # 0029. Seasons, rain and place (Phase 2)
 
-Date: 2026-12-25 · Status: **Proposed**
+Date: 2026-12-25 · Status: **Accepted** 2026-12-25 (Colin): 1D, 2D, 3D, 4C, 5A, S1 to S6
 
 The first choices for Phase 2. They set its scope and what its spec has to describe. No code is written from this until the choices are made and that spec is approved.
 
@@ -125,11 +125,13 @@ Planting from a shared genome code (W6) waits as well: it needs other gardeners 
 
 ## Recommendation
 
-**1D, 2D, 3D, 4C, 5A**, with S1 to S6. Colin has accepted 5A.
+**1D, 2D, 3D, 4C, 5A**, with S1 to S6.
+
+## Decision
+
+**Accepted by Colin, 2026-12-25: 1D, 2D, 3D, 4C, 5A**, and S1 to S6.
 
 ## Consequences
-
-If accepted:
 
 - The Phase 2 spec is written next (`docs/spec/phase-2.md`), and nothing is built before it is approved.
 - `PLAN.md` moves local weather from Phase 5 to Phase 2. Weather that travels stays in Phase 5.
