@@ -1,6 +1,6 @@
 # 0026. Hosting
 
-Date: 2026-12-25 · Status: **Proposed**; decision 1 settled: **1A, Colin's PC** (Colin, 2026-12-25)
+Date: 2026-12-25 · Status: **Proposed**; decision 1 settled: **1A, Colin's main PC, while developing; then 1C, a separate PC Colin already has** (Colin, 2026-12-25)
 
 Would close A8 (`KNOWN-GAPS.md`) and settle how milestone 1.11 is met. Nothing is set up until it is accepted.
 
@@ -52,7 +52,12 @@ Notices reach the phone in all three, also while Tailscale is off. Opening the p
 
 **1A, 2A, 3A.** It costs nothing, puts the plant on the phone soonest, and shows it to nobody else. Because of 3A, moving to a rented server or a small computer later takes a backup, a copy and a restore, which K3 has us practise anyway.
 
-**This depends on the PC being on most of the time.** If it sleeps at night or is off while Colin is away, 1B is the better choice, still with 2A and 3A: a plant that asks for care needs to be heard when the gardener isn't at the desk.
+**Colin's choice, 2026-12-25:** the main PC for now, and later a separate PC that Colin already has. So it goes in two steps:
+
+1. **Now, on the main PC:** the API and database stay as they run today, with only Tailscale put in front, so that the page and notices can be tried on a phone (W6, W7). Nothing moves.
+2. **Then, on the separate PC:** the containers of 3A with Express, backups and monitoring, and the plant moves there. This is what meets U1 and K3. Linux on it is recommended, because that is what Microsoft supports for the database container, and it starts without anyone signing in. It needs an x64 processor and at least 4 GB of memory.
+
+**Before that choice, the advice was:** it depends on the PC being on most of the time. If it sleeps at night or is off while Colin is away, 1B is the better choice, still with 2A and 3A: a plant that asks for care needs to be heard when the gardener isn't at the desk.
 
 2B or 2C comes back with Phase 4, together with accounts for others.
 
@@ -60,7 +65,7 @@ Notices reach the phone in all three, also while Tailscale is off. Opening the p
 
 | # | Rule |
 | --- | --- |
-| H1 | The host runs Express. On Colin's PC that means a second container beside the present one, which stays for development. The plant moves over by backup and restore |
+| H1 | The host, which is the separate PC, runs Express. The container on the main PC stays for development. The plant moves over by backup and restore |
 | H2 | A full backup every night, checked, kept for 14 days, with a copy on another machine or drive. Since Express can't encrypt it, the place it is copied to must be private |
 | H3 | The keys that protect the sign-in cookie are kept in a volume, so that an update doesn't sign every device out |
 | H4 | The API only listens on the host itself. The visitor's address is taken only from the program in front of it |
