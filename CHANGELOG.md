@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- ADR 0027 (a notice when backups fail) proposed.
 - `deploy/` (ADR 0026): the arboretum in containers for its own computer, with SQL Server Express, a nightly backup that is proved by restoring it, and a restore that refuses damaged files. `DEPLOYMENT.md` has setting up, moving the plant, updating, recovery and monitoring. Raises G20.
 - API: `/health`, log files kept for 14 days, sign-in keys that outlive an update, and the visitor's address from a proxy. All but `/health` only with `Host` settings. Architecture v0.20.
 - `DEPLOYMENT.md`: how to open the page on a phone through Tailscale and turn on notices.
