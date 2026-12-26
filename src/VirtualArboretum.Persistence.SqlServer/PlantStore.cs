@@ -290,7 +290,7 @@ public sealed class PlantStore
                 var canPush = item == advance.Events.Last(other => other.Kind == item.Kind)
                     && NoticeWriter.IsCurrent(item, advance.Checkpoint, _world.CurrentRules);
                 work.Deliveries.AddRange(await NoticeWriter.WriteAsync(
-                    work, stored.GardenerId, stored.PlantId, eventId, item, notice, canPush, now, cancellationToken));
+                    work, stored.GardenerId, (stored.PlantId, eventId), item.OccurredAt, notice, canPush, now, cancellationToken));
             }
         }
 

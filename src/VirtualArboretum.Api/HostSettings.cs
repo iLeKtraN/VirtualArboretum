@@ -19,6 +19,12 @@ internal static class HostSettings
         {
             builder.Logging.Services.AddSingleton<ILoggerProvider>(new DailyLogFiles(logs, TimeProvider.System));
         }
+
+        if (builder.Configuration["Host:BackupsFolder"] is { Length: > 0 } backups)
+        {
+            builder.Services.AddSingleton(services => ActivatorUtilities.CreateInstance<BackupWatch>(services, backups));
+            builder.Services.AddHostedService(services => services.GetRequiredService<BackupWatch>());
+        }
     }
 
     /// <summary>

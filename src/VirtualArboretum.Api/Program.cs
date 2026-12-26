@@ -6,8 +6,8 @@
 //
 // Settings: ConnectionStrings:VirtualArboretum, Gardener:PasswordHash, Plants:CompressionFactor and Plants:TimeZone, whose
 // day the plants follow: set it before the first seed is planted. For web push also Push:PublicKey, Push:PrivateKey and Push:Contact. The connection string, hash and private key are secrets: user
-// secrets locally, environment variables on the host. Never commit them. Only on the host: Host:KeysFolder, Host:LogsFolder and
-// Host:IsBehindProxy (HostSettings).
+// secrets locally, environment variables on the host. Never commit them. Only on the host: Host:KeysFolder, Host:LogsFolder,
+// Host:BackupsFolder and Host:IsBehindProxy (HostSettings).
 
 using System.Text.Json;
 using System.Text.Json.Serialization;

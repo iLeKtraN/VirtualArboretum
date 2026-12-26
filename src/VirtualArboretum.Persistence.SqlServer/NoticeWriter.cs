@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using VirtualArboretum.Plant.Core.Life;
 using VirtualArboretum.Plant.Core.Rules;
 using VirtualArboretum.Plant.Core.State;
@@ -39,7 +40,7 @@ internal static class NoticeWriter
     }
 
     /// <summary>
-    /// Writes a notice for an event if its gardener wants to hear about it on some channel, and what is to be sent to
+    /// Writes a notice if its gardener wants to hear about it on some channel, and what is to be sent to
     /// their devices. Returns the ids of those deliveries.
     /// </summary>
     /// <remarks>
@@ -48,9 +49,9 @@ internal static class NoticeWriter
     /// </remarks>
     /// <param name="work">The transaction the event is logged in.</param>
     /// <param name="gardenerId">Whom to tell.</param>
-    /// <param name="plantId">The plant.</param>
-    /// <param name="plantEventId">The logged event.</param>
-    /// <param name="item">The event.</param>
+    /// <param name="source">The plant and the logged event it is about, or null for one about the arboretum. Rules for one plant
+    /// don't count for that.</param>
+    /// <param name="occurredAt">When it happened.</param>
     /// <param name="text">What to say.</param>
     /// <param name="canPush">Whether it is worth sending to a device.</param>
     /// <param name="now">World time.</param>
@@ -58,9 +59,8 @@ internal static class NoticeWriter
     public static async Task<List<long>> WriteAsync(
         Work work,
         long gardenerId,
-        long plantId,
-        long plantEventId,
-        PlantEvent item,
+        (long PlantId, long EventId)? source,
+        DateTimeOffset occurredAt,
         NoticeText text,
         bool canPush,
         DateTimeOffset now,
@@ -94,7 +94,7 @@ internal static class NoticeWriter
 
             INSERT dbo.notice
                 (gardener_id, kind_code, level_code, plant_id, plant_event_id, dedupe_key, title, body, occurred_at, in_app)
-            SELECT @gardener_id, code, level_code, @plant_id, @plant_event_id, CONCAT('plant_event:', @plant_event_id),
+            SELECT @gardener_id, code, level_code, @plant_id, @plant_event_id, @dedupe_key,
                    @title, @body, @occurred_at, IIF(EXISTS (SELECT 1 FROM @accepted WHERE channel_code = 'in_app'), 1, 0)
             FROM dbo.notice_kind
             WHERE code = @kind_code AND EXISTS (SELECT 1 FROM @accepted);
@@ -107,12 +107,15 @@ internal static class NoticeWriter
             WHERE a.channel_code = 'web_push';
             """);
         insert.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
-        insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
-        insert.Parameters.Add("@plant_event_id", SqlDbType.BigInt).Value = plantEventId;
+        insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = (object?)source?.PlantId ?? DBNull.Value;
+        insert.Parameters.Add("@plant_event_id", SqlDbType.BigInt).Value = (object?)source?.EventId ?? DBNull.Value;
+        insert.Parameters.Add("@dedupe_key", SqlDbType.VarChar, 100).Value = source is { } about
+            ? string.Create(CultureInfo.InvariantCulture, $"plant_event:{about.EventId}")
+            : string.Create(CultureInfo.InvariantCulture, $"{text.Kind}:{occurredAt.UtcDateTime:yyyy-MM-dd'T'HH:mm:ss.fff}");
         insert.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = text.Kind;
         insert.Parameters.Add("@title", SqlDbType.NVarChar, 200).Value = text.Title;
         insert.Parameters.Add("@body", SqlDbType.NVarChar, 1000).Value = text.Body;
-        Work.AddTime(insert, "@occurred_at", item.OccurredAt);
+        Work.AddTime(insert, "@occurred_at", occurredAt);
         insert.Parameters.Add("@can_push", SqlDbType.Bit).Value = canPush;
         Work.AddTime(insert, "@now", now);
 

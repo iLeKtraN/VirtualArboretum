@@ -66,12 +66,14 @@ services:
       Push__Contact: ${PUSH_CONTACT:-}
       Host__KeysFolder: /data/keys
       Host__LogsFolder: /data/logs
+      Host__BackupsFolder: /data/backups
       Host__IsBehindProxy: "true"
     # Only this computer can reach it; Tailscale passes requests on.
     ports: ["127.0.0.1:5000:8080"]
     volumes:
       - keys:/data/keys
       - logs:/data/logs
+      - ./backups:/data/backups:ro
     depends_on:
       login: { condition: service_completed_successfully }
     healthcheck:
