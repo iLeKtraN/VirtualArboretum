@@ -1,5 +1,5 @@
 import { api, SignedOutError } from './page/api';
-import { make, type View } from './page/html';
+import { make, moveTo, setTitle, type View } from './page/html';
 import { keepDevice } from './page/device';
 import { historyView, pastPlantsView } from './page/past';
 import { noticesView } from './page/notices';
@@ -12,10 +12,16 @@ let current: View | null = null;
 let latest = 0;
 
 function show(view: View): void {
+  const isFirst = current === null;
   current?.close?.();
   current = view;
   page.replaceChildren(view.element);
   scrollTo({ top: 0 });
+  const heading = view.element.querySelector('h1')!;
+  setTitle(heading.textContent);
+  if (!isFirst) {
+    moveTo(heading);
+  }
 }
 
 const askToSignIn = (): void => show(signInView(() => void open()));

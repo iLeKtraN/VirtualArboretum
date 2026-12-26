@@ -2,7 +2,7 @@ import { describe } from '../drawing/describe';
 import { PlantPicture } from '../drawing/picture';
 import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type CareAction, type Meter, type Plant } from './api';
 import { askName, confirmCut } from './dialogs';
-import { make, type View } from './html';
+import { make, moveTo, setTitle, type View } from './html';
 import { seedPackets } from './planting';
 import { careDone, describeCondition, describeMeter, describeNeed, describeStage, formatTime, nameOf } from './words';
 
@@ -77,11 +77,13 @@ export class PlantView implements View {
       return;
     }
 
+    const place = document.activeElement;
     const now = new Date();
     this.picture.show(plant.looks, plant.id);
     this.pictureWords.textContent = describe(plant.looks);
     document.documentElement.toggleAttribute('data-night', !plant.looks.isDaylight);
     this.name.textContent = nameOf(plant);
+    setTitle(nameOf(plant));
     this.summary.textContent = describeStage(plant, now);
     setText(this.condition, describeCondition(plant));
     this.condition.dataset.condition = plant.condition;
@@ -95,6 +97,9 @@ export class PlantView implements View {
     this.discoveriesPart.hidden = plant.discoveries.length === 0;
     this.caring.hidden = plant.condition === 'dead';
     this.enable();
+    if (place !== null && this.element.contains(place) && !place.checkVisibility()) {
+      moveTo(this.condition); // what was just used is no longer offered
+    }
 
     if (plant.condition === 'dead' && (isNew || before?.condition !== 'dead')) {
       void this.offerSeeds();
@@ -141,6 +146,9 @@ export class PlantView implements View {
   }
 
   private async care(action: CareAction, done = careDone[action]): Promise<void> {
+    if (!this.isReachable) {
+      return;
+    }
     const requestId = this.unanswered.get(action) ?? newRequestId();
     this.unanswered.set(action, requestId);
     await this.run(async () => {
@@ -156,7 +164,7 @@ export class PlantView implements View {
   }
 
   private async cutBranch(): Promise<void> {
-    if (await confirmCut()) {
+    if (this.isReachable && await confirmCut()) {
       await this.care('prune_sport');
     }
   }
@@ -168,7 +176,7 @@ export class PlantView implements View {
     }
     if (canClose(this.plant)) {
       this.picture.touch();
-    } else if (!this.isBusy && this.isReachable) {
+    } else if (!this.isBusy) {
       await this.care('touch');
       if (canClose(this.plant)) {
         this.picture.touch();
@@ -178,7 +186,7 @@ export class PlantView implements View {
 
   private async rename(): Promise<void> {
     const { plant } = this;
-    const name = plant === null ? null : await askName(plant.name);
+    const name = plant === null || !this.isReachable ? null : await askName(plant.name);
     if (plant === null || name === null) {
       return;
     }
@@ -203,6 +211,7 @@ export class PlantView implements View {
         seeds,
         (plant) => {
           this.show(plant);
+          moveTo(this.name);
           this.say('Planted.');
           scrollTo({ top: 0 });
         },
@@ -245,11 +254,11 @@ export class PlantView implements View {
     }
   }
 
-  // Marked as busy rather than disabled while a request runs, so that the keyboard's place isn't lost.
+  // Marked as busy or off rather than disabled, so that the keyboard's place isn't lost.
   private enable(): void {
     this.caring.setAttribute('aria-busy', String(this.isBusy));
     for (const button of this.element.querySelectorAll<HTMLButtonElement>('.care button, header button')) {
-      button.disabled = !this.isReachable;
+      button.ariaDisabled = this.isReachable ? null : 'true';
     }
   }
 

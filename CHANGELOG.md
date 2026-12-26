@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Fixed
+- The page lost the keyboard's place whenever a view opened, a used button went away or the connection dropped. It now moves to the heading or the plant's condition, and buttons are marked as off instead of disabled. Screen readers can pick up short messages such as "Watered." more reliably, tabs are named after their view, a history says whose it is, and meters show in Windows contrast themes. Spec v0.28.1.
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added

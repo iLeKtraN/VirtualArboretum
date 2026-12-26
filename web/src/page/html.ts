@@ -16,6 +16,30 @@ export function make<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
+/** Puts the keyboard's place, and so a screen reader's, on something that isn't a control. */
+export function moveTo(element: HTMLElement): void {
+  element.tabIndex = -1;
+  element.focus({ preventScroll: true });
+}
+
+/** Does something once at a time. The button is only marked as off, because disabling it would lose the keyboard's place. */
+export async function once(button: HTMLButtonElement, work: () => Promise<void>): Promise<void> {
+  if (button.ariaDisabled === 'true') {
+    return;
+  }
+  button.ariaDisabled = 'true';
+  try {
+    await work();
+  } finally {
+    button.ariaDisabled = null;
+  }
+}
+
+/** Names the browser's tab after what is on show. */
+export function setTitle(heading: string): void {
+  document.title = heading === 'Arboretum' ? heading : `${heading} - Arboretum`;
+}
+
 /** A part of the page that is on show. */
 export interface View {
   readonly element: HTMLElement;

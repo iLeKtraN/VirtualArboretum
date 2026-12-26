@@ -1,16 +1,15 @@
 import { api, RefusedError, SignedOutError, type Notice, type NoticeList } from './api';
-import { make, type View } from './html';
+import { make, moveTo, once, type View } from './html';
 import { back } from './past';
 import { formatDate, formatTime } from './words';
 
 /** The list of notices (SPEC §7.6). Opening it marks what it shows as read. */
 export function noticesView({ unread, notices }: NoticeList, onSignedOut: () => void): View {
   const status = make('p', { class: 'problem', role: 'alert' });
-  const empty = make('p', { hidden: notices.length > 0, tabindex: -1 }, 'No notices. When your plant needs you or does something new, it is said here.');
+  const empty = make('p', { hidden: notices.length > 0 }, 'No notices. When your plant needs you or does something new, it is said here.');
   const list = make('ul', { class: 'notices' });
 
-  const dismiss = async (notice: Notice, line: HTMLElement, button: HTMLButtonElement) => {
-    button.disabled = true;
+  const dismiss = async (notice: Notice, line: HTMLElement) => {
     status.textContent = '';
     try {
       await api.dismiss(notice.id);
@@ -18,9 +17,12 @@ export function noticesView({ unread, notices }: NoticeList, onSignedOut: () => 
       const next = (line.nextElementSibling ?? line.previousElementSibling)?.querySelector('button');
       line.remove();
       empty.hidden = list.childElementCount > 0;
-      (next ?? empty).focus();
+      if (next) {
+        next.focus();
+      } else {
+        moveTo(empty);
+      }
     } catch (error) {
-      button.disabled = false;
       if (error instanceof SignedOutError) {
         onSignedOut();
       } else {
@@ -31,7 +33,7 @@ export function noticesView({ unread, notices }: NoticeList, onSignedOut: () => 
 
   list.append(...notices.map((notice) => {
     const at = new Date(notice.occurredAt);
-    const button = make('button', { type: 'button', class: 'quiet', 'aria-label': `Dismiss: ${notice.title}`, onclick: () => void dismiss(notice, line, button) }, 'Dismiss');
+    const button: HTMLButtonElement = make('button', { type: 'button', class: 'quiet', 'aria-label': `Dismiss: ${notice.title}`, onclick: () => void once(button, () => dismiss(notice, line)) }, 'Dismiss');
     const line: HTMLElement = make('li', { 'data-level': notice.level },
       make('h2', {}, notice.title, notice.isRead ? '' : make('span', { class: 'new' }, 'New')),
       make('p', {}, notice.body),

@@ -1,6 +1,6 @@
 import { PlantPicture } from '../drawing/picture';
 import { api, type Plant, type Seed } from './api';
-import { make } from './html';
+import { make, once } from './html';
 import { describeSeed } from './words';
 
 /** The seeds on offer, each with its packet (SPEC §6.5, §7.4). */
@@ -13,18 +13,20 @@ export function seedPackets(seeds: readonly Seed[], onPlanted: (plant: Plant) =>
 
       const name = make('input', { id: `name-${seed.code}`, maxlength: 40, autocomplete: 'off' });
       const button = make('button', { class: 'main-action' }, 'Plant this seed');
-      const plant = async (event: Event) => {
-        event.preventDefault();
-        button.disabled = true;
+      const plant = async () => {
         try {
           onPlanted(await api.plant(seed.code, name.value));
         } catch (error) {
           onProblem(error);
-        } finally {
-          button.disabled = false;
         }
       };
-      return make('form', { class: 'packet', onsubmit: plant },
+      return make('form', {
+        class: 'packet',
+        onsubmit: (event) => {
+          event.preventDefault();
+          void once(button, plant);
+        },
+      },
         make('div', { class: 'packet-front' }, picture.element),
         make('div', { class: 'packet-back' },
           make('h3', {}, seed.name),
