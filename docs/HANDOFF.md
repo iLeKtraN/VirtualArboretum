@@ -15,7 +15,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## In progress
 
-- ADR 0026 (hosting) **proposed** 2026-12-25: recommends Colin's PC, reached privately with Tailscale, in containers (1A, 2A, 3A). Colin chose the main PC while developing and a separate PC, which they have, as the host later. First step: Tailscale in front of what runs now, to try a phone. 2 and 3 wait for Colin.
+- ADR 0026 (hosting) **accepted** 2026-12-25: Colin's main PC while developing (Tailscale in front of what runs now), then a separate PC Colin has (containers, Express, backups). Steps for the phone are in `DEPLOYMENT.md`, "On a phone". Open: that PC's processor, memory, and Linux or Windows.
 - ADR 0025 (natural differences between plants) **accepted** 2026-12-24: 1B, 2B (5%), I1 to I6; built. No migration.
 - ADR 0024 (drawing the plant) **accepted** 2026-12-24: 1A, 2A, 3A (botanical), 4A, 5A, 6B, 7B, D1 to D8; Spec §6 approved. The looks, the seed packet and the time zone setting (`Plants:TimeZone`, America/Los_Angeles) are built, and so are the drawing and the page around it (sign in, planting, care, names, past plants, history). So are notices on the page and the service worker.
 - ADR 0023 (the gardener's API) **accepted** 2026-12-24: 1B (one password), 2B (meters, words, predicted needs), 3A (asks every minute), R1 to R7. Spec §7 approved and the API built. Not run on Colin's PC yet; it needs its two settings first (`DEPLOYMENT.md`).
@@ -34,13 +34,14 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 1. Notices to devices on Colin's PC: store the three `Push` settings (`DEPLOYMENT.md`). The API and page run there since 2026-12-24.
    **The first real plant is alive** (planted 2026-12-24, sprouted 2026-12-25). `core-rules.v0001.json` and `Plants:TimeZone` must not change any more: new rules go in a new version file.
 2. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
-3. Colin decides on hosting (ADR 0026); then set it up, test a restore, and try the page and notices on a phone.
+3. Try the page and notices on Colin's phone (W6, W7). Then build the containers, backup and monitoring for the separate PC (ADR 0026) and test a restore (K3).
 4. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
 
 ## Decisions since the original handoff
 
 | Date | Decision | Where recorded |
 | --- | --- | --- |
+| 2026-12-25 | Hosting: main PC now, a separate PC later; private through Tailscale; containers with SQL Server Express | `adr/0026-hosting.md` |
 | 2026-12-25 | Engagement features and their principles agreed; replay, journal and guesses in a new Phase 1b, others in Phases 3 and 4 | `spec/engagement.md` |
 | 2026-12-24 | Plants with the same genes differ by about 5% in height, flowering day and lifespan; not inherited | `adr/0025-natural-differences.md` |
 | 2026-12-24 | Gardener's API: one password, meters and predicted needs, page asks every minute; one living plant at a time | `adr/0023-gardener-api.md` |
@@ -142,3 +143,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-25 | Claude | Merged PR 23. Drafted §9 (acceptance criteria) and put it forward for approval |
 | 2026-12-25 | Claude | Merged PR 24. Checked every view of the page for accessibility and fixed what fell short (criterion W5) |
 | 2026-12-25 | Claude | Merged PR 25. Colin approved §9: Spec v1.0.0. Drafted proposed ADR 0026 (hosting); all 97 database and API tests pass on SQL Server 2025 Express held to 2 GB |
+| 2026-12-25 | Claude | Merged PR 26, which accepted ADR 0026. Wrote the steps for reaching the page from a phone |

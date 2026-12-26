@@ -11,7 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
-- ADR 0026 (hosting) proposed: where the arboretum runs, how a phone reaches it and how it is installed. Checked that every database test passes on SQL Server 2025 Express in 2 GB.
+- `DEPLOYMENT.md`: how to open the page on a phone through Tailscale and turn on notices.
+- ADR 0026 (hosting), accepted 2026-12-25 (closes A8 and A1; Architecture v0.19): where the arboretum runs, how a phone reaches it and how it is installed. Checked that every database test passes on SQL Server 2025 Express in 2 GB.
 - **Spec v1.0.0**: Colin approved the acceptance criteria (§9) 2026-12-25, the last open section of Phase 1.
 - Spec §9 (acceptance criteria) drafted: 22 criteria, what proves each and whether it is met. Awaiting approval. Adds a test that a well-kept plant has more flowers. Spec v0.28.0.
 - `docs/spec/engagement.md`: eight features that keep gardeners engaged, agreed by Colin 2026-12-25 and placed in a new Phase 1b (growth replay, field journal, guesses), Phase 3 (herbarium, family tree, named varieties) and Phase 4 (giving seeds, seasonal sightings). Details not approved. Spec v0.27.0.

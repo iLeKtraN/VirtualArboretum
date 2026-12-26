@@ -1,8 +1,8 @@
 # 0026. Hosting
 
-Date: 2026-12-25 · Status: **Proposed**; decision 1 settled: **1A, Colin's main PC, while developing; then 1C, a separate PC Colin already has** (Colin, 2026-12-25)
+Date: 2026-12-25 · Status: **Accepted** 2026-12-25 (Colin): 1A, Colin's main PC, while developing; then 1C, a separate PC Colin already has; 2A, 3A, H1 to H6
 
-Would close A8 (`KNOWN-GAPS.md`) and settle how milestone 1.11 is met. Nothing is set up until it is accepted.
+Closes A8 (`KNOWN-GAPS.md`) and settles how milestone 1.11 is met.
 
 ## Context
 
@@ -55,7 +55,7 @@ Notices reach the phone in all three, also while Tailscale is off. Opening the p
 **Colin's choice, 2026-12-25:** the main PC for now, and later a separate PC that Colin already has. So it goes in two steps:
 
 1. **Now, on the main PC:** the API and database stay as they run today, with only Tailscale put in front, so that the page and notices can be tried on a phone (W6, W7). Nothing moves.
-2. **Then, on the separate PC:** the containers of 3A with Express, backups and monitoring, and the plant moves there. This is what meets U1 and K3. Linux on it is recommended, because that is what Microsoft supports for the database container, and it starts without anyone signing in. It needs an x64 processor and at least 4 GB of memory.
+2. **Then, on the separate PC:** the containers of 3A with Express, backups and monitoring, and the plant moves there. This is what meets U1 and K3. Linux on it is recommended, because that is what Microsoft supports for the database container, and it starts without anyone signing in. Docker Desktop on Windows is acceptable too (asked by Colin); that PC then has to sign in by itself after a restart and never sleep. Decided when it is set up. It needs an x64 processor and at least 4 GB of memory.
 
 **Before that choice, the advice was:** it depends on the PC being on most of the time. If it sleeps at night or is off while Colin is away, 1B is the better choice, still with 2A and 3A: a plant that asks for care needs to be heard when the gardener isn't at the desk.
 

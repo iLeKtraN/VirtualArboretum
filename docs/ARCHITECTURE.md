@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.18 · Draft · Phase 1 focus
+Version 0.19 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -28,6 +28,7 @@ Copied from the original handoff (2026-11-25); they came out of the November 202
 | Environment port | Read-only; reports only what an accepted rule reads; the host binds it to a place, so the core never holds a location; evaporation is a multiplier (1.0 normal); past answers never change, future ones may (ADR 0019, 2026-12-22) |
 | Gardener interface | One gardener with one password; meters, words and predicted needs; the page asks again every minute; one living plant at a time (ADR 0023, 2026-12-24) |
 | Drawing the plant | Drawn by code in the browser as SVG, in a botanical illustration style; the server sends only what can be seen; the fixed day follows a time zone set on the host (ADR 0024, 2026-12-24) |
+| Hosting | Colin's own machines, in containers, with SQL Server Express; private to the gardener's devices through Tailscale (ADR 0026, 2026-12-25) |
 | World grid | Hexagonal overlay of the Earth defining large regions with local variance (H3 is the candidate library) |
 | Sharding | One arboretum per region; others may visit through a portal but take part only in their own geocentric arboretum |
 | Visiting | A visit is read-only: a query against another shard, never a command |
@@ -126,7 +127,7 @@ Self-hosted .NET 10 (still to confirm) with ASP.NET Core minimal APIs (ADR 0023)
 
 ### Persistence
 
-SQL Server, per the handoff's proposed stack (to confirm). A plant is stored as genome + state + last-evaluated timestamp. Ageing uses lazy catch-up (ADR 0001): the plant stores its state as of a world time plus an append-only care-event log; no scheduler is needed for state. Notices use a small in-process job (`PlantWatch` in the API, once a minute) that advances only plants whose predicted next event is due. The transaction writes `notice` and `notice_delivery` rows, and hands delivery ids to an in-process sender (`PushSender`) over a bounded `Channel<long>` (ADR 0016). Email, once G10 is settled, needs MailKit.
+SQL Server, confirmed with ADR 0026. A plant is stored as genome + state + last-evaluated timestamp. Ageing uses lazy catch-up (ADR 0001): the plant stores its state as of a world time plus an append-only care-event log; no scheduler is needed for state. Notices use a small in-process job (`PlantWatch` in the API, once a minute) that advances only plants whose predicted next event is due. The transaction writes `notice` and `notice_delivery` rows, and hands delivery ids to an in-process sender (`PushSender`) over a bounded `Channel<long>` (ADR 0016). Email, once G10 is settled, needs MailKit.
 
 Migrations: forward-only SQL files in `db/migrations/`, applied by `src/VirtualArboretum.Migrations` (DbUp, ADR 0006), journal `dbo.schema_version`.
 
