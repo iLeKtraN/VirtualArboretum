@@ -1,8 +1,8 @@
 # 0036. Pollen, insects and seeds
 
-Date: 2026-12-26 · Status: **Proposed**, for Colin to decide
+Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1A, 2A, 3B, 4B with the gene of C1, B1 to B9)
 
-The Phase 3 spec (`docs/spec/phase-3.md`, F14 to F29) says what breeding does. This asks how it is worked out and kept, and two things the spec left open: how busy the insects are, and how often a plant pollinates itself. Nothing in Decisions 1 to 4 is built yet. How a seed gets its genes is built (the last section), because the spec had settled it.
+The Phase 3 spec (`docs/spec/phase-3.md`, F14 to F29) says what breeding does. This asks how it is worked out and kept, and two things the spec left open: how busy the insects are, and how often a plant pollinates itself. Decisions 1 to 3 weren't built when this was written. How a seed gets its genes is built (the last section), because the spec had settled it.
 
 ## Decision 1. When the insects' visits are worked out
 
@@ -45,18 +45,29 @@ Raised by Colin's notes on self-pollination, 2026-12-26. Real plants do it in tw
 | C. As B, and some kinds reject their own pollen, by a gene | The most realistic. A reason to grow two plants | The seven kinds are fixed, and F16 promises each a pod, so the spec would change. A plant alone would leave no seeds |
 | D. As B, and lines that pollinate themselves for generations grow weaker | True of many plants that normally cross | Works against naming a variety, which needs two generations bred within a line. Annuals that often pollinate themselves suffer little from it |
 
-C fits the shrub better than the annuals: it lives for years, so it can wait for a partner. If Colin wants it, it belongs in the shrub's own ADR (part 3; KNOWN-GAPS W9).
+### The gene for it
+
+Colin asked whether rejecting its own pollen could be in a plant's genes. It can: one gene, *Own pollen* (`SLF`), with the forms Accepted and Rejected. Rejected is hidden, so a plant rejects only with a copy from both parents. Real plants use many forms of such a gene, by which close relatives reject each other too; two forms are enough to feel the difference.
+
+| Option | For | Against |
+| --- | --- | --- |
+| **C1. The gene now, and the seven kinds accept (recommended)** | It is in the first catalogue that seeds are bred under. It comes up by mutation, as a hidden copy in about 1 seed in 250. The shrub and later kinds can have it from the start | Rarely seen among today's annuals |
+| C2. The gene now, and one or two kinds reject from the start | Noticed at once, and a reason to grow two kinds | New versions of those kinds, and one growing alone leaves no seeds |
+| C3. With the shrub | Less to do now | Another catalogue version, and seeds bred before then have no such gene |
+
+**Colin chose 4B with C1.** Rule F16 now says that a plant that rejects its own pollen bears no pod by itself. The seven kinds were written before the gene existed and accept their own pollen.
 
 ## Small rules
 
 - **B1.** A plant has an open flower from its first flower until its seeding stage begins, while it is alive and in its place.
-- **B2.** Half of the visits bring the plant's own pollen (Decision 4). The others bring it from any other outdoor plant with an open flower, each with the same chance. If there is no other, it is the plant's own too.
+- **B2.** Half of the visits bring the plant's own pollen (Decision 4). The others bring it from any other outdoor plant with an open flower, each with the same chance. If there is no other, it is the plant's own too. On a plant that rejects its own pollen those visits do nothing.
 - **B3.** A mutated branch with a flower counts like a flower of its own, for insects too. The rest of the plant has three times its share.
 - **B4.** Pods are filled in the order the pollen came, by hand or by insect. When there are four, no more pollen is taken.
 - **B5.** The plant's page shows how many pods it has and which plant each pollen came from. The pods in the drawing stay as they are, so that no picture of a past life changes.
 - **B6.** A pod has a parent even if that plant is cleared later. Clearing a plant with ripe pods that weren't opened asks first, because its seeds are lost.
 - **B7.** For F23, a plant that reached its seeding stage before this part gets one pod of its own pollen, straight into the drawer, when the program first starts with it.
 - **B8.** Sowing a bred seed uses it up, as with seasonal seeds.
+- **B9.** Own pollen by hand on a plant that rejects it is tried and fails, and takes no pod. The page and the journal then say that the plant doesn't take its own pollen, and so does the journal of one that ends without a pod. Until something like that happens, nothing says so.
 
 ## Tables (migration 0018, to be written)
 

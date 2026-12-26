@@ -24,7 +24,7 @@ public sealed class InheritanceTests
         Assert.Equal(child, Genome.Parse(child.CanonicalText, Catalogue));
 
         // Changing how a seed's genes are drawn would change every seed that isn't saved yet.
-        Assert.Equal("D52BCD048510B65C", Convert.ToHexString(child.Hash.AsSpan())[..16]);
+        Assert.Equal("E6EC3E73489C1C17", Convert.ToHexString(child.Hash.AsSpan())[..16]);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class InheritanceTests
             for (var i = 0; i < loci.Count; i++)
             {
                 var (first, second) = seed.ValuesAt(i);
-                var before = pure.ValuesAt(i).Seed;
+                var before = i < pure.Catalogue.Loci.Count ? pure.ValuesAt(i).Seed : loci[i].FromOlderParents;
                 if (first != before || second != before)
                 {
                     changed[i]++;
@@ -137,6 +137,22 @@ public sealed class InheritanceTests
 
             Genome Bred(int left) => left == 0 ? kinds[random.Next(kinds.Length)] : Inheritance.Cross(Bred(left - 1), Bred(left - 1), Catalogue, random.NextInt64());
         });
+    }
+
+    [Fact]
+    public void RejectingOwnPollenIsHiddenUntilBothParentsPassItOn()
+    {
+        var white = TestGenetics.Kind("annual-02"); // written before there was a gene for it
+        Assert.True(Phenotype.Express(white).AcceptsOwnPollen);
+
+        var child = Inheritance.Cross(white, white, Catalogue, 1);
+        var lines = child.CanonicalText.Split('\n');
+        var carrier = Genome.FromStrands(TestGenetics.Change(lines[1], "SLF=A"), TestGenetics.Change(lines[2], "SLF=r"), Catalogue);
+
+        Assert.True(Phenotype.Express(child).AcceptsOwnPollen);
+        Assert.True(Phenotype.Express(carrier).AcceptsOwnPollen);
+        AssertShare(0.25, Seeds(carrier, carrier).Count(seed => !Phenotype.Express(seed).AcceptsOwnPollen));
+        AssertShare(1 / 250.0, Seeds(white, white).Count(seed => seed.ValuesAt(IndexOf("SLF")) != ("A", "A")));
     }
 
     [Fact]

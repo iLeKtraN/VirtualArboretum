@@ -59,6 +59,9 @@ public sealed class Phenotype
             ? value
             : throw new KeyNotFoundException($"{locusCode} is not a continuous locus of this genome.");
 
+    /// <summary>Whether its own pollen can give it a pod (ADR 0036, Decision 4). Version 1 has no gene for it, and accepts it.</summary>
+    public bool AcceptsOwnPollen => !_alleles.TryGetValue("SLF", out var allele) || allele.Symbol != "r";
+
     /// <summary>Whether the genome carries this trait in full.</summary>
     public bool HasTrait(string traitCode) => _traitCodes.Contains(traitCode);
 

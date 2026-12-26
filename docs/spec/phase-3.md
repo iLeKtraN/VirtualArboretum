@@ -1,8 +1,8 @@
 # Specification: Phase 3, A Garden
 
-Version 1.0 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B) · Owner: Colin
+Version 1.1 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
 
-Choices behind it: `../adr/0034-a-garden.md`, and `../adr/0035-places-and-herbarium.md` for how part 1 is built. It adds to the approved specs of Phases 1, 1b and 2 and keeps the principles in `engagement.md`. Still one gardener.
+Choices behind it: `../adr/0034-a-garden.md`, `../adr/0035-places-and-herbarium.md` for how part 1 is built and `../adr/0036-pollen-and-seeds.md` for part 2. It adds to the approved specs of Phases 1, 1b and 2 and keeps the principles in `engagement.md`. Still one gardener.
 
 It is built in four parts, each useful alone: **(1)** twelve places and the herbarium; **(2)** pollen, seeds and families; **(3)** a shrub; **(4)** soil, shade and seedlings that come up by themselves.
 
@@ -92,7 +92,7 @@ The rules below follow the recommended options.
 | --- | --- |
 | F14 | **By hand:** while a plant has an open flower, the gardener can put pollen on it from any plant with an open flower, itself included, wherever both stand. It counts as care and stands in both journals |
 | F15 | **By insects:** outdoors, in daylight, when it is at least 10 °C and dry. They carry pollen only between open flowers outdoors. Which flower and when is drawn from the garden's own fixed seed, so it doesn't matter when anyone looks |
-| F16 | A plant can bear up to four pods. A pod comes from one pollination. If a plant has none when its flowers end, it has pollinated itself and bears one |
+| F16 | A plant can bear up to four pods. A pod comes from one pollination. If a plant has none when its flowers end, it has pollinated itself and bears one, unless its genes make it reject its own pollen (ADR 0036, Decision 4). Such a plant needs a partner |
 | F17 | Each pod has three seeds. Every seed has its own genes: one allele of each gene from each parent, with mutations as in Q2 |
 | F18 | A pod on a mutated branch passes on the branch's genes. The branch gets a pod like the rest of the plant, and the gardener can choose it when pollinating by hand |
 | F19 | The seven annuals can all be crossed with each other |
@@ -190,6 +190,7 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.1 | 2026-12-26 | F16: a gene can make a plant reject its own pollen (Colin; ADR 0036) |
 | 1.0 | 2026-12-26 | Approved by Colin with Q1 B, Q2 D and Q3 B |
 | 0.2 | 2026-12-26 | Q2: Colin's idea of rates by the size of the change, tried and recommended |
 | 0.1 | 2026-12-26 | First draft |
