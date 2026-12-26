@@ -165,7 +165,7 @@ public class PortraitTests
 
         static IEnumerable<object> Hidden(PartLooks part) => new object?[]
         {
-            part.HasStickyTraps ? "traps" : null, part.Glow, part.Mimicry, part.ClosingSpeed, part.Scent, part.MoodHue, part.ThornLength,
+            part.HasStickyTraps ? "traps" : null, part.Glow, part.Mimicry, part.ClosingSpeed, part.Scent, part.MoodHue, part.ThornLength, part.FrostPattern,
         }.OfType<object>();
     }
 

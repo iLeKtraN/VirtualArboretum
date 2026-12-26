@@ -3,7 +3,7 @@ import type { Looks, Part } from '../src/drawing/looks';
 /** Made-up looks for every state worth seeing, close to what the server sends for the first founder. */
 const founder: Part = {
   leafForm: 'cupped', hasGlands: false, hairs: 0.76, flowerColour: 'red', petalForm: 'single', hasStickyTraps: false,
-  glow: null, mimicry: null, closingSpeed: null, scent: null, moodHue: null, thornLength: null,
+  glow: null, mimicry: null, closingSpeed: null, scent: null, moodHue: null, thornLength: null, frostPattern: null,
 };
 
 const inBloom: Looks = {
@@ -47,6 +47,10 @@ export const samples: Record<string, Looks> = {
   'Moth wing pattern': withBranch({ mimicry: { pattern: 'moth_wing', fidelity: 0.9 } }),
   'Condition-coloured leaves': withBranch({ moodHue: 0.45 }, { droop: 0.25 }),
   'Stress thorns': withBranch({ thornLength: 0.33 }),
+  'Frost patterns': withBranch({ frostPattern: 0.5 }),
+  'Frost patterns all over': {
+    ...inBloom, flowers: { buds: 10, opened: 10, spent: 0, pods: 0 }, plant: { ...founder, frostPattern: 0.9 },
+  },
   'Closing leaves': withBranch({ closingSpeed: 0.45 }),
   'Cut branch': { ...inBloom, branch: { size: 1, part: null } },
   'Kept badly': { ...inBloom, heightCm: 33, leafPairs: 3.3, sideShoots: 2, flowers: { buds: 5, opened: 4, spent: 0, pods: 0 } },

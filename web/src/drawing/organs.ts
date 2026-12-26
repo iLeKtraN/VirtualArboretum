@@ -86,6 +86,10 @@ export function leaf(palette: Palette, part: Part, length: number, side: 1 | -1,
   }
   drawn += `<path d="${lines}" fill="none" stroke="${ink}" stroke-width=".55" opacity=".65"/>`;
 
+  if (part.frostPattern !== null && length > 12) {
+    drawn += frostFlowers(palette, length, width, bend, part.frostPattern, browning);
+  }
+
   const edge = (at: number, high: number): [number, number] => [
     cubic(at, 0, length * 0.2, length * 0.7, length),
     cubic(at, 0, -width * high, -width * high + bend * 0.6, bend),
@@ -124,6 +128,29 @@ export function leaf(palette: Palette, part: Part, length: number, side: 1 | -1,
     drawn += `<path d="${glands}" fill="${palette.lit(rgb('#d8c25a'))}" stroke="${ink}" stroke-width=".3"/>`;
   }
   return drawn;
+}
+
+/** Fern-like frost flowers on a leaf, as on a cold window: feathers that grow from the midrib to the edge. */
+function frostFlowers(palette: Palette, length: number, width: number, bend: number, density: number, browning: number): string {
+  const count = Math.round(2 + 4 * density);
+  let feathers = '';
+  for (let i = 0; i < count; i++) {
+    const at = 0.14 + (0.62 * i) / count;
+    for (const half of [-1, 1] as const) {
+      // Longest at the middle of the leaf, and always inside it.
+      const reach = width * (half < 0 ? 0.56 : 0.48) * Math.sin(Math.PI * (0.18 + 0.72 * at));
+      const [x, y] = [length * at, bend * at * at * 0.8];
+      const [dx, dy] = [length * 0.13, half * reach];
+      feathers += `M${n(x)} ${n(y)}l${n(dx)} ${n(dy)}`;
+      for (const barb of [0.35, 0.6, 0.82]) {
+        const size = (1 - barb * 0.6) * length * 0.075;
+        const start = `M${n(x + dx * barb)} ${n(y + dy * barb)}`;
+        feathers += `${start}l${n(size)} ${n(half * size * 0.15)}${start}l${n(-size * 0.25)} ${n(half * size * 0.85)}`;
+      }
+    }
+  }
+  const colour = palette.lit(mix(rgb('#f1f8fb'), brown, 0.5 * browning));
+  return `<path class="frost" d="${feathers}" fill="none" stroke="${colour}" stroke-width="${n(0.7 + length * 0.006)}" stroke-linecap="round" opacity="${n(0.7 + 0.2 * density)}"/>`;
 }
 
 /** A stem as an outline that narrows towards its tip. */

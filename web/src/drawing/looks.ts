@@ -52,6 +52,8 @@ export interface Part {
   scent: number | null;
   moodHue: number | null;
   thornLength: number | null;
+  /** How densely frost flowers cover the leaves. */
+  frostPattern: number | null;
 }
 
 export type FlowerColour = 'red' | 'yellow' | 'white';
