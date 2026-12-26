@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- Spec §9 (acceptance criteria) drafted: 22 criteria, what proves each and whether it is met. Awaiting approval. Adds a test that a well-kept plant has more flowers. Spec v0.28.0.
 - `docs/spec/engagement.md`: eight features that keep gardeners engaged, agreed by Colin 2026-12-25 and placed in a new Phase 1b (growth replay, field journal, guesses), Phase 3 (herbarium, family tree, named varieties) and Phase 4 (giving seeds, seasonal sightings). Details not approved. Spec v0.27.0.
 - KNOWN-GAPS W12: Colin's endgame goal of a self-sustaining garden (Phase 3 and later). W13: such gardens as living parks, and overcollecting (Phase 4).
 - Natural differences between plants (ADR 0025, accepted 2026-12-24; closes G19): each plant's height, time to first flower and lifespan after it vary by about 5% from its genes, drawn from its own seed. `core-rules.v0001.json` gains `individuality` in place, since no real plant uses it. Spec v0.26.0.

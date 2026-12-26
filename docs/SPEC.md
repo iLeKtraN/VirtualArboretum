@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.27.0 · Status: **Draft; §3 to §8 approved** · Owner: Colin
+Version 0.28.0 · Status: **Draft; §3 to §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -363,16 +363,53 @@ Status: **Approved** 2026-12-24 (Colin)
 
 ## 9. Acceptance criteria
 
-TBD. Phase 1 is done when, at minimum:
-- [ ] A seed can be planted from a genome and lives a full life cycle in the fixed environment.
-- [ ] Two plants with the same genome, seed and care history live identical lives (determinism).
-- [ ] Path independence: random care schedules advanced in one walk or split at random points, including save and reload, end in identical states (ADR 0017).
-- [ ] The predicted next event equals the event the walk then produces.
-- [ ] The founder, under each care pattern in ADR 0020's results table, matches the listed outcome.
-- [ ] A care action racing a catch-up save is never lost.
-- [ ] Neglect leads to wilting and, if continued, death.
-- [ ] Care changes the outcome in a visible way.
-- [ ] The plant core has no reference to any adapter, database or web project.
+Status: **Draft**, put forward for Colin's approval 2026-12-25
+
+Phase 1 is done when every line below is met. **Proved by** names the test that shows it, or says who tries it by hand. **Met** is the state on 2026-12-25; a test counts only while the whole test run passes.
+
+### 9.1 The plant
+
+| # | Criterion | Proved by | Met |
+| --- | --- | --- | --- |
+| P1 | A seed planted from a genome lives every stage to a natural death in the fixed environment | `WellKept`, `StagesAndMilestonesComeInOrder` | Yes |
+| P2 | The same genome, seed and care give the same life; another seed gives a slightly different one (ADR 0025) | `TheSameSeedGivesTheSameLifeAndAnotherADifferentOne`, `FactorsSpreadAsAgreed` | Yes |
+| P3 | When and how often the gardener looks never changes a life, saved and reloaded or not | `VisitsNeverChangeALife`, `SavedVisitsGiveTheSameLifeAsOneWalk` | Yes |
+| P4 | The predicted next event is the one that then happens | `PredictionsComeTrue` | Yes |
+| P5 | Each care pattern in ADR 0020's results table ends as listed | `CarePatternTests` | Yes |
+| P6 | Neglect leads to wilting and then death, and care in time saves the plant | `NoCare`, `RescuedOnDay6` | Yes |
+| P7 | Good care shows: a well-kept plant grows taller and flowers more | `CarePatternTests`, `AWellKeptPlantHasMoreFlowers` | Yes |
+| P8 | Mutated branches and hidden traits turn up as often as agreed | `FounderHasTheAgreedOdds` | Yes |
+| P9 | The plant core refers to no adapter, database or web project | `CoreReferencesOnlyTheRuntime` | Yes |
+
+### 9.2 Keeping it
+
+| # | Criterion | Proved by | Met |
+| --- | --- | --- | --- |
+| K1 | Care given while a catch-up is being saved is never lost, and care sent twice counts once | `CareIsNeverLostWhenRequestsRace`, `ARepeatedRequestCountsOnce` | Yes |
+| K2 | A new database can be built from the migrations alone | The database tests, which start from an empty one | Yes |
+| K3 | A backup of the real database has been restored to another name and its plant read back | Tried by hand, steps in `DEPLOYMENT.md` | No |
+
+### 9.3 The page
+
+| # | Criterion | Proved by | Met |
+| --- | --- | --- | --- |
+| W1 | The gardener can sign in, plant, name, water, feed and prune, and see history and past plants | API tests; tried in a browser against the real API | Yes |
+| W2 | Nothing about the plant is shown without signing in, and nothing hidden is ever sent | `NothingIsShownWithoutSigningIn`, `WhatIsHiddenIsNotSent`, `PredictionsGiveNoSurpriseAway` | Yes |
+| W3 | Every stage and condition can be seen in the drawing and read in words | `EveryMilestoneCanBeSeen`, the page's drawing tests, `web/preview/` | Yes |
+| W4 | Without a connection the page says so, keeps the last view and turns the actions off | Tried in a browser | Yes |
+| W5 | Everything can be done from a keyboard, colour is never the only sign, and text has enough contrast | An accessibility check of every view | No |
+| W6 | The page works on a real phone: sign in, care, and movement without stutter | Colin, on a phone | No |
+| W7 | A notice arrives on a real phone while the page is closed, and tapping it opens the plant | Colin, on a phone | No |
+
+### 9.4 In use
+
+| # | Criterion | Proved by | Met |
+| --- | --- | --- | --- |
+| U1 | It runs on Colin's own host at an https address, following only `DEPLOYMENT.md` | Milestone 1.11 | No |
+| U2 | One real plant has lived from seed to death there or on Colin's PC, with no fault that changed its life | Colin's first plant, expected to end around 18 to 20 January 2027 | Under way |
+| U3 | No known fault loses data, stops a plant being cared for, or lets someone else in | `KNOWN-GAPS.md` | Yes, none known |
+
+**Not needed for Phase 1:** notices by email (G10), and Phase 1b.
 
 ## 10. Glossary
 
@@ -442,3 +479,4 @@ TBD. Phase 1 is done when, at minimum:
 | 0.25.2 | 2026-12-24 | §7.6: tapping a notice on a device opens the plant |
 | 0.26.0 | 2026-12-24 | §3.2: natural differences between plants (ADR 0025 accepted); G19 closed |
 | 0.27.0 | 2026-12-25 | §1: features that keep gardeners engaged, placed in Phases 1b, 3 and 4 (`spec/engagement.md`); Phase 1 unchanged |
+| 0.28.0 | 2026-12-25 | §9 drafted with proof for each criterion and put forward for approval |

@@ -76,6 +76,19 @@ public class PortraitTests
     }
 
     [Fact]
+    public void AWellKeptPlantHasMoreFlowers()
+    {
+        double FlowersWhenWateredEvery(double days)
+        {
+            var life = new TestLife().Live(60, Every(days, 7));
+            var bloom = life.DayOf("milestone", "full_bloom");
+            return new TestLife().Live(bloom + 1, Every(days, 7)).Look().Flowers.Opened;
+        }
+
+        Assert.True(FlowersWhenWateredEvery(2.5) > FlowersWhenWateredEvery(4) + 0.5);
+    }
+
+    [Fact]
     public void PruningTakesTheSpentFlowersAway()
     {
         var life = new TestLife().Live(21, WhenNeeded);

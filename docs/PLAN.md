@@ -6,7 +6,7 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 
 | # | Phase | Outcome | Status |
 | --- | --- | --- | --- |
-| 1 | One plant | Full life cycle from a genome, gardener care, fixed test environment behind the port | **In build** (§9 still in design) |
+| 1 | One plant | Full life cycle from a genome, gardener care, fixed test environment behind the port | **In build** (§9 awaiting approval) |
 | 1b | Looking back | Growth replay, field journal and guesses for one plant (`spec/engagement.md`) | Not started, details to approve |
 | 2 | Real time and place | World clock: seasons and day/night from location, gating the biological clock | Not started |
 | 3 | A garden | Several plants per gardener, pollination and hybrids in one garden | Not started |
@@ -42,5 +42,5 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 
 ## Next actions
 
-1. The acceptance criteria (SPEC §9), then notices to devices on Colin's PC.
+1. Approve the acceptance criteria (SPEC §9), then meet the open ones: accessibility check, hosting with https, backup and restore, a real phone.
 2. Confirm the remaining assumptions in `KNOWN-GAPS.md` (stack, hosting).
