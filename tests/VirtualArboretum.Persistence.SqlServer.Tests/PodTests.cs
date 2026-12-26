@@ -26,7 +26,7 @@ public class PodTests(TestDatabase database)
         Assert.Equal(PollinationOutcome.Pollinated, await PollinateAsync(gardener, white, amber, request));
         Assert.Equal(PollinationOutcome.Pollinated, await PollinateAsync(gardener, white, amber, request)); // the first answer got lost
         var pod = Assert.Single(await PodsAsync(gardener, white));
-        Assert.Equal((1, amber, "Bert", true), (pod.Number, pod.Pollen.Id, pod.Pollen.Name, pod.IsByHand));
+        Assert.Equal((1, amber, "Bert", PollinationWay.ByHand), (pod.Number, pod.Pollen.Id, pod.Pollen.Name, pod.Way));
         Assert.Empty(await PodsAsync(gardener, amber));
         Assert.Contains("\"side\":\"received\",\"other\":\"Bert\"", Assert.Single(await PollenInJournalAsync(gardener, white)));
         Assert.Contains("\"side\":\"gave\",\"other\":\"White button\"", Assert.Single(await PollenInJournalAsync(gardener, amber)));
@@ -73,7 +73,7 @@ public class PodTests(TestDatabase database)
         // Its own offspring is the same cross, whatever it looks like.
         await LiveUntilAsync(LifeStage.Seeding, gardener, child);
         var own = Assert.Single(await PodsAsync(gardener, child));
-        Assert.Equal((child, false), (own.Pollen.Id, own.IsByHand));
+        Assert.Equal((child, PollinationWay.ByItself), (own.Pollen.Id, own.Way));
         await KeepAsync(gardener, child, own.Id, 2);
         var second = (await Seeds.ListBredAsync(gardener, Token))[0].Origin.Kind;
         Assert.Equal((2, cross), (second.Generation, second.Cross));
@@ -222,12 +222,17 @@ public class PodTests(TestDatabase database)
         var plant = await PlantAsync(gardener, "annual-01");
         await LiveUntilAsync(LifeStage.Seeding, gardener, plant);
         await database.RowsAsync("""
+            -- Its pod goes to someone else's plant. Deleting it would look through every plant, which other tests hold.
+            DECLARE @id bigint, @gardener bigint, @other bigint;
+            SELECT @id = plant_id, @gardener = gardener_id FROM dbo.plant WITH (FORCESEEK) WHERE public_id = @plant;
+            SELECT @other = plant_id FROM dbo.plant WITH (FORCESEEK) WHERE public_id = @someone_elses;
+            DELETE dbo.garden WHERE gardener_id = @gardener;
             BEGIN TRANSACTION;
             DISABLE TRIGGER dbo.trg_pollination_immutable ON dbo.pollination;
-            DELETE o FROM dbo.pollination AS o JOIN dbo.plant AS p ON p.plant_id = o.plant_id WHERE p.public_id = @plant;
+            UPDATE dbo.pollination SET plant_id = @other, pollen_plant_id = @other WHERE plant_id = @id;
             ENABLE TRIGGER dbo.trg_pollination_immutable ON dbo.pollination;
             COMMIT;
-            """, ("@plant", plant));
+            """, ("@plant", plant), ("@someone_elses", await PlantAsync(await database.AddGardenerAsync(), "annual-01")));
 
         await Store().GiveEarlierPlantsTheirPodAsync(Token);
         await Store().GiveEarlierPlantsTheirPodAsync(Token);

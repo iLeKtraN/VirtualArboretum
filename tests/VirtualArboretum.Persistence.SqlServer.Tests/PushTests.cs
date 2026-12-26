@@ -130,7 +130,8 @@ public class PushTests(TestDatabase database)
         // Each device hears it once. The list names each plant, and also says that it has sprouted and grows.
         Assert.Equal(["4 plants need water", "4 plants need water"], messages.Select(message => message.Title));
         Assert.All(messages, message => Assert.Equal(4, message.Ids.Count));
-        Assert.All(messages, message => Assert.All(["Fern", "Who is it", " and 1 more."], part => Assert.Contains(part, message.Body)));
+        Assert.All(messages, message => Assert.EndsWith(" and 1 more.", message.Body, StringComparison.Ordinal));
+        Assert.All(messages, message => Assert.InRange(new[] { "Fern", "Who is it", "Moss" }.Count(message.Body.Contains), 2, 3)); // whoever was first
         Assert.Empty(await KindsAsync(gardener, "pending"));
         Assert.Equal(12, (await new NoticeStore(database.ConnectionString).ListAsync(gardener, 100, Token)).Notices.Count);
     }

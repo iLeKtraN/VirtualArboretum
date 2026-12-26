@@ -625,7 +625,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         var plant = (await GetAsync($"/api/garden/{white}"))["plant"]!;
         var pod = plant["pods"]!.AsArray()[0]!;
         Assert.Equal((string)made["name"]!, (string)pod["cross"]!);
-        Assert.Equal(("Bert", false, true), ((string)pod["pollen"]!["name"]!, (bool)pod["isOwnPollen"]!, (bool)pod["isByHand"]!));
+        Assert.Equal(("Bert", false, "by_hand"), ((string)pod["pollen"]!["name"]!, (bool)pod["isOwnPollen"]!, (string)pod["way"]!));
         Assert.False((bool)plant["rejectsOwnPollen"]!);
         var seeds = $"/api/garden/{white}/pods/{(string)pod["id"]!}/seeds";
         Assert.Equal(HttpStatusCode.Conflict, await KeepAsync(1));
@@ -672,6 +672,22 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, await GuessAsync(amber, new { kind = "flower_colour", colour = "red" }));
         await LiveUntilAsync(child, plant => (double)plant["looks"]!["flowers"]!["buds"]! > 0);
         Assert.NotNull((await GetAsync($"/api/garden/{child}"))["plant"]!["looks"]!["plant"]!["flowerColour"]);
+
+        // As if insects had made it: once it is in flower the gardener can identify it, and only then name it.
+        await database.RowsAsync("UPDATE dbo.bred_cross SET identified_at = NULL WHERE public_id = @id;", ("@id", Guid.Parse((string)made["id"]!)));
+        Assert.Equal(HttpStatusCode.Conflict, await IdentifyAsync(child));
+        Assert.Equal(HttpStatusCode.NotFound, await NameAsync((string)made["id"]!, "Too Soon"));
+        await LiveUntilAsync(child, plant => (bool)plant["openFlowers"]!["plant"]!);
+        Assert.False((bool)(await GetAsync($"/api/garden/{child}"))["plant"]!["kind"]!["cross"]!["isIdentified"]!);
+        Assert.Equal(HttpStatusCode.NotFound, await IdentifyAsync(Guid.NewGuid().ToString()));
+        var identified = await PostAsync($"/api/garden/{child}/identify", new { });
+        Assert.Equal((string)made["id"]!, (string)identified["newCross"]!["id"]!);
+        Assert.True((bool)identified["plant"]!["kind"]!["cross"]!["isIdentified"]!);
+        Assert.Null((await PostAsync($"/api/garden/{child}/identify", new { }))["newCross"]);
+        Assert.Equal(HttpStatusCode.NoContent, await NameAsync((string)made["id"]!, "Bee's Choice"));
+
+        async Task<HttpStatusCode> IdentifyAsync(string plant) =>
+            (await _page.PostAsync(new Uri($"/api/garden/{plant}/identify", UriKind.Relative), null, Token)).StatusCode;
 
         async Task<string> PlantAsync(string seed, string? name) => (string)(await PostAsync("/api/garden", new { seed, name }))["plant"]!["id"]!;
 

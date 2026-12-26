@@ -154,9 +154,10 @@ internal sealed record KindView(string Name, string? LatinName, CrossView? Cross
 /// <summary>What a cross is of (F24).</summary>
 /// <param name="Id">Names it.</param>
 /// <param name="Parents">Two kinds or crosses, the one that bore its first seeds first.</param>
-internal sealed record CrossView(Guid Id, IReadOnlyList<string> Parents)
+/// <param name="IsIdentified">Whether the gardener made or identified it. Until then it can't be named.</param>
+internal sealed record CrossView(Guid Id, IReadOnlyList<string> Parents, bool IsIdentified)
 {
-    public static CrossView? Create(CrossName? cross) => cross is null ? null : new CrossView(cross.Id, [cross.SeedParent, cross.PollenParent]);
+    public static CrossView? Create(CrossName? cross) => cross is null ? null : new CrossView(cross.Id, [cross.SeedParent, cross.PollenParent], cross.IsIdentified);
 }
 
 /// <summary>What may be told of how a plant looks.</summary>
@@ -188,16 +189,16 @@ internal sealed record OpenFlowersView(bool Plant, bool Branch);
 /// <param name="Pollen">The plant the pollen came from.</param>
 /// <param name="IsOwnPollen">Whether that is the same plant.</param>
 /// <param name="IsPollenFromBranch">Whether it came from a mutated branch.</param>
-/// <param name="IsByHand">Whether the gardener did it.</param>
+/// <param name="Way">How it got there.</param>
 /// <param name="PollinatedAt">When.</param>
 /// <param name="Kept">Which of its three seeds were kept, from 1.</param>
 /// <param name="Cross">What cross its seeds are called, or null if they are of a kind from the shelf.</param>
 internal sealed record PodView(
-    Guid Id, bool IsOnBranch, PlantLabel Pollen, bool IsOwnPollen, bool IsPollenFromBranch, bool IsByHand, DateTimeOffset PollinatedAt,
+    Guid Id, bool IsOnBranch, PlantLabel Pollen, bool IsOwnPollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt,
     IReadOnlyList<int> Kept, string? Cross)
 {
     public static PodView Create(PlantPod pod, Guid plant) =>
-        new(pod.Id, pod.IsOnBranch, pod.Pollen, pod.Pollen.Id == plant, pod.IsPollenFromBranch, pod.IsByHand, pod.PollinatedAt, pod.Kept, pod.Seeds.Cross?.Name);
+        new(pod.Id, pod.IsOnBranch, pod.Pollen, pod.Pollen.Id == plant, pod.IsPollenFromBranch, pod.Way, pod.PollinatedAt, pod.Kept, pod.Seeds.Cross?.Name);
 }
 
 /// <summary>Where a bred seed or plant comes from (F21).</summary>

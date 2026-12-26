@@ -1,6 +1,6 @@
 # Specification: Phase 3, A Garden
 
-Version 1.2 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
+Version 1.2.1 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
 
 Choices behind it: `../adr/0034-a-garden.md`, `../adr/0035-places-and-herbarium.md` for how part 1 is built and `../adr/0036-pollen-and-seeds.md` for part 2. It adds to the approved specs of Phases 1, 1b and 2 and keeps the principles in `engagement.md`. Still one gardener.
 
@@ -190,6 +190,7 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.2.1 | 2026-12-26 | F15 and identifying a cross built; no rule changed. Small rules B16 to B20 in ADR 0036 |
 | 1.2 | 2026-12-26 | F24: crosses have names of their own, given by the gardener or made up (Colin; ADR 0036, Decision 5). F27 follows it |
 | 1.1.1 | 2026-12-26 | F14 and F16 to F24 built; no rule changed. Small rules B10 to B15 in ADR 0036 |
 | 1.1 | 2026-12-26 | F16: a gene can make a plant reject its own pollen (Colin; ADR 0036) |

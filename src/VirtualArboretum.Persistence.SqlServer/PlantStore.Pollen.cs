@@ -1,4 +1,5 @@
 using System.Data;
+using System.Security.Cryptography;
 using VirtualArboretum.Environment.World;
 using VirtualArboretum.Plant.Core.Genetics;
 using VirtualArboretum.Plant.Core.Life;
@@ -35,7 +36,12 @@ public sealed partial class PlantStore
             return earlier;
         }
 
-        var now = NoEarlierThanSaved(NoEarlierThanSaved(Now(), bearer), giver);
+        // The insects of the hours before come first. That can move both plants on, so they are read again.
+        var clock = Now();
+        await SettleGardenAsync(work, gardenerId, garden, clock, cancellationToken);
+        bearer = (await LockAsync(work, to.Plant, cancellationToken))!;
+        giver = from.Plant == to.Plant ? bearer : (await LockAsync(work, from.Plant, cancellationToken))!;
+        var now = NoEarlierThanSaved(NoEarlierThanSaved(clock, bearer), giver);
         var bearing = await CatchUpAsync(bearer);
         var giving = giver == bearer ? bearing : await CatchUpAsync(giver);
 
@@ -48,7 +54,7 @@ public sealed partial class PlantStore
             : PollinationOutcome.Pollinated;
         if (outcome is PollinationOutcome.Pollinated or PollinationOutcome.OwnPollenRejected)
         {
-            await Pods.AddAsync(work, seed, pollen, Pods.ByHand, now, outcome == PollinationOutcome.Pollinated ? pods + 1 : null, requestId, cancellationToken);
+            await Pods.AddAsync(work, seed, pollen, PollinationWay.ByHand, now, outcome == PollinationOutcome.Pollinated ? pods + 1 : null, NewPodSeed(), requestId, cancellationToken);
         }
 
         await CommitAsync(work, cancellationToken);
@@ -132,8 +138,11 @@ public sealed partial class PlantStore
     /// </summary>
     public async Task GiveEarlierPlantsTheirPodAsync(CancellationToken cancellationToken = default)
     {
-        // Since then a plant's own pod, or the note that it rejects its pollen, is saved together with its seeding stage.
-        const string HasNone = "p.stage IN ('seeding', 'senescent') AND NOT EXISTS (SELECT 1 FROM dbo.pollination AS o WHERE o.plant_id = p.plant_id)";
+        // A garden that has its own row was worked out by a program that knows of pods, and its plants get theirs as they go.
+        const string HasNone = """
+            p.stage IN ('seeding', 'senescent') AND NOT EXISTS (SELECT 1 FROM dbo.pollination AS o WHERE o.plant_id = p.plant_id)
+            AND NOT EXISTS (SELECT 1 FROM dbo.garden AS g WHERE g.gardener_id = p.gardener_id)
+            """;
         var plants = await Work.ReadAsync(
             _connectionString, $"SELECT p.public_id FROM dbo.plant AS p WHERE {HasNone} ORDER BY p.plant_id;", reader => reader.GetGuid(0), cancellationToken);
         foreach (var plant in plants)
@@ -159,7 +168,7 @@ public sealed partial class PlantStore
                 (plantId, at) = (reader.GetInt64(0), reader.IsDBNull(1) ? Now() : reader.GetDateTimeOffset(1));
             }
 
-            if (await PollinateItselfAsync(work, plantId, at, cancellationToken) is { } pod)
+            if (await PollinateItselfAsync(work, plantId, at, NewPodSeed(), cancellationToken) is { } pod)
             {
                 await Pods.KeepAsync(work, pod, Enumerable.Range(1, Pods.SeedsInEach), _world, Now(), cancellationToken);
             }
@@ -169,7 +178,7 @@ public sealed partial class PlantStore
     }
 
     // A plant whose flowers end without a pod uses its own pollen, or notes that it rejects it (F16). Null without a new pod.
-    private async Task<long?> PollinateItselfAsync(Work work, long plantId, DateTimeOffset at, CancellationToken cancellationToken)
+    private async Task<long?> PollinateItselfAsync(Work work, long plantId, DateTimeOffset at, long podSeed, CancellationToken cancellationToken)
     {
         if (await Pods.CountAsync(work, plantId, cancellationToken) > 0)
         {
@@ -178,9 +187,11 @@ public sealed partial class PlantStore
 
         var flower = new Flower(plantId);
         var isAccepted = await AcceptsOwnPollenAsync(work, flower, cancellationToken);
-        var pollination = await Pods.AddAsync(work, flower, flower, Pods.ByItself, at, isAccepted ? 1 : null, requestId: null, cancellationToken);
+        var pollination = await Pods.AddAsync(work, flower, flower, PollinationWay.ByItself, at, isAccepted ? 1 : null, podSeed, requestId: null, cancellationToken);
         return isAccepted ? pollination : null;
     }
+
+    private static long NewPodSeed() => BitConverter.ToInt64(RandomNumberGenerator.GetBytes(sizeof(long)));
 
     private async Task<bool> AcceptsOwnPollenAsync(Work work, Flower flower, CancellationToken cancellationToken) =>
         Phenotype.Express(await Pods.ReadGenomeAsync(work, flower, _world, cancellationToken)).AcceptsOwnPollen;

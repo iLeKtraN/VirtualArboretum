@@ -19,7 +19,9 @@ public sealed record PlantVisit(
     public bool HasOpenFlower => Seen is { IsAlive: true, Stage: LifeStage.Flowering };
 
     /// <summary>The same for its mutated branch, once that is large enough to show.</summary>
-    public bool HasOpenFlowerOnBranch => HasOpenFlower && Looks.Branch is { Size: > 0.5, Part: not null };
+    public bool HasOpenFlowerOnBranch => HasOpenFlower && IsBranchLargeEnough(Looks);
+
+    internal static bool IsBranchLargeEnough(PlantLooks looks) => looks.Branch is { Size: > 0.5, Part: not null };
 
     /// <summary>Whether its pods can be opened, if it has any. A dead plant's too, if it got that far (F20).</summary>
     public bool HasRipePods => Seen.Stage >= LifeStage.Seeding;

@@ -47,7 +47,7 @@ public class PlantStoreTests(TestDatabase database)
 
         var rules = TestDatabase.Rules;
         var thirstier = rules with { Needs = rules.Needs with { Drying = rules.Needs.Drying with { Base = rules.Needs.Drying.Base * 1.4 } } };
-        var world = new PlantWorld([TestGenetics.Catalogue], [thirstier], compressionFactor: 9, Environment);
+        var world = new PlantWorld([TestGenetics.Catalogue], [thirstier], compressionFactor: 9, Environment, TestDatabase.GardenRules);
         Assert.False((await new PlantStore(database.ConnectionString, world, _clock).ReplayAsync(plant, Token))!.IsExact);
         Assert.Null(await Store().ReplayAsync(Guid.NewGuid(), Token));
     }

@@ -118,6 +118,7 @@ public sealed partial class PlantStore
         }
 
         var now = Now();
+        await EnsureGardenAsync(work, gardenerId, now, cancellationToken);
         var plantedAt = StepGrid.AtOrAfter(now);
         var life = _world.CreateLife(genome, randomSeed, plantedAt, _world.CurrentRules.Version);
         var start = life.Start();
@@ -174,7 +175,7 @@ public sealed partial class PlantStore
         return new PlantingResult(PlantingOutcome.Planted, publicId);
     }
 
-    /// <summary>Brings a plant up to the current step and saves it. Null if there is no such plant in a garden.</summary>
+    /// <summary>Brings a plant up to the current step and saves it, and then what happened between it and others. Null if there is no such plant in a garden.</summary>
     public async Task<PlantVisit?> CatchUpAsync(Guid publicId, CancellationToken cancellationToken = default)
     {
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
@@ -190,6 +191,7 @@ public sealed partial class PlantStore
         }
 
         await CommitAsync(work, cancellationToken);
+        await SettleGardenAsync(stored.GardenerId, cancellationToken);
         return visit;
     }
 
@@ -258,7 +260,7 @@ public sealed partial class PlantStore
     {
         var plants = await Work.ReadAsync(
             _connectionString,
-            "SELECT public_id FROM dbo.plant WHERE gardener_id = @gardener_id AND place_code IS NOT NULL AND is_alive = 1 ORDER BY plant_id;",
+            $"SELECT public_id FROM dbo.plant {OfGardener} WHERE gardener_id = @gardener_id AND place_code IS NOT NULL AND is_alive = 1 ORDER BY plant_id;",
             reader => reader.GetGuid(0),
             cancellationToken,
             ("@gardener_id", gardenerId));
@@ -306,6 +308,7 @@ public sealed partial class PlantStore
         }
 
         await CommitAsync(work, cancellationToken);
+        await SettleGardenAsync(stored.GardenerId, cancellationToken);
         return new CareResult(outcome, visit);
     }
 
@@ -591,7 +594,7 @@ public sealed partial class PlantStore
     {
         await using var select = work.Command("""
             SELECT occurred_at, action, CAST(parameters AS nvarchar(max))
-            FROM dbo.care_event
+            FROM dbo.care_event WITH (FORCESEEK)
             WHERE plant_id = @plant_id AND occurred_at >= @from
             ORDER BY occurred_at, care_event_id;
             """);
@@ -646,14 +649,6 @@ public sealed partial class PlantStore
             await InsertSportAsync(work, stored.PlantId, sport, cancellationToken);
         }
 
-        if (from.Stage < LifeStage.Seeding && advance.Checkpoint.Stage >= LifeStage.Seeding)
-        {
-            var flowering = LifeStageCodes.ToCode(LifeStage.Flowering);
-            var ended = advance.Events.First(item =>
-                item.Kind == PlantEventKinds.StageChanged && (string?)JsonNode.Parse(item.Detail!)!["from"] == flowering);
-            await PollinateItselfAsync(work, stored.PlantId, ended.OccurredAt, cancellationToken);
-        }
-
         var hasMoved = advance.Checkpoint.AsOf != from.AsOf;
         CareEvent[] pending = hasMoved ? [.. stored.Care.Where(item => item.OccurredAt >= advance.Checkpoint.AsOf)] : [.. stored.Care];
         var visit = Look(stored, advance.Checkpoint, pending, advance.Events, now);
@@ -688,12 +683,16 @@ public sealed partial class PlantStore
                 outdoors?.IsForecast(StepGrid.AtOrBefore(now)) == true));
     }
 
+    // Reads a gardener's plants by an index that no change to a plant touches. Any other way could wait for a plant while holding what the one
+    // who changes it needs next, or wait for other gardeners' plants.
+    private const string OfGardener = "WITH (FORCESEEK(ix_plant_gardener (gardener_id)))";
+
     // Reads what stands where. The gardener's row stays locked, so that two requests can't both find the same place free.
     private static async Task<Dictionary<GardenPlace, Guid>> LockGardenAsync(Work work, long gardenerId, CancellationToken cancellationToken)
     {
-        await using var select = work.Command("""
+        await using var select = work.Command($"""
             SELECT gardener_id FROM dbo.gardener WITH (UPDLOCK, ROWLOCK) WHERE gardener_id = @gardener_id;
-            SELECT place_code, public_id FROM dbo.plant WHERE gardener_id = @gardener_id AND place_code IS NOT NULL;
+            SELECT place_code, public_id FROM dbo.plant {OfGardener} WHERE gardener_id = @gardener_id AND place_code IS NOT NULL;
             """);
         select.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
 

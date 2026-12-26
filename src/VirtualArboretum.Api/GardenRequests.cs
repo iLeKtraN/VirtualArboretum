@@ -18,6 +18,7 @@ internal static class GardenRequests
         garden.MapPost("/{id:guid}/care", CareAsync);
         garden.MapPost("/{id:guid}/place", MoveAsync);
         garden.MapPost("/{id:guid}/pollen", PollinateAsync);
+        garden.MapPost("/{id:guid}/identify", IdentifyAsync);
         garden.MapPost("/{id:guid}/pods/{pod:guid}/seeds", KeepSeedsAsync);
         garden.MapDelete("/{id:guid}", ClearAsync);
     }
@@ -143,6 +144,25 @@ internal static class GardenRequests
         static IResult Refused(string why) => Results.Problem(why, statusCode: StatusCodes.Status409Conflict);
     }
 
+    // Asked again because the answer got lost, there is nothing left to identify, and the page shows the name anyway.
+    private static async Task<IResult> IdentifyAsync(
+        Guid id, Gardener gardener, GardenStore garden, PlantStore plants, CrossStore crosses, PlantWorld world, SeedShelf shelf, TimeProvider clock,
+        CancellationToken stop)
+    {
+        if (!await IsInGardenAsync(gardener, garden, id, stop) || await plants.CatchUpAsync(id, stop) is not { } visit)
+        {
+            return NoSuchPlant();
+        }
+
+        if (!visit.HasOpenFlower)
+        {
+            return Results.Problem("It can be identified only while it is in flower.", statusCode: StatusCodes.Status409Conflict);
+        }
+
+        var cross = NewCrossView.Create(await crosses.IdentifyAsync(gardener.Id, id, clock.GetUtcNow(), stop));
+        return Results.Ok(new IdentifyAnswer(cross, await ViewAsync(gardener, garden, world, shelf, id, visit, stop)));
+    }
+
     private static async Task<IResult> KeepSeedsAsync(
         Guid id, Guid pod, SeedsRequest request, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, SeedShelf shelf,
         CancellationToken stop)
@@ -201,6 +221,11 @@ internal sealed record PollenRequest(Guid From, Guid RequestId, bool OnBranch = 
 /// <param name="NewCross">The cross that its seeds are, if the garden had none like it before.</param>
 /// <param name="Plant">The plant.</param>
 internal sealed record PollenAnswer(PollinationOutcome Outcome, NewCrossView? NewCross, PlantView Plant);
+
+/// <summary>The cross that a plant turned out to be, and the plant after it.</summary>
+/// <param name="NewCross">The cross, or null if it was identified before.</param>
+/// <param name="Plant">The plant.</param>
+internal sealed record IdentifyAnswer(NewCrossView? NewCross, PlantView Plant);
 
 /// <summary>A cross that can be named now.</summary>
 /// <param name="Id">Names it.</param>

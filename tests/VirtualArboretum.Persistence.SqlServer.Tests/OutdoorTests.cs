@@ -116,9 +116,9 @@ public class OutdoorTests(TestDatabase database)
     public async Task RealWeatherCountsUntilItHasPassed()
     {
         var gardener = await database.AddGardenerAsync();
-        var (place, climate) = (Hexagon.Parse("84be0e3ffffffff"), Climates.Singapore.Climate); // a hexagon no other test has weather in
+        var (place, climate) = (Hexagon.Parse("84bb501ffffffff"), Climates.Singapore.Climate); // a hexagon no other test has weather in
         await SetPlaceAsync(gardener, (place, climate));
-        var world = new PlantWorld([TestGenetics.Catalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment());
+        var world = new PlantWorld([TestGenetics.Catalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment(), TestDatabase.GardenRules);
         var store = new PlantStore(database.ConnectionString, world, _clock);
         var plant = (await store.PlantFounderAsync(gardener, "annual-01", 0, spot: Spot.Outdoors, cancellationToken: Token)).PublicId!.Value;
         Assert.Contains(place, (await Places().ListPlacesInUseAsync(Token)).Keys);

@@ -3,7 +3,7 @@ import { drawWeather, showsRain } from '../drawing/weather';
 import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type Garden, type Plant, type Spot } from './api';
 import { go, make, once, setText, type View } from './html';
 import { More, weatherCredits } from './more';
-import { describeCall, describeCareForAll, describeWeather, labelOf, spots, stages } from './words';
+import { describeCall, describeCareForAll, describeWeather, labelOf, notIdentified, spots, stages } from './words';
 
 const refreshMs = 60_000;
 
@@ -65,7 +65,7 @@ export class GardenView implements View {
     if (this.moving === null) {
       return plant === null
         ? { href: `#new-${spot}-${number}`, name: 'Plant here', call: '', isFree: true }
-        : { href: `#at-${plant.id}`, name: labelOf(plant), call: describeCall(plant), about: plant.condition === 'dead' ? '' : stages[plant.stage] };
+        : { href: `#at-${plant.id}`, name: labelOf(plant), call: describeCall(plant), about: plant.condition === 'dead' ? '' : stages[plant.stage], isOffer: describeCall(plant) === notIdentified };
     }
     const { moving } = this;
     if (plant === null) {
@@ -145,6 +145,8 @@ interface Place {
   /** Only spoken. */
   about?: string;
   isFree?: boolean;
+  /** Whether the call is good news, not a need. */
+  isOffer?: boolean;
 }
 
 /** The picture of one spot: rows of four places, in its own weather and time of day. */
@@ -197,11 +199,11 @@ class Bed {
     }
   }
 
-  private tile(number: number, plant: Plant | null, { href, onTap, name, call, about, isFree }: Place, night: number, weather: Plant['weather']): HTMLElement {
+  private tile(number: number, plant: Plant | null, { href, onTap, name, call, about, isFree, isOffer }: Place, night: number, weather: Plant['weather']): HTMLElement {
     const inside = [
       svg(placeFrame, drawPlace(this.spot, plant, weather, night)),
       make('span', { class: 'name' }, name), ' ',
-      make('span', { class: 'call' }, call), ' ',
+      make('span', { class: isOffer ? 'call is-offer' : 'call' }, call), ' ',
       make('span', { class: 'only-spoken' }, `${about === undefined || about === '' ? '' : `${about}, `}place ${number}`),
     ];
     const attributes = { class: isFree ? 'place is-free' : 'place', 'data-number': number };

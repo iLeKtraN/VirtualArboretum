@@ -12,12 +12,13 @@ namespace VirtualArboretum.Persistence.SqlServer;
 public sealed record PlantKind(int Generation, KindName? Pure, CrossName? Cross)
 {
     /// <summary>How many columns <see cref="Read"/> takes.</summary>
-    internal const int Columns = 7;
+    internal const int Columns = 8;
 
     /// <summary>The columns that <see cref="Read"/> takes, for a query with <see cref="JoinsOf"/>.</summary>
     internal static string ColumnsOf(string plant) => $"""
         ISNULL({plant}_pod.generation, 0), {plant}_kind.code, {plant}_kind.name, {plant}_cross.public_id, {plant}_cross.name,
-        ISNULL({plant}_seed_kind.name, {plant}_seed_cross.name), ISNULL({plant}_pollen_kind.name, {plant}_pollen_cross.name)
+        ISNULL({plant}_seed_kind.name, {plant}_seed_cross.name), ISNULL({plant}_pollen_kind.name, {plant}_pollen_cross.name),
+        IIF({plant}_cross.identified_at IS NULL, 0, 1)
         """;
 
     /// <summary>
@@ -42,7 +43,8 @@ public sealed record PlantKind(int Generation, KindName? Pure, CrossName? Cross)
         reader.IsDBNull(first + 1) ? null : new KindName(reader.GetString(first + 1), reader.GetString(first + 2)),
         reader.IsDBNull(first + 3)
             ? null
-            : new CrossName(reader.GetGuid(first + 3), reader.GetString(first + 4), reader.GetString(first + 5), reader.GetString(first + 6)));
+            : new CrossName(reader.GetGuid(first + 3), reader.GetString(first + 4), reader.GetString(first + 5), reader.GetString(first + 6),
+                reader.GetInt32(first + 7) == 1));
 
     // Crosses are looked up by index, for the same reason as in Pods.
     private static string JoinsOfSeeds(string seeds, string kindCode) => $"""
@@ -60,7 +62,8 @@ public sealed record PlantKind(int Generation, KindName? Pure, CrossName? Cross)
 /// <param name="Name">What the gardener calls it, or a made-up name.</param>
 /// <param name="SeedParent">The kind or cross that bore its first seeds.</param>
 /// <param name="PollenParent">The kind or cross that the pollen came from then.</param>
-public sealed record CrossName(Guid Id, string Name, string SeedParent, string PollenParent);
+/// <param name="IsIdentified">Whether the gardener made or identified it. Otherwise only insects did, and it can't be named yet.</param>
+public sealed record CrossName(Guid Id, string Name, string SeedParent, string PollenParent, bool IsIdentified);
 
 /// <summary>One of the kinds from the seed shelf.</summary>
 /// <param name="Code">The founder's code.</param>

@@ -63,10 +63,13 @@ test.each([
   [{ water: { isNeededNow: true }, food: { isNeededNow: true }, condition: 'wilting' }, 'Needs water and food'],
   [{ frostAt: now.toISOString() }, 'Frost is coming'],
   [{ frostAt: now.toISOString(), troubles: ['too_cold'] }, 'Freezing'],
+  [{ kind: { cross: { isIdentified: false } } }, 'Not identified yet'],
+  [{ kind: { cross: { isIdentified: false } }, water: { isNeededNow: true } }, 'Needs water'],
+  [{ kind: { cross: { isIdentified: false } }, openFlowers: { plant: false, branch: false } }, ''],
   [{ rest: { until: null }, water: { isNeededNow: true } }, 'Resting'],
   [{ condition: 'dead', causeOfDeath: 'old_age' }, 'Died of old age'],
 ])('in the garden, %o', (changes, words) => expect(describeCall({
-  condition: 'healthy', troubles: [], water: { isNeededNow: false }, food: { isNeededNow: false }, frostAt: null, rest: null, ...changes,
+  condition: 'healthy', troubles: [], water: { isNeededNow: false }, food: { isNeededNow: false }, frostAt: null, rest: null, kind: null, openFlowers: { plant: true, branch: false }, ...changes,
 } as unknown as Plant)).toBe(words));
 
 test('care for all says how many', () => {
@@ -156,6 +159,9 @@ test.each([
   [{ way: 'by_hand', result: 'pod', side: 'own' }, 'You put its own pollen on it.'],
   [{ way: 'by_hand', result: 'rejected', side: 'own' }, "You put its own pollen on it, but it doesn't take that."],
   [{ way: 'by_itself', result: 'pod', side: 'own' }, 'It had no pod when its flowers ended, so it pollinated itself.'],
+  [{ way: 'by_insects', result: 'pod', side: 'own' }, 'An insect put its own pollen on it.'],
+  [{ way: 'by_insects', result: 'pod', side: 'received', other: 'Bert', flower: 'branch' }, 'An insect brought pollen from Bert to its mutated branch.'],
+  [{ way: 'by_insects', result: 'pod', side: 'gave', other: 'Bert' }, 'An insect took pollen from it to Bert.'],
   [{ way: 'by_itself', result: 'rejected', side: 'own' }, "Its flowers ended without a pod. It doesn't take its own pollen."],
 ])('pollen in the journal: %o', (detail, words) => {
   expect(describeEvent({ at: '', kind: 'pollinated', care: null, detail: detail as unknown as Record<string, string> })).toBe(words);

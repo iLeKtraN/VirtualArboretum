@@ -1,6 +1,7 @@
 import { describe } from '../drawing/describe';
 import { PlantPicture } from '../drawing/picture';
 import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type CareAction, type Meter, type Plant, type Pod, type Spot } from './api';
+import { nameNew } from './crosses';
 import { askName, askSeeds, confirmClear, confirmCut, confirmTakeOut } from './dialogs';
 import { resultsSince } from './guesses';
 import { go, make, moveTo, setText, setTitle, type View } from './html';
@@ -9,7 +10,7 @@ import { noteLook, type LookedBefore } from './lastLook';
 import { More, weatherCredits } from './more';
 import { podsPart, unopened } from './pods';
 import { loadLife, Replay } from './replay';
-import { careDone, count, describeCondition, describeFrost, describeMeter, describeNeed, describePlace, describeStage, describeWeather, formatTime, labelOf, pastDay } from './words';
+import { canIdentify, careDone, count, describeCondition, describeFrost, describeMeter, describeNeed, describePlace, describeStage, describeWeather, formatTime, labelOf, pastDay } from './words';
 
 const refreshMs = 60_000;
 
@@ -22,6 +23,9 @@ export class PlantView implements View {
   private readonly plate = make('button', { type: 'button', class: 'plate', 'aria-label': 'Touch the plant', 'aria-describedby': 'picture-words', onclick: () => void this.touch() }, this.picture.element);
   private readonly name = make('h1');
   private readonly kind = make('p', { class: 'kind' });
+  private readonly identify = make('button', { type: 'button', onclick: () => void this.identifyCross() }, 'Identify');
+  private readonly identifying = make('div', { class: 'identify' },
+    make('p', {}, 'An insect made this cross, and nobody has identified it yet. Identify it to give it a name.'), this.identify);
   private readonly summary = make('p', { class: 'summary' });
   private readonly condition = make('p', { class: 'condition' });
   private readonly status = make('p', { class: 'status', role: 'status' });
@@ -98,6 +102,7 @@ export class PlantView implements View {
     setTitle(labelOf(plant));
     this.kind.replaceChildren(...kindOf(plant));
     this.kind.hidden = this.kind.childNodes.length === 0;
+    this.identifying.hidden = !canIdentify(plant);
     this.summary.textContent = describeStage(plant, now);
     setText(this.condition, describeCondition(plant));
     this.condition.dataset.condition = plant.condition;
@@ -133,7 +138,7 @@ export class PlantView implements View {
       this.stage,
       make('div', { class: 'tending' },
         make('header', {}, this.name, make('button', { type: 'button', class: 'quiet', onclick: () => void this.rename() }, 'Rename')),
-        this.kind, this.summary, this.lookingBack, this.condition, this.status, this.clearPlace, this.standing, this.caring, this.pods, this.discoveriesPart, this.takeOut,
+        this.kind, this.summary, this.identifying, this.lookingBack, this.condition, this.status, this.clearPlace, this.standing, this.caring, this.pods, this.discoveriesPart, this.takeOut,
         this.more.element));
   }
 
@@ -185,6 +190,19 @@ export class PlantView implements View {
     await this.run(async () => {
       this.show(await api.keepSeeds(this.plant.id, pod.id, seeds));
       this.say(`${count(seeds.length, 'seed')} went into your drawer. Plant ${seeds.length === 1 ? 'it' : 'them'} from any free place.`);
+      moveTo(this.status);
+    });
+  }
+
+  private async identifyCross(): Promise<void> {
+    if (!this.isReachable) {
+      return;
+    }
+    await this.run(async () => {
+      const { newCross } = await api.identify(this.plant.id);
+      const words = newCross === null ? 'It was identified before.' : await nameNew(newCross, 'You identified a new cross');
+      this.show(await api.getPlant(this.plant.id));
+      this.say(words);
       moveTo(this.status);
     });
   }
@@ -359,7 +377,7 @@ export class PlantView implements View {
   // Marked as busy or off rather than disabled, so that the keyboard's place isn't lost.
   private enable(): void {
     this.caring.setAttribute('aria-busy', String(this.isBusy));
-    for (const button of this.element.querySelectorAll<HTMLButtonElement>('.care button, .standing button, .pods button, header button')) {
+    for (const button of this.element.querySelectorAll<HTMLButtonElement>('.care button, .standing button, .pods button, .identify button, header button')) {
       button.ariaDisabled = this.isReachable ? null : 'true';
     }
   }

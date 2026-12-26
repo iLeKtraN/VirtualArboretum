@@ -1,26 +1,32 @@
 using System.Data;
-using System.Security.Cryptography;
 using Microsoft.Data.SqlClient;
 using VirtualArboretum.Plant.Core.Genetics;
 
 namespace VirtualArboretum.Persistence.SqlServer;
 
-/// <summary>Reads and writes pods and the seeds in them (ADR 0036). Whoever writes has the plant's row locked.</summary>
+/// <summary>Reads and writes pods and the seeds in them (ADR 0036). Whoever writes has the garden locked.</summary>
 /// <remarks>
 /// Rows are looked up by index, even while the tables are small. Reading past other plants' rows could wait for a transaction that waits
 /// for this one.
 /// </remarks>
 internal static class Pods
 {
-    public const string ByHand = "by_hand";
-    public const string ByItself = "by_itself";
-
     /// <summary>As in F16 and F17.</summary>
     public const int Most = 4;
     public const int SeedsInEach = 3;
 
     /// <summary>Every way's code, for comparing with <c>pollination_way</c>.</summary>
-    public static IEnumerable<string> Ways => [ByHand, ByItself];
+    public static IEnumerable<string> Ways => Enum.GetValues<PollinationWay>().Select(ToCode);
+
+    public static string ToCode(PollinationWay way) => way switch
+    {
+        PollinationWay.ByHand => "by_hand",
+        PollinationWay.ByItself => "by_itself",
+        PollinationWay.ByInsects => "by_insects",
+        _ => throw new ArgumentOutOfRangeException(nameof(way), way, "No code is known for it."),
+    };
+
+    public static PollinationWay WayOf(string code) => Enum.GetValues<PollinationWay>().First(way => ToCode(way) == code);
 
     public static async Task<int> CountAsync(Work work, long plantId, CancellationToken cancellationToken)
     {
@@ -32,9 +38,10 @@ internal static class Pods
     /// <summary>Records pollen on a flower. It becomes the pod with this number, or nothing if the plant rejects it.</summary>
     /// <returns>The pollination's row.</returns>
     public static async Task<long> AddAsync(
-        Work work, Flower seed, Flower pollen, string way, DateTimeOffset at, int? podNumber, Guid? requestId, CancellationToken cancellationToken)
+        Work work, Flower seed, Flower pollen, PollinationWay way, DateTimeOffset at, int? podNumber, long podSeed, Guid? requestId,
+        CancellationToken cancellationToken)
     {
-        var (kind, cross) = await Crosses.FindOrAddAsync(work, seed.PlantId, pollen.PlantId, cancellationToken);
+        var (kind, cross) = await Crosses.FindOrAddAsync(work, seed.PlantId, pollen.PlantId, identifiedAt: way == PollinationWay.ByHand ? at : null, cancellationToken);
         await using var insert = work.Command("""
             INSERT dbo.pollination
                 (plant_id, branch_key, pollen_plant_id, pollen_branch_key, way_code, pollinated_at, pod_number, generation,
@@ -55,10 +62,10 @@ internal static class Pods
         AddBranch(insert, "@branch_key", seed.Branch);
         insert.Parameters.Add("@pollen_plant_id", SqlDbType.BigInt).Value = pollen.PlantId;
         AddBranch(insert, "@pollen_branch_key", pollen.Branch);
-        insert.Parameters.Add("@way", SqlDbType.VarChar, 32).Value = way;
+        insert.Parameters.Add("@way", SqlDbType.VarChar, 32).Value = ToCode(way);
         Work.AddTime(insert, "@at", at);
         insert.Parameters.Add("@pod_number", SqlDbType.TinyInt).Value = (object?)(byte?)podNumber ?? DBNull.Value;
-        insert.Parameters.Add("@random_seed", SqlDbType.BigInt).Value = BitConverter.ToInt64(RandomNumberGenerator.GetBytes(sizeof(long)));
+        insert.Parameters.Add("@random_seed", SqlDbType.BigInt).Value = podSeed;
         insert.Parameters.Add("@request_id", SqlDbType.UniqueIdentifier).Value = (object?)requestId ?? DBNull.Value;
         return (long)(await insert.ExecuteScalarAsync(cancellationToken))!;
     }
@@ -133,6 +140,19 @@ internal static class Pods
 
     private static void AddBranch(SqlCommand command, string name, string? key) =>
         command.Parameters.Add(name, SqlDbType.VarChar, 32).Value = (object?)key ?? DBNull.Value;
+}
+
+/// <summary>How pollen got to a flower.</summary>
+public enum PollinationWay
+{
+    /// <summary>The gardener put it there.</summary>
+    ByHand,
+
+    /// <summary>The plant had no pod when its flowers ended, so it used its own.</summary>
+    ByItself,
+
+    /// <summary>An insect brought it.</summary>
+    ByInsects,
 }
 
 /// <summary>Where pollen comes from or goes to: a plant, or the mutated branch on it.</summary>

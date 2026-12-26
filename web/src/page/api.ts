@@ -40,6 +40,8 @@ export interface Kind {
 export interface Cross {
   id: string;
   parents: [string, string];
+  /** False while only insects have made it. Until then it can't be named. */
+  isIdentified: boolean;
 }
 
 export interface Plant {
@@ -90,7 +92,7 @@ export interface Pod {
   pollen: PlantLabel;
   isOwnPollen: boolean;
   isPollenFromBranch: boolean;
-  isByHand: boolean;
+  way: 'by_hand' | 'by_itself' | 'by_insects';
   pollinatedAt: string;
   /** Which of the three were kept, from 1. */
   kept: number[];
@@ -301,6 +303,8 @@ export const api = {
     (await read<{ plant: Plant }>('POST', 'garden', { pod, name, spot, number })).plant,
   pollinate: (id: string, pollen: { from: string; fromBranch: boolean; onBranch: boolean; requestId: string }) =>
     read<{ outcome: 'pollinated' | 'own_pollen_rejected'; newCross: { id: string; name: string } | null; plant: Plant }>('POST', `garden/${id}/pollen`, pollen),
+  /** Only while it is in flower. `newCross` is null if it was identified before. */
+  identify: (id: string) => read<{ newCross: { id: string; name: string } | null; plant: Plant }>('POST', `garden/${id}/identify`),
   /** Keeping a seed again changes nothing. */
   keepSeeds: async (id: string, pod: string, seeds: number[]): Promise<Plant> =>
     (await read<{ plant: Plant }>('POST', `garden/${id}/pods/${pod}/seeds`, { seeds })).plant,
