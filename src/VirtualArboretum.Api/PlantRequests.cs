@@ -66,14 +66,16 @@ internal static class PlantRequests
     private static async Task<IEnumerable<PastPlantView>> ListPastAsync(Gardener gardener, GardenStore garden, CancellationToken stop) =>
         (await garden.ListPastPlantsAsync(gardener.Id, stop)).Select(PastPlantView.Create);
 
-    private static async Task<IResult> GetHistoryAsync(Guid id, Gardener gardener, GardenStore garden, PlantWorld world, CancellationToken stop)
+    private static async Task<IResult> GetHistoryAsync(
+        Guid id, Gardener gardener, GardenStore garden, NoteStore notes, PlantWorld world, CancellationToken stop)
     {
         if (await garden.FindPlantAsync(gardener.Id, id, stop) is not { } plant || await garden.ReadHistoryAsync(gardener.Id, id, stop) is not { } history)
         {
             return Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound);
         }
 
-        return Results.Ok(new PlantHistory(PastPlantView.Create(plant), history.Select(entry => HistoryView.Create(entry, world.NameTrait))));
+        return Results.Ok(new PlantHistory(
+            PastPlantView.Create(plant), history.Select(entry => HistoryView.Create(entry, world.NameTrait)), await notes.ListAsync(gardener.Id, id, stop)));
     }
 
     private static async Task<IResult> GetReplayAsync(Guid id, Gardener gardener, GardenStore garden, PlantStore plants, CancellationToken stop) =>
@@ -130,5 +132,5 @@ internal sealed record CurrentPlant(PlantView? Plant);
 /// <summary>What came of the care, and the plant after it.</summary>
 internal sealed record CareAnswer(CareOutcome Outcome, PlantView Plant);
 
-/// <summary>A plant and its history, newest first.</summary>
-internal sealed record PlantHistory(PastPlantView Plant, IEnumerable<HistoryView> History);
+/// <summary>A plant with its history and the gardener's notes, both newest first.</summary>
+internal sealed record PlantHistory(PastPlantView Plant, IEnumerable<HistoryView> History, IReadOnlyList<PlantNote> Notes);

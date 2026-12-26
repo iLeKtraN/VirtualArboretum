@@ -60,6 +60,24 @@ export class Timeline {
     return Math.min(next ?? this.end, this.end);
   }
 
+  get greatestHeightCm(): number {
+    return Math.max(...this.moments.map((moment) => moment.looks.heightCm));
+  }
+
+  /**
+   * The plant as pressed for the journal, once for each stage that is over: with the most open flowers for flowering, and
+   * in its last hour for any other. The seed has none (phase 1b, P8).
+   */
+  pressings(hasDied: boolean): Moment[] {
+    const alive = hasDied ? this.moments.slice(0, -1) : this.moments;
+    const now = hasDied ? null : this.moments.at(-1)!.stage;
+    const stagesOver = [...new Set(alive.map((moment) => moment.stage))].filter((stage) => stage !== 'seed' && stage !== now);
+    return stagesOver.map((stage) => {
+      const during = alive.filter((moment) => moment.stage === stage);
+      return stage !== 'flowering' ? during.at(-1)! : during.reduce((best, moment) => (openFlowers(moment) > openFlowers(best) ? moment : best));
+    });
+  }
+
   /** What changed since a time, in a sentence or two, or nothing if nothing much did. */
   changesSince(time: number): string {
     const grown = Math.round(this.looksAt(this.end).to.heightCm - looks(this.looksAt(time)).heightCm);
@@ -71,6 +89,8 @@ export class Timeline {
 const looks = ({ from, to, share }: Between): Looks => (share < 0.5 ? from : to);
 
 const midnight = (time: number): number => new Date(time).setHours(0, 0, 0, 0);
+
+const openFlowers = ({ looks: { flowers } }: Moment): number => flowers.opened - Math.max(flowers.spent, flowers.pods);
 
 const isOnlyANeed = ({ kind }: HistoryLine): boolean => kind === 'needs_water' || kind === 'needs_food';
 

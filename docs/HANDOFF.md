@@ -15,7 +15,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## In progress
 
-- Phase 1b (`spec/phase-1b.md`, ADR 0028) **approved** 2026-12-25: 1A, 2B, 3A, 4B, 5B, 6B. The growth replay is built (no migration). Next: the journal (migration 0013), then guesses (0014). Phase 1's open criteria (SPEC §9) go on beside it.
+- Phase 1b (`spec/phase-1b.md`, ADR 0028) **approved** 2026-12-25: 1A, 2B, 3A, 4B, 5B, 6B. The growth replay (no migration) and the journal are built. **Migration 0013 is not applied to the real database yet; apply it before the API on the main PC is restarted from this version, or it won't start.** Next: guesses (0014). Phase 1's open criteria (SPEC §9) go on beside it.
 - ADR 0027 (a notice when backups stop) **accepted** 2026-12-25: 1A (the API looks), 2A (a new category); built, Spec v1.1.0. Migration 0012 is applied to the real database.
 - ADR 0026 (hosting) **accepted** 2026-12-25: Colin's main PC while developing (Tailscale in front of what runs now), then a separate PC Colin has (containers, Express, backups). Steps for the phone are in `DEPLOYMENT.md`, "On a phone". Open: that PC's processor, memory, and Linux or Windows.
 - ADR 0025 (natural differences between plants) **accepted** 2026-12-24: 1B, 2B (5%), I1 to I6; built. No migration.
@@ -152,3 +152,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-25 | Claude | Merged PR 28. Drafted ADR 0027 (a notice when backups stop); Colin chose 1A and 2A. Built it with migration 0012 (not applied). Tried in the containers on a scratch database: silent with a fresh backup, one notice with an old one |
 | 2026-12-25 | Claude | Merged PR 29. Applied migration 0012 to the real database at Colin's request: backup `VirtualArboretum-pre-0012-20261226T030126Z.bak` verified and copied to the PC, dry run showed only 0012, then one new category and one new kind, 12 `schema_version` rows, the plant untouched. The API on the main PC wasn't restarted |
 | 2026-12-25 | Claude | Colin asked to begin Phase 1b. Checked with throwaway code that a life can be worked out again exactly from the care log, and made a try-out page. Drafted ADR 0028 and `spec/phase-1b.md`, which Colin approved as recommended. Built the replay and tried it in a browser with keyboard only and with reduced motion, against a scratch database |
+| 2026-12-25 | Claude | Merged PR 30. Built the journal: pressed drawings, and notes with migration 0013 (not applied). Tried on a scratch database with a living and a dead plant, by keyboard, at phone size, by day and night, and with the connection lost |

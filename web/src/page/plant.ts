@@ -36,7 +36,7 @@ export class PlantView implements View {
     this.water.element, this.food.element,
     make('div', { class: 'pruning' }, this.pruneFlowers, this.trim, this.cut), this.pruneAnyway);
   private readonly noticesLink = make('a', { href: '#notices' }, 'Notices');
-  private readonly historyLink = make('a', {}, 'History');
+  private readonly journalLink = make('a', {}, 'Journal');
   private readonly planting = make('div');
   private readonly stage = make('div', { class: 'stage' }, this.plate, this.pictureWords);
   private readonly lookingBack = make('div', { class: 'looking-back' });
@@ -124,13 +124,13 @@ export class PlantView implements View {
       this.element.replaceChildren(make('div', { class: 'tending' }, make('h1', {}, 'Arboretum'), this.status, this.planting));
       return;
     }
-    this.historyLink.href = `#plant-${plant.id}`;
+    this.journalLink.href = `#plant-${plant.id}`;
     this.element.replaceChildren(
       this.stage,
       make('div', { class: 'tending' },
         make('header', {}, this.name, make('button', { type: 'button', class: 'quiet', onclick: () => void this.rename() }, 'Rename')),
         this.summary, this.lookingBack, this.condition, this.status, this.caring, this.discoveriesPart, this.planting,
-        make('nav', { 'aria-label': 'More' }, this.noticesLink, this.historyLink, make('a', { href: '#past' }, 'Past plants'), make('button', { type: 'button', class: 'quiet', onclick: () => void this.signOut() }, 'Sign out'))));
+        make('nav', { 'aria-label': 'More' }, this.noticesLink, this.journalLink, make('a', { href: '#past' }, 'Past plants'), make('button', { type: 'button', class: 'quiet', onclick: () => void this.signOut() }, 'Sign out'))));
   }
 
   private async refresh(): Promise<void> {
@@ -213,7 +213,7 @@ export class PlantView implements View {
       const watch = make('button', { type: 'button', onclick: () => this.watch(new Replay(plant.id, timeline, isExact, from, [this.backToNow])) }, 'Watch');
       this.lookingBack.replaceChildren(make('p', {}, words), watch);
     } catch {
-      // It can be played from the history too. If something is wrong, asking for the plant says so.
+      // It can be played from the journal too. If something is wrong, asking for the plant says so.
     }
   }
 

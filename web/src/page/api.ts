@@ -58,6 +58,13 @@ export interface HistoryLine {
   detail: Record<string, string>;
 }
 
+export interface Note {
+  id: string;
+  text: string;
+  writtenAt: string;
+  editedAt: string | null;
+}
+
 /** What could be seen of a plant at one hour, by daylight. */
 export interface Moment {
   at: string;
@@ -134,11 +141,21 @@ export const api = {
     read<{ outcome: CareOutcome; plant: Plant }>('POST', 'plant/care', { action, requestId }),
   listSeeds: () => read<Seed[]>('GET', 'seeds'),
   listPastPlants: () => read<PastPlant[]>('GET', 'plants'),
-  getHistory: (id: string) => read<{ plant: PastPlant; history: HistoryLine[] }>('GET', `plants/${id}`),
+  getHistory: (id: string) => read<{ plant: PastPlant; history: HistoryLine[]; notes: Note[] }>('GET', `plants/${id}`),
   /** `isExact` is false if the rules have changed since, so that it may differ from what was seen. */
   getReplay: (id: string) => read<{ moments: Moment[]; isExact: boolean }>('GET', `plants/${id}/replay`),
   rename: async (id: string, name: string): Promise<void> => {
     await send('PUT', `plants/${id}/name`, { name });
+  },
+  /** `noteId` is made up for each new note, so that sending it again doesn't add another. */
+  addNote: async (plantId: string, noteId: string, text: string): Promise<void> => {
+    await send('PUT', `plants/${plantId}/notes/${noteId}`, { text });
+  },
+  editNote: async (plantId: string, noteId: string, text: string): Promise<void> => {
+    await send('PATCH', `plants/${plantId}/notes/${noteId}`, { text });
+  },
+  deleteNote: async (plantId: string, noteId: string): Promise<void> => {
+    await send('DELETE', `plants/${plantId}/notes/${noteId}`);
   },
   listNotices: () => read<NoticeList>('GET', 'notices'),
   markRead: async (newestSeen: string): Promise<void> => {
@@ -197,7 +214,7 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   throw new RefusedError(problem?.detail ?? problem?.title ?? `The server answered ${answer.status}.`);
 }
 
-/** Names one tap, so that sending it again doesn't count twice. */
+/** Names one tap or one new note, so that sending it again doesn't count twice. */
 export function newRequestId(): string {
   // crypto.randomUUID is missing when the page isn't served over https, as on a phone during development.
   const bytes = crypto.getRandomValues(new Uint8Array(16));

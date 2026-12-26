@@ -44,6 +44,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("GET", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000")]
     [InlineData("GET", "/api/seeds")]
     [InlineData("GET", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/replay")]
+    [InlineData("PUT", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/notes/7b1a3c1e-0000-4000-8000-000000000001")]
+    [InlineData("PATCH", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/notes/7b1a3c1e-0000-4000-8000-000000000001")]
+    [InlineData("DELETE", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/notes/7b1a3c1e-0000-4000-8000-000000000001")]
     [InlineData("GET", "/api/notices")]
     [InlineData("POST", "/api/notices/read")]
     [InlineData("DELETE", "/api/notices/7b1a3c1e-0000-4000-8000-000000000000")]
@@ -264,6 +267,56 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
 
         async Task<HttpStatusCode> RenameAsync(string plantPath, string name) =>
             (await _page.PutAsJsonAsync($"{plantPath}/name", new { name }, Token)).StatusCode;
+    }
+
+    [Fact]
+    public async Task TheGardenerKeepsNotes()
+    {
+        await SignInAsync(_page, Password);
+        var plant = $"/api/plants/{(string)(await PostAsync("/api/plant", new { seed = "annual-01" }))["plant"]!["id"]!}";
+        var (first, second) = ($"{plant}/notes/{Guid.NewGuid()}", $"{plant}/notes/{Guid.NewGuid()}");
+        Assert.Empty(await ReadAsync());
+
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(HttpMethod.Put, first, " Sown by the window.\r\nLet's see 🌱 "));
+        var writtenAt = _clock.Now;
+        _clock.Now += TimeSpan.FromMinutes(5);
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(HttpMethod.Put, first, "Sown by the window.")); // the first answer got lost
+        Assert.Equal([("Sown by the window.", writtenAt, null)], await ReadAsync());
+
+        // Also after it has died.
+        _clock.Now += TimeSpan.FromDays(20);
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(HttpMethod.Put, second, "I forgot it.\nNext time!"));
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(HttpMethod.Patch, first, "Sown in the shade."));
+        Assert.Equal([("I forgot it.\nNext time!", _clock.Now, null), ("Sown in the shade.", writtenAt, _clock.Now)], await ReadAsync());
+
+        foreach (var wrong in new[] { "", " \n ", new string('a', 1001), "bell\a" })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, await SendAsync(HttpMethod.Put, $"{plant}/notes/{Guid.NewGuid()}", wrong));
+            Assert.Equal(HttpStatusCode.BadRequest, await SendAsync(HttpMethod.Patch, first, wrong));
+        }
+
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(HttpMethod.Patch, second, new string('a', 1000)));
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(HttpMethod.Delete, second, "-"));
+        Assert.Equal(HttpStatusCode.NotFound, await SendAsync(HttpMethod.Delete, second, "-"));
+        Assert.Equal(HttpStatusCode.NotFound, await SendAsync(HttpMethod.Patch, second, "Gone"));
+
+        // Nobody else can read, change or add to them.
+        var own = _program.Services.GetRequiredService<Gardener>().Id;
+        _program.Services.GetRequiredService<Gardener>().Id = await database.AddGardenerAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await _page.GetAsync(plant, Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, await SendAsync(HttpMethod.Put, first, "Mine"));
+        Assert.Equal(HttpStatusCode.NotFound, await SendAsync(HttpMethod.Put, $"{plant}/notes/{Guid.NewGuid()}", "Mine"));
+        Assert.Equal(HttpStatusCode.NotFound, await SendAsync(HttpMethod.Patch, first, "Mine"));
+        Assert.Equal(HttpStatusCode.NotFound, await SendAsync(HttpMethod.Delete, first, "-"));
+        _program.Services.GetRequiredService<Gardener>().Id = own;
+        Assert.Equal("Sown in the shade.", Assert.Single(await ReadAsync()).Text);
+
+        async Task<HttpStatusCode> SendAsync(HttpMethod method, string path, string text) =>
+            (await _page.SendAsync(new HttpRequestMessage(method, path) { Content = JsonContent.Create(new { text }) }, Token)).StatusCode;
+
+        async Task<List<(string Text, DateTimeOffset WrittenAt, DateTimeOffset? EditedAt)>> ReadAsync() =>
+            [.. (await GetAsync(plant))["notes"]!.AsArray().Select(note =>
+                ((string)note!["text"]!, (DateTimeOffset)note["writtenAt"]!, (DateTimeOffset?)note["editedAt"]))];
     }
 
     [Fact]

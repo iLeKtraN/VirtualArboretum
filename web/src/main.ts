@@ -1,7 +1,9 @@
 import { api, SignedOutError } from './page/api';
 import { make, moveTo, setTitle, type View } from './page/html';
 import { keepDevice } from './page/device';
-import { historyView, pastPlantsView } from './page/past';
+import { journalView } from './page/journal';
+import { pastPlantsView } from './page/past';
+import { lifeOf } from './page/replay';
 import { noticesView } from './page/notices';
 import { noticeSettingsView } from './page/noticeSettings';
 import { PlantView } from './page/plant';
@@ -26,7 +28,7 @@ function show(view: View): void {
 
 const askToSignIn = (): void => show(signInView(() => void open()));
 
-/** Shows what the address asks for: the plant, `#notices`, `#notice-settings`, `#past`, or `#plant-` and an id for a history. */
+/** Shows what the address asks for: the plant, `#notices`, `#notice-settings`, `#past`, or `#plant-` and an id for a journal. */
 async function open(): Promise<void> {
   const turn = ++latest;
   try {
@@ -66,8 +68,9 @@ async function load(hash: string): Promise<View> {
   }
   const id = /^#plant-([0-9a-f-]{36})$/.exec(hash)?.[1];
   if (id !== undefined) {
-    const { plant, history } = await api.getHistory(id);
-    return historyView(plant, history, askToSignIn);
+    // The journal can be read without its pictures.
+    const [{ plant, history, notes }, replay] = await Promise.all([api.getHistory(id), api.getReplay(id).catch(() => null)]);
+    return journalView(plant, history, notes, replay === null ? undefined : lifeOf(replay, history), askToSignIn);
   }
   const plant = await api.getPlant();
   void keepDevice();

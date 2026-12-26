@@ -12,6 +12,19 @@ export function askName(current: string | null): Promise<string | null> {
   return ask('Name your plant', make('div', {}, make('label', { for: name.id }, 'Name, or leave empty for none'), name), 'Save name', 'Cancel', () => name.value);
 }
 
+/** Asks for a note's new text. Null if the gardener changes their mind. */
+export function askNote(current: string): Promise<string | null> {
+  const text = make('textarea', { id: 'note-text', maxlength: longestNote, rows: 6, required: true }, current);
+  return ask('Change your note', make('div', {}, make('label', { for: text.id }, 'Your note'), text), 'Save note', 'Cancel', () => text.value);
+}
+
+/** As the API takes it. */
+export const longestNote = 1000;
+
+export function confirmDelete(): Promise<boolean> {
+  return ask('Delete this note?', make('p', {}, "It can't be brought back."), 'Delete it', 'Keep it', () => true).then((answer) => answer ?? false);
+}
+
 function ask<T>(title: string, content: HTMLElement, yes: string, no: string, answer: () => T): Promise<T | null> {
   return new Promise((resolve) => {
     const dialog = make('dialog', { 'aria-labelledby': 'dialog-title' },

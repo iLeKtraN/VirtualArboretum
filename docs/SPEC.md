@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.1 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.2 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -316,15 +316,15 @@ A tap that is sent twice counts once. If the plant turns out to have died, the p
 - With no living plant, the page offers the founder seeds to choose from. Phase 1 has one.
 - A plant can have a name of up to 40 characters, given when planting or later, and changed or removed at any time. Without one the page says "your plant".
 - A plant that has died stays on the page with its cause of death until a new seed is planted. A living plant can't be thrown away.
-- Past plants are listed newest first, with their dates, how far they got and what they died of. Each opens its history.
+- Past plants are listed newest first, with their dates, how far they got and what they died of. Each opens its journal.
 
-### 7.5 History
+### 7.5 Journal
 
-What happened to the plant and what the gardener did, newest first, in plain sentences with dates.
+What happened to the plant and what the gardener did, newest first, in plain sentences with dates. Since Phase 1b it also has the replay, pressed drawings and the gardener's notes (`spec/phase-1b.md` §2).
 
 ### 7.6 Notices
 
-The list of notices, a count of unread ones, and settings by channel, kind and level (ADR 0016). Newest first, up to 100. Opening the list marks what it shows as read, and a notice can be dismissed. Milestones appear in the history only.
+The list of notices, a count of unread ones, and settings by channel, kind and level (ADR 0016). Newest first, up to 100. Opening the list marks what it shows as read, and a notice can be dismissed. Milestones appear in the journal only.
 
 A device can be added to get notices when the page is closed, and removed again. It is told only what still holds: news found late, or answered by care before it was sent, stays in the list but isn't sent. Tapping a notice on a device opens the plant.
 
@@ -486,3 +486,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.0.0 | 2026-12-25 | §9 approved by Colin, and with it every section of the Phase 1 spec |
 | 1.1.0 | 2026-12-25 | §7.6: a notice when backups have stopped (ADR 0027) |
 | 1.1.1 | 2026-12-25 | §1 and §6.4 point to the approved Phase 1b spec; wording only |
+| 1.1.2 | 2026-12-25 | §7.5: the history is now the journal (Phase 1b) |
