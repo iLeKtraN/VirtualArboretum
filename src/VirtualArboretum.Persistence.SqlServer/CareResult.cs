@@ -69,6 +69,9 @@ public enum PlantingOutcome
     /// <summary>There is no such founder.</summary>
     UnknownFounder,
 
+    /// <summary>It was to come from the drawer, but there is none in it.</summary>
+    NotInDrawer,
+
     /// <summary>It was to go outdoors, but the gardener has set no place.</summary>
     NoPlace,
 }

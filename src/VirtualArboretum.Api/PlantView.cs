@@ -18,6 +18,9 @@ internal sealed record PlantView
     /// <summary>What the gardener calls it, or null.</summary>
     public required string? Name { get; init; }
 
+    /// <summary>What kind of plant it is, or null if it comes from no founder.</summary>
+    public required KindView? Kind { get; init; }
+
     public required DateTimeOffset PlantedAt { get; init; }
 
     /// <summary>The moment all this is true for.</summary>
@@ -60,7 +63,7 @@ internal sealed record PlantView
     /// <summary><c>neglect</c>, <c>frost</c> or <c>old_age</c>, or null.</summary>
     public required string? CauseOfDeath { get; init; }
 
-    public static PlantView Create(PlantSummary summary, PlantVisit visit, CoreRules rules, Func<string, string> nameTrait)
+    public static PlantView Create(PlantSummary summary, PlantVisit visit, CoreRules rules, Func<string, string> nameTrait, SeedShelf shelf)
     {
         var (seen, state) = (visit.Seen, visit.Seen.State);
         var (water, food) = state.Needs;
@@ -75,6 +78,7 @@ internal sealed record PlantView
         {
             Id = summary.PublicId,
             Name = summary.Name,
+            Kind = KindView.Create(summary, shelf),
             PlantedAt = summary.PlantedAt,
             SeenAt = seen.AsOf,
             Stage = seen.Stage,
@@ -113,6 +117,15 @@ internal sealed record PlantView
         MeterView Meter(double level, double line, DateTimeOffset? neededAt) =>
             new(level, line, seen.IsAlive && level < line, seen.IsAlive && level >= line ? neededAt : null);
     }
+}
+
+/// <summary>What kind of plant one is.</summary>
+/// <param name="Name">Its common name.</param>
+/// <param name="LatinName">Its Latin name, or null if it has none.</param>
+internal sealed record KindView(string Name, string? LatinName)
+{
+    public static KindView? Create(PlantSummary plant, SeedShelf shelf) =>
+        plant.FounderName is { } name ? new KindView(name, shelf.Find(plant.FounderCode)?.LatinName) : null;
 }
 
 /// <summary>A meter.</summary>
@@ -161,10 +174,10 @@ internal enum Trouble
 
 /// <summary>A plant in the list of past plants.</summary>
 internal sealed record PastPlantView(
-    Guid Id, string? Name, DateTimeOffset PlantedAt, LifeStage Stage, DateTimeOffset? DiedAt, string? CauseOfDeath)
+    Guid Id, string? Name, KindView? Kind, DateTimeOffset PlantedAt, LifeStage Stage, DateTimeOffset? DiedAt, string? CauseOfDeath)
 {
-    public static PastPlantView Create(PlantSummary plant) =>
-        new(plant.PublicId, plant.Name, plant.PlantedAt, plant.Stage, plant.DiedAt, plant.CauseOfDeath);
+    public static PastPlantView Create(PlantSummary plant, SeedShelf shelf) =>
+        new(plant.PublicId, plant.Name, KindView.Create(plant, shelf), plant.PlantedAt, plant.Stage, plant.DiedAt, plant.CauseOfDeath);
 }
 
 /// <summary>A line of history (SPEC §7.5). The page turns it into a sentence.</summary>

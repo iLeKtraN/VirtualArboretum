@@ -1,0 +1,11 @@
+{
+  "code": "annual-06",
+  "name": "Autumn lace",
+  "sort_order": 60,
+  "description": "Autumn annual: white double flowers, cupped leaves with glands. Hidden: a primed copy of full-moon bloom, one piece of rattling and popping pods (ADR 0032).",
+  "catalogue_version": 1,
+  "strands": [
+    "PACE=1.00 GF=a MAT=70 LONG=54 HGT=66 VIG=0.50 DRT=0.45 NUT=0.45 FLC=W FLD=d LFC=c GLD=g TRI=0.36 LUM=0 LUMH=0.55 LUMI=0.70 LUMP=s MIM=0 MIMF=0.90 TCH=0 TCHS=0.50 NFR=0 NFRI=0.95 MOOD=0 MOODH=0.60 THN=0 THNL=0.35 IRI=0 IRII=0.80 XSP=0 XSPH=0.30 MNB=p RES=0 FRS=0 FRSD=0.65 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=S FRM=N STF=S RBL1=B RBL2=B",
+    "PACE=1.00 GF=a MAT=74 LONG=58 HGT=74 VIG=0.45 DRT=0.40 NUT=0.50 FLC=W FLD=d LFC=c GLD=g TRI=0.40 LUM=0 LUMH=0.65 LUMI=0.80 LUMP=p MIM=0 MIMF=0.80 TCH=0 TCHS=0.45 NFR=0 NFRI=1.00 MOOD=0 MOODH=0.75 THN=0 THNL=0.30 IRI=0 IRII=0.90 XSP=0 XSPH=0.45 MNB=0 RES=0 FRS=0 FRSD=0.70 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=d FRM=N STF=S RBL1=B RBL2=B"
+  ]
+}

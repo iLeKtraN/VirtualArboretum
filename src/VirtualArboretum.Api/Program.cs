@@ -40,11 +40,14 @@ var world = new PlantWorld(
     builder.Configuration.GetValue<double>("Plants:CompressionFactor"),
     new FixedEnvironment(new FixedEnvironmentSettings { TimeZone = timeZone }),
     timeZone);
+var shelf = ReadFiles("shelf", SeedShelf.Parse).Single();
 var pushSettings = PushSettings.Read(builder.Configuration);
 var deliveries = Channel.CreateBounded<long>(1000);
 
 builder.Services.AddSingleton(signIn);
 builder.Services.AddSingleton(world);
+builder.Services.AddSingleton(shelf);
+builder.Services.AddSingleton(services => new SeedStore(connectionString, world, shelf, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(new GardenStore(connectionString));
 builder.Services.AddSingleton(new PlaceStore(connectionString));
@@ -61,6 +64,8 @@ builder.Services.AddSingleton<WeatherWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<WeatherWatch>()); // first, so that plants find weather
 builder.Services.AddSingleton<PlantWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<PlantWatch>());
+builder.Services.AddSingleton<ShelfWatch>();
+builder.Services.AddHostedService(services => services.GetRequiredService<ShelfWatch>());
 if (pushSettings is not null)
 {
     builder.Services.AddSingleton(deliveries);
@@ -101,6 +106,7 @@ var api = app.MapGroup("/api").RequireAuthorization();
 SignIn.Map(api);
 PlantRequests.Map(api);
 PlaceRequests.Map(api);
+SeedRequests.Map(api);
 NoteRequests.Map(api);
 GuessRequests.Map(api);
 NoticeRequests.Map(api);

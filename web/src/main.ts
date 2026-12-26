@@ -8,6 +8,7 @@ import { lifeOf } from './page/replay';
 import { noticesView } from './page/notices';
 import { noticeSettingsView } from './page/noticeSettings';
 import { PlantView } from './page/plant';
+import { shelfView } from './page/shelf';
 import { signInView } from './page/signIn';
 
 const page = document.getElementById('page')!;
@@ -29,7 +30,7 @@ function show(view: View): void {
 
 const askToSignIn = (): void => show(signInView(() => void open()));
 
-/** Shows what the address asks for: the plant, `#notices`, `#notice-settings`, `#past`, `#place`, or `#plant-` and an id for a journal. */
+/** Shows what the address asks for: the plant, `#notices`, `#notice-settings`, `#past`, `#place`, `#seeds`, or `#plant-` and an id for a journal. */
 async function open(): Promise<void> {
   const turn = ++latest;
   try {
@@ -66,6 +67,10 @@ async function load(hash: string): Promise<View> {
   if (hash === '#notice-settings') {
     const [{ options, rules }, push] = await Promise.all([api.getNoticeSettings(), api.getPush()]);
     return noticeSettingsView(options, rules, push, askToSignIn);
+  }
+  if (hash === '#seeds') {
+    const [seeds, place] = await Promise.all([api.listSeeds(), api.getPlace()]);
+    return shelfView(seeds, place !== null, askToSignIn);
   }
   if (hash === '#place') {
     // Loaded only when asked for: the map and the arithmetic of hexagons are larger than the rest of the page.

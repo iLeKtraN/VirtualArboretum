@@ -11,7 +11,7 @@ const timeline = new Timeline([1, 69.6, 40].map((heightCm, index) => ({ at: at(1
 const flower: Guess = { kind: 'first_flower', date: '2027-01-08', number: null };
 const number = (kind: 'greatest_height' | 'days_lived', value: number): Guess => ({ kind, date: null, number: value });
 const journal = (history: HistoryLine[], diedOn: number | null = null, guesses: Guess[] = []): Journal => ({
-  plant: { id: '', name: null, plantedAt: at(1), stage: 'seedling', diedAt: diedOn === null ? null : at(diedOn), causeOfDeath: null }, history, notes: [], guesses,
+  plant: { id: '', name: null, kind: null, plantedAt: at(1), stage: 'seedling', diedAt: diedOn === null ? null : at(diedOn), causeOfDeath: null }, history, notes: [], guesses,
 });
 
 test('guesses close when buds form or the plant dies', () => {

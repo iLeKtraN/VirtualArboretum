@@ -23,6 +23,7 @@
     <!-- Every version of the reviewed files travels with the program: old plants still need old versions. -->
     <Content Include="../../catalogue/*.json" LinkBase="catalogue" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../rules/*.json" LinkBase="rules" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../shelf/seed-shelf.json" LinkBase="shelf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

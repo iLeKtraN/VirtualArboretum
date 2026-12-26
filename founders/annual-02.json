@@ -1,0 +1,11 @@
+{
+  "code": "annual-02",
+  "name": "White button",
+  "sort_order": 20,
+  "description": "Common annual: white single flowers, small and frugal, flat leaves. Hidden: cupped leaves, one piece of sun tracking (ADR 0032).",
+  "catalogue_version": 1,
+  "strands": [
+    "PACE=1.00 GF=a MAT=62 LONG=44 HGT=32 VIG=0.75 DRT=0.60 NUT=0.30 FLC=W FLD=S LFC=F GLD=G TRI=0.18 LUM=0 LUMH=0.85 LUMI=0.35 LUMP=s MIM=0 MIMF=0.55 TCH=0 TCHS=0.70 NFR=0 NFRI=0.80 MOOD=0 MOODH=0.10 THN=0 THNL=0.15 IRI=0 IRII=0.40 XSP=0 XSPH=0.55 MNB=0 RES=0 FRS=0 FRSD=0.45 WRN=0 ANT=0 SUN1=S SUN2=s PODA=N PODD=S FRM=N STF=S RBL1=B RBL2=B",
+    "PACE=1.00 GF=a MAT=66 LONG=48 HGT=38 VIG=0.70 DRT=0.55 NUT=0.35 FLC=W FLD=S LFC=c GLD=G TRI=0.24 LUM=0 LUMH=0.70 LUMI=0.55 LUMP=s MIM=0 MIMF=0.65 TCH=0 TCHS=0.85 NFR=0 NFRI=0.70 MOOD=0 MOODH=0.30 THN=0 THNL=0.20 IRI=0 IRII=0.30 XSP=0 XSPH=0.40 MNB=0 RES=0 FRS=0 FRSD=0.60 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=S FRM=N STF=S RBL1=B RBL2=B"
+  ]
+}

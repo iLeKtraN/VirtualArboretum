@@ -112,13 +112,18 @@ export function describeSeason({ isGrowingSeason, seasonStarts }: Place, now: Da
   if (seasonStarts === null) {
     return 'It never gets warm enough there for a seed to sprout outdoors. Use the greenhouse for that.';
   }
-  const start = dayOf(seasonStarts);
-  const until = start.getFullYear() === now.getFullYear() ? formatDate(start)
-    : start.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  const until = dateFrom(seasonStarts, now);
   return `A seed planted outdoors now rests until about ${until}, when it gets warm enough. In the greenhouse it sprouts at once.`;
 }
 
 const monthName = (month: number): string => new Date(2026, month, 15).toLocaleDateString(undefined, { month: 'long' });
+
+/** A date, with its year if that is another one. */
+function dateFrom(date: string, now: Date): string {
+  const day = dayOf(date);
+  return day.getFullYear() === now.getFullYear() ? formatDate(day)
+    : day.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+}
 
 /** A date without a time, as that day where the device is. */
 const dayOf = (date: string): Date => new Date(`${date}T00:00:00`);
@@ -179,6 +184,15 @@ export const careDone: Record<CareAction, string> = {
 export function describeSeed({ packet }: Seed): string {
   const { looks, lifeDays } = packet;
   return `${flowersOf(looks)}, about ${Math.round(looks.heightCm)} cm tall. Well kept, it lives about ${count(Math.round(lifeDays), 'day')}.`;
+}
+
+/** When a seasonal seed leaves the shelf or comes back, or that this season's was taken. */
+export function describeShelfTime({ comesOn, leavesAfter, isTaken }: Pick<Seed, 'comesOn' | 'leavesAfter' | 'isTaken'>, now: Date): string {
+  if (comesOn !== null) {
+    return `It comes on ${dateFrom(comesOn, now)}.`;
+  }
+  return isTaken ? "You have taken this season's seed. There is another next year."
+    : `On the shelf until ${dateFrom(leavesAfter!, now)}, and again every year.`;
 }
 
 const flowersOf = ({ plant }: Looks): string => `${plant.flowerColour[0]!.toUpperCase()}${plant.flowerColour.slice(1)} ${plant.petalForm} flowers`;

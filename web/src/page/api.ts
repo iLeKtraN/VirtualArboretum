@@ -28,9 +28,16 @@ export interface Weather {
   isReal: boolean;
 }
 
+/** What kind of plant one is: its common and Latin names. */
+export interface Kind {
+  name: string;
+  latinName: string | null;
+}
+
 export interface Plant {
   id: string;
   name: string | null;
+  kind: Kind | null;
   plantedAt: string;
   seenAt: string;
   stage: Stage;
@@ -63,15 +70,28 @@ export interface Place {
   seasonStarts: string | null;
 }
 
+/** A seed on the shelf, now or later in the year. Dates are such as "2027-06-01". */
 export interface Seed {
   code: string;
   name: string;
+  latinName: string;
   packet: { looks: Looks; lifeDays: number };
+  /** Null for one that is always there. */
+  season: 'spring' | 'summer' | 'autumn' | 'winter' | null;
+  isOnShelf: boolean;
+  /** Null while it is there. */
+  comesOn: string | null;
+  /** Its last day, or null if it isn't there or always is. */
+  leavesAfter: string | null;
+  /** Whether this season's was taken. */
+  isTaken: boolean;
+  inDrawer: number;
 }
 
 export interface PastPlant {
   id: string;
   name: string | null;
+  kind: Kind | null;
   plantedAt: string;
   stage: Stage;
   diedAt: string | null;
@@ -197,6 +217,8 @@ export const api = {
   care: (action: CareAction, requestId: string) =>
     read<{ outcome: CareOutcome; plant: Plant }>('POST', 'plant/care', { action, requestId }),
   listSeeds: () => read<Seed[]>('GET', 'seeds'),
+  /** Taking it again in the same season changes nothing. */
+  takeSeed: (code: string) => read<Seed[]>('POST', `seeds/${code}/take`),
   listPastPlants: () => read<PastPlant[]>('GET', 'plants'),
   getJournal: (id: string) => read<Journal>('GET', `plants/${id}`),
   /** `isExact` is false if the rules have changed since, so that it may differ from what was seen. */

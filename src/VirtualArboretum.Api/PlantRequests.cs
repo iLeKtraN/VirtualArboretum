@@ -20,25 +20,32 @@ internal static class PlantRequests
         api.MapGet("/plants/{id:guid}", GetHistoryAsync);
         api.MapGet("/plants/{id:guid}/replay", GetReplayAsync);
         api.MapPut("/plants/{id:guid}/name", RenameAsync);
-        api.MapGet("/seeds", (GardenStore garden, PlantWorld world, CancellationToken stop) => garden.ListFoundersAsync(world, stop));
+
     }
 
-    private static async Task<IResult> GetPlantAsync(Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, CancellationToken stop)
+    private static async Task<IResult> GetPlantAsync(
+        Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, SeedShelf shelf, CancellationToken stop)
     {
         if (await garden.FindCurrentPlantAsync(gardener.Id, stop) is not { } id || await plants.CatchUpAsync(id, stop) is not { } visit)
         {
             return Results.Ok(new CurrentPlant(null));
         }
 
-        return Results.Ok(new CurrentPlant(await ViewAsync(gardener, garden, world, id, visit, stop)));
+        return Results.Ok(new CurrentPlant(await ViewAsync(gardener, garden, world, shelf, id, visit, stop)));
     }
 
     private static async Task<IResult> PlantAsync(
-        PlantRequest request, Gardener gardener, GardenStore garden, PlantStore plants, WeatherWatch weather, PlantWorld world, CancellationToken stop)
+        PlantRequest request, Gardener gardener, GardenStore garden, PlantStore plants, WeatherWatch weather, PlantWorld world, SeedShelf shelf,
+        CancellationToken stop)
     {
         if (!TryReadName(request.Name, out var name))
         {
             return NameProblem();
+        }
+
+        if (shelf.Find(request.Seed) is not { } seed)
+        {
+            return Results.Problem("There is no such seed.", statusCode: StatusCodes.Status400BadRequest);
         }
 
         if (request.Spot == Spot.Outdoors)
@@ -47,19 +54,20 @@ internal static class PlantRequests
         }
 
         // Never sent out: it settles whether the plant will have a mutated branch.
-        var seed = BinaryPrimitives.ReadInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(long)));
-        var result = await plants.PlantFounderAsync(gardener.Id, request.Seed, seed, name, request.Spot, stop);
+        var randomSeed = BinaryPrimitives.ReadInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(long)));
+        var result = await plants.PlantFounderAsync(gardener.Id, seed.Founder, randomSeed, name, request.Spot, isFromDrawer: seed.Season is not null, stop);
         return result.Outcome switch
         {
             PlantingOutcome.PlantIsAlive => Results.Problem("Your plant is still alive.", statusCode: StatusCodes.Status409Conflict),
-            PlantingOutcome.UnknownFounder => Results.Problem("There is no such seed.", statusCode: StatusCodes.Status400BadRequest),
+            PlantingOutcome.NotInDrawer => Results.Problem("There is no such seed in your drawer.", statusCode: StatusCodes.Status409Conflict),
             PlantingOutcome.NoPlace => NoPlaceProblem(),
-            _ => await GetPlantAsync(gardener, garden, plants, world, stop),
+            PlantingOutcome.Planted => await GetPlantAsync(gardener, garden, plants, world, shelf, stop),
+            _ => throw new InvalidOperationException($"Founder {seed.Founder} is on the shelf but not in the database."),
         };
     }
 
     private static async Task<IResult> CareAsync(
-        CareRequest request, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, CancellationToken stop)
+        CareRequest request, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, SeedShelf shelf, CancellationToken stop)
     {
         if (await garden.FindCurrentPlantAsync(gardener.Id, stop) is not { } id
             || await plants.RecordCareAsync(id, request.Action, request.RequestId, stop) is not { } result)
@@ -67,11 +75,12 @@ internal static class PlantRequests
             return Results.Problem("There is no plant yet.", statusCode: StatusCodes.Status404NotFound);
         }
 
-        return Results.Ok(new CareAnswer(result.Outcome, await ViewAsync(gardener, garden, world, id, result.Visit, stop)));
+        return Results.Ok(new CareAnswer(result.Outcome, await ViewAsync(gardener, garden, world, shelf, id, result.Visit, stop)));
     }
 
     private static async Task<IResult> MoveAsync(
-        SpotRequest request, Gardener gardener, GardenStore garden, PlantStore plants, WeatherWatch weather, PlantWorld world, CancellationToken stop)
+        SpotRequest request, Gardener gardener, GardenStore garden, PlantStore plants, WeatherWatch weather, PlantWorld world, SeedShelf shelf,
+        CancellationToken stop)
     {
         if (request.Spot == Spot.Outdoors)
         {
@@ -84,17 +93,17 @@ internal static class PlantRequests
         {
             MoveOutcome.NoSuchPlant => Results.Problem("There is no plant yet.", statusCode: StatusCodes.Status404NotFound),
             MoveOutcome.NoPlace => NoPlaceProblem(),
-            _ => Results.Ok(new CurrentPlant(await ViewAsync(gardener, garden, world, id!.Value, result.Visit!, stop))), // a dead one shows that it is
+            _ => Results.Ok(new CurrentPlant(await ViewAsync(gardener, garden, world, shelf, id!.Value, result.Visit!, stop))), // a dead one shows that it is
         };
     }
 
     private static IResult NoPlaceProblem() => Results.Problem("Set your place on the map first.", statusCode: StatusCodes.Status409Conflict);
 
-    private static async Task<IEnumerable<PastPlantView>> ListPastAsync(Gardener gardener, GardenStore garden, CancellationToken stop) =>
-        (await garden.ListPastPlantsAsync(gardener.Id, stop)).Select(PastPlantView.Create);
+    private static async Task<IEnumerable<PastPlantView>> ListPastAsync(Gardener gardener, GardenStore garden, SeedShelf shelf, CancellationToken stop) =>
+        (await garden.ListPastPlantsAsync(gardener.Id, stop)).Select(plant => PastPlantView.Create(plant, shelf));
 
     private static async Task<IResult> GetHistoryAsync(
-        Guid id, Gardener gardener, GardenStore garden, NoteStore notes, GuessStore guesses, PlantWorld world, CancellationToken stop)
+        Guid id, Gardener gardener, GardenStore garden, NoteStore notes, GuessStore guesses, PlantWorld world, SeedShelf shelf, CancellationToken stop)
     {
         if (await garden.FindPlantAsync(gardener.Id, id, stop) is not { } plant || await garden.ReadHistoryAsync(gardener.Id, id, stop) is not { } history)
         {
@@ -102,7 +111,7 @@ internal static class PlantRequests
         }
 
         return Results.Ok(new PlantHistory(
-            PastPlantView.Create(plant),
+            PastPlantView.Create(plant, shelf),
             history.Select(entry => HistoryView.Create(entry, world.NameTrait)),
             await notes.ListAsync(gardener.Id, id, stop),
             await guesses.ListAsync(gardener.Id, id, stop)));
@@ -136,15 +145,15 @@ internal static class PlantRequests
         Results.Problem($"A name is one line of at most {LongestName} characters.", statusCode: StatusCodes.Status400BadRequest);
 
     private static async Task<PlantView> ViewAsync(
-        Gardener gardener, GardenStore garden, PlantWorld world, Guid id, PlantVisit visit, CancellationToken stop)
+        Gardener gardener, GardenStore garden, PlantWorld world, SeedShelf shelf, Guid id, PlantVisit visit, CancellationToken stop)
     {
         var summary = await garden.FindPlantAsync(gardener.Id, id, stop) ?? throw new InvalidOperationException("The plant has gone.");
-        return PlantView.Create(summary, visit, world.CurrentRules, world.NameTrait);
+        return PlantView.Create(summary, visit, world.CurrentRules, world.NameTrait, shelf);
     }
 }
 
 /// <summary>What to plant.</summary>
-/// <param name="Seed">Which founder's seed, by its code.</param>
+/// <param name="Seed">Which founder's seed, by its code. A seasonal one comes from the drawer.</param>
 /// <param name="Name">What to call the plant, or nothing.</param>
 /// <param name="Spot">Where to plant it.</param>
 internal sealed record PlantRequest(string Seed, string? Name = null, Spot Spot = Spot.Greenhouse);

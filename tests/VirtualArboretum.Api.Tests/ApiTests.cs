@@ -51,6 +51,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("GET", "/api/plants")]
     [InlineData("GET", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000")]
     [InlineData("GET", "/api/seeds")]
+    [InlineData("POST", "/api/seeds/annual-04/take")]
     [InlineData("GET", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/replay")]
     [InlineData("PUT", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/notes/7b1a3c1e-0000-4000-8000-000000000001")]
     [InlineData("PATCH", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/notes/7b1a3c1e-0000-4000-8000-000000000001")]
@@ -276,6 +277,49 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync("/api/plant/spot", new { spot = "windowsill" }, Token)).StatusCode);
     }
 
+    // R25 to R30. In March, for a gardener without a place, spring is on.
+    [Fact]
+    public async Task ASeasonalSeedIsTakenKeptAndPlanted()
+    {
+        await SignInAsync(_page, Password);
+        var watch = ActivatorUtilities.CreateInstance<ShelfWatch>(_program.Services);
+        await watch.CheckAsync(Token);
+        await watch.CheckAsync(Token);
+        var notice = Assert.Single((await GetAsync("/api/notices"))["notices"]!.AsArray())!;
+        Assert.Equal(("new_seed", "Spring lantern is on the seed shelf"), ((string)notice["kind"]!, (string)notice["title"]!));
+        Assert.Null(notice["plantId"]);
+
+        var spring = await SeedAsync("annual-04");
+        Assert.Equal(("spring", "Horanthus vernalis", true, "2027-05-31", false, 0), Summary(spring));
+        Assert.Equal("2027-06-01", (string)(await SeedAsync("annual-05"))["comesOn"]!);
+        var common = await SeedAsync("annual-01");
+        Assert.Null(common["season"]);
+        Assert.True((bool)common["isOnShelf"]!);
+
+        // Only from the drawer, only in its season, and only one.
+        Assert.Equal(HttpStatusCode.Conflict, await StatusAsync("/api/plant", new { seed = "annual-04" }));
+        Assert.Equal(HttpStatusCode.Conflict, await StatusAsync("/api/seeds/annual-05/take", new { }));
+        Assert.Equal(HttpStatusCode.Conflict, await StatusAsync("/api/seeds/annual-01/take", new { }));
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync("/api/seeds/annual-99/take", new { }));
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync("/api/seeds/annual-04/take", new { }));
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync("/api/seeds/annual-04/take", new { }));
+        Assert.Equal(("spring", "Horanthus vernalis", true, "2027-05-31", true, 1), Summary(await SeedAsync("annual-04")));
+
+        // It keeps, and is planted out of season.
+        _clock.Now = Morning.AddMonths(7);
+        await SignInAsync(_page, Password);
+        spring = await SeedAsync("annual-04");
+        Assert.Equal((false, "2028-03-01", 1), ((bool)spring["isOnShelf"]!, (string)spring["comesOn"]!, (int)spring["inDrawer"]!));
+        var plant = (await PostAsync("/api/plant", new { seed = "annual-04" }))["plant"]!;
+        Assert.Equal(("Spring lantern", "Horanthus vernalis"), ((string)plant["kind"]!["name"]!, (string)plant["kind"]!["latinName"]!));
+        Assert.Equal(0, (int)(await SeedAsync("annual-04"))["inDrawer"]!);
+
+        async Task<JsonNode> SeedAsync(string code) => (await GetAsync("/api/seeds")).AsArray().Single(seed => (string)seed!["code"]! == code)!;
+        async Task<HttpStatusCode> StatusAsync(string path, object body) => (await _page.PostAsJsonAsync(path, body, Token)).StatusCode;
+        static (string, string, bool, string, bool, int) Summary(JsonNode seed) => (
+            (string)seed["season"]!, (string)seed["latinName"]!, (bool)seed["isOnShelf"]!, (string)seed["leavesAfter"]!, (bool)seed["isTaken"]!, (int)seed["inDrawer"]!);
+    }
+
     // R19 and R21: asked for when needed and then every 6 hours, and the plant lives on when there is no answer.
     [Fact]
     public async Task TheWeatherOutdoorsIsReal()
@@ -487,7 +531,8 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         await database.AddFounderAsync("api-touch", TestGenetics.FounderWith("TCH=T"));
         await SignInAsync(_page, Password);
         Assert.DoesNotContain("Hidden", (await GetAsync("/api/seeds")).ToJsonString()); // in the founder's description
-        await PostAsync("/api/plant", new { seed = "api-touch" });
+        await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync( // not on the shelf, so not to be had from the page
+            _program.Services.GetRequiredService<Gardener>().Id, "api-touch", 0, cancellationToken: Token);
         _clock.Now += TimeSpan.FromDays(1.5);
 
         var text = (await GetAsync("/api/plant")).ToJsonString();

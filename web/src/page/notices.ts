@@ -37,6 +37,7 @@ export function noticesView({ unread, notices }: NoticeList, onSignedOut: () => 
     const line: HTMLElement = make('li', { 'data-level': notice.level },
       make('h2', {}, notice.title, notice.isRead ? '' : make('span', { class: 'new' }, 'New')),
       make('p', {}, notice.body),
+      notice.kind === 'new_seed' ? make('p', {}, make('a', { href: '#seeds' }, 'See the seed shelf')) : '',
       make('footer', {}, make('time', { datetime: notice.occurredAt }, `${formatDate(at)}, ${formatTime(at)}`), button));
     return line;
   }));

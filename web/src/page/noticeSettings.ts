@@ -137,7 +137,8 @@ class ChannelChoices {
     this.level.addEventListener('change', () => this.describe());
 
     const byKind = make('details', {}, make('summary', {}, 'Choose by kind'),
-      ...options.categories.map((category) => make('fieldset', {}, make('legend', {}, category.name),
+      // New seed is never told on a device (phase 2, R29).
+      ...options.categories.filter(({ code }) => channel === 'in_app' || code !== 'seeds').map((category) => make('fieldset', {}, make('legend', {}, category.name),
         ...options.kinds.filter((kind) => kind.category === category.code).map((kind) => this.kindRow(kind.code, kindNames[kind.code] ?? kind.name, choices)))));
     byKind.open = choices.kinds.size > 0;
     this.element = make('fieldset', { class: 'channel' }, make('legend', {}, name),

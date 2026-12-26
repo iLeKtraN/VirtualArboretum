@@ -15,8 +15,11 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
 {
     private const string Wilting = "wilting"; // the event is called wilted
 
-    /// <summary>The one kind that isn't about a plant (ADR 0027).</summary>
+    /// <summary>About the arboretum itself (ADR 0027).</summary>
     public const string BackupFailed = "backup_failed";
+
+    /// <summary>About the seed shelf (docs/spec/phase-2.md, R29).</summary>
+    public const string NewSeed = "new_seed";
 
     /// <summary>The one that tells of something still to come (docs/spec/phase-2.md, R16).</summary>
     public const string FrostComing = "frost_coming";
@@ -26,7 +29,7 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     [
         PlantEventKinds.NeedsWater, PlantEventKinds.NeedsFood, PlantEventKinds.Stressed, Wilting, PlantEventKinds.Dying,
         PlantEventKinds.Recovered, PlantEventKinds.Died, PlantEventKinds.StageChanged, PlantEventKinds.Dormant,
-        PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed, FrostComing,
+        PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed, FrostComing, NewSeed,
     ];
 
     /// <summary>The notice that backups have stopped.</summary>
@@ -36,6 +39,14 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
         "Backups have stopped",
         (sinceLastGood is { } time ? $"The last good one was {(time.Days == 1 ? "1 day" : $"{time.Days} days")} ago." : "There has never been a good one.")
             + " Look at the backup container's log on the host.");
+
+    /// <summary>The notice that a new season's seed is there.</summary>
+    /// <param name="seedName">The seed's common name.</param>
+    /// <param name="lastDay">The last day it is there this year.</param>
+    public static NoticeText SeedOnShelf(string seedName, DateOnly lastDay) => new(
+        NewSeed,
+        $"{seedName} is on the seed shelf",
+        string.Create(CultureInfo.InvariantCulture, $"You can take a seed until {lastDay:MMMM d} and plant it whenever you like. It comes back every year."));
 
     /// <summary>The notice that it will freeze where a plant is.</summary>
     /// <param name="plantName">What the gardener calls the plant, or null.</param>

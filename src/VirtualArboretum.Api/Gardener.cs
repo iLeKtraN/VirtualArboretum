@@ -3,7 +3,7 @@ using VirtualArboretum.Persistence.SqlServer;
 namespace VirtualArboretum.Api;
 
 /// <summary>The one gardener of Phase 1.</summary>
-internal sealed class Gardener(GardenStore garden)
+internal sealed class Gardener(GardenStore garden, SeedStore seeds)
 {
     /// <summary>Their row in the database, known once the program has started.</summary>
     public long Id { get; set; }
@@ -12,6 +12,7 @@ internal sealed class Gardener(GardenStore garden)
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         await garden.CheckDatabaseAsync(cancellationToken);
+        await seeds.CheckDatabaseAsync(cancellationToken);
         Id = await garden.GetOrAddGardenerAsync(cancellationToken);
     }
 }

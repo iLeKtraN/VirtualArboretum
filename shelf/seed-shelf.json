@@ -1,0 +1,11 @@
+{
+  "seeds": [
+    { "founder": "annual-01", "latin_name": "Horanthus primus", "season": null },
+    { "founder": "annual-02", "latin_name": "Horanthus candidus", "season": null },
+    { "founder": "annual-03", "latin_name": "Horanthus electrinus", "season": null },
+    { "founder": "annual-04", "latin_name": "Horanthus vernalis", "season": "spring" },
+    { "founder": "annual-05", "latin_name": "Horanthus aestivalis", "season": "summer" },
+    { "founder": "annual-06", "latin_name": "Horanthus autumnalis", "season": "autumn" },
+    { "founder": "annual-07", "latin_name": "Horanthus hiemalis", "season": "winter" }
+  ]
+}
