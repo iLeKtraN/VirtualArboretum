@@ -1,6 +1,6 @@
 # 0026. Hosting
 
-Date: 2026-12-25 · Status: **Proposed**
+Date: 2026-12-25 · Status: **Proposed**; decision 1 settled: **1A, Colin's PC** (Colin, 2026-12-25)
 
 Would close A8 (`KNOWN-GAPS.md`) and settle how milestone 1.11 is met. Nothing is set up until it is accepted.
 
