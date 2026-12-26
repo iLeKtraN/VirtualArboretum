@@ -45,6 +45,12 @@ A.
 - S7. **The climate is asked for once per hexagon**, for its middle, rounded to about 1 km. The question holds no gardener, plant or key. If the answer fails, nothing is stored.
 - S8. The device does the arithmetic for its hexagon and the map is part of the page, so no map service sees where anyone looks.
 
+## What the climate service gave
+
+Asked on 2026-12-25 for the hexagons of seven well-known places from 78° north to 34° south, one of them beside the date line. Every answer came in under 2 seconds and was read without a change. Seasons came out as expected: all year in Singapore, Phoenix, Sydney and Fiji, from April 22 in Seattle, from May 18 in Oslo, never on Svalbard.
+
+It is the average of a large square, not of a weather station in town. Summer days in Seattle came out at about 24 °C, a little cooler than people there would say, and it counts more wet days, most of all in the tropics (about 320 a year in Singapore). So made-up weather is a little cool and rainy. That is accepted: from part 2 it only fills gaps in the real weather.
+
 ## Consequences
 
 - Rolling back the API needs the database as it was before 0015: the older version refuses to start with a kind of notice it doesn't know.
