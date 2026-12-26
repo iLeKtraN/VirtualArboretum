@@ -26,8 +26,13 @@ internal static class Crosses
     /// What the seeds of two plants are. Whoever calls has both plants locked, and their garden too if they are two, so that a new cross is
     /// made only once.
     /// </summary>
+    /// <param name="work">The transaction.</param>
+    /// <param name="seedPlant">The plant that bears them.</param>
+    /// <param name="pollenPlant">The plant that the pollen came from.</param>
+    /// <param name="identifiedAt">When the gardener made the cross, or null if insects did. A cross made by hand is known to the gardener.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The code of a founder whose kind they are, or else the row of their cross.</returns>
-    public static async Task<(string? Kind, long? Cross)> FindOrAddAsync(Work work, long seedPlant, long pollenPlant, CancellationToken cancellationToken)
+    public static async Task<(string? Kind, long? Cross)> FindOrAddAsync(Work work, long seedPlant, long pollenPlant, DateTimeOffset? identifiedAt, CancellationToken cancellationToken)
     {
         var (gardener, seed) = await ReadAsync(work, seedPlant, cancellationToken);
         var pollen = pollenPlant == seedPlant ? seed : (await ReadAsync(work, pollenPlant, cancellationToken)).Kind;
@@ -46,12 +51,17 @@ internal static class Crosses
         select.Parameters.Add("@pollen", SqlDbType.VarChar, 32).Value = KeyOf(pollen);
         if (await select.ExecuteScalarAsync(cancellationToken) is long known)
         {
+            await using var identify = work.Command(
+                "UPDATE dbo.bred_cross SET identified_at = @at WHERE bred_cross_id = @id AND identified_at IS NULL AND @at IS NOT NULL;");
+            identify.Parameters.Add("@id", SqlDbType.BigInt).Value = known;
+            Work.AddTime(identify, "@at", identifiedAt);
+            await identify.ExecuteNonQueryAsync(cancellationToken);
             return (null, known);
         }
 
         await using var insert = work.Command("""
-            INSERT dbo.bred_cross (gardener_id, seed_kind_code, seed_cross_id, pollen_kind_code, pollen_cross_id, made_up_name, name)
-            VALUES (@gardener_id, @seed_kind, @seed_cross, @pollen_kind, @pollen_cross, @name, @name);
+            INSERT dbo.bred_cross (gardener_id, seed_kind_code, seed_cross_id, pollen_kind_code, pollen_cross_id, made_up_name, name, identified_at)
+            VALUES (@gardener_id, @seed_kind, @seed_cross, @pollen_kind, @pollen_cross, @name, @name, @identified_at);
             SELECT CAST(SCOPE_IDENTITY() AS bigint);
             """);
         insert.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardener;
@@ -60,6 +70,7 @@ internal static class Crosses
         insert.Parameters.Add("@pollen_kind", SqlDbType.VarChar, 32).Value = (object?)pollen.Kind ?? DBNull.Value;
         insert.Parameters.Add("@pollen_cross", SqlDbType.BigInt).Value = (object?)pollen.Cross ?? DBNull.Value;
         insert.Parameters.Add("@name", SqlDbType.NVarChar, 40).Value = await MakeUpNameAsync(work, gardener, cancellationToken);
+        Work.AddTime(insert, "@identified_at", identifiedAt);
         return (null, (long)(await insert.ExecuteScalarAsync(cancellationToken))!);
     }
 

@@ -79,6 +79,11 @@ export function describeNeed(meter: Meter, what: string, now: Date): string {
   return meter.neededAt === null ? '' : `Needs ${what} ${partOfDay(new Date(meter.neededAt), now)}`;
 }
 
+export const notIdentified = 'Not identified yet';
+
+/** Whether it is a cross that only insects have made, with a flower to tell it by (phase 3, F24). */
+export const canIdentify = ({ kind, openFlowers }: Plant): boolean => kind?.cross?.isIdentified === false && (openFlowers.plant || openFlowers.branch);
+
 /** What a plant in the garden asks for or has come to, in a word or two. Empty if all is well. */
 export function describeCall(plant: Plant): string {
   if (plant.condition === 'dead') {
@@ -94,6 +99,7 @@ export function describeCall(plant: Plant): string {
     : plant.condition === 'dormant' ? 'Dormant'
     : plant.condition === 'wilting' ? 'Wilting'
     : plant.condition === 'dying' ? 'Dying'
+    : canIdentify(plant) ? notIdentified
     : '';
 }
 
@@ -346,6 +352,11 @@ function describePollen({ way, result, side, other = 'a plant without a name', f
   const branch = flower === 'branch' ? ', on its mutated branch' : '';
   if (way === 'by_itself') {
     return result === 'pod' ? 'It had no pod when its flowers ended, so it pollinated itself.' : "Its flowers ended without a pod. It doesn't take its own pollen.";
+  }
+  if (way === 'by_insects') {
+    return side === 'own' ? `An insect put its own pollen on it${branch}.`
+      : side === 'received' ? `An insect brought pollen from ${other}${flower === 'branch' ? ' to its mutated branch' : ''}.`
+      : `An insect took pollen from it${flower === 'branch' ? ', from its mutated branch,' : ''} to ${other}.`;
   }
   if (side === 'own') {
     return result === 'pod' ? `You put its own pollen on it${branch}.` : "You put its own pollen on it, but it doesn't take that.";

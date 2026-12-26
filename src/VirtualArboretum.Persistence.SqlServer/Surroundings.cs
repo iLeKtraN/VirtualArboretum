@@ -80,7 +80,8 @@ internal sealed record Surroundings(IEnvironment Environment, Spot Spot, string?
             ? []
             : Enumerable.Range(0, (int)(length / StepGrid.Step) + 1).Select(hour => from + (hour * StepGrid.Step)).Where(hour => Outdoors.Sample(hour).IsFreezing);
 
-    private static async Task<List<(DateTimeOffset Since, string? Zone)>> ReadStaysAsync(Work work, long plantId, CancellationToken cancellationToken)
+    /// <summary>Where a plant was, and since when. The hexagon is null for the greenhouse.</summary>
+    public static async Task<List<(DateTimeOffset Since, string? Zone)>> ReadStaysAsync(Work work, long plantId, CancellationToken cancellationToken)
     {
         await using var select = work.Command("SELECT since, zone_code FROM dbo.plant_spot WHERE plant_id = @plant_id ORDER BY since;");
         select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
@@ -94,7 +95,8 @@ internal sealed record Surroundings(IEnvironment Environment, Spot Spot, string?
         return stays;
     }
 
-    private static async Task<(OutdoorEnvironment, Climate)> ReadZoneAsync(
+    /// <summary>Reads what is known of outdoors in a hexagon from an hour on.</summary>
+    public static async Task<(OutdoorEnvironment, Climate)> ReadZoneAsync(
         Work work, PlantWorld world, string zone, DateTimeOffset from, CancellationToken cancellationToken)
     {
         var climate = await PlaceStore.ReadClimateAsync(work, zone, cancellationToken) ?? throw new InvalidOperationException("A place has no climate.");

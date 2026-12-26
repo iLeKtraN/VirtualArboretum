@@ -14,7 +14,10 @@ public sealed class CrossStore
         _connectionString = connectionString;
     }
 
-    /// <summary>The cross that a pollination by hand made for the first time, or null if there was one like it, or none came of it.</summary>
+    /// <summary>
+    /// The cross that a pollination by hand made known to the gardener, or null if they knew it, or none came of it. One that only insects had
+    /// made before counts as new.
+    /// </summary>
     /// <param name="plantId">The plant that got the pollen.</param>
     /// <param name="requestId">The request, as it was given to <see cref="PlantStore.PollinateAsync"/>.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
@@ -26,14 +29,49 @@ public sealed class CrossStore
         JOIN dbo.pollination AS new_pod ON new_pod.plant_id = p.plant_id AND new_pod.client_request_id = @request_id
         {PlantKind.JoinsOfSeeds("new")}
         WHERE p.public_id = @plant_id
-          AND NOT EXISTS (SELECT 1 FROM dbo.pollination AS o WHERE o.bred_cross_id = new_pod.bred_cross_id AND o.pollination_id < new_pod.pollination_id);
+          AND new_cross.identified_at = new_pod.pollinated_at
+          -- Two at the same moment: the first one made it known.
+          AND NOT EXISTS (
+              SELECT 1 FROM dbo.pollination AS o
+              WHERE o.bred_cross_id = new_pod.bred_cross_id AND o.pollinated_at = new_pod.pollinated_at AND o.way_code = 'by_hand'
+                  AND o.pollination_id < new_pod.pollination_id);
         """,
         reader => PlantKind.Read(reader, 0).Cross,
         cancellationToken,
         ("@plant_id", plantId),
         ("@request_id", requestId))).FirstOrDefault();
 
-    /// <summary>Gives a cross a name, at any time.</summary>
+    /// <summary>
+    /// Identifies the cross that a plant in the garden is (F24). The plant has to be in flower, which the caller knows. Null if there is
+    /// nothing to identify.
+    /// </summary>
+    public async Task<CrossName?> IdentifyAsync(long gardenerId, Guid plantId, DateTimeOffset now, CancellationToken cancellationToken = default)
+    {
+        var identified = await Work.ReadAsync(
+            _connectionString,
+            """
+            UPDATE c
+            SET identified_at = @now
+            OUTPUT inserted.bred_cross_id
+            FROM dbo.plant AS p
+            JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
+            JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
+            WHERE p.public_id = @plant_id AND p.gardener_id = @gardener_id AND p.place_code IS NOT NULL AND c.identified_at IS NULL;
+            """,
+            reader => reader.GetInt64(0),
+            cancellationToken,
+            ("@now", now),
+            ("@plant_id", plantId),
+            ("@gardener_id", gardenerId));
+        return identified.Count == 0 ? null : (await Work.ReadAsync(
+            _connectionString,
+            $"SELECT {PlantKind.ColumnsOf("p")} FROM dbo.plant AS p {PlantKind.JoinsOf("p")} WHERE p.public_id = @plant_id;",
+            reader => PlantKind.Read(reader, 0).Cross,
+            cancellationToken,
+            ("@plant_id", plantId)))[0];
+    }
+
+    /// <summary>Gives a cross that the gardener has identified a name, at any time.</summary>
     /// <param name="gardenerId">Whose cross.</param>
     /// <param name="crossId">Which.</param>
     /// <param name="name">Its name, or null to give it back its made-up one.</param>
@@ -52,8 +90,10 @@ public sealed class CrossStore
             return NamingOutcome.NameIsTaken;
         }
 
-        await using var update = work.Command(
-            "UPDATE dbo.bred_cross SET name = ISNULL(@name, made_up_name) WHERE public_id = @public_id AND gardener_id = @gardener_id;");
+        await using var update = work.Command("""
+            UPDATE dbo.bred_cross SET name = ISNULL(@name, made_up_name)
+            WHERE public_id = @public_id AND gardener_id = @gardener_id AND identified_at IS NOT NULL;
+            """);
         update.Parameters.Add("@name", SqlDbType.NVarChar, 40).Value = (object?)name ?? DBNull.Value;
         update.Parameters.Add("@public_id", SqlDbType.UniqueIdentifier).Value = crossId;
         update.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
@@ -72,6 +112,6 @@ public enum NamingOutcome
     /// <summary>Another cross or one of the kinds is called that.</summary>
     NameIsTaken,
 
-    /// <summary>The gardener has no such cross.</summary>
+    /// <summary>The gardener has no such cross, or hasn't identified it.</summary>
     NoSuchCross,
 }

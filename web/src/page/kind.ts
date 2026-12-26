@@ -6,7 +6,7 @@ export const latin = (name: string): HTMLElement => make('i', { lang: 'la', clas
 
 /** What stands below the name of a kind or cross: its Latin name, or its two parents (phase 3, F24). */
 export const belowKind = ({ latinName, cross }: Kind): Node | string =>
-  cross !== null ? cross.parents.join(' × ') : latinName === null ? '' : latin(latinName);
+  cross !== null ? `${cross.parents.join(' × ')}${cross.isIdentified ? '' : ', not identified yet'}` : latinName === null ? '' : latin(latinName);
 
 /** What kind of plant one is, such as "First annual, Horanthus primus". A plant without a name goes by its kind already. */
 export const kindOf = ({ name, kind }: { name: string | null; kind: Kind | null }): (Node | string)[] =>

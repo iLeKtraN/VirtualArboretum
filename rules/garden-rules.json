@@ -1,0 +1,8 @@
+{
+  "insects": {
+    "visits_per_hour": 0.05,
+    "own_pollen_share": 0.5,
+    "branch_share": 0.25,
+    "warm_from": 10
+  }
+}

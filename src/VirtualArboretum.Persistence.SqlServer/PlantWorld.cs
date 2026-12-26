@@ -17,19 +17,23 @@ public sealed class PlantWorld
     /// <param name="rules">Every version of the rules, since a plant keeps some from its planting. The newest is in force.</param>
     /// <param name="compressionFactor">Biological time per world time (ADR 0002).</param>
     /// <param name="greenhouse">The world of every plant that isn't outdoors.</param>
+    /// <param name="gardenRules">What happens between plants.</param>
     /// <param name="timeZone">Whose days and hours notices speak of. UTC if left out.</param>
     public PlantWorld(
-        IEnumerable<GeneCatalogue> catalogues, IEnumerable<CoreRules> rules, double compressionFactor, IEnvironment greenhouse, TimeZoneInfo? timeZone = null)
+        IEnumerable<GeneCatalogue> catalogues, IEnumerable<CoreRules> rules, double compressionFactor, IEnvironment greenhouse, GardenRules gardenRules,
+        TimeZoneInfo? timeZone = null)
     {
         ArgumentNullException.ThrowIfNull(catalogues);
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(greenhouse);
+        ArgumentNullException.ThrowIfNull(gardenRules);
 
         _catalogues = catalogues.ToDictionary(catalogue => catalogue.Version);
         _rules = rules.ToDictionary(version => version.Version);
         CurrentRules = _rules.Values.MaxBy(version => version.Version) ?? throw new ArgumentException("There are no rules.", nameof(rules));
         CompressionFactor = compressionFactor;
         Greenhouse = greenhouse;
+        GardenRules = gardenRules;
         TimeZone = timeZone ?? TimeZoneInfo.Utc;
     }
 
@@ -38,6 +42,9 @@ public sealed class PlantWorld
 
     /// <summary>The world of every plant that isn't outdoors: the same as in Phase 1 (docs/spec/phase-2.md, R6).</summary>
     public IEnvironment Greenhouse { get; }
+
+    /// <summary>What happens between plants.</summary>
+    public GardenRules GardenRules { get; }
 
     /// <summary>Real weather for outdoors. The host fills it; without it weather is made up.</summary>
     public Forecasts Forecasts { get; } = new();

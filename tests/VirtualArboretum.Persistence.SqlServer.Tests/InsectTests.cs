@@ -1,0 +1,209 @@
+using VirtualArboretum.Environment.Fixed;
+using VirtualArboretum.Environment.World;
+using VirtualArboretum.Plant.Core.Life;
+using VirtualArboretum.Plant.Core.Tests.Genetics;
+using VirtualArboretum.Tests.Shared;
+using Climates = VirtualArboretum.Environment.World.Tests.Places;
+
+namespace VirtualArboretum.Persistence.SqlServer.Tests;
+
+/// <summary>Insects, and the crosses they make (docs/spec/phase-3.md, F15 and F24), with a real SQL Server.</summary>
+public class InsectTests(TestDatabase database)
+{
+    private static readonly DateTimeOffset Start = new(2027, 5, 10, 8, 20, 0, TimeSpan.Zero);
+    private static readonly (Hexagon Place, Climate Climate) Where = Climates.Seattle;
+
+    // One comes to every open flower in every hour that suits them, and always from another plant if there is one.
+    private static readonly PlantWorld Busy = new(
+        [TestGenetics.Catalogue, TestGenetics.BreedingCatalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment(),
+        new GardenRules(TestDatabase.GardenRules.Insects with { VisitsPerHour = 1, OwnPollenShare = 0 }));
+
+    private readonly TestClock _clock = new(Start);
+    private PlantWorld _world = TestDatabase.World;
+
+    // C5: looked at all the time or hardly ever, insects did the same.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task InsectsDontMindWhoIsLooking(int number)
+    {
+        var random = new Random(number);
+        var (watched, other) = (await PlantGardenAsync(number), await PlantGardenAsync(number));
+        var (care, moveAt, clearAt) = (Start, Start.AddDays(random.Next(5, 20)), Start.AddDays(random.Next(20, 30)));
+        while (_clock.Now < Start.AddDays(60))
+        {
+            // Both get the same, and the other one nothing else.
+            var isCare = _clock.Now >= care && _clock.Now < Start.AddDays(25);
+            foreach (var (gardener, plants) in new[] { watched, other })
+            {
+                if (isCare)
+                {
+                    await Store.CareForAllAsync(gardener, CareAction.Water, Guid.NewGuid(), Token);
+                }
+
+                if (_clock.Now >= moveAt)
+                {
+                    await Store.MoveAsync(plants[0], Spot.Greenhouse, cancellationToken: Token);
+                }
+
+                if (_clock.Now >= clearAt)
+                {
+                    await Store.ClearAsync(plants[1], Token);
+                }
+            }
+
+            care = isCare ? _clock.Now.AddHours(random.Next(36, 60)) : care;
+            moveAt = _clock.Now >= moveAt ? DateTimeOffset.MaxValue : moveAt;
+            clearAt = _clock.Now >= clearAt ? DateTimeOffset.MaxValue : clearAt;
+            await Store.CatchUpAsync(watched.Plants[random.Next(2, 4)], Token);
+            _clock.Now += TimeSpan.FromMinutes(random.Next(10, 600));
+        }
+
+        await Store.CatchUpAsync(watched.Plants[3], Token);
+        await Store.CatchUpAsync(other.Plants[3], Token);
+        var visits = await PollinationsAsync(watched.Gardener);
+        Assert.Contains(visits, visit => visit.StartsWith("by_insects", StringComparison.Ordinal));
+        Assert.Equal(visits, await PollinationsAsync(other.Gardener));
+        Assert.All(watched.Plants[2..], plant => Assert.True(Store.ReplayAsync(plant, Token).Result!.IsExact));
+
+        async Task<(long Gardener, List<Guid> Plants)> PlantGardenAsync(int seed)
+        {
+            var gardener = await AddGardenerAsync();
+            var plants = new List<Guid>();
+            foreach (var founder in new[] { "annual-01", "annual-02", "annual-03", "annual-01" })
+            {
+                plants.Add(await PlantAsync(gardener, founder, randomSeed: plants.Count == 3 ? PlantStoreTests.SeedsWithSport.Value[0] : seed));
+            }
+
+            await database.RowsAsync("UPDATE dbo.garden SET random_seed = @seed WHERE gardener_id = @gardener;", ("@seed", (long)seed), ("@gardener", gardener));
+            return (gardener, plants);
+        }
+
+        async Task<List<string>> PollinationsAsync(long gardener) => [.. (await database.RowsAsync("""
+            SELECT CONCAT_WS(' ', o.way_code, o.pollinated_at, o.pod_number, o.random_seed, o.branch_key, 'from', o.pollen_branch_key, o.kind_code, c.made_up_name,
+                (SELECT COUNT(*) FROM dbo.plant WHERE gardener_id = p.gardener_id AND plant_id <= p.plant_id),
+                (SELECT COUNT(*) FROM dbo.plant WHERE gardener_id = p.gardener_id AND plant_id <= o.pollen_plant_id))
+            FROM dbo.pollination AS o JOIN dbo.plant AS p ON p.plant_id = o.plant_id LEFT JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
+            WHERE p.gardener_id = @gardener ORDER BY o.pollinated_at, p.plant_id, o.pollination_id;
+            """, ("@gardener", gardener))).Select(row => (string)row[0])];
+    }
+
+    [Fact]
+    public async Task InsectsComeOnlyOutdoorsByDayWhenItIsWarmAndDry()
+    {
+        _world = Busy;
+        var gardener = await AddGardenerAsync();
+        var plants = new[] { await PlantAsync(gardener, "annual-01"), await PlantAsync(gardener, "annual-01"), await PlantAsync(gardener, "annual-01", Spot.Greenhouse) };
+        await LiveUntilAsync(gardener, plants, visit => visit.Plant.Stage >= LifeStage.Seeding);
+
+        var visits = await database.RowsAsync("""
+            SELECT DATEADD(HOUR, -1, o.pollinated_at), w.temperature, w.rain_mm FROM dbo.pollination AS o JOIN dbo.plant AS p ON p.plant_id = o.plant_id
+            LEFT JOIN dbo.weather_hour AS w ON w.zone_code = @zone AND w.starts_at = DATEADD(HOUR, -1, o.pollinated_at)
+            WHERE p.gardener_id = @gardener AND o.way_code = 'by_insects';
+            """, ("@gardener", gardener), ("@zone", Where.Place.Code));
+        Assert.Equal(8, visits.Count); // four pods each, and no more
+        Assert.All(visits, visit =>
+        {
+            Assert.True((decimal)visit[1] >= 10);
+            Assert.Equal(0m, visit[2]);
+            Assert.True(new OutdoorEnvironment(Where.Place, Where.Climate, TestDatabase.Rules.Outdoors!, new Dictionary<DateTimeOffset, WeatherHour>()).Sample((DateTimeOffset)visit[0]).IsDaylight);
+        });
+        Assert.Equal(PollinationWay.ByItself, Assert.Single((await Garden.ListPodsAsync(gardener, plants[2], Token))[plants[2]]).Way);
+    }
+
+    // F24: only the gardener names a cross, and only once they know of it.
+    [Fact]
+    public async Task ACrossByInsectsWaitsToBeIdentified()
+    {
+        _world = Busy;
+        var gardener = await AddGardenerAsync();
+        var amber = await PlantAsync(gardener, "annual-03");
+        await LiveUntilAsync(gardener, [amber], visit => visit.Plant.Stage >= LifeStage.Vegetative);
+        var white = await PlantAsync(gardener, "annual-02");
+        await LiveUntilAsync(gardener, [white], visit => visit.Plant.Stage >= LifeStage.Seeding);
+        await LiveUntilAsync(gardener, [amber], visit => visit.Plant.Stage >= LifeStage.Seeding);
+
+        var bearer = (await Garden.ListPodsAsync(gardener, null, Token)).First(pods => pods.Any(pod => pod.Seeds.Cross is not null));
+        var pod = bearer.First(pod => pod.Seeds.Cross is not null);
+        var cross = pod.Seeds.Cross!;
+        Assert.Equal((PollinationWay.ByInsects, false), (pod.Way, cross.IsIdentified));
+        Assert.Equal(NamingOutcome.NoSuchCross, await Crossings.RenameAsync(gardener, cross.Id, "Too Soon", Token));
+
+        Assert.Equal(KeepingOutcome.Kept, await Store.KeepSeedsAsync(gardener, bearer.Key, pod.Id, [1], Token));
+        var child = (await Store.PlantBredAsync(gardener, pod.Id, 1, cancellationToken: Token)).PublicId!.Value;
+        Assert.Null(await Crossings.IdentifyAsync(await database.AddGardenerAsync(), child, _clock.Now, Token));
+        Assert.Null(await Crossings.IdentifyAsync(gardener, white, _clock.Now, Token));
+        Assert.Equal(cross with { IsIdentified = true }, await Crossings.IdentifyAsync(gardener, child, _clock.Now, Token));
+        Assert.Null(await Crossings.IdentifyAsync(gardener, child, _clock.Now, Token));
+        Assert.Equal(NamingOutcome.Named, await Crossings.RenameAsync(gardener, cross.Id, "Bee's Choice", Token));
+        Assert.Equal("Bee's Choice", (await Garden.FindPlantAsync(gardener, child, Token))!.Kind.Name);
+    }
+
+    // Making it by hand is another way to get to know it.
+    [Fact]
+    public async Task ACrossByInsectsIsNewWhenItIsMadeByHand()
+    {
+        var gardener = await database.AddGardenerAsync();
+        var amber = await PlantAsync(gardener, "annual-03", Spot.Greenhouse);
+        await LiveUntilAsync(gardener, [amber], visit => visit.Plant.Stage >= LifeStage.Vegetative);
+        var white = await PlantAsync(gardener, "annual-02", Spot.Greenhouse);
+        await LiveUntilAsync(gardener, [amber, white], visit => visit.HasOpenFlower);
+        var (first, second, third) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        await PollinateAsync(first);
+        await database.RowsAsync("UPDATE dbo.bred_cross SET identified_at = NULL WHERE gardener_id = @gardener;", ("@gardener", gardener));
+
+        _clock.Now += TimeSpan.FromMinutes(5);
+        await PollinateAsync(second);
+        _clock.Now += TimeSpan.FromMinutes(5);
+        await PollinateAsync(third);
+        Assert.True((await Crossings.FindNewAsync(white, second, Token))!.IsIdentified);
+        Assert.Null(await Crossings.FindNewAsync(white, third, Token));
+
+        async Task PollinateAsync(Guid request) => Assert.Equal(
+            PollinationOutcome.Pollinated, await Store.PollinateAsync(gardener, new FlowerChoice(white), new FlowerChoice(amber), request, Token));
+    }
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private PlantStore Store => new(database.ConnectionString, _world, _clock);
+
+    private GardenStore Garden => new(database.ConnectionString);
+
+    private CrossStore Crossings => new(database.ConnectionString);
+
+    private async Task<long> AddGardenerAsync()
+    {
+        var gardener = await database.AddGardenerAsync();
+        await new PlaceStore(database.ConnectionString).AddClimateAsync(Where.Place, Where.Climate, Token);
+        await Store.SetPlaceAsync(gardener, Where.Place, Token);
+        return gardener;
+    }
+
+    private async Task<Guid> PlantAsync(long gardener, string founder, Spot spot = Spot.Outdoors, long randomSeed = 0) =>
+        (await Store.PlantFounderAsync(gardener, founder, randomSeed, spot: spot, cancellationToken: Token)).PublicId!.Value;
+
+    // Well kept, until all of them are that far.
+    private async Task LiveUntilAsync(long gardener, Guid[] plants, Func<PlantVisit, bool> isThere)
+    {
+        for (var step = 0; step < 150; step++)
+        {
+            await Store.CareForAllAsync(gardener, CareAction.Water, Guid.NewGuid(), Token);
+            await Store.CareForAllAsync(gardener, CareAction.Feed, Guid.NewGuid(), Token);
+            var areThere = true;
+            foreach (var plant in plants)
+            {
+                areThere &= isThere((await Store.CatchUpAsync(plant, Token))!);
+            }
+
+            if (areThere)
+            {
+                return;
+            }
+
+            _clock.Now += TimeSpan.FromHours(8);
+        }
+
+        Assert.Fail("They didn't get there.");
+    }
+}

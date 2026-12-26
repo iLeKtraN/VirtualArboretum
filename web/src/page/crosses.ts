@@ -4,12 +4,12 @@ import { go, make, once } from './html';
 
 const later = 'You can change it at any time.';
 
-/** Offers to name a cross that the garden had none like (phase 3, F24). Returns what to say about it. */
-export async function nameNew({ id, name }: { id: string; name: string }): Promise<string> {
+/** Offers to name a cross that the gardener has just come to know (phase 3, F24). Returns what to say about it. */
+export async function nameNew({ id, name }: { id: string; name: string }, title = 'You made a new cross'): Promise<string> {
   let words = `Name it if you like. Leave the name empty to call it ${name}. ${later}`;
   let given = '';
   for (;;) {
-    const answer = (await askCrossName('You made a new cross', words, given))?.trim();
+    const answer = (await askCrossName(title, words, given))?.trim();
     if (answer === undefined || answer === '') {
       return `It is a new cross, called ${name}.`;
     }
@@ -28,9 +28,9 @@ export async function nameNew({ id, name }: { id: string; name: string }): Promi
   }
 }
 
-/** A button to rename a cross, for wherever its name stands. Nothing for a kind from the shelf. */
+/** A button to rename a cross, for wherever its name stands. Nothing for a kind from the shelf, or a cross that isn't identified yet. */
 export function renaming({ name, cross }: Kind, onSignedOut: () => void): Node | string {
-  if (cross === null) {
+  if (cross === null || !cross.isIdentified) {
     return '';
   }
   const status = make('span', { class: 'problem', role: 'status' });

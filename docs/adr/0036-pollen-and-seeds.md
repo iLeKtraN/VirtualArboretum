@@ -1,6 +1,6 @@
 # 0036. Pollen, insects and seeds
 
-Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1A, 2A, 3B, 4B with the gene of C1, B1 to B9)
+Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1A, 2A, 3B, 4B with the gene of C1, B1 to B9; then 5a A, 5b A, 5c D and B10 to B15). B16 to B20 are proposed
 
 The Phase 3 spec (`docs/spec/phase-3.md`, F14 to F29) says what breeding does. This asks how it is worked out and kept, and two things the spec left open: how busy the insects are, and how often a plant pollinates itself. Decisions 1 to 3 weren't built when this was written. How a seed gets its genes is built (the last section), because the spec had settled it.
 
@@ -69,7 +69,7 @@ Colin asked whether rejecting its own pollen could be in a plant's genes. It can
 - **B8.** Sowing a bred seed uses it up, as with seasonal seeds.
 - **B9.** Own pollen by hand on a plant that rejects it is tried and fails, and takes no pod. The page and the journal then say that the plant doesn't take its own pollen, and so does the journal of one that ends without a pod. Until something like that happens, nothing says so.
 
-### Added while building step 1 (proposed, waits for Colin)
+### Added while building step 1 (accepted 2026-12-26)
 
 - **B10.** Seeds that aren't kept when a pod is opened stay in it, and can still be taken until the plant is cleared. *Instead:* they are lost when the pod is opened, which would punish a slip.
 - **B11.** The question about the flower colour closes when the first buds form, like the other three. Buds show the colour already. *Instead:* until the first flower opens, when the answer is in the picture.
@@ -77,6 +77,14 @@ Colin asked whether rejecting its own pollen could be in a plant's genes. It can
 - **B13.** The drawer shows the seeds of one pod together, since nothing tells them apart. Sowing takes the first that is left. *Instead:* a line for each seed.
 - **B14.** Names of crosses: see Decision 5, which replaced the first idea.
 - **B15.** A mutated branch can give or get pollen once it has grown to more than half its size, which is when the drawing shows flowers on it. *Instead:* as soon as the branch appears, before there is a flower to see.
+
+### Added while building the insects (proposed, waits for Colin)
+
+- **B16.** Insects start in the hour in which the program first runs with them. *Instead:* from the day each plant was planted, so that pods would appear in a past that was already seen.
+- **B17.** An insect's visit sends no notice. The pod shows on the plant's page and in both journals. *Instead:* a notice for each pod, or only for a new cross.
+- **B18.** A cross can be identified only on a plant in flower. Making the same cross by hand identifies it too, and asks for a name. *Instead:* identify it at any stage, before there is anything to tell it by.
+- **B19.** The parents of a cross are shown before it is identified. *Instead:* "Unknown parents" until then, though the pod already says where the pollen came from.
+- **B20.** The insects' numbers are in a file of their own, `rules/garden-rules.json`, without versions. What has happened is stored, so a new number counts only for hours that weren't worked out yet, and no plant's own life or replay changes. *Instead:* a new version of the plants' rules for each change.
 
 ## Decision 5. What a cross is called
 
@@ -101,7 +109,7 @@ At first a cross of two kinds was to be named after both, and any later generati
 - Until an insects' cross is identified it keeps its made-up name. It can't be renamed before that. Identifying gives it its first name, and renaming corrects it later.
 - Names belong to the gardener's own garden. In Phase 4 whoever first identifies an unknown cross in a park or another place that no gardener owns may suggest its name, and a community poll settles the official one. In a gardener's own garden only they may, even if they haven't yet (Colin, 2026-12-26; W15).
 
-Colin asked for the names and 5c D came from Colin. 5a and 5b are built as recommended and wait for Colin's word with the rest of step 1.
+Colin asked for the names and 5c D came from Colin. 5a A and 5b A were accepted with the rest of step 1 on 2026-12-26.
 
 ## Tables (migration 0018)
 
@@ -113,14 +121,30 @@ Colin asked for the names and 5c D came from Colin. 5a and 5b are built as recom
 | `plant` gains | The pollination it came from, so that its kind is read without touching other plants' rows |
 | `pollination_way`, `flower_colour` | Lookups. `guess_kind` gains the flower colour |
 
-What the insects need (the garden's fixed seed, until when they are worked out, and their way of pollination) comes with step 2, which needs a migration for the names of varieties anyway. So does the note of which crosses were identified.
+## Tables (migration 0019)
+
+| Table | Holds |
+| --- | --- |
+| `garden` | One row for each gardener: the garden's fixed seed, never sent out, and until when the insects are worked out. It is apart from `gardener`, so that working them out doesn't hold up signing in |
+| `pollination_way` gains | "By insects" |
+| `bred_cross` gains | When it was identified. Empty for a cross that only insects made |
+
+## How the insects are worked out
+
+1. After a plant is caught up or cared for, and before pollen is put on by hand, the garden is locked and all its living outdoor plants are brought to the same moment.
+2. Every whole hour since the last time is gone through in order. A plant takes part if it was in flower and outdoors for the whole hour, also if it has died, moved or been cleared since.
+3. The garden's fixed seed, the hour and the plant's number (the order it was planted in) decide whether an insect comes and from which flower. The pollen counts from the end of that hour.
+4. A plant whose flowers ended without a pod then uses its own pollen (F16). This was part of a plant's own catch-up before. It has to wait for the insects now, because one may have come in the last hour of its flowers.
+
+A test keeps two gardens with the same seeds, one looked at every few hours and the other only cared for, and they get the same pods (C5).
 
 Varieties (F26) and the family tree (F25) need no more than this and one table for names, which comes with them.
 
 ## In what order
 
 1. **Pods and seeds (built 2026-12-26):** migration 0018, pollen by hand, opening pods, the drawer, sowing bred seeds, their names (F14, F16 to F24).
-2. **Insects and families:** visits, the family tree, varieties and frost-patterned leaves (F15, F25 to F29).
+2. **Insects (built 2026-12-26):** migration 0019, visits, and identifying a cross (F15, Decision 5c).
+3. **Families:** the family tree, varieties and frost-patterned leaves (F25 to F29). Split from the insects so that each can be reviewed by itself.
 
 ## Already built: how a seed gets its genes
 

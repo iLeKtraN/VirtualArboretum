@@ -35,12 +35,13 @@ var connectionString = Required("ConnectionStrings:VirtualArboretum");
 var signIn = new SignIn(Required("Gardener:PasswordHash"));
 var timeZone = TimeZoneInfo.FindSystemTimeZoneById(Required("Plants:TimeZone"));
 var world = new PlantWorld(
-    ReadFiles("catalogue", GeneCatalogue.Parse),
-    ReadFiles("rules", CoreRules.Parse),
+    ReadFiles("catalogue", "*.json", GeneCatalogue.Parse),
+    ReadFiles("rules", "core-rules.*.json", CoreRules.Parse),
     builder.Configuration.GetValue<double>("Plants:CompressionFactor"),
     new FixedEnvironment(new FixedEnvironmentSettings { TimeZone = timeZone }),
+    ReadFiles("rules", "garden-rules.json", GardenRules.Parse).Single(),
     timeZone);
-var shelf = ReadFiles("shelf", SeedShelf.Parse).Single();
+var shelf = ReadFiles("shelf", "*.json", SeedShelf.Parse).Single();
 var pushSettings = PushSettings.Read(builder.Configuration);
 var deliveries = Channel.CreateBounded<long>(1000);
 
@@ -127,8 +128,8 @@ return 0;
 string Required(string setting) =>
     builder.Configuration[setting] is { Length: > 0 } value ? value : throw new InvalidOperationException($"The setting {setting} is missing.");
 
-static List<T> ReadFiles<T>(string folder, Func<string, T> parse) =>
-    [.. Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, folder), "*.json").Select(path => parse(File.ReadAllText(path)))];
+static List<T> ReadFiles<T>(string folder, string names, Func<string, T> parse) =>
+    [.. Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, folder), names).Select(path => parse(File.ReadAllText(path)))];
 
 /// <summary>Named so that the tests can start the program.</summary>
 public partial class Program;

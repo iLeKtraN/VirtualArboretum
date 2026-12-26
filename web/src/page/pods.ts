@@ -35,10 +35,12 @@ function ripeness(plant: Plant, isDead: boolean): string {
     : `${isOne ? 'It gets' : 'They get'} ripe when the last flowers are over.`;
 }
 
+const ways: Record<Pod['way'], string> = { by_hand: 'by hand on ', by_insects: 'brought by insects on ', by_itself: '' };
+
 function describePod(pod: Pod): string {
   const from = `${pod.isOwnPollen ? 'Its own pollen' : `Pollen from ${pod.pollen.name ?? 'a plant without a name'}`}${pod.isPollenFromBranch ? ', from its mutated branch' : ''}`;
   const kept = pod.kept.length === 0 ? ''
     : pod.kept.length === seedsInAPod ? ' You kept all three seeds.'
     : ` You kept ${count(pod.kept.length, 'seed')}.`;
-  return `${from}, ${pod.isByHand ? 'by hand on ' : ''}${formatDate(new Date(pod.pollinatedAt))}.${pod.isOnBranch ? ' It is on the mutated branch.' : ''}${pod.cross === null ? '' : ` Its seeds are called ${pod.cross}.`}${kept}`;
+  return `${from}, ${ways[pod.way]}${formatDate(new Date(pod.pollinatedAt))}.${pod.isOnBranch ? ' It is on the mutated branch.' : ''}${pod.cross === null ? '' : ` Its seeds are called ${pod.cross}.`}${kept}`;
 }

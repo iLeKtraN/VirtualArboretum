@@ -880,8 +880,8 @@ textarea {
   background: var(--paper);
 }
 
-/* While choosing where a plant goes, a word such as "Swap" is an offer, not an alarm. */
-:is(.is-free .name, .is-moving .call) {
+/* A word such as "Swap", or a new cross to identify, is an offer, not an alarm. */
+:is(.is-free .name, .is-moving .call, .call.is-offer) {
   color: var(--action);
 }
 
