@@ -1,6 +1,6 @@
 # Specification: Phase 3, A Garden
 
-Version 0.1 · Status: **Draft**, for Colin to approve · Owner: Colin
+Version 0.2 · Status: **Draft**, for Colin to approve · Owner: Colin
 
 Choices behind it: `../adr/0034-a-garden.md`. It adds to the approved specs of Phases 1, 1b and 2 and keeps the principles in `engagement.md`. Still one gardener.
 
@@ -29,9 +29,21 @@ Glow, mimicry, touch-closing leaves and the others sleep in every plant. In a br
 | Option | Seeds with a new hidden trait | For | Against |
 | --- | --- | --- | --- |
 | A. 1 in 200 for each gene, sleeping ones too | About 1 in 22 from a founder. After six generations of random crosses 1 in 4 plants shows one | One rule for every gene | With some 160 plants a year, hidden traits would be everyday |
-| **B. All sleeping traits together 1 in 1,000 seeds, as for branches (recommended)** | About 1 in 1,500 to 1 in 300 from a founder. After six generations of random crosses about 1 in 70 | As rare in a seed as on a branch. Breeding, not luck, brings most of them out | One more number in the catalogue |
+| B. All sleeping traits together 1 in 1,000 seeds, as for branches. Every other gene 1 in 200 | About 1 in 1,500 to 1 in 300 from a founder. After six generations about 1 in 70 | As rare in a seed as on a branch | A tiny change in height is as rare as a new flower colour |
+| C. By the size of the change, 1 in 100 to 1 in 1,000 (Colin's idea), with **each** sleeping trait 1 in 1,000 | About 1 in 200 from a founder. After six generations about 1 in 28 | Small changes are common and big ones rare. A hidden trait turns up sooner | Six sleeping traits add up, and once awake they spread. Later about 6 plants a year show one |
+| **D. As C, but the sleeping traits share 1 in 1,000 (recommended)** | About 1 in 1,000 from a founder. After six generations about 1 in 100 | Colin's idea, and hidden traits stay as rare as on a branch: at first one in several years, later one or two a year | Sleeping traits fall outside the range, at about 1 in 5,500 each |
 
-With B, about one or two plants a year show something hidden in a full garden. The traits that need two pieces or two steps keep the general rate for their pieces, because a piece alone shows nothing.
+The rates for C and D, for each gene and seed:
+
+| Size of the change | Genes | Rate |
+| --- | --- | --- |
+| A nudge | Height, timing, hardiness, leaf hairs, and the settings of hidden traits | 1 in 100 |
+| A new form, or a piece of a trait that needs two | Flower colour, petals, leaves, glands, pod and stem pieces | 1 in 250 |
+| The first of two steps to a sleeping trait, which shows nothing | Shimmering petals, frost patterns and others | 1 in 500 |
+| The second step | The same | 1 in 1,000 |
+| Waking a sleeping trait in one step | Glow, mimicry, closing leaves, night scent, leaf colours, thorns | C: 1 in 1,000 each. D: 1 in 1,000 together |
+
+About 1 seed in 5 then has some change, as today, but only 1 in 13 has more than a nudge. The figures for C and D assume Q1 B, and those for A and B today's sticky traps. The growth form never mutates, and pace is left out as well, so that no annual turns into something else by chance.
 
 ### Q3. Taking out a living plant
 
@@ -79,7 +91,7 @@ The rules below follow the recommended options.
 | F14 | **By hand:** while a plant has an open flower, the gardener can put pollen on it from any plant with an open flower, itself included, wherever both stand. It counts as care and stands in both journals |
 | F15 | **By insects:** outdoors, in daylight, when it is at least 10 °C and dry. They carry pollen only between open flowers outdoors. Which flower and when is drawn from the garden's own fixed seed, so it doesn't matter when anyone looks |
 | F16 | A plant can bear up to four pods. A pod comes from one pollination. If a plant has none when its flowers end, it has pollinated itself and bears one |
-| F17 | Each pod has three seeds. Every seed has its own genes: one allele of each gene from each parent, with mutations as in ADR 0007 and Q2 |
+| F17 | Each pod has three seeds. Every seed has its own genes: one allele of each gene from each parent, with mutations as in Q2 |
 | F18 | A pod on a mutated branch passes on the branch's genes. The branch gets a pod like the rest of the plant, and the gardener can choose it when pollinating by hand |
 | F19 | The seven annuals can all be crossed with each other |
 
@@ -176,4 +188,5 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.2 | 2026-12-26 | Q2: Colin's idea of rates by the size of the change, tried and recommended |
 | 0.1 | 2026-12-26 | First draft |
