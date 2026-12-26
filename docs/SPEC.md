@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.28.1 · Status: **Draft; §3 to §8 approved** · Owner: Colin
+Version 1.0.0 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -363,7 +363,7 @@ Status: **Approved** 2026-12-24 (Colin)
 
 ## 9. Acceptance criteria
 
-Status: **Draft**, put forward for Colin's approval 2026-12-25
+Status: **Approved** 2026-12-25 (Colin)
 
 Phase 1 is done when every line below is met. **Proved by** names the test that shows it, or says who tries it by hand. **Met** is the state on 2026-12-25; a test counts only while the whole test run passes.
 
@@ -481,3 +481,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 0.27.0 | 2026-12-25 | §1: features that keep gardeners engaged, placed in Phases 1b, 3 and 4 (`spec/engagement.md`); Phase 1 unchanged |
 | 0.28.0 | 2026-12-25 | §9 drafted with proof for each criterion and put forward for approval |
 | 0.28.1 | 2026-12-25 | §7.7: where the keyboard's place goes, and tab names. §9: W5 met |
+| 1.0.0 | 2026-12-25 | §9 approved by Colin, and with it every section of the Phase 1 spec |

@@ -9,12 +9,13 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 ## Where things stand
 
 - Guidance documents and directory structure created (2026-12-09).
-- Spec v0.28.1: §3 to §8 are approved (2026-12-24). §9 (acceptance criteria) is drafted and waits for Colin's approval: 17 of 22 criteria are met. Left are a tested restore, a real phone (page and notices), hosting, and the first plant's whole life.
+- **Spec v1.0.0, approved** 2026-12-25. Of the acceptance criteria (§9), 17 of 22 are met. Left are a tested restore, a real phone (page and notices), hosting, and the first plant's whole life.
 - The solution builds and its tests pass (`dotnet test`): the environment port, the fixed environment and its contract tests, and the core's genetics (`VirtualArboretum.Plant.Core.Genetics`: catalogue, genome, expression), state document (`PlantState`) random source (`RandomSource`), rules file (`CoreRules`) and ageing (`PlantLife`). A plant can live a whole life in the tests. It predicts its next event, and random-schedule tests show visits never change a life. Sports and trait discovery are built too, so the Phase 1 plant core is complete. `PlantStore` (`VirtualArboretum.Persistence.SqlServer`) plants, records care and catches up against SQL Server. `VirtualArboretum.Api` serves it to a signed-in gardener: seeds, planting, the plant at the current minute, care, past plants and history. Events become notices in the same transaction, a job in the API finds plants whose next event has come, and the API lists notices and stores what the gardener wants to hear (in the app and on devices). `PushSender` sends to devices by web push, once the push settings are stored. `GET /api/plant` also sends what can be seen of the plant and `GET /api/seeds` a seed packet, worked out by `PlantLife.Look` and `DescribeSeed`. The plant can be drawn from that in the browser. The page around it is built and runs on Colin's PC; no device has been added yet.
 - Local database `VirtualArboretum` exists on the SQL Server 2025 container (`SQLServer2025`, `localhost,1433`, CU11-GDR 17.0.5075.4) with migrations 0001 to 0011 applied (0002 on 2026-12-10: stage, dead-plant and care-action check constraints; 0003 on 2026-12-10: reference tables `life_stage` and `care_action` with foreign keys, replacing the stage and care-action checks, ADR 0011; 0004 on 2026-12-10: lookup `sort_order` renumbered to steps of 10; 0005 on 2026-12-10: gene catalogue tables, loader `dbo.load_gene_catalogue` and `genome.catalogue_version`, ADR 0013). Catalogue version 1 (`catalogue/gene-catalogue.v0001.json`: 45 loci, 67 alleles, 22 traits) is loaded. 0006 on 2026-12-10: `founder` table and `dbo.load_founder`; founder `annual-01` loaded (one genome, catalogue version 1). 0007 on 2026-12-10: `ck_plant_state_shape` on `plant.state` (ADR 0015). 0008 on 2026-12-10: notice lookups and tables (ADR 0016). Migration history is in `dbo.schema_version` (DbUp, ADR 0006); 0001 was baselined into it on 2026-12-10.
 
 ## In progress
 
+- ADR 0026 (hosting) **proposed** 2026-12-25: recommends Colin's PC, reached privately with Tailscale, in containers (1A, 2A, 3A), or a rented server if the PC isn't always on. Waits for Colin.
 - ADR 0025 (natural differences between plants) **accepted** 2026-12-24: 1B, 2B (5%), I1 to I6; built. No migration.
 - ADR 0024 (drawing the plant) **accepted** 2026-12-24: 1A, 2A, 3A (botanical), 4A, 5A, 6B, 7B, D1 to D8; Spec §6 approved. The looks, the seed packet and the time zone setting (`Plants:TimeZone`, America/Los_Angeles) are built, and so are the drawing and the page around it (sign in, planting, care, names, past plants, history). So are notices on the page and the service worker.
 - ADR 0023 (the gardener's API) **accepted** 2026-12-24: 1B (one password), 2B (meters, words, predicted needs), 3A (asks every minute), R1 to R7. Spec §7 approved and the API built. Not run on Colin's PC yet; it needs its two settings first (`DEPLOYMENT.md`).
@@ -33,7 +34,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 1. Notices to devices on Colin's PC: store the three `Push` settings (`DEPLOYMENT.md`). The API and page run there since 2026-12-24.
    **The first real plant is alive** (planted 2026-12-24, sprouted 2026-12-25). `core-rules.v0001.json` and `Plants:TimeZone` must not change any more: new rules go in a new version file.
 2. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
-3. Colin approves the acceptance criteria (§9); then work through the ones not met.
+3. Colin decides on hosting (ADR 0026); then set it up, test a restore, and try the page and notices on a phone.
 4. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
 
 ## Decisions since the original handoff
@@ -140,3 +141,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-25 | Claude | Merged PR 22 (notices on the page, natural differences). Colin stored the settings and runs the arboretum on their PC; the first real plant sprouted. Recorded Colin's endgame goal of a self-sustaining garden (W12), the thought of living parks (W13), and the agreed engagement features (`spec/engagement.md`) |
 | 2026-12-25 | Claude | Merged PR 23. Drafted §9 (acceptance criteria) and put it forward for approval |
 | 2026-12-25 | Claude | Merged PR 24. Checked every view of the page for accessibility and fixed what fell short (criterion W5) |
+| 2026-12-25 | Claude | Merged PR 25. Colin approved §9: Spec v1.0.0. Drafted proposed ADR 0026 (hosting); all 97 database and API tests pass on SQL Server 2025 Express held to 2 GB |

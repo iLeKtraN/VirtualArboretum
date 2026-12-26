@@ -11,6 +11,8 @@ Status: **Stub.** Nothing is deployable yet. This records the intended approach 
 
 ## Target environment (Assumption, to confirm)
 
+The choice is laid out in `adr/0026-hosting.md` (proposed).
+
 | Item | Proposal | Alternatives |
 | --- | --- | --- |
 | Host OS | TBD | Windows Server + IIS; Linux + Kestrel behind a reverse proxy; Docker Compose |
