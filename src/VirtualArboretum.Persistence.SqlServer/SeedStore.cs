@@ -1,0 +1,207 @@
+using System.Data;
+using VirtualArboretum.Environment.World;
+using VirtualArboretum.Plant.Core.Genetics;
+using VirtualArboretum.Plant.Core.Life;
+
+namespace VirtualArboretum.Persistence.SqlServer;
+
+/// <summary>
+/// The seed shelf and the gardener's drawer (docs/spec/phase-2.md, R25 to R30). Planting is in <see cref="PlantStore"/>.
+/// </summary>
+public sealed class SeedStore
+{
+    private readonly string _connectionString;
+    private readonly PlantWorld _world;
+    private readonly SeedShelf _shelf;
+    private readonly TimeProvider _clock;
+    private readonly PlaceStore _places;
+
+    /// <param name="connectionString">The project's database.</param>
+    /// <param name="world">Whose days count, and what packets are worked out from.</param>
+    /// <param name="shelf">What is on the shelf when.</param>
+    /// <param name="clock">World time.</param>
+    public SeedStore(string connectionString, PlantWorld world, SeedShelf shelf, TimeProvider clock)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(shelf);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_connectionString, _world, _shelf, _clock, _places) = (connectionString, world, shelf, clock, new PlaceStore(connectionString));
+    }
+
+    /// <summary>Stops a host whose shelf doesn't fit the database.</summary>
+    /// <exception cref="InvalidOperationException">There is no drawer, or a founder on the shelf isn't loaded.</exception>
+    public async Task CheckDatabaseAsync(CancellationToken cancellationToken = default)
+    {
+        if ((await Work.ReadAsync(_connectionString, "SELECT OBJECT_ID('dbo.taken_seed');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database has no table for seeds in the drawer. Has every migration been applied?");
+        }
+
+        var loaded = await Work.ReadAsync(_connectionString, "SELECT code FROM dbo.founder;", reader => reader.GetString(0), cancellationToken);
+        var missing = _shelf.Entries.Select(entry => entry.Founder).Except(loaded).ToList();
+        if (missing.Count > 0)
+        {
+            throw new InvalidOperationException($"The database lacks founders on the seed shelf: {string.Join(", ", missing)}. Has the migration runner loaded them?");
+        }
+    }
+
+    /// <summary>
+    /// Every seed of the year, and which are there now for this gardener. What founders' descriptions say is left out: they are notes
+    /// for designers and give away hidden traits. The packet is worked out from what shows instead.
+    /// </summary>
+    public async Task<IReadOnlyList<ShelfSeed>> ListAsync(long gardenerId, CancellationToken cancellationToken = default)
+    {
+        var calendar = await FindCalendarAsync(gardenerId, cancellationToken);
+        var now = calendar.On(Today());
+        var rows = await Work.ReadAsync(
+            _connectionString,
+            """
+            SELECT f.code, f.name, g.sequence, g.catalogue_version, t.season_start, IIF(t.taken_seed_id IS NOT NULL AND t.plant_id IS NULL, 1, 0)
+            FROM dbo.founder AS f
+            JOIN dbo.genome AS g ON g.genome_id = f.genome_id
+            LEFT JOIN dbo.taken_seed AS t ON t.founder_code = f.code AND t.gardener_id = @gardener_id
+            ORDER BY f.sort_order;
+            """,
+            reader => (
+                Code: reader.GetString(0), Name: reader.GetString(1), Genome: reader.GetString(2), Catalogue: reader.GetInt32(3),
+                TakenIn: reader.IsDBNull(4) ? (DateOnly?)null : DateOnly.FromDateTime(reader.GetDateTime(4)), InDrawer: reader.GetInt32(5)),
+            cancellationToken,
+            ("@gardener_id", gardenerId));
+
+        return [.. from row in rows
+                   group row by row.Code into taken
+                   let entry = _shelf.Find(taken.Key)
+                   where entry is not null
+                   let seed = taken.First()
+                   let dates = entry.Season is { } season ? NextOf(calendar, now, season) : null
+                   let isOnShelf = dates is null || dates == now
+                   select new ShelfSeed(
+                       seed.Code,
+                       seed.Name,
+                       entry.LatinName,
+                       _world.DescribeSeed(Genome.Parse(seed.Genome, _world.GetCatalogue(seed.Catalogue))),
+                       entry.Season,
+                       isOnShelf,
+                       isOnShelf ? null : dates!.Start,
+                       isOnShelf ? dates?.End.AddDays(-1) : null,
+                       dates == now && taken.Any(row => row.TakenIn == now.Start),
+                       taken.Sum(row => row.InDrawer))];
+    }
+
+    /// <summary>Takes a seed of this season for the drawer (R28). Taking it again in the same season changes nothing.</summary>
+    public async Task<TakingOutcome> TakeAsync(long gardenerId, string founderCode, CancellationToken cancellationToken = default)
+    {
+        if (_shelf.Find(founderCode) is not { } entry)
+        {
+            return TakingOutcome.UnknownSeed;
+        }
+
+        var now = (await FindCalendarAsync(gardenerId, cancellationToken)).On(Today());
+        if (entry.Season is null)
+        {
+            return TakingOutcome.AlwaysThere;
+        }
+
+        if (entry.Season != now.Season)
+        {
+            return TakingOutcome.OutOfSeason;
+        }
+
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        await using var insert = work.Command("""
+            INSERT dbo.taken_seed (gardener_id, founder_code, season_start, taken_at)
+            SELECT @gardener_id, @founder_code, @season_start, @taken_at
+            WHERE NOT EXISTS (
+                SELECT 1 FROM dbo.taken_seed WITH (UPDLOCK, HOLDLOCK)
+                WHERE gardener_id = @gardener_id AND founder_code = @founder_code AND season_start = @season_start);
+            """);
+        insert.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
+        insert.Parameters.Add("@founder_code", SqlDbType.VarChar, 32).Value = founderCode;
+        insert.Parameters.Add("@season_start", SqlDbType.Date).Value = now.Start;
+        Work.AddTime(insert, "@taken_at", _clock.GetUtcNow());
+        await insert.ExecuteNonQueryAsync(cancellationToken);
+        await work.CommitAsync(cancellationToken);
+        return TakingOutcome.Taken;
+    }
+
+    /// <summary>Tells the gardener once that a new season's seed is on the shelf, in the list only (R29). Not if they have taken it already.</summary>
+    public async Task TellNewSeedAsync(long gardenerId, CancellationToken cancellationToken = default)
+    {
+        var now = (await FindCalendarAsync(gardenerId, cancellationToken)).On(Today());
+        var founder = _shelf.Entries.Single(entry => entry.Season == now.Season).Founder;
+        var midnight = now.Start.ToDateTime(TimeOnly.MinValue);
+        var since = new DateTimeOffset(midnight, _world.TimeZone.GetUtcOffset(midnight)).ToUniversalTime();
+
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        string name;
+        await using (var find = work.Command("""
+            SELECT name FROM dbo.founder
+            WHERE code = @founder_code
+                AND NOT EXISTS (SELECT 1 FROM dbo.taken_seed WHERE gardener_id = @gardener_id AND founder_code = @founder_code AND season_start = @season_start)
+                AND NOT EXISTS (SELECT 1 FROM dbo.notice WHERE gardener_id = @gardener_id AND kind_code = @kind_code AND occurred_at = @since);
+            """))
+        {
+            find.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
+            find.Parameters.Add("@founder_code", SqlDbType.VarChar, 32).Value = founder;
+            find.Parameters.Add("@season_start", SqlDbType.Date).Value = now.Start;
+            find.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = NoticeText.NewSeed;
+            Work.AddTime(find, "@since", since);
+            if (await find.ExecuteScalarAsync(cancellationToken) is not string found)
+            {
+                return;
+            }
+
+            name = found;
+        }
+
+        await NoticeWriter.WriteAsync(
+            work, gardenerId, source: null, since, NoticeText.SeedOnShelf(name, now.End.AddDays(-1)), canPush: false, _clock.GetUtcNow(), cancellationToken);
+        await work.CommitAsync(cancellationToken);
+    }
+
+    private DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_clock.GetUtcNow(), _world.TimeZone).Date);
+
+    private async Task<SeedCalendar> FindCalendarAsync(long gardenerId, CancellationToken cancellationToken) =>
+        await _places.FindAsync(gardenerId, cancellationToken) is { } place ? SeedCalendar.For(place.Hexagon, place.Climate) : SeedCalendar.Usual;
+
+    private static SeasonDates NextOf(SeedCalendar calendar, SeasonDates from, Season season)
+    {
+        while (from.Season != season)
+        {
+            from = calendar.On(from.End);
+        }
+
+        return from;
+    }
+}
+
+/// <summary>A seed on the shelf, now or later in the year.</summary>
+/// <param name="Code">The founder's code.</param>
+/// <param name="Name">Its common name.</param>
+/// <param name="LatinName">Its Latin name.</param>
+/// <param name="Packet">What the packet shows.</param>
+/// <param name="Season">Its season, or null if it is always there.</param>
+/// <param name="IsOnShelf">Whether it is there now.</param>
+/// <param name="ComesOn">The day it comes back, or null if it is there.</param>
+/// <param name="LeavesAfter">The last day it is there, or null if it isn't there or always is.</param>
+/// <param name="IsTaken">Whether the gardener has taken this season's.</param>
+/// <param name="InDrawer">How many the gardener has in the drawer.</param>
+public sealed record ShelfSeed(
+    string Code, string Name, string LatinName, SeedPacket Packet, Season? Season, bool IsOnShelf, DateOnly? ComesOn, DateOnly? LeavesAfter, bool IsTaken, int InDrawer);
+
+/// <summary>Whether a seed was taken, and why not.</summary>
+public enum TakingOutcome
+{
+    /// <summary>It is in the drawer, or was taken earlier this season.</summary>
+    Taken,
+
+    /// <summary>It is another season's.</summary>
+    OutOfSeason,
+
+    /// <summary>A common seed needs no taking.</summary>
+    AlwaysThere,
+
+    /// <summary>There is no such seed.</summary>
+    UnknownSeed,
+}

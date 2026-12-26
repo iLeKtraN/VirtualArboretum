@@ -1,0 +1,11 @@
+{
+  "code": "annual-07",
+  "name": "Winter candle",
+  "sort_order": 70,
+  "description": "Winter annual: tiny and long-lived, red single flowers, hairy leaves. Hidden: white flowers, a primed copy of frost-patterned leaves, one piece of popping pods (ADR 0032).",
+  "catalogue_version": 1,
+  "strands": [
+    "PACE=1.00 GF=a MAT=84 LONG=62 HGT=22 VIG=0.70 DRT=0.70 NUT=0.30 FLC=R FLD=S LFC=F GLD=G TRI=0.92 LUM=0 LUMH=0.95 LUMI=0.90 LUMP=s MIM=0 MIMF=0.10 TCH=0 TCHS=0.15 NFR=0 NFRI=0.20 MOOD=0 MOODH=0.95 THN=0 THNL=0.60 IRI=0 IRII=0.20 XSP=0 XSPH=1.00 MNB=0 RES=0 FRS=p FRSD=0.90 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=S FRM=N STF=S RBL1=B RBL2=B",
+    "PACE=1.00 GF=a MAT=88 LONG=66 HGT=26 VIG=0.65 DRT=0.65 NUT=0.35 FLC=W FLD=S LFC=F GLD=G TRI=0.96 LUM=0 LUMH=0.80 LUMI=0.95 LUMP=s MIM=0 MIMF=0.25 TCH=0 TCHS=0.25 NFR=0 NFRI=0.10 MOOD=0 MOODH=0.85 THN=0 THNL=0.50 IRI=0 IRII=0.10 XSP=0 XSPH=0.95 MNB=0 RES=0 FRS=0 FRSD=0.80 WRN=0 ANT=0 SUN1=S SUN2=S PODA=x PODD=S FRM=N STF=S RBL1=B RBL2=B"
+  ]
+}

@@ -40,6 +40,8 @@ What has changed since then: a self-hosted .NET stack Colin already knows, agent
 | `docs/spec/` | Annexes to the spec, as it grows (genome tables, care rules, etc.) |
 | `src/` | .NET source; the solution is `VirtualArboretum.slnx` at the root |
 | `rules/` | Versioned care, stress and life cycle numbers |
+| `catalogue/`, `founders/` | The gene catalogue and the founder plants, loaded into the database by the runner |
+| `shelf/` | Which founder is on the seed shelf when, and the Latin names |
 | `tests/` | Automated tests |
 | `db/migrations/` | SQL Server schema migrations |
 | `web/` | TypeScript/CSS front end |

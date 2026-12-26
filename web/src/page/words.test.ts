@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { newRequestId, type HistoryLine, type Meter, type PastPlant, type Place, type Plant } from './api';
-import { describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeSeason, describeNeed, describeSize, describeStage, describeWeather, partOfDay } from './words';
+import { describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeSeason, describeNeed, describeShelfTime, describeSize, describeStage, describeWeather, partOfDay } from './words';
 
 // A Thursday, in the time zone of whoever runs the tests.
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute);
@@ -81,6 +81,14 @@ test.each([
   expect(describeWeather({ temperature: 10, rainMillimetres: 0, isReal: true }, 'US')).toBe('50 °F, dry');
 });
 
+test('a seasonal seed says when it comes and goes', () => {
+  const seed = { comesOn: null, leavesAfter: '2027-02-28', isTaken: false };
+  expect(describeShelfTime(seed, now)).toMatch(/^On the shelf until .*28.*2027, and again every year\.$/);
+  expect(describeShelfTime(seed, new Date(2027, 1, 3))).not.toContain('2027');
+  expect(describeShelfTime({ ...seed, isTaken: true }, now)).toBe("You have taken this season's seed. There is another next year.");
+  expect(describeShelfTime({ comesOn: '2027-03-01', leavesAfter: null, isTaken: false }, now)).toMatch(/^It comes on .*1.*2027\.$/);
+});
+
 describe('a place', () => {
   // January is the coldest month and July the warmest.
   const months = Array.from({ length: 12 }, (_, month) => {
@@ -114,7 +122,7 @@ test('request ids are UUIDs, each different', () => {
 });
 
 test('the head of a journal tells age and height', () => {
-  const plant: PastPlant = { id: '', name: null, plantedAt: at(4, 14).toISOString(), stage: 'flowering', diedAt: null, causeOfDeath: null };
+  const plant: PastPlant = { id: '', name: null, kind: null, plantedAt: at(4, 14).toISOString(), stage: 'flowering', diedAt: null, causeOfDeath: null };
   expect(describeSize(plant, 44.6, now)).toBe('It is 20 days old, and 45 cm at its tallest.');
   expect(describeSize({ ...plant, diedAt: at(5, 15).toISOString() }, 0.2, now)).toBe('It lived 1 day.');
   expect(describeSize({ ...plant, diedAt: at(20, 15).toISOString() }, 70, now)).toBe('It lived 16 days and reached 70 cm.');

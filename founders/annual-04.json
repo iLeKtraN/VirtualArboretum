@@ -1,0 +1,11 @@
+{
+  "code": "annual-04",
+  "name": "Spring lantern",
+  "sort_order": 40,
+  "description": "Spring annual: small and quick, yellow double flowers, cupped leaves. Hidden: a primed copy of iridescent petals, one piece of rebloom (ADR 0032).",
+  "catalogue_version": 1,
+  "strands": [
+    "PACE=1.00 GF=a MAT=52 LONG=34 HGT=24 VIG=0.60 DRT=0.35 NUT=0.35 FLC=Y FLD=d LFC=c GLD=G TRI=0.30 LUM=0 LUMH=0.30 LUMI=0.75 LUMP=s MIM=0 MIMF=0.20 TCH=0 TCHS=0.60 NFR=0 NFRI=0.55 MOOD=0 MOODH=0.45 THN=0 THNL=0.10 IRI=p IRII=0.85 XSP=0 XSPH=0.70 MNB=0 RES=0 FRS=0 FRSD=0.50 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=S FRM=N STF=S RBL1=B RBL2=B",
+    "PACE=1.00 GF=a MAT=54 LONG=30 HGT=28 VIG=0.65 DRT=0.30 NUT=0.40 FLC=Y FLD=d LFC=c GLD=G TRI=0.34 LUM=0 LUMH=0.20 LUMI=0.65 LUMP=p MIM=0 MIMF=0.35 TCH=0 TCHS=0.75 NFR=0 NFRI=0.65 MOOD=0 MOODH=0.55 THN=0 THNL=0.20 IRI=0 IRII=0.75 XSP=0 XSPH=0.60 MNB=0 RES=0 FRS=0 FRSD=0.40 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=S FRM=N STF=S RBL1=B RBL2=b"
+  ]
+}

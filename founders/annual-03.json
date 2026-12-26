@@ -1,0 +1,11 @@
+{
+  "code": "annual-03",
+  "name": "Tall amber",
+  "sort_order": 30,
+  "description": "Common annual: tall, many yellow single flowers, hungry. Hidden: white flowers, one piece of weeping and corkscrew form (ADR 0032).",
+  "catalogue_version": 1,
+  "strands": [
+    "PACE=1.00 GF=a MAT=92 LONG=54 HGT=120 VIG=0.45 DRT=0.25 NUT=0.75 FLC=Y FLD=S LFC=F GLD=G TRI=0.42 LUM=0 LUMH=0.10 LUMI=0.60 LUMP=p MIM=0 MIMF=0.75 TCH=0 TCHS=0.20 NFR=0 NFRI=0.30 MOOD=0 MOODH=0.90 THN=0 THNL=0.75 IRI=0 IRII=0.55 XSP=0 XSPH=0.05 MNB=0 RES=0 FRS=0 FRSD=0.35 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=S FRM=N STF=S RBL1=B RBL2=B",
+    "PACE=1.00 GF=a MAT=96 LONG=50 HGT=130 VIG=0.50 DRT=0.30 NUT=0.70 FLC=W FLD=S LFC=F GLD=G TRI=0.48 LUM=0 LUMH=0.25 LUMI=0.45 LUMP=s MIM=0 MIMF=0.60 TCH=0 TCHS=0.10 NFR=0 NFRI=0.40 MOOD=0 MOODH=0.80 THN=0 THNL=0.85 IRI=0 IRII=0.70 XSP=0 XSPH=0.20 MNB=0 RES=0 FRS=0 FRSD=0.25 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=S FRM=N STF=f RBL1=B RBL2=B"
+  ]
+}

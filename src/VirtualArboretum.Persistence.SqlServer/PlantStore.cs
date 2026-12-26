@@ -46,9 +46,11 @@ public sealed class PlantStore
     /// <param name="randomSeed">The plant's own seed for chance, which must be different for every plant.</param>
     /// <param name="name">What the gardener calls it, or null.</param>
     /// <param name="spot">Where to plant it. Outdoors needs a place.</param>
+    /// <param name="isFromDrawer">Whether it uses up a seed that the gardener has taken (docs/spec/phase-2.md, R28). The oldest goes first.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<PlantingResult> PlantFounderAsync(
-        long gardenerId, string founderCode, long randomSeed, string? name = null, Spot spot = Spot.Greenhouse, CancellationToken cancellationToken = default)
+        long gardenerId, string founderCode, long randomSeed, string? name = null, Spot spot = Spot.Greenhouse, bool isFromDrawer = false,
+        CancellationToken cancellationToken = default)
     {
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
         if (await HasLivingPlantAsync(work, gardenerId, cancellationToken))
@@ -108,6 +110,12 @@ public sealed class PlantStore
         {
             await reader.ReadAsync(cancellationToken);
             (publicId, plantId) = (reader.GetGuid(0), reader.GetInt64(1));
+        }
+
+        // Without a seed nothing is committed, so the plant above was never there.
+        if (isFromDrawer && !await UseTakenSeedAsync(work, gardenerId, founderCode, plantId, cancellationToken))
+        {
+            return new PlantingResult(PlantingOutcome.NotInDrawer, null);
         }
 
         if (place is not null)
@@ -545,6 +553,24 @@ public sealed class PlantStore
         }
 
         return false;
+    }
+
+    private static async Task<bool> UseTakenSeedAsync(Work work, long gardenerId, string founderCode, long plantId, CancellationToken cancellationToken)
+    {
+        await using var update = work.Command("""
+            WITH oldest AS
+            (
+                SELECT TOP (1) plant_id
+                FROM dbo.taken_seed WITH (UPDLOCK, HOLDLOCK)
+                WHERE gardener_id = @gardener_id AND founder_code = @founder_code AND plant_id IS NULL
+                ORDER BY taken_seed_id
+            )
+            UPDATE oldest SET plant_id = @plant_id;
+            """);
+        update.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
+        update.Parameters.Add("@founder_code", SqlDbType.VarChar, 32).Value = founderCode;
+        update.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
+        return await update.ExecuteNonQueryAsync(cancellationToken) == 1;
     }
 
     // Two plants can grow the same branch genome at the same moment, so looking and adding are one locked step.

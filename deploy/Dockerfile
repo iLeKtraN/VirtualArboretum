@@ -14,6 +14,7 @@ WORKDIR /repo
 COPY Directory.Build.props nuget.config global.json ./
 COPY catalogue/ catalogue/
 COPY rules/ rules/
+COPY shelf/ shelf/
 COPY src/ src/
 COPY --from=page /repo/src/VirtualArboretum.Api/wwwroot/ src/VirtualArboretum.Api/wwwroot/
 RUN dotnet publish src/VirtualArboretum.Api -c Release -o /out/api \

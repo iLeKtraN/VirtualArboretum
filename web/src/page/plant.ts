@@ -4,9 +4,11 @@ import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type
 import { askName, confirmCut } from './dialogs';
 import { resultsSince } from './guesses';
 import { make, moveTo, setTitle, type View } from './html';
+import { kindOf } from './kind';
 import { noteLook, type LookedBefore } from './lastLook';
 import { seedPackets } from './planting';
 import { loadLife, Replay } from './replay';
+
 import { careDone, describeCondition, describeFrost, describeMeter, describeNeed, describeStage, describeWeather, formatTime, nameOf, pastDay, spots } from './words';
 
 const refreshMs = 60_000;
@@ -19,6 +21,7 @@ export class PlantView implements View {
   private readonly pictureWords = make('p', { id: 'picture-words', class: 'only-spoken' });
   private readonly plate = make('button', { type: 'button', class: 'plate', 'aria-label': 'Touch the plant', 'aria-describedby': 'picture-words', onclick: () => void this.touch() }, this.picture.element);
   private readonly name = make('h1');
+  private readonly kind = make('p', { class: 'kind' });
   private readonly summary = make('p', { class: 'summary' });
   private readonly condition = make('p', { class: 'condition' });
   private readonly status = make('p', { class: 'status', role: 'status' });
@@ -138,12 +141,14 @@ export class PlantView implements View {
       return;
     }
     this.journalLink.href = `#plant-${plant.id}`;
+    this.kind.replaceChildren(...kindOf(plant));
+    this.kind.hidden = plant.kind === null;
     this.element.replaceChildren(
       this.stage,
       make('div', { class: 'tending' },
         make('header', {}, this.name, make('button', { type: 'button', class: 'quiet', onclick: () => void this.rename() }, 'Rename')),
-        this.summary, this.lookingBack, this.condition, this.status, this.standing, this.caring, this.discoveriesPart, this.planting,
-        make('nav', { 'aria-label': 'More' }, this.noticesLink, this.journalLink, make('a', { href: '#past' }, 'Past plants'), make('a', { href: '#place' }, 'Your place'), make('button', { type: 'button', class: 'quiet', onclick: () => void this.signOut() }, 'Sign out'))));
+        this.kind, this.summary, this.lookingBack, this.condition, this.status, this.standing, this.caring, this.discoveriesPart, this.planting,
+        make('nav', { 'aria-label': 'More' }, this.noticesLink, this.journalLink, make('a', { href: '#seeds' }, 'Seed shelf'), make('a', { href: '#past' }, 'Past plants'), make('a', { href: '#place' }, 'Your place'), make('button', { type: 'button', class: 'quiet', onclick: () => void this.signOut() }, 'Sign out'))));
   }
 
   private async refresh(): Promise<void> {
@@ -316,7 +321,8 @@ export class PlantView implements View {
           this.say('Planted.');
           scrollTo({ top: 0 });
         },
-        (error) => this.fail(error)));
+        (error) => this.fail(error),
+        this.onSignedOut));
     }, true);
   }
 
@@ -368,6 +374,7 @@ export class PlantView implements View {
     this.status.toggleAttribute('data-is-problem', isProblem);
   }
 }
+
 
 const canClose = ({ looks }: Plant): boolean => (looks.branch?.part?.closingSpeed ?? looks.plant.closingSpeed) !== null;
 

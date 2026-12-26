@@ -184,6 +184,27 @@ label {
   color: var(--soft-ink);
 }
 
+.tending > .kind {
+  margin-top: -0.75rem;
+}
+
+.latin {
+  font-family: var(--plant-name);
+}
+
+.drawer {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.next-seed {
+  margin: 1rem 0 0.5rem;
+}
+
+.seeds + .seeds {
+  margin-top: 2rem;
+}
+
 .condition {
   font-size: 1.25rem;
 }

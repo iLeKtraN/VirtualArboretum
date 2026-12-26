@@ -1,6 +1,6 @@
 # 0032. Six new annuals for the seed shelf
 
-Date: 2026-12-25 · Status: **Proposed**, for Colin to accept with the pull request
+Date: 2026-12-25 · Status: **Accepted** 2026-12-25 (1A, 2B, 3A, 4A, N1 to N4, and the names)
 
 The Phase 2 spec (`docs/spec/phase-2.md`, R25 to R30) puts seven annuals on the seed shelf: today's founder and two more that are always there, and one for each season. This designs the six new ones from the genes that exist (gene catalogue version 1). It answers the annuals half of W9. Nothing is loaded before Colin accepts it, because a founder can never be changed once it is in the database (ADR 0014).
 

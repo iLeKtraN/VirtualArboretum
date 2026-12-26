@@ -1,0 +1,11 @@
+{
+  "code": "annual-05",
+  "name": "Summer ember",
+  "sort_order": 50,
+  "description": "Summer annual: red double flowers for long, hairy leaves, stands dryness. Hidden: yellow flowers, a primed copy of crystal sap, one piece of corkscrew form (ADR 0032).",
+  "catalogue_version": 1,
+  "strands": [
+    "PACE=1.00 GF=a MAT=78 LONG=74 HGT=88 VIG=0.55 DRT=0.85 NUT=0.55 FLC=R FLD=d LFC=F GLD=G TRI=0.84 LUM=0 LUMH=0.05 LUMI=0.30 LUMP=p MIM=0 MIMF=0.85 TCH=0 TCHS=0.30 NFR=0 NFRI=0.90 MOOD=0 MOODH=0.00 THN=0 THNL=0.90 IRI=0 IRII=0.45 XSP=p XSPH=0.90 MNB=0 RES=0 FRS=0 FRSD=0.10 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=S FRM=N STF=S RBL1=B RBL2=B",
+    "PACE=1.00 GF=a MAT=82 LONG=70 HGT=94 VIG=0.60 DRT=0.80 NUT=0.50 FLC=Y FLD=d LFC=F GLD=G TRI=0.88 LUM=0 LUMH=0.15 LUMI=0.40 LUMP=p MIM=0 MIMF=0.70 TCH=0 TCHS=0.40 NFR=0 NFRI=0.85 MOOD=0 MOODH=0.10 THN=0 THNL=0.80 IRI=0 IRII=0.60 XSP=0 XSPH=0.80 MNB=0 RES=0 FRS=0 FRSD=0.20 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=S FRM=k STF=S RBL1=B RBL2=B"
+  ]
+}

@@ -1,7 +1,7 @@
 using System.Data;
 using Microsoft.Data.SqlClient;
 using VirtualArboretum.Plant.Core;
-using VirtualArboretum.Plant.Core.Genetics;
+
 using VirtualArboretum.Plant.Core.Life;
 
 namespace VirtualArboretum.Persistence.SqlServer;
@@ -77,24 +77,6 @@ public sealed class GardenStore
         return gardenerId;
     }
 
-    /// <summary>
-    /// The seeds a gardener can plant. Their descriptions are left out: they are notes for designers and give away
-    /// hidden traits. The packet is worked out from what shows instead.
-    /// </summary>
-    public Task<List<FounderSeed>> ListFoundersAsync(PlantWorld world, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        return Work.ReadAsync(
-            _connectionString,
-            """
-            SELECT f.code, f.name, g.sequence, g.catalogue_version
-            FROM dbo.founder AS f JOIN dbo.genome AS g ON g.genome_id = f.genome_id
-            ORDER BY f.sort_order;
-            """,
-            reader => new FounderSeed(
-                reader.GetString(0), reader.GetString(1), world.DescribeSeed(Genome.Parse(reader.GetString(2), world.GetCatalogue(reader.GetInt32(3))))),
-            cancellationToken);
-    }
 
     /// <summary>The gardener's newest plant, alive or dead, or null if they never planted one.</summary>
     public async Task<Guid?> FindCurrentPlantAsync(long gardenerId, CancellationToken cancellationToken = default)
@@ -196,8 +178,9 @@ public sealed class GardenStore
         Work.ReadAsync(
             _connectionString,
             $"""
-            SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause'), p.name
+            SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause'), p.name, f.code, f.name
             FROM dbo.plant AS p
+            LEFT JOIN dbo.founder AS f ON f.genome_id = p.genome_id
             LEFT JOIN dbo.plant_event AS died ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
             WHERE {where}
             ORDER BY p.plant_id DESC;
@@ -209,13 +192,13 @@ public sealed class GardenStore
                 reader.GetBoolean(3),
                 reader.IsDBNull(4) ? null : reader.GetDateTimeOffset(4),
                 Work.TextOrNull(reader, 5),
-                Work.TextOrNull(reader, 6)),
+                Work.TextOrNull(reader, 6),
+                Work.TextOrNull(reader, 7),
+                Work.TextOrNull(reader, 8)),
             cancellationToken,
             parameters);
 }
 
-/// <summary>A seed on offer.</summary>
-public sealed record FounderSeed(string Code, string Name, SeedPacket Packet);
 
 /// <summary>A plant in a list, as last saved.</summary>
 /// <param name="PublicId">Names the plant outside the database.</param>
@@ -225,8 +208,11 @@ public sealed record FounderSeed(string Code, string Name, SeedPacket Packet);
 /// <param name="DiedAt">When it died, if it did.</param>
 /// <param name="CauseOfDeath"><c>neglect</c>, <c>frost</c> or <c>old_age</c>, if it died.</param>
 /// <param name="Name">What the gardener calls it, or null.</param>
+/// <param name="FounderCode">Which founder it was grown from, or null if from none.</param>
+/// <param name="FounderName">That founder's common name.</param>
 public sealed record PlantSummary(
-    Guid PublicId, DateTimeOffset PlantedAt, LifeStage Stage, bool IsAlive, DateTimeOffset? DiedAt, string? CauseOfDeath, string? Name);
+    Guid PublicId, DateTimeOffset PlantedAt, LifeStage Stage, bool IsAlive, DateTimeOffset? DiedAt, string? CauseOfDeath, string? Name,
+    string? FounderCode, string? FounderName);
 
 /// <summary>One line of a plant's history: something that happened, or something the gardener did.</summary>
 public sealed record HistoryEntry(DateTimeOffset OccurredAt, PlantEvent? Event, CareAction? Care)
