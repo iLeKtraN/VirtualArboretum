@@ -12,7 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
-- How a seed gets its genes (Phase 3, part 2): `Inheritance` in the plant core, and `catalogue/gene-catalogue.v0002.json` with rarer sticky traps and mutation rates by the size of the change. Nothing uses it yet. ADR `docs/adr/0036-pollen-and-seeds.md` proposed. Architecture v0.31.
+- How a seed gets its genes (Phase 3, part 2): `Inheritance` in the plant core, and `catalogue/gene-catalogue.v0002.json` with rarer sticky traps and mutation rates by the size of the change. Nothing uses it yet. A gene lets a plant reject its own pollen; the seven kinds accept it. ADR `docs/adr/0036-pollen-and-seeds.md` accepted 2026-12-26 (1A, 2A, 3B, 4B with C1). Phase 3 spec v1.1, Architecture v0.31.
 - The garden (Phase 3, part 1; ADR 0035): eight places outdoors and four in the greenhouse, drawn together on the page. Water all and Feed all, moving and changing places, clearing dead plants, taking out living ones, and one message for the same news of several plants. A herbarium with a pressed specimen of each kind, flower and leaf the gardener has seen. Migration `0017_garden.sql`, applied to the real database 2026-12-26; the API won't start without it. `/api/plant` is replaced by `/api/garden`. Architecture v0.30, Spec v1.1.4.
 - `docs/spec/phase-3.md` v1.0, approved by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B): the garden in four parts, with 43 rules and 11 acceptance criteria. Raises W14.
 - ADR `docs/adr/0034-a-garden.md`, accepted 2026-12-26: the first choices for Phase 3. Architecture v0.29.

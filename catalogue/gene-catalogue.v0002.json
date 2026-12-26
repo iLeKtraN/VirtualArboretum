@@ -1,7 +1,7 @@
 {
   "version": 2,
   "format_version": 1,
-  "description": "Gene catalogue version 2: as version 1, with sticky traps from leaf hairs of 0.80 and mutation rates for seeds by the size of the change (phase 3, Q1 and Q2). Every bred seed is written under it. Never edit once loaded; copy to a new version instead (ADR 0013).",
+  "description": "Gene catalogue version 2: as version 1, with sticky traps from leaf hairs of 0.80 and mutation rates for seeds by the size of the change (phase 3, Q1 and Q2) and a gene for rejecting a plant's own pollen (ADR 0036). Every bred seed is written under it. Never edit once loaded; copy to a new version instead (ADR 0013).",
   "tuning": {
     "seed_mutations": {
       "nudge": 0.01,
@@ -964,6 +964,28 @@
           "rank": 20
         }
       ]
+    },
+    {
+      "code": "SLF",
+      "name": "Own pollen",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 460,
+      "somatic": false,
+      "from_older_parents": "A",
+      "alleles": [
+        {
+          "symbol": "A",
+          "name": "Accepted",
+          "rank": 10
+        },
+        {
+          "symbol": "r",
+          "name": "Rejected",
+          "rank": 20
+        }
+      ],
+      "note": "ADR 0036, Decision 4. With two copies of r a plant bears no pod from its own pollen"
     }
   ],
   "traits": [

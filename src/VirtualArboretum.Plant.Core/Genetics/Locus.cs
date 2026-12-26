@@ -14,6 +14,9 @@ public abstract record Locus(string Code, string Name)
     /// <summary>Whether it can change on its way into a seed.</summary>
     public bool MutatesInSeeds { get; init; } = true;
 
+    /// <summary>What a parent passes on that was written under a version without this gene. Null for a gene every version has.</summary>
+    public string? FromOlderParents { get; init; }
+
     /// <summary>Explains why a genome value is not a canonical value of this locus, or returns null if it is.</summary>
     internal abstract string? FindProblem(string value);
 }

@@ -91,6 +91,11 @@ public sealed class GeneCatalogue
         RequireUnique(elements.Select(locus => locus.GetProperty("sort_order").GetInt32()), "locus sort order");
 
         var loci = elements.ConvertAll(ReadLocus);
+        foreach (var locus in loci)
+        {
+            Require(locus.FromOlderParents is null || locus.FindProblem(locus.FromOlderParents) is null, $"{locus.Code} has a bad value for older parents");
+        }
+
         RequireUnique(loci.Select(locus => locus.Code), "locus");
         return loci;
     }
@@ -102,6 +107,7 @@ public sealed class GeneCatalogue
         var kind = ReadText(element, "kind");
         var isSomatic = element.GetProperty("somatic").GetBoolean();
         var isSteady = element.TryGetProperty("mutates_in_seeds", out var mutates) && !mutates.GetBoolean();
+        var fromOlderParents = element.TryGetProperty("from_older_parents", out var older) ? older.GetString() : null;
         var role = ReadText(element, "role") switch
         {
             "ordinary" => LocusRole.Ordinary,
@@ -124,7 +130,7 @@ public sealed class GeneCatalogue
                 Require(alleles.Count > 0, $"{code} has no alleles");
                 RequireUnique(alleles.Select(allele => allele.Symbol), $"{code} allele");
                 RequireUnique(alleles.Select(allele => allele.DominanceRank), $"{code} dominance rank");
-                return new DiscreteLocus(code, name, alleles) { Role = role, IsSomatic = isSomatic, MutatesInSeeds = !isSteady };
+                return new DiscreteLocus(code, name, alleles) { Role = role, IsSomatic = isSomatic, MutatesInSeeds = !isSteady, FromOlderParents = fromOlderParents };
 
             case "continuous":
                 var range = element.GetProperty("range");
@@ -136,6 +142,7 @@ public sealed class GeneCatalogue
                     Role = role,
                     IsSomatic = isSomatic,
                     MutatesInSeeds = !isSteady,
+                    FromOlderParents = fromOlderParents,
                     MutationSpread = element.GetProperty("mutation_spread").GetDecimal(),
                 };
 

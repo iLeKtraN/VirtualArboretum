@@ -14,7 +14,7 @@ public static class Inheritance
     /// <param name="pollenParent">What the pollen passes on.</param>
     /// <param name="catalogue">The version the seed is written under. The parents may be older.</param>
     /// <param name="seed">The random seed of this one seed.</param>
-    /// <exception cref="ArgumentException">The catalogue has no mutation rates, or other genes than a parent.</exception>
+    /// <exception cref="ArgumentException">The catalogue has no mutation rates, or lacks a gene of a parent.</exception>
     public static Genome Cross(Genome seedParent, Genome pollenParent, GeneCatalogue catalogue, long seed)
     {
         ArgumentNullException.ThrowIfNull(seedParent);
@@ -28,21 +28,25 @@ public static class Inheritance
 
         string[] PassOn(Genome parent, string side)
         {
-            if (parent.Catalogue != catalogue && !parent.Catalogue.Loci.Select(locus => locus.Code).SequenceEqual(catalogue.Loci.Select(locus => locus.Code)))
+            if (parent.Catalogue.Loci.FirstOrDefault(locus => !catalogue.Loci.Any(other => other.Code == locus.Code)) is { } lost)
             {
-                throw new ArgumentException($"Catalogue versions {parent.Catalogue.Version} and {catalogue.Version} don't have the same genes.", nameof(catalogue));
+                throw new ArgumentException($"Catalogue version {catalogue.Version} has no {lost.Code}, which version {parent.Catalogue.Version} has.", nameof(catalogue));
             }
 
+            var places = parent.Catalogue.Loci.Select((locus, index) => (locus.Code, index)).ToDictionary(item => item.Code, item => item.index);
             var values = new string[catalogue.Loci.Count];
             for (var i = 0; i < values.Length; i++)
             {
-                var (first, second) = parent.ValuesAt(i);
+                var locus = catalogue.Loci[i];
+                var (first, second) = places.TryGetValue(locus.Code, out var place) ? parent.ValuesAt(place)
+                    : locus.FromOlderParents is { } usual ? (usual, usual)
+                    : throw new ArgumentException($"Catalogue version {parent.Catalogue.Version} has no {locus.Code}.", nameof(parent));
                 var value = random.NextIndex(i, $"inherit.{side}.allele", 2) == 0 ? first : second;
 
                 // The rates are for a gene of a seed, and it has two of each.
-                var chance = catalogue.Loci[i].MutatesInSeeds ? ChanceOfChange(catalogue.Loci[i], value, catalogue, rates) / 2 : 0;
+                var chance = locus.MutatesInSeeds ? ChanceOfChange(locus, value, catalogue, rates) / 2 : 0;
                 values[i] = random.NextUnit(i, $"inherit.{side}.mutates") < chance
-                    ? Change(catalogue.Loci[i], value, catalogue, purpose => random.NextUnit(i, $"inherit.{side}.{purpose}"))
+                    ? Change(locus, value, catalogue, purpose => random.NextUnit(i, $"inherit.{side}.{purpose}"))
                     : value;
             }
 

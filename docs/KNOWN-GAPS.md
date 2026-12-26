@@ -21,7 +21,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | W6 | Can a gardener plant from a shared genome code, and how does that square with the traveller rule? Moved to Phase 4 (ADR 0034) | 4 |
 | W5 | Does the weather model run on coarse hexes at a fixed tick, from a fixed seed for replay? | 5 |
 | W8 | Does Wikidata list enough parks, gardens, reserves and resorts in rural regions to supply hotspots? (ADR 0018) | 4 |
-| W9 | What is the first shrub like? A shrub comes before a tree (ADR 0034); it is designed at the start of Phase 3, part 3. Among its questions: does it reject its own pollen, so that it needs a partner (ADR 0036, Decision 4)? | 3 |
+| W9 | What is the first shrub like? A shrub comes before a tree (ADR 0034); it is designed at the start of Phase 3, part 3. Among its questions: does it reject its own pollen, so that it needs a partner? The gene for it exists (ADR 0036, Decision 4) | 3 |
 | W14 | Frost-patterned leaves (`FRS`) belonged to Phase 2 and have no drawing or discovery yet. They can't appear without breeding, so nobody misses them; planned for Phase 3, part 2 | 3 |
 | W10 | How fast do shrubs and trees use nutrients? The annual's rate would starve a fast (`PACE`) tree within hours, so each growth form needs its own (ADR 0020 Q4) | 3 |
 | W11 | The stored life average is rounded to 6 places, so in a very long life small changes stop moving it: after two years a change in stress below about 0.01 no longer registers. Annuals are tested and unaffected. Does a tree need a more precise average? (ADR 0015) | 3 |
