@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.26.0 · Status: **Draft; §3 to §8 approved** · Owner: Colin
+Version 0.27.0 · Status: **Draft; §3 to §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -17,6 +17,7 @@ Sections marked **TBD** are placeholders. Items marked **(Assumption)** are prop
 - Notices to the gardener about their plant, in the app and by device (web) push; email once a sending service is chosen (ADR 0016, G10).
 
 ### Out of scope (later phases)
+- Growth replay, field journal and guesses (Phase 1b), herbarium, family tree and named varieties (Phase 3), giving seeds and seasonal sightings (Phase 4): agreed by Colin 2026-12-25, `spec/engagement.md`. Details wait for approval.
 - Real-world clock and location (Phase 2).
 - Multiple plants, pollination, hybrids (Phase 3).
 - Shared regions, other gardeners, pollinators (Phase 4).
@@ -437,3 +438,7 @@ TBD. Phase 1 is done when, at minimum:
 | 0.24.0 | 2026-12-24 | §6 drafted (ADR 0024; style 3A chosen by Colin) and put forward for approval |
 | 0.24.1 | 2026-12-24 | §6 approved, ADR 0024 accepted. G5, G17 and G18 closed |
 | 0.25.0 | 2026-12-24 | The API sends the looks and the seed packet; the fixed day follows `Plants:TimeZone` (§5, §6) |
+| 0.25.1 | 2026-12-24 | §7: the page is built; wording only |
+| 0.25.2 | 2026-12-24 | §7.6: tapping a notice on a device opens the plant |
+| 0.26.0 | 2026-12-24 | §3.2: natural differences between plants (ADR 0025 accepted); G19 closed |
+| 0.27.0 | 2026-12-25 | §1: features that keep gardeners engaged, placed in Phases 1b, 3 and 4 (`spec/engagement.md`); Phase 1 unchanged |
