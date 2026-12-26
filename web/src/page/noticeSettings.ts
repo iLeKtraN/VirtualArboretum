@@ -1,6 +1,6 @@
 import { api, RefusedError, SignedOutError, type Device, type NoticeOptions, type NoticeRule } from './api';
 import { addDevice, deviceId, findObstacle, guessLabel, removeDevice } from './device';
-import { make, type View } from './html';
+import { make, moveTo, once, type View } from './html';
 import { isTold, nothing, readChoices, writeRules, type Choices } from './noticeChoices';
 import { formatDate } from './words';
 
@@ -47,11 +47,13 @@ function devicesPart(publicKey: string | null, first: Device[], onSignedOut: () 
   const part = make('section', { class: 'devices' });
   const status = make('p', { role: 'status', class: 'status' });
   const content = make('div');
-  part.append(make('h2', {}, 'Your devices'), content, status);
+  const heading = make('h2', {}, 'Your devices');
+  part.append(heading, content, status);
 
   const show = (devices: Device[]) => {
     const own = deviceId();
     const hasOwn = devices.some(({ id }) => id === own);
+    const hadPlace = content.contains(document.activeElement);
     content.replaceChildren(
       make('ul', {}, ...devices.map((device) => {
         const name = device.label ?? 'A device without a name';
@@ -66,6 +68,9 @@ function devicesPart(publicKey: string | null, first: Device[], onSignedOut: () 
         return make('li', {}, make('p', {}, make('strong', {}, name), `${device.id === own ? ', this device' : ''}. Added ${formatDate(new Date(device.addedAt))}.`), button);
       })),
       hasOwn ? '' : adding(show));
+    if (hadPlace) {
+      moveTo(heading); // the button that was used is gone
+    }
   };
 
   const adding = (shown: (devices: Device[]) => void): HTMLElement => {
@@ -97,25 +102,24 @@ function devicesPart(publicKey: string | null, first: Device[], onSignedOut: () 
 }
 
 /** Does something once, and says how it went. */
-async function attempt(status: HTMLElement, button: HTMLButtonElement, onSignedOut: () => void, work: () => Promise<string>): Promise<void> {
-  button.disabled = true;
-  status.replaceChildren();
-  status.removeAttribute('data-is-problem');
-  try {
-    status.textContent = await work();
-  } catch (error) {
-    if (error instanceof SignedOutError) {
-      onSignedOut();
-      return;
+function attempt(status: HTMLElement, button: HTMLButtonElement, onSignedOut: () => void, work: () => Promise<string>): Promise<void> {
+  return once(button, async () => {
+    status.replaceChildren();
+    status.removeAttribute('data-is-problem');
+    try {
+      status.textContent = await work();
+    } catch (error) {
+      if (error instanceof SignedOutError) {
+        onSignedOut();
+        return;
+      }
+      status.toggleAttribute('data-is-problem', true);
+      status.textContent = error instanceof RefusedError ? error.message
+        : error instanceof DOMException ? "The browser couldn't set this up. Check your connection and try again."
+        : "Can't reach the arboretum, so nothing may have changed. Try again.";
+      console.error(error);
     }
-    status.toggleAttribute('data-is-problem', true);
-    status.textContent = error instanceof RefusedError ? error.message
-      : error instanceof DOMException ? "The browser couldn't set this up. Check your connection and try again."
-      : "Can't reach the arboretum, so nothing may have changed. Try again.";
-    console.error(error);
-  } finally {
-    button.disabled = false;
-  }
+  });
 }
 
 /** One channel: a level, and exceptions by kind. */

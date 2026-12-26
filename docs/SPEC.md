@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 0.28.0 · Status: **Draft; §3 to §8 approved** · Owner: Colin
+Version 0.28.1 · Status: **Draft; §3 to §8 approved** · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -330,7 +330,7 @@ A device can be added to get notices when the page is closed, and removed again.
 
 ### 7.7 For everyone
 
-Every meter and state also reads as text, colour is never the only sign, and everything works from a keyboard.
+Every meter and state also reads as text, colour is never the only sign, and everything works from a keyboard. When a view opens, or the button just used goes away, the keyboard's place moves to the heading or line that says where the gardener is now. The browser's tab is named after what is on show.
 
 ## 8. Persistence
 
@@ -397,7 +397,7 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | W2 | Nothing about the plant is shown without signing in, and nothing hidden is ever sent | `NothingIsShownWithoutSigningIn`, `WhatIsHiddenIsNotSent`, `PredictionsGiveNoSurpriseAway` | Yes |
 | W3 | Every stage and condition can be seen in the drawing and read in words | `EveryMilestoneCanBeSeen`, the page's drawing tests, `web/preview/` | Yes |
 | W4 | Without a connection the page says so, keeps the last view and turns the actions off | Tried in a browser | Yes |
-| W5 | Everything can be done from a keyboard, colour is never the only sign, and text has enough contrast | An accessibility check of every view | No |
+| W5 | Everything can be done from a keyboard, colour is never the only sign, and text has enough contrast | Every view checked 2026-12-25 with axe (WCAG 2.2 AA) and from the keyboard alone. Not listened to with a real screen reader | Yes |
 | W6 | The page works on a real phone: sign in, care, and movement without stutter | Colin, on a phone | No |
 | W7 | A notice arrives on a real phone while the page is closed, and tapping it opens the plant | Colin, on a phone | No |
 
@@ -480,3 +480,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 0.26.0 | 2026-12-24 | §3.2: natural differences between plants (ADR 0025 accepted); G19 closed |
 | 0.27.0 | 2026-12-25 | §1: features that keep gardeners engaged, placed in Phases 1b, 3 and 4 (`spec/engagement.md`); Phase 1 unchanged |
 | 0.28.0 | 2026-12-25 | §9 drafted with proof for each criterion and put forward for approval |
+| 0.28.1 | 2026-12-25 | §7.7: where the keyboard's place goes, and tab names. §9: W5 met |

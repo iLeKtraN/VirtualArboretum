@@ -92,7 +92,7 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
+button[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
 }
@@ -120,6 +120,11 @@ select {
 label {
   display: block;
   margin-bottom: 0.25rem;
+}
+
+/* These get the keyboard's place when what had it is gone, but nothing can be done with them. */
+[tabindex='-1']:focus {
+  outline: none;
 }
 
 :focus-visible {
@@ -183,14 +188,17 @@ label {
   color: var(--alarm);
 }
 
-.status:empty {
-  display: none;
-}
-
 .status {
   padding: 0.5rem 0.75rem;
   border-radius: 0.5rem;
   background: var(--paper);
+}
+
+/* Takes no room but isn't hidden: a screen reader only reads out words added to something it already knows. */
+.status:empty,
+.problem:empty {
+  position: absolute;
+  padding: 0;
 }
 
 .status[data-is-problem],
@@ -345,10 +353,6 @@ nav a {
 
 .sign-in label {
   margin-bottom: -0.5rem;
-}
-
-.problem:empty {
-  display: none;
 }
 
 .reading-page {
@@ -541,6 +545,19 @@ dialog form {
   .plant:has(.stage) .tending {
     margin: 0;
     padding: 3rem;
+  }
+}
+
+/* Windows' contrast themes take away backgrounds, and with them how full a meter is. */
+@media (forced-colors: active) {
+  .fill,
+  .line {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .line {
+    background: CanvasText;
   }
 }
 

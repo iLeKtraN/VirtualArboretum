@@ -42,5 +42,5 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 
 ## Next actions
 
-1. Approve the acceptance criteria (SPEC §9), then meet the open ones: accessibility check, hosting with https, backup and restore, a real phone.
+1. Approve the acceptance criteria (SPEC §9), then meet the open ones: hosting with https, backup and restore, a real phone.
 2. Confirm the remaining assumptions in `KNOWN-GAPS.md` (stack, hosting).

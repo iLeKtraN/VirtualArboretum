@@ -1,6 +1,6 @@
 import { type HistoryLine, type PastPlant } from './api';
 import { make, type View } from './html';
-import { describeEvent, describePast, formatDate, formatTime, nameOf } from './words';
+import { describeEvent, describePast, formatDate, formatTime } from './words';
 
 export const back = (): HTMLElement => make('nav', { 'aria-label': 'Back' }, make('a', { href: '#' }, 'Back to the plant'));
 
@@ -17,7 +17,7 @@ export function pastPlantsView(plants: readonly PastPlant[]): View {
 export function historyView(plant: PastPlant, history: readonly HistoryLine[]): View {
   const days = Map.groupBy(history, (line) => formatDate(new Date(line.at)));
   return {
-    element: make('main', { class: 'reading-page' }, back(), make('h1', {}, nameOf(plant)), make('p', {}, describePast(plant)),
+    element: make('main', { class: 'reading-page' }, back(), make('h1', {}, `History of ${plant.name ?? 'your plant'}`), make('p', {}, describePast(plant)),
       history.length === 0 ? make('p', {}, 'Nothing has happened yet.') : '',
       ...Array.from(days, ([day, lines]) => make('section', {},
         make('h2', {}, day),
