@@ -11,6 +11,9 @@ public abstract record Locus(string Code, string Name)
     /// <summary>Whether a sport can change it (ADR 0007, Decision 8).</summary>
     public required bool IsSomatic { get; init; }
 
+    /// <summary>Whether it can change on its way into a seed.</summary>
+    public bool MutatesInSeeds { get; init; } = true;
+
     /// <summary>Explains why a genome value is not a canonical value of this locus, or returns null if it is.</summary>
     internal abstract string? FindProblem(string value);
 }
@@ -31,7 +34,8 @@ public enum LocusRole
 /// <summary>One variant of a discrete locus.</summary>
 /// <param name="DominanceRank">The lower rank is dominant.</param>
 /// <param name="IsSilent">Expresses nothing (ADR 0003).</param>
-public sealed record Allele(string Symbol, string Name, int DominanceRank, bool IsSilent);
+/// <param name="IsPrimed">The silent first of two steps to a dormant trait (ADR 0009).</param>
+public sealed record Allele(string Symbol, string Name, int DominanceRank, bool IsSilent, bool IsPrimed = false);
 
 /// <summary>A locus with named alleles and complete dominance (ADR 0007).</summary>
 public sealed record DiscreteLocus(string Code, string Name, IReadOnlyList<Allele> Alleles) : Locus(Code, Name)
@@ -49,6 +53,9 @@ public sealed record DiscreteLocus(string Code, string Name, IReadOnlyList<Allel
 /// <summary>A locus with a number in a range, written with a fixed count of decimals (ADR 0014).</summary>
 public sealed record ContinuousLocus(string Code, string Name, decimal Minimum, decimal Maximum, int Decimals) : Locus(Code, Name)
 {
+    /// <summary>The standard deviation of a nudge.</summary>
+    public required decimal MutationSpread { get; init; }
+
     internal override string? FindProblem(string value)
     {
         if (!decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number)

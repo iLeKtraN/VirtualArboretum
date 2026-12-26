@@ -79,9 +79,15 @@ public sealed class Genome : IEquatable<Genome>
     {
         string[][] strands = [[.. _strands[0]], [.. _strands[1]]];
         strands[strand][locusIndex] = value;
-        return FromStrands(Write(strands[0]), Write(strands[1]), Catalogue);
+        return FromValues(strands[0], strands[1], Catalogue);
+    }
 
-        string Write(string[] values) => string.Join(' ', values.Select((item, index) => $"{Catalogue.Loci[index].Code}={item}"));
+    /// <summary>Builds a genome from the values of its two strands, in the catalogue's order.</summary>
+    internal static Genome FromValues(IReadOnlyList<string> seedValues, IReadOnlyList<string> pollenValues, GeneCatalogue catalogue)
+    {
+        return FromStrands(Write(seedValues), Write(pollenValues), catalogue);
+
+        string Write(IReadOnlyList<string> values) => string.Join(' ', values.Select((item, index) => $"{catalogue.Loci[index].Code}={item}"));
     }
 
     /// <inheritdoc />

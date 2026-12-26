@@ -10,9 +10,19 @@ internal static class TestGenetics
 
     public static GeneCatalogue Catalogue { get; } = GeneCatalogue.Parse(CatalogueJson);
 
-    public static string[] FounderStrands { get; } = ReadFounderStrands();
+    /// <summary>The version that seeds are bred under.</summary>
+    public static GeneCatalogue BreedingCatalogue { get; } = GeneCatalogue.Parse(Read("gene-catalogue.v0002.json"));
+
+    public static string[] FounderStrands { get; } = ReadFounderStrands("annual-01");
 
     public static Genome Founder { get; } = Genome.FromStrands(FounderStrands[0], FounderStrands[1], Catalogue);
+
+    /// <summary>Any of the seven kinds, by the code of its founder.</summary>
+    public static Genome Kind(string code)
+    {
+        var strands = ReadFounderStrands(code);
+        return Genome.FromStrands(strands[0], strands[1], Catalogue);
+    }
 
     /// <summary>The founder with some values replaced, each given as <c>LOCUS=value</c>, on both strands.</summary>
     public static Genome FounderWith(params string[] changes) =>
@@ -31,9 +41,9 @@ internal static class TestGenetics
         return string.Join(' ', pairs);
     }
 
-    private static string[] ReadFounderStrands()
+    private static string[] ReadFounderStrands(string code)
     {
-        using var json = JsonDocument.Parse(Read("annual-01.json"));
+        using var json = JsonDocument.Parse(Read($"{code}.json"));
         return [.. json.RootElement.GetProperty("strands").EnumerateArray().Select(strand => strand.GetString()!)];
     }
 

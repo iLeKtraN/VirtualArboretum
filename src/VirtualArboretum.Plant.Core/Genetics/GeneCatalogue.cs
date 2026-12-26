@@ -12,8 +12,9 @@ public sealed class GeneCatalogue
 
     private readonly Dictionary<string, Locus> _lociByCode;
 
-    private GeneCatalogue(int version, IReadOnlyList<Locus> loci, IReadOnlyList<Trait> traits, double sportChance, double activationShare)
+    private GeneCatalogue(int version, IReadOnlyList<Locus> loci, IReadOnlyList<Trait> traits, double sportChance, double activationShare, SeedMutations? seedMutations)
     {
+        SeedMutations = seedMutations;
         SportChance = sportChance;
         ActivationShareOfSports = activationShare;
         Version = version;
@@ -30,6 +31,9 @@ public sealed class GeneCatalogue
 
     /// <summary>The share of sports that switch on a dormant trait.</summary>
     public double ActivationShareOfSports { get; }
+
+    /// <summary>How often genes change on their way into a seed. Null in version 1, which no seed is bred under.</summary>
+    public SeedMutations? SeedMutations { get; }
 
     /// <summary>Every locus, in genome order.</summary>
     public IReadOnlyList<Locus> Loci { get; }
@@ -64,7 +68,8 @@ public sealed class GeneCatalogue
                 loci,
                 ReadTraits(root.GetProperty("traits"), loci),
                 ReadShare(tuning, "somatic_sport_per_plant_life"),
-                ReadShare(tuning, "latent_activation_share_of_sports"));
+                ReadShare(tuning, "latent_activation_share_of_sports"),
+                tuning.TryGetProperty("seed_mutations", out var rates) ? ReadSeedMutations(rates) : null);
         }
         // What JsonDocument throws for bad text, a missing property and a value of the wrong type.
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
@@ -72,6 +77,13 @@ public sealed class GeneCatalogue
             throw new FormatException($"Gene catalogue: {ex.Message}", ex);
         }
     }
+
+    private static SeedMutations ReadSeedMutations(JsonElement rates) => new(
+        ReadShare(rates, "nudge"),
+        ReadShare(rates, "new_form"),
+        ReadShare(rates, "first_step"),
+        ReadShare(rates, "second_step"),
+        ReadShare(rates, "activation_shared"));
 
     private static List<Locus> ReadLoci(JsonElement array)
     {
@@ -89,6 +101,7 @@ public sealed class GeneCatalogue
         var name = ReadText(element, "name");
         var kind = ReadText(element, "kind");
         var isSomatic = element.GetProperty("somatic").GetBoolean();
+        var isSteady = element.TryGetProperty("mutates_in_seeds", out var mutates) && !mutates.GetBoolean();
         var role = ReadText(element, "role") switch
         {
             "ordinary" => LocusRole.Ordinary,
@@ -105,19 +118,26 @@ public sealed class GeneCatalogue
                         ReadText(allele, "symbol"),
                         ReadText(allele, "name"),
                         allele.GetProperty("rank").GetInt32(),
-                        allele.TryGetProperty("silent", out var silent) && silent.GetBoolean()))
+                        allele.TryGetProperty("silent", out var silent) && silent.GetBoolean(),
+                        allele.TryGetProperty("primed", out var primed) && primed.GetBoolean()))
                     .ToList();
                 Require(alleles.Count > 0, $"{code} has no alleles");
                 RequireUnique(alleles.Select(allele => allele.Symbol), $"{code} allele");
                 RequireUnique(alleles.Select(allele => allele.DominanceRank), $"{code} dominance rank");
-                return new DiscreteLocus(code, name, alleles) { Role = role, IsSomatic = isSomatic };
+                return new DiscreteLocus(code, name, alleles) { Role = role, IsSomatic = isSomatic, MutatesInSeeds = !isSteady };
 
             case "continuous":
                 var range = element.GetProperty("range");
                 var minimum = range.GetProperty("min").GetDecimal();
                 var maximum = range.GetProperty("max").GetDecimal();
                 Require(minimum < maximum, $"{code} has an empty range");
-                return new ContinuousLocus(code, name, minimum, maximum, range.GetProperty("decimals").GetInt32()) { Role = role, IsSomatic = isSomatic };
+                return new ContinuousLocus(code, name, minimum, maximum, range.GetProperty("decimals").GetInt32())
+                {
+                    Role = role,
+                    IsSomatic = isSomatic,
+                    MutatesInSeeds = !isSteady,
+                    MutationSpread = element.GetProperty("mutation_spread").GetDecimal(),
+                };
 
             default:
                 throw new FormatException($"Gene catalogue: {code} has unknown kind '{kind}'.");

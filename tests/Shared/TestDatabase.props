@@ -18,7 +18,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)../VirtualArboretum.Plant.Core.Tests/Genetics/TestGenetics.cs" LinkBase="Shared" />
     <Compile Include="$(MSBuildThisFileDirectory)../VirtualArboretum.Environment.World.Tests/Places.cs" LinkBase="Shared" />
     <!-- The reviewed files themselves, so the tests check what ships. -->
-    <None Include="$(MSBuildThisFileDirectory)../../catalogue/gene-catalogue.v0001.json;$(MSBuildThisFileDirectory)../../founders/annual-01.json;$(MSBuildThisFileDirectory)../../rules/*.json;$(MSBuildThisFileDirectory)../../shelf/seed-shelf.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(MSBuildThisFileDirectory)../../catalogue/*.json;$(MSBuildThisFileDirectory)../../founders/*.json;$(MSBuildThisFileDirectory)../../rules/*.json;$(MSBuildThisFileDirectory)../../shelf/seed-shelf.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(MSBuildThisFileDirectory)../../db/migrations/*.sql" LinkBase="TestDatabase/migrations" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(MSBuildThisFileDirectory)../../catalogue/*.json" LinkBase="TestDatabase/catalogue" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(MSBuildThisFileDirectory)../../founders/*.json" LinkBase="TestDatabase/founders" CopyToOutputDirectory="PreserveNewest" />
