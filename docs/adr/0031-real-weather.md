@@ -1,6 +1,6 @@
 # 0031. Fetching real weather
 
-Date: 2026-12-25 · Status: **Proposed**, for Colin to accept with the pull request
+Date: 2026-12-25 · Status: **Accepted** 2026-12-25 (Colin, with PR 36)
 
 That real weather comes from Open-Meteo, per hexagon and with made-up weather for gaps, was decided in ADR 0029 and in `docs/spec/phase-2.md` (R17 to R24). This records how part 2 is built.
 
