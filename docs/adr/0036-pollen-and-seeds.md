@@ -75,19 +75,45 @@ Colin asked whether rejecting its own pollen could be in a plant's genes. It can
 - **B11.** The question about the flower colour closes when the first buds form, like the other three. Buds show the colour already. *Instead:* until the first flower opens, when the answer is in the picture.
 - **B12.** The colour and form of a bred plant's flowers aren't sent to the page before it has buds, so they can't be found by looking behind the page. *Instead:* send them as for the seven kinds, whose packets show them.
 - **B13.** The drawer shows the seeds of one pod together, since nothing tells them apart. Sowing takes the first that is left. *Instead:* a line for each seed.
-- **B14.** Without a name of its own a cross goes by "White button × Tall amber", with its Latin name below. Later generations go by "Horanthus hybrid". *Instead:* only the Latin names.
+- **B14.** Names of crosses: see Decision 5, which replaced the first idea.
 - **B15.** A mutated branch can give or get pollen once it has grown to more than half its size, which is when the drawing shows flowers on it. *Instead:* as soon as the branch appears, before there is a flower to see.
+
+## Decision 5. What a cross is called
+
+At first a cross of two kinds was to be named after both, and any later generation "Horanthus hybrid" (F24). Colin asked on 2026-12-26 for names of their own: given by the gardener who made the cross, and otherwise made up.
+
+| Question | Options | For | Against |
+| --- | --- | --- | --- |
+| **5a. Which plants share a name?** | **A. Every seed of the same two kinds of parent, either way round, and what is bred within the cross (built)** | As orchid growers do it (a *grex*). Few names, and each means something | Plants of one name can look different |
+| | B. Every pod | Each pollination feels special | The same cross is named again and again, and a line changes its name each generation |
+| | C. Every plant | The most variety | Says nothing about the family; plants can be named already |
+| **5b. Can the name be changed?** | **A. At any time (built)** | Mistakes can be corrected | Older journal entries show the new name |
+| | B. Until the first seed is sown | Steady names | Typos stay too |
+| | C. Never | Simplest | Harshest |
+| **5c. What counts as spotting an insects' cross?** (step 2) | A. Looking at the first one in flower | Named by how it looks | Nothing to do for it |
+| | B. Opening its pod | Quick | Named before it is seen |
+| | C. A tap on "Identify" | The gardener's own find | Easy to miss |
+| | **D. As C, with a mark on a cross in flower that nobody has identified (Colin's idea, recommended)** | Can't be missed, and still a find | One more tap |
+
+- A made-up name is two ordinary words, such as "Quiet Harbour". It never repeats in a garden and hints at nothing: no colours, no hidden traits, no words from the seven kinds.
+- No two crosses of a gardener share a name, and none is called like one of the seven kinds. An empty name gives the made-up one back.
+- The two parents stand below the name: "White button × Tall amber". A cross has no Latin name.
+- Until an insects' cross is identified it keeps its made-up name.
+- In Phase 4 whoever first identifies an unknown cross in a park or another place that no gardener owns may name it. In a gardener's own garden only they may, even if they haven't yet (Colin, 2026-12-26; W15).
+
+Colin asked for the names and 5c D came from Colin. 5a and 5b are built as recommended and wait for Colin's word with the rest of step 1.
 
 ## Tables (migration 0018)
 
 | Table | Holds |
 | --- | --- |
-| `pollination` | Pollen that reached a flower: the plant that got it, and its branch if it is on one; the plant and branch it came from; when; by hand or by itself; which pod it became, or none if the plant rejected its own pollen; the generation and kinds of its seeds; its hidden number |
+| `pollination` | Pollen that reached a flower: the plant that got it, and its branch if it is on one; the plant and branch it came from; when; by hand or by itself; which pod it became, or none if the plant rejected its own pollen; the generation of its seeds, and their kind or cross; its hidden number |
+| `bred_cross` | A cross of a gardener: its two parents, each a kind or another cross; its made-up name; what it is called now |
 | `bred_seed` | One row for each seed kept: its pod, its number in the pod, its genome, and the plant it became |
 | `plant` gains | The pollination it came from, so that its kind is read without touching other plants' rows |
 | `pollination_way`, `flower_colour` | Lookups. `guess_kind` gains the flower colour |
 
-What the insects need (the garden's fixed seed, until when they are worked out, and their way of pollination) comes with step 2, which needs a migration for the names of varieties anyway.
+What the insects need (the garden's fixed seed, until when they are worked out, and their way of pollination) comes with step 2, which needs a migration for the names of varieties anyway. So does the note of which crosses were identified.
 
 Varieties (F26) and the family tree (F25) need no more than this and one table for names, which comes with them.
 

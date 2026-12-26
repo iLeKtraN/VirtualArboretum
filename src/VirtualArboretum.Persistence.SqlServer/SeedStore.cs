@@ -100,17 +100,17 @@ public sealed class SeedStore
     /// <summary>The bred seeds in the drawer, by the pod they came from, the newest first (F20, F21).</summary>
     public async Task<IReadOnlyList<BredSeeds>> ListBredAsync(long gardenerId, CancellationToken cancellationToken = default)
     {
-        const string InDrawer = "SELECT COUNT(*) FROM dbo.bred_seed AS b WHERE b.pollination_id = o.pollination_id AND b.plant_id IS NULL";
+        const string InDrawer = "SELECT COUNT(*) FROM dbo.bred_seed AS b WHERE b.pollination_id = o_pod.pollination_id AND b.plant_id IS NULL";
         var counts = await Work.ReadAsync(
             _connectionString,
-            $"SELECT o.public_id, ({InDrawer}) FROM dbo.pollination AS o JOIN dbo.plant AS p ON p.plant_id = o.plant_id WHERE p.gardener_id = @gardener_id;",
+            $"SELECT o_pod.public_id, ({InDrawer}) FROM dbo.pollination AS o_pod JOIN dbo.plant AS p ON p.plant_id = o_pod.plant_id WHERE p.gardener_id = @gardener_id;",
             reader => (Pod: reader.GetGuid(0), InDrawer: reader.GetInt32(1)),
             cancellationToken,
             ("@gardener_id", gardenerId));
         var inDrawer = counts.Where(count => count.InDrawer > 0).ToDictionary(count => count.Pod, count => count.InDrawer);
         var origins = await GardenStore.ReadOriginsAsync(
             _connectionString,
-            $"WHERE bearer.gardener_id = @gardener_id AND ({InDrawer}) > 0 ORDER BY o.pollinated_at DESC, o.pollination_id DESC",
+            $"WHERE bearer.gardener_id = @gardener_id AND ({InDrawer}) > 0 ORDER BY o_pod.pollinated_at DESC, o_pod.pollination_id DESC",
             cancellationToken,
             ("@gardener_id", gardenerId));
 

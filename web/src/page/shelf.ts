@@ -1,7 +1,8 @@
 import { PlantPicture } from '../drawing/picture';
 import { api, RefusedError, SignedOutError, type BredSeeds, type Seed } from './api';
+import { renaming } from './crosses';
 import { make, moveTo, once, type View } from './html';
-import { latin } from './kind';
+import { belowKind, latin } from './kind';
 import { back } from './past';
 import { describeOrigin, describeSeed, describeShelfTime } from './words';
 
@@ -69,7 +70,8 @@ export function shelfView(seeds: readonly Seed[], bred: readonly BredSeeds[], ha
     drawer.replaceChildren(make('h2', {}, 'Your drawer'), kept.length + bred.length === 0
       ? make('p', {}, 'It is empty. Seeds you take or breed are kept here until you plant them.')
       : make('ul', { class: 'drawer' }, ...bred.map(({ origin, inDrawer }) =>
-        make('li', {}, origin.kind.name, ...(origin.kind.latinName === null ? [] : [', ', latin(origin.kind.latinName)]), inDrawer === 1 ? '. ' : `, ${inDrawer} seeds. `, describeOrigin(origin))),
+        make('li', {}, origin.kind.name, ', ', belowKind(origin.kind), inDrawer === 1 ? '. ' : `, ${inDrawer} seeds. `, describeOrigin(origin),
+          bred.find((other) => other.origin.kind.cross?.id === origin.kind.cross?.id)?.origin === origin ? renaming(origin.kind, onSignedOut) : '')),
       ...kept.map((seed) =>
         make('li', {}, `${seed.name}, `, latin(seed.latinName), seed.inDrawer === 1 ? '' : `, ${seed.inDrawer} seeds`))),
     kept.length + bred.length === 0 ? '' : make('p', {}, 'To plant one, choose a free place in the ', make('a', { href: '#garden' }, 'garden'), '.'));

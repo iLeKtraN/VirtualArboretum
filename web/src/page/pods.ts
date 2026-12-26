@@ -40,5 +40,5 @@ function describePod(pod: Pod): string {
   const kept = pod.kept.length === 0 ? ''
     : pod.kept.length === seedsInAPod ? ' You kept all three seeds.'
     : ` You kept ${count(pod.kept.length, 'seed')}.`;
-  return `${from}, ${pod.isByHand ? 'by hand on ' : ''}${formatDate(new Date(pod.pollinatedAt))}.${pod.isOnBranch ? ' It is on the mutated branch.' : ''}${kept}`;
+  return `${from}, ${pod.isByHand ? 'by hand on ' : ''}${formatDate(new Date(pod.pollinatedAt))}.${pod.isOnBranch ? ' It is on the mutated branch.' : ''}${pod.cross === null ? '' : ` Its seeds are called ${pod.cross}.`}${kept}`;
 }

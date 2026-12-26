@@ -1,6 +1,6 @@
 # Specification: Phase 3, A Garden
 
-Version 1.1.1 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
+Version 1.2 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
 
 Choices behind it: `../adr/0034-a-garden.md`, `../adr/0035-places-and-herbarium.md` for how part 1 is built and `../adr/0036-pollen-and-seeds.md` for part 2. It adds to the approved specs of Phases 1, 1b and 2 and keeps the principles in `engagement.md`. Still one gardener.
 
@@ -110,10 +110,10 @@ The rules below follow the recommended options.
 
 | # | Rule |
 | --- | --- |
-| F24 | A cross of two kinds is named after both, the seed parent first: *Horanthus candidus × electrinus*. Later generations are "Horanthus hybrid". Offspring of a kind with itself keep its name |
+| F24 | Seeds of the same two kinds of parent, either way round, are one **cross** with one name, and so is what is bred within it. A cross with anything else is a new one. The gardener who makes a cross can name it then or change the name later; otherwise it has a made-up name. Its parents stand below it. Offspring of a kind with itself keep its name. A cross made by insects keeps its made-up name until the gardener identifies it in flower, and can then be named |
 | F25 | The **family tree** shows a plant's parents and offspring, three generations each way, drawn as they looked in flower. It shows only what could be seen on each plant. A plant that hasn't flowered yet is a bud |
 | F26 | A gardener can **name a variety** when a line has come true: two generations in a row, at least five plants in each, all bred within the line, with the same flower colour, petals, leaves and hidden traits. It has to look different from the seven kinds and from the gardener's other varieties |
-| F27 | The name goes with its seeds as botanists write it: *Horanthus* 'Name'. A seedling that looks different doesn't carry it |
+| F27 | The name goes with its seeds, in quotes after its kind or cross, as botanists write it: Quiet Harbour 'Name'. A seedling that looks different doesn't carry it |
 | F28 | A line can come true and still hide a gene. That happens in about 1 of 8 lines that carry one, as with real breeders. The page doesn't warn of it |
 
 ### Traits that wait for breeding
@@ -190,6 +190,7 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.2 | 2026-12-26 | F24: crosses have names of their own, given by the gardener or made up (Colin; ADR 0036, Decision 5). F27 follows it |
 | 1.1.1 | 2026-12-26 | F14 and F16 to F24 built; no rule changed. Small rules B10 to B15 in ADR 0036 |
 | 1.1 | 2026-12-26 | F16: a gene can make a plant reject its own pollen (Colin; ADR 0036) |
 | 1.0 | 2026-12-26 | Approved by Colin with Q1 B, Q2 D and Q3 B |

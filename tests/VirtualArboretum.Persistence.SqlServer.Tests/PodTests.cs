@@ -44,7 +44,10 @@ public class PodTests(TestDatabase database)
         Assert.Equal([1, 3], Assert.Single(await PodsAsync(gardener, white)).Kept);
 
         var kept = Assert.Single(await Seeds.ListBredAsync(gardener, Token));
-        Assert.Equal((2, 1, "White button × Tall amber"), (kept.InDrawer, kept.Origin.Kind.Generation, kept.Origin.Kind.Name));
+        Assert.Equal((2, 1), (kept.InDrawer, kept.Origin.Kind.Generation));
+        var cross = (await Crossings.FindNewAsync(white, request, Token))!;
+        Assert.Equal(cross, kept.Origin.Kind.Cross);
+        Assert.Equal(("White button", "Tall amber"), (cross.SeedParent, cross.PollenParent));
         Assert.Equal((new PlantLabel(white, "White button"), new PlantLabel(amber, "Bert")), (kept.Origin.SeedParent, kept.Origin.PollenParent));
 
         // The genes are those that the hidden number settled when the pollen came.
@@ -62,18 +65,18 @@ public class PodTests(TestDatabase database)
         var child = (await Store().PlantBredAsync(gardener, pod.Id, 1, cancellationToken: Token)).PublicId!.Value;
         await Store().ClearAsync(white, Token);
         Assert.Equal(1, Assert.Single(await Seeds.ListBredAsync(gardener, Token)).InDrawer);
-        Assert.Equal("White button × Tall amber", (await Garden.FindPlantAsync(gardener, child, Token))!.Kind.Name);
+        Assert.Equal(cross, (await Garden.FindPlantAsync(gardener, child, Token))!.Kind.Cross);
         Assert.Equal(white, (await Garden.FindOriginAsync(child, Token))!.SeedParent.Id);
         Assert.Null(await Garden.FindOriginAsync(amber, Token));
         Assert.Equal(KeepingOutcome.NoSuchPod, await KeepAsync(gardener, white, pod.Id, 2));
 
-        // Its own offspring is a hybrid, whatever it looks like.
+        // Its own offspring is the same cross, whatever it looks like.
         await LiveUntilAsync(LifeStage.Seeding, gardener, child);
         var own = Assert.Single(await PodsAsync(gardener, child));
         Assert.Equal((child, false), (own.Pollen.Id, own.IsByHand));
         await KeepAsync(gardener, child, own.Id, 2);
         var second = (await Seeds.ListBredAsync(gardener, Token))[0].Origin.Kind;
-        Assert.Equal((2, PlantKind.Hybrid), (second.Generation, second.Name));
+        Assert.Equal((2, cross), (second.Generation, second.Cross));
         Assert.True((await Store().ReplayAsync(child, Token))!.IsExact);
 
         // Nobody else gets at any of it.
@@ -82,6 +85,63 @@ public class PodTests(TestDatabase database)
         Assert.Equal(KeepingOutcome.NoSuchPod, await KeepAsync(other, child, own.Id, 1));
         Assert.Equal(PollinationOutcome.NoSuchPlant, await PollinateAsync(other, child, child));
         Assert.Equal(PlantingOutcome.NotInDrawer, (await Store().PlantBredAsync(other, own.Id, 1, cancellationToken: Token)).Outcome);
+    }
+
+    // F24.
+    [Fact]
+    public async Task ACrossIsNamedOnceForItsParents()
+    {
+        var gardener = await database.AddGardenerAsync();
+        var amber = await PlantAsync(gardener, "annual-03");
+        await LiveUntilAsync(LifeStage.Vegetative, gardener, amber);
+        var white = await PlantAsync(gardener, "annual-02");
+        await LiveUntilAsync(LifeStage.Flowering, gardener, white, amber);
+
+        // Both ways at the same time, and still only one of the two is new.
+        var (there, back) = (Guid.NewGuid(), Guid.NewGuid());
+        Assert.All(
+            await Task.WhenAll(PollinateAsync(gardener, white, amber, there), PollinateAsync(gardener, amber, white, back)),
+            outcome => Assert.Equal(PollinationOutcome.Pollinated, outcome));
+        var isNew = new[] { await Crossings.FindNewAsync(white, there, Token), await Crossings.FindNewAsync(amber, back, Token) };
+        var cross = Assert.Single(isNew, found => found is not null)!;
+        Assert.Equal(cross.Id, Assert.Single(await PodsAsync(gardener, white)).Seeds.Cross!.Id);
+        Assert.Equal(cross.Id, Assert.Single(await PodsAsync(gardener, amber)).Seeds.Cross!.Id);
+
+        Assert.Equal(NamingOutcome.Named, await Crossings.RenameAsync(gardener, cross.Id, "Harvest Song", Token));
+        Assert.Equal("Harvest Song", Assert.Single(await PodsAsync(gardener, white)).Seeds.Name);
+
+        // Crossed with one of its parents it is another cross, which names it as it is called now.
+        await LiveUntilAsync(LifeStage.Seeding, gardener, white, amber);
+        await KeepAsync(gardener, white, Assert.Single(await PodsAsync(gardener, white)).Id, 1);
+        var child = (await Store().PlantBredAsync(gardener, Assert.Single(await PodsAsync(gardener, white)).Id, 1, cancellationToken: Token)).PublicId!.Value;
+        var parent = await PlantAsync(gardener, "annual-02");
+        for (var step = 0; !(await Store().CatchUpAsync(child, Token))!.HasOpenFlower || !(await Store().CatchUpAsync(parent, Token))!.HasOpenFlower; step++)
+        {
+            Assert.True(step < 90);
+            _clock.Now += TimeSpan.FromHours(8);
+            await WaterAndFeedAsync(gardener);
+        }
+
+        var request = Guid.NewGuid();
+        Assert.Equal(PollinationOutcome.Pollinated, await PollinateAsync(gardener, child, parent, request));
+        var next = (await Crossings.FindNewAsync(child, request, Token))!;
+        Assert.NotEqual(cross.Id, next.Id);
+        Assert.Equal(("Harvest Song", "White button"), (next.SeedParent, next.PollenParent));
+        Assert.Equal(NamingOutcome.NameIsTaken, await Crossings.RenameAsync(gardener, next.Id, "harvest song", Token));
+        Assert.Equal(NamingOutcome.NameIsTaken, await Crossings.RenameAsync(gardener, next.Id, cross.Name, Token)); // it could get that back
+        Assert.Equal(NamingOutcome.Named, await Crossings.RenameAsync(gardener, cross.Id, null, Token));
+        Assert.Equal(cross.Name, (await Garden.FindPlantAsync(gardener, child, Token))!.Kind.Name);
+
+        var other = await database.AddGardenerAsync();
+        Assert.Equal(NamingOutcome.NoSuchCross, await Crossings.RenameAsync(other, cross.Id, "Mine", Token));
+    }
+
+    [Fact]
+    public void MadeUpNamesDontRepeat()
+    {
+        var names = Crosses.NamesFrom(500).Take((2 * Crosses.Pairs) + 1).ToList();
+        Assert.Equal(names.Count, names.Distinct().Count());
+        Assert.All(names, name => Assert.InRange(name.Length, 5, 40));
     }
 
     // F16, and what comes true.
@@ -182,6 +242,8 @@ public class PodTests(TestDatabase database)
 
     private SeedStore Seeds => new(database.ConnectionString, TestDatabase.World, SeedStoreTests.Shelf, _clock);
 
+    private CrossStore Crossings => new(database.ConnectionString);
+
     private PlantStore Store() => new(database.ConnectionString, TestDatabase.World, _clock);
 
     private async Task<Guid> PlantAsync(long gardener, string founder, string? name = null, long randomSeed = 0) =>
@@ -198,13 +260,18 @@ public class PodTests(TestDatabase database)
     private async Task<List<string>> PollenInJournalAsync(long gardener, Guid plant) =>
         [.. (await Garden.ReadHistoryAsync(gardener, plant, Token))!.Where(entry => entry.Event?.Kind == HistoryEntry.Pollinated).Select(entry => entry.Event!.Detail!)];
 
+    private async Task WaterAndFeedAsync(long gardener)
+    {
+        await Store().CareForAllAsync(gardener, CareAction.Water, Guid.NewGuid(), Token);
+        await Store().CareForAllAsync(gardener, CareAction.Feed, Guid.NewGuid(), Token);
+    }
+
     // Well kept, until all of them are that far.
     private async Task LiveUntilAsync(LifeStage stage, long gardener, params Guid[] plants)
     {
         for (var step = 0; step < 90; step++)
         {
-            await Store().CareForAllAsync(gardener, CareAction.Water, Guid.NewGuid(), Token);
-            await Store().CareForAllAsync(gardener, CareAction.Feed, Guid.NewGuid(), Token);
+            await WaterAndFeedAsync(gardener);
             var isThere = true;
             foreach (var plant in plants)
             {

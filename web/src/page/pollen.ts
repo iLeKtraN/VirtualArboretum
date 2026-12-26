@@ -1,4 +1,5 @@
 import { api, newRequestId, RefusedError, SignedOutError, type Garden, type Plant } from './api';
+import { nameNew } from './crosses';
 import { go, make, once, type View } from './html';
 import { back } from './past';
 import { describePlace, labelOf } from './words';
@@ -50,10 +51,11 @@ export function pollenView(plant: Plant, garden: Garden, onSignedOut: () => void
     const giver = from!;
     status.removeAttribute('data-is-problem');
     try {
-      const { outcome } = await api.pollinate(plant.id, { from: giver.plant.id, fromBranch: giver.isBranch, onBranch, requestId });
+      const { outcome, newCross } = await api.pollinate(plant.id, { from: giver.plant.id, fromBranch: giver.isBranch, onBranch, requestId });
+      const cross = newCross === null ? '' : ` ${await nameNew(newCross)}`;
       go(`#at-${plant.id}`, outcome === 'own_pollen_rejected'
         ? `${name} doesn't take its own pollen. It needs another plant's.`
-        : `Pollen from ${giver.plant.id === plant.id ? 'the same plant' : labelOf(giver.plant)} is on. A pod is forming.`);
+        : `Pollen from ${giver.plant.id === plant.id ? 'the same plant' : labelOf(giver.plant)} is on. A pod is forming.${cross}`);
     } catch (error) {
       if (error instanceof SignedOutError) {
         onSignedOut();

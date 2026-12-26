@@ -28,10 +28,18 @@ export interface Weather {
   isReal: boolean;
 }
 
-/** What kind of plant one is: its common and Latin names. */
+/** What kind of plant one is: its common and Latin names, or what its cross is called. */
 export interface Kind {
   name: string;
+  /** Null for a cross. */
   latinName: string | null;
+  cross: Cross | null;
+}
+
+/** A cross of two kinds or crosses. The one that bore its first seeds is the first parent. */
+export interface Cross {
+  id: string;
+  parents: [string, string];
 }
 
 export interface Plant {
@@ -86,6 +94,8 @@ export interface Pod {
   pollinatedAt: string;
   /** Which of the three were kept, from 1. */
   kept: number[];
+  /** What cross its seeds are called, or null if they are of a kind from the shelf. */
+  cross: string | null;
 }
 
 /** Where a bred seed or plant comes from. */
@@ -290,7 +300,7 @@ export const api = {
   sow: async (pod: string, name: string, spot: Spot, number: number | null): Promise<Plant> =>
     (await read<{ plant: Plant }>('POST', 'garden', { pod, name, spot, number })).plant,
   pollinate: (id: string, pollen: { from: string; fromBranch: boolean; onBranch: boolean; requestId: string }) =>
-    read<{ outcome: 'pollinated' | 'own_pollen_rejected'; plant: Plant }>('POST', `garden/${id}/pollen`, pollen),
+    read<{ outcome: 'pollinated' | 'own_pollen_rejected'; newCross: { id: string; name: string } | null; plant: Plant }>('POST', `garden/${id}/pollen`, pollen),
   /** Keeping a seed again changes nothing. */
   keepSeeds: async (id: string, pod: string, seeds: number[]): Promise<Plant> =>
     (await read<{ plant: Plant }>('POST', `garden/${id}/pods/${pod}/seeds`, { seeds })).plant,
@@ -320,6 +330,10 @@ export const api = {
   getReplay: (id: string) => read<{ moments: Moment[]; isExact: boolean }>('GET', `plants/${id}/replay`),
   rename: async (id: string, name: string): Promise<void> => {
     await send('PUT', `plants/${id}/name`, { name });
+  },
+  /** Empty gives a cross its made-up name back. */
+  nameCross: async (id: string, name: string): Promise<void> => {
+    await send('PUT', `crosses/${id}/name`, { name });
   },
   /** `noteId` is made up for each new note, so that sending it again doesn't add another. */
   addNote: async (plantId: string, noteId: string, text: string): Promise<void> => {

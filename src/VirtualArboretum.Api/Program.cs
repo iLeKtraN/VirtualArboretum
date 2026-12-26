@@ -50,6 +50,7 @@ builder.Services.AddSingleton(shelf);
 builder.Services.AddSingleton(services => new SeedStore(connectionString, world, shelf, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(new GardenStore(connectionString));
+builder.Services.AddSingleton(new CrossStore(connectionString));
 builder.Services.AddSingleton(new PlaceStore(connectionString));
 builder.Services.AddSingleton(_ => new PowerClimate());
 builder.Services.AddSingleton(_ => new OpenMeteo());

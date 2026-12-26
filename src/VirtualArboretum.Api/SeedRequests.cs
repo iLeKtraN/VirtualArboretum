@@ -2,7 +2,7 @@ using VirtualArboretum.Persistence.SqlServer;
 
 namespace VirtualArboretum.Api;
 
-/// <summary>The seed shelf and the drawer (docs/spec/phase-2.md, R25 to R30, and docs/spec/phase-3.md, F20 and F21).</summary>
+/// <summary>The seed shelf, the drawer and the names of crosses (docs/spec/phase-2.md, R25 to R30, and docs/spec/phase-3.md, F20, F21 and F24).</summary>
 internal static class SeedRequests
 {
     public static void Map(RouteGroupBuilder api)
@@ -10,10 +10,26 @@ internal static class SeedRequests
         api.MapGet("/seeds", (Gardener gardener, SeedStore seeds, CancellationToken stop) => seeds.ListAsync(gardener.Id, stop));
         api.MapPost("/seeds/{code}/take", TakeAsync);
         api.MapGet("/seeds/bred", ListBredAsync);
+        api.MapPut("/crosses/{id:guid}/name", NameCrossAsync);
     }
 
     private static async Task<IEnumerable<BredSeedsView>> ListBredAsync(Gardener gardener, SeedStore seeds, SeedShelf shelf, CancellationToken stop) =>
         (await seeds.ListBredAsync(gardener.Id, stop)).Select(bred => new BredSeedsView(OriginView.Create(bred.Origin, shelf), bred.InDrawer));
+
+    private static async Task<IResult> NameCrossAsync(Guid id, NameRequest request, Gardener gardener, CrossStore crosses, CancellationToken stop)
+    {
+        if (!PlantRequests.TryReadName(request.Name, out var name))
+        {
+            return PlantRequests.NameProblem();
+        }
+
+        return await crosses.RenameAsync(gardener.Id, id, name, stop) switch
+        {
+            NamingOutcome.NameIsTaken => Results.Problem($"Another cross or one of the kinds is already called {name}.", statusCode: StatusCodes.Status409Conflict),
+            NamingOutcome.NoSuchCross => Results.Problem("There is no such cross.", statusCode: StatusCodes.Status404NotFound),
+            _ => Results.NoContent(),
+        };
+    }
 
     private static async Task<IResult> TakeAsync(string code, Gardener gardener, SeedStore seeds, CancellationToken stop) =>
         await seeds.TakeAsync(gardener.Id, code, stop) switch
