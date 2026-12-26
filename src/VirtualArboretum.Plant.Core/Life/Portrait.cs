@@ -123,6 +123,7 @@ internal sealed class Portrait(PlantLife life)
             Scent = Has("NFR") && isAwake && !isDaylight && plant.Stage == LifeStage.Flowering ? Value("NFRI") : null,
             MoodHue = Has("MOOD") && isAwake && plant.State.Condition.Band >= ConditionBand.Stressed ? Value("MOODH") : null,
             ThornLength = Has("THN") ? Value("THNL") : null,
+            FrostPattern = Has("FRS") ? Value("FRSD") : null,
         };
 
         bool Has(string trait) => phenotype.HasTrait(trait) && plant.State.DiscoveredTraits.Contains(trait);

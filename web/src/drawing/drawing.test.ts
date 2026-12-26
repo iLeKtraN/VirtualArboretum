@@ -76,6 +76,8 @@ group('the words', () => {
     ['Stressed', 'A plant about 65 cm tall, seven pairs of leaves, three buds, seven red flowers, leaves drooping.'],
     ['Double white branch', 'A plant about 65 cm tall, seven pairs of leaves, three buds, seven red flowers. One branch is different: double white flowers.'],
     ['Cut branch', 'A plant about 65 cm tall, seven pairs of leaves, three buds, seven red flowers. A stub where a branch was cut.'],
+    ['Frost patterns', 'A plant about 65 cm tall, seven pairs of leaves, three buds, seven red flowers. One branch is different: frost patterns on its leaves.'],
+    ['Frost patterns all over', 'A plant about 65 cm tall, seven pairs of leaves, ten red flowers, frost patterns on its leaves.'],
   ])('%s', (name, words) => expect(describe(samples[name]!)).toBe(words));
 });
 

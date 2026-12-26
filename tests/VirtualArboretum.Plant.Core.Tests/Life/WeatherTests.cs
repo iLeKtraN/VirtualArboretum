@@ -88,6 +88,26 @@ public class WeatherTests
         Assert.Contains("frost", winter.Events[^1].Detail);
     }
 
+    // F29: the first frost that finds leaves draws the pattern, and it stays.
+    [Fact]
+    public void TheFirstFrostDrawsItsPatternOnLeavesThatCanCarryIt()
+    {
+        var environment = new TestWeather(frost: hour => hour is < 3 or (>= 240 and < 244) or (>= 300 and < 302));
+        var life = new TestLife(TestGenetics.FounderWith("FRS=F"), environment: environment).Live(10, TestLife.WhenNeeded);
+        Assert.False(life.Had("trait_discovered")); // the seed had frost, but no leaves
+        Assert.Null(life.Look().Plant.FrostPattern);
+
+        life.Live(14, TestLife.WhenNeeded);
+        var found = Assert.Single(life.Events, item => item.Kind == "trait_discovered");
+        Assert.Contains("FRS", found.Detail);
+        Assert.InRange((found.OccurredAt - PlantedAt).TotalHours, 240, 241);
+        Assert.InRange(life.Look().Plant.FrostPattern!.Value, 0, 1);
+
+        var primed = new TestLife(TestGenetics.FounderWith("FRS=p"), environment: environment).Live(14, TestLife.WhenNeeded);
+        Assert.False(primed.Had("trait_discovered"));
+        Assert.Null(primed.Look().Plant.FrostPattern);
+    }
+
     [Fact]
     public void ASeedOutOfSeasonRestsAndThenLivesAsIfPlantedThen()
     {

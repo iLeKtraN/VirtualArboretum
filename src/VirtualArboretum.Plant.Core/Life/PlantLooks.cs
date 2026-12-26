@@ -92,6 +92,9 @@ public sealed record PartLooks
 
     /// <summary>How long the thorns are, 0 to 1.</summary>
     public required double? ThornLength { get; init; }
+
+    /// <summary>How densely frost flowers cover the leaves, 0 to 1. The first frost draws them and they stay.</summary>
+    public required double? FrostPattern { get; init; }
 }
 
 /// <summary>Light from the leaves.</summary>
