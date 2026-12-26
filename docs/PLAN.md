@@ -6,7 +6,7 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 
 | # | Phase | Outcome | Status |
 | --- | --- | --- | --- |
-| 1 | One plant | Full life cycle from a genome, gardener care, fixed test environment behind the port | **In build** (§9 awaiting approval) |
+| 1 | One plant | Full life cycle from a genome, gardener care, fixed test environment behind the port | **In build** (spec approved) |
 | 1b | Looking back | Growth replay, field journal and guesses for one plant (`spec/engagement.md`) | Not started, details to approve |
 | 2 | Real time and place | World clock: seasons and day/night from location, gating the biological clock | Not started |
 | 3 | A garden | Several plants per gardener, pollination and hybrids in one garden | Not started |
@@ -22,13 +22,13 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 | 1.2 | Genome and life cycle specified | SPEC §3 approved | Done |
 | 1.3 | Care and neglect specified | SPEC §4 approved | Done |
 | 1.4 | Port, rendering, UI, persistence specified | SPEC §5–8 approved | Done |
-| 1.5 | Spec v1.0 approved | All sections approved, acceptance criteria final | ○ |
+| 1.5 | Spec v1.0 approved | All sections approved, acceptance criteria final | Done |
 | 1.6 | Solution scaffold | .NET solution, test projects, CI-free local build (`dotnet test`) | Done |
 | 1.7 | Plant core | Genome, life cycle, clocks, care, with deterministic tests | Done |
 | 1.8 | Fixed environment adapter | Scripted environments for tests and demo | Fixed environment done; conditions that change over time when a test needs them |
 | 1.9 | Persistence and API | Plant saved, restored and caught up; care commands | Done: `PlantStore`, `GardenStore`, the API, in-app notices and web push |
 | 1.10 | Front end | Gardener can view and tend the plant | Done; to be tried on a real phone |
-| 1.11 | Self-hosted deployment | Runs on Colin's own host per `DEPLOYMENT.md` | ○ |
+| 1.11 | Self-hosted deployment | Runs on Colin's own host per `DEPLOYMENT.md` | ADR 0026 proposed |
 
 ## Phase notes
 
@@ -42,5 +42,5 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 
 ## Next actions
 
-1. Approve the acceptance criteria (SPEC §9), then meet the open ones: hosting with https, backup and restore, a real phone.
+1. Decide on hosting (ADR 0026), then meet the open acceptance criteria (SPEC §9): hosting with https, backup and restore, a real phone.
 2. Confirm the remaining assumptions in `KNOWN-GAPS.md` (stack, hosting).

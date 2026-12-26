@@ -33,7 +33,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | A1 | Self-hosted .NET 10 + SQL Server with no cloud-only dependencies is the handoff's proposed stack, still to confirm. The TypeScript/CSS front end is my addition. SQL Server version confirmed as 2025 (Colin, 2026-12-09) | Handoff, ARCHITECTURE |
 | A4 | xUnit, Conventional Commits, forward-only numbered SQL migrations (SQL naming settled by ADR 0005; runner settled by ADR 0006: DbUp) | AGENTS, DEPLOYMENT |
 | A7 | `docs/HANDOFF.md` replaces the handoff's planned `PROJECT-STATUS.md` (a status file uploaded periodically that outranks chat) | HANDOFF |
-| A8 | Hosting target (Windows/IIS vs Linux/Docker vs other) | DEPLOYMENT |
+| A8 | Hosting target (Windows/IIS vs Linux/Docker vs other). Options in ADR 0026 (proposed) | DEPLOYMENT |
 
 ## Risks
 
