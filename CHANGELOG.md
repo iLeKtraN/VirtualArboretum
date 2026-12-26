@@ -11,7 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
-- ADR `docs/adr/0029-seasons-rain-and-place.md` **proposed**: the first choices for Phase 2 (rain, climate, winter, the gardener's place, and what the phase holds).
+- ADR `docs/adr/0029-seasons-rain-and-place.md` accepted 2026-12-25 (1D, 2D, 3D, 4C, 5A, S1 to S6): the first choices for Phase 2, with Colin's ideas of shared real weather, a greenhouse and a place by grid. W7 closed; W3 moves to Phase 4 and W6 to Phase 3. Architecture v0.25.
 - Guesses (Phase 1b, `docs/spec/phase-1b.md` §3): the first flower, the greatest height and the days lived, asked in the journal until the first buds form, with what came of each. Migration `0014_plant_guess.sql`, applied to the real database 2026-12-25; the API won't start without it. Phase 1b spec v1.0.2, Architecture v0.24.
 - Field journal (Phase 1b, `docs/spec/phase-1b.md` §2): the history page is now the journal, by day, with a pressed drawing for each finished stage and notes that can be edited and deleted. Migration `0013_plant_note.sql`, applied to the real database 2026-12-25; the API won't start without it. Spec v1.1.2, Phase 1b spec v1.0.1, Architecture v0.23.
 - Growth replay (Phase 1b, ADR 0028 and `docs/spec/phase-1b.md`, approved by Colin 2026-12-25): `PlantLife.Replay` works a life out again from its care log, `GET /api/plants/{id}/replay` sends it compressed, and the page plays it from the history or shows what changed since the last look on the device. No migration. Spec v1.1.1, Phase 1b spec v1.0, Architecture v0.22. Raises G21.

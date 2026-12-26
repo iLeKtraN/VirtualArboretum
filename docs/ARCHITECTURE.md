@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.24 · Draft · Phase 1 focus
+Version 0.25 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -29,6 +29,7 @@ Copied from the original handoff (2026-11-25); they came out of the November 202
 | Gardener interface | One gardener with one password; meters, words and predicted needs; the page asks again every minute; one living plant at a time (ADR 0023, 2026-12-24) |
 | Drawing the plant | Drawn by code in the browser as SVG, in a botanical illustration style; the server sends only what can be seen; the fixed day follows a time zone set on the host (ADR 0024, 2026-12-24) |
 | Hosting | Colin's own machines, in containers, with SQL Server Express; private to the gardener's devices through Tailscale (ADR 0026, 2026-12-25) |
+| Place, seasons and weather | From Phase 2 a gardener's place is only the number of an H3 hexagon (size 4, about 45 km), worked out on the device. Real weather is fetched once per hexagon and kept; missing hours are made up from its climate, so nothing stops when a service does. A plant is outdoors or in a greenhouse with Phase 1's conditions (ADR 0029, 2026-12-25) |
 | World grid | Hexagonal overlay of the Earth defining large regions with local variance (H3 is the candidate library) |
 | Sharding | One arboretum per region; others may visit through a portal but take part only in their own geocentric arboretum |
 | Visiting | A visit is read-only: a query against another shard, never a command |

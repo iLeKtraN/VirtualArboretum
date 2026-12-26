@@ -16,11 +16,10 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | --- | --- | --- |
 | W1 | Which H3 resolution makes a region; do sparse regions merge into their parent cell? | 4 |
 | W2 | How do a home garden and a gardener's current location relate when travelling? | 2/5 |
-| W3 | How strict should location verification be (GPS spoofing is the main cheat)? | 2 |
+| W3 | How strict should location verification be (GPS spoofing is the main cheat)? Not checked in Phase 2 (ADR 0029) | 4 |
 | W4 | Does carried seed need to suit the destination's climate? | 5 |
-| W6 | Can a gardener plant from a shared genome code, and how does that square with the traveller rule? | 2 |
+| W6 | Can a gardener plant from a shared genome code, and how does that square with the traveller rule? | 3 |
 | W5 | Does the weather model run on coarse hexes at a fixed tick, from a fixed seed for replay? | 5 |
-| W7 | What season calendar do tropical and polar regions use, where four seasons don't fit? (ADR 0018) | 2 |
 | W8 | Does Wikidata list enough parks, gardens, reserves and resorts in rural regions to supply hotspots? (ADR 0018) | 4 |
 | W9 | Which further founder plants are needed: at least two more common annuals, then a first shrub or tree? (ADR 0018) | 2 |
 | W10 | How fast do shrubs and trees use nutrients? The annual's rate would starve a fast (`PACE`) tree within hours, so each growth form needs its own (ADR 0020 Q4) | 3 |
@@ -78,3 +77,4 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G19 | Plants with the same genes differ a little in height, flowering day and lifespan (5%), from their own seed and not inherited | ADR 0025, SPEC §3.2 | 2026-12-24 |
 | A8 | Hosting: Colin's main PC while developing, then a separate PC Colin has; reached with Tailscale; in containers. Open: what that PC has inside, and Linux or Windows on it | ADR 0026 | 2026-12-25 |
 | A1 | The stack: self-hosted .NET 10 and SQL Server 2025, no cloud-only services | ADR 0026 | 2026-12-25 |
+| W7 | Seasons in the tropics and near the poles: each zone has those its own usual temperature and rain give it | ADR 0029 | 2026-12-25 |
