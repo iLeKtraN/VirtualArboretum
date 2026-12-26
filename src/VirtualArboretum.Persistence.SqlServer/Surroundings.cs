@@ -53,7 +53,12 @@ internal sealed record Surroundings(IEnvironment Environment, Spot Spot, string?
                 zones.Add(zone, place);
             }
 
-            await KeepWeatherAsync(work, zone, place.Outdoors, since > from ? since : from, end < to ? end : to, cancellationToken);
+            if (!await KeepWeatherAsync(work, zone, place.Outdoors, since > from ? since : from, end < to ? end : to, cancellationToken))
+            {
+                place = await ReadZoneAsync(work, world, zone, from, cancellationToken);
+                zones[zone] = place;
+            }
+
             parts.Add((since, place.Outdoors));
         }
 
@@ -107,11 +112,13 @@ internal sealed record Surroundings(IEnvironment Environment, Spot Spot, string?
             known.Add(reader.GetDateTimeOffset(0), new WeatherHour(reader.GetDecimal(1), reader.GetDecimal(2), reader.GetDecimal(3)));
         }
 
-        return (new OutdoorEnvironment(Hexagon.Parse(zone), climate, rules, known), climate);
+        var hexagon = Hexagon.Parse(zone);
+        return (new OutdoorEnvironment(hexagon, climate, rules, known, world.Forecasts.Find(hexagon)), climate);
     }
 
-    // What isn't known is made up. Whoever comes first decides an hour. Making it up again gives the same, so a race is harmless.
-    private static async Task KeepWeatherAsync(
+    // Settles the hours that nobody has lived yet, by the forecast or else made up. False if another plant's visit settled
+    // one of them meanwhile, perhaps by an older forecast: then theirs counts and has to be read.
+    private static async Task<bool> KeepWeatherAsync(
         Work work, string zone, OutdoorEnvironment outdoors, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
         var hours = new List<object>();
@@ -120,24 +127,25 @@ internal sealed record Surroundings(IEnvironment Environment, Spot Spot, string?
             if (!outdoors.IsKnown(hour))
             {
                 var weather = outdoors.WeatherAt(hour);
-                hours.Add(new { at = hour, t = weather.Temperature, r = weather.RainMillimetres, d = weather.DryingMillimetres });
+                var source = outdoors.IsForecast(hour) ? "open_meteo" : "made_up";
+                hours.Add(new { at = hour, t = weather.Temperature, r = weather.RainMillimetres, d = weather.DryingMillimetres, s = source });
             }
         }
 
         if (hours.Count == 0)
         {
-            return;
+            return true;
         }
 
         await using var insert = work.Command("""
             INSERT dbo.weather_hour (zone_code, starts_at, temperature, rain_mm, drying_mm, source_code)
-            SELECT @zone, h.at, h.t, h.r, h.d, 'made_up'
-            FROM OPENJSON(@hours) WITH (at datetimeoffset(0), t decimal(4,1), r decimal(5,2), d decimal(4,2)) AS h
+            SELECT @zone, h.at, h.t, h.r, h.d, h.s
+            FROM OPENJSON(@hours) WITH (at datetimeoffset(0), t decimal(4,1), r decimal(5,2), d decimal(4,2), s varchar(32)) AS h
             WHERE NOT EXISTS (SELECT 1 FROM dbo.weather_hour AS w WITH (UPDLOCK, HOLDLOCK) WHERE w.zone_code = @zone AND w.starts_at = h.at);
             """);
         PlaceStore.AddZone(insert, zone);
         insert.Parameters.Add("@hours", SqlDbType.NVarChar, -1).Value = System.Text.Json.JsonSerializer.Serialize(hours);
-        await insert.ExecuteNonQueryAsync(cancellationToken);
+        return await insert.ExecuteNonQueryAsync(cancellationToken) == hours.Count;
     }
 }
 

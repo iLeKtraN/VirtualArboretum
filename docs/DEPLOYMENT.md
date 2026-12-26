@@ -96,6 +96,7 @@ Tailscale has to be on to open the page, but not to get notices. `tailscale serv
 - `Plants:TimeZone` in the API's `appsettings.json` decides when the plants' day is (06:00 to 18:00 there). Set it before the first real seed is planted: a later change alters days a living plant is still to be caught up on.
 - On the host the API needs `ConnectionStrings__VirtualArboretum` and `Gardener__PasswordHash`, and for web push `Push__PublicKey`, `Push__PrivateKey` and `Push__Contact`, outgoing HTTPS to the push services, and a page served over HTTPS. Outside development its sign-in cookie is sent over HTTPS only.
 - To set a gardener's place the API asks `power.larc.nasa.gov` over HTTPS, once for each new hexagon. No key is needed. If that is blocked or down, setting a new place fails with a message and everything else works.
+- With a plant outdoors it also asks `api.open-meteo.com` over HTTPS, about 4 times a day and at start. No key is needed. If that is blocked or down, weather is made up, and the log says "No new weather". A start can then take up to a minute.
 - Only on the host: `Host__KeysFolder` keeps the keys that protect the sign-in cookie, so that an update doesn't sign every device out. `Host__LogsFolder` writes log files. `Host__BackupsFolder` is where to look for the last good backup; the API's user has to be able to read it. `Host__IsBehindProxy` takes the visitor's address from the program in front, so that visitors don't share one limit on password tries; only use it where nothing else can reach the API.
 
 ## Database migrations

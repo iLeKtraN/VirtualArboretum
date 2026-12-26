@@ -27,11 +27,13 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
 
     private readonly TestClock _clock = new(Morning);
     private readonly StandInPushService _pushService = new();
+    private StandInWeather _weather = null!;
     private WebApplicationFactory<Program> _program = null!;
     private HttpClient _page = null!;
 
     public async ValueTask InitializeAsync()
     {
+        _weather = new StandInWeather(() => _clock.Now) { IsDown = true };
         _program = Start(PasswordHash);
         _page = Open(_program);
         _program.Services.GetRequiredService<Gardener>().Id = await database.AddGardenerAsync();
@@ -272,6 +274,42 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Contains("moved", kinds);
         Assert.True((bool)(await GetAsync($"/api/plants/{id}/replay"))["isExact"]!);
         Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync("/api/plant/spot", new { spot = "windowsill" }, Token)).StatusCode);
+    }
+
+    // R19 and R21: asked for when needed and then every 6 hours, and the plant lives on when there is no answer.
+    [Fact]
+    public async Task TheWeatherOutdoorsIsReal()
+    {
+        await SignInAsync(_page, Password);
+        var watch = _program.Services.GetRequiredService<WeatherWatch>();
+        var (phoenix, climate) = Places.Phoenix;
+        await new PlaceStore(database.ConnectionString).AddClimateAsync(phoenix, climate, Token);
+        _weather.IsDown = false;
+        await _page.PutAsJsonAsync("/api/place", new { hexagon = phoenix.Code }, Token);
+        var plant = (await PostAsync("/api/plant", new { seed = "annual-01" }))["plant"]!;
+        Assert.Null(plant["weather"]);
+
+        plant = (await PostAsync("/api/plant/spot", new { spot = "outdoors" }))["plant"]!;
+        Assert.Equal((8.4, 0, true), ((double)plant["weather"]!["temperature"]!, (double)plant["weather"]!["rainMillimetres"]!, (bool)plant["weather"]!["isReal"]!));
+        Assert.Single(_weather.Asked);
+
+        _clock.Now += TimeSpan.FromHours(5);
+        Assert.True(await watch.RefreshAsync(Token));
+        Assert.Single(_weather.Asked);
+
+        // Down from here on: asked again every 10 minutes at most, and the last forecast goes on counting.
+        (_weather.IsDown, _weather.Temperature) = (true, 12);
+        _clock.Now += TimeSpan.FromHours(2);
+        Assert.False(await watch.RefreshAsync(Token));
+        _clock.Now += TimeSpan.FromMinutes(5);
+        Assert.False(await watch.RefreshAsync(Token));
+        Assert.Equal(2, _weather.Asked.Count);
+        Assert.Equal(8.4, (double)(await GetAsync("/api/plant"))["plant"]!["weather"]!["temperature"]!);
+
+        _weather.IsDown = false;
+        _clock.Now += TimeSpan.FromMinutes(5);
+        Assert.True(await watch.RefreshAsync(Token));
+        Assert.Equal(12, (double)(await GetAsync("/api/plant"))["plant"]!["weather"]!["temperature"]!);
     }
 
     [Fact]
@@ -827,6 +865,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             {
                 services.AddSingleton<TimeProvider>(_clock);
                 services.AddSingleton(_ => new PowerClimate(new NoService()));
+                services.AddSingleton(_ => new OpenMeteo(_weather));
 
                 // Every test shares the database, so a test looks for due plants and sends notices only when it means to.
                 foreach (var job in services.Where(service => service.ServiceType == typeof(IHostedService)

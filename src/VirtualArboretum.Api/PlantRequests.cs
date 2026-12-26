@@ -34,11 +34,16 @@ internal static class PlantRequests
     }
 
     private static async Task<IResult> PlantAsync(
-        PlantRequest request, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, CancellationToken stop)
+        PlantRequest request, Gardener gardener, GardenStore garden, PlantStore plants, WeatherWatch weather, PlantWorld world, CancellationToken stop)
     {
         if (!TryReadName(request.Name, out var name))
         {
             return NameProblem();
+        }
+
+        if (request.Spot == Spot.Outdoors)
+        {
+            await weather.PrepareAsync(gardener.Id, stop);
         }
 
         // Never sent out: it settles whether the plant will have a mutated branch.
@@ -66,8 +71,13 @@ internal static class PlantRequests
     }
 
     private static async Task<IResult> MoveAsync(
-        SpotRequest request, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, CancellationToken stop)
+        SpotRequest request, Gardener gardener, GardenStore garden, PlantStore plants, WeatherWatch weather, PlantWorld world, CancellationToken stop)
     {
+        if (request.Spot == Spot.Outdoors)
+        {
+            await weather.PrepareAsync(gardener.Id, stop);
+        }
+
         var id = await garden.FindCurrentPlantAsync(gardener.Id, stop);
         var result = id is { } plant ? await plants.MoveAsync(plant, request.Spot, stop) : new MoveResult(MoveOutcome.NoSuchPlant, null);
         return result.Outcome switch

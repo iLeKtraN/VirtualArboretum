@@ -16,8 +16,8 @@ internal static partial class PlaceRequests
         new(await places.FindAsync(gardener.Id, stop) is { } place ? PlaceView.Create(place, world, clock.GetUtcNow()) : null);
 
     private static async Task<IResult> SetAsync(
-        PlaceRequest request, Gardener gardener, PlaceStore places, PlantStore plants, PowerClimate climates, PlantWorld world, TimeProvider clock,
-        ILogger<PlaceStore> log, CancellationToken stop)
+        PlaceRequest request, Gardener gardener, PlaceStore places, PlantStore plants, PowerClimate climates, WeatherWatch weather, PlantWorld world,
+        TimeProvider clock, ILogger<PlaceStore> log, CancellationToken stop)
     {
         if (!Hexagon.TryParse(request.Hexagon, out var hexagon))
         {
@@ -39,6 +39,7 @@ internal static partial class PlaceRequests
             }
         }
 
+        await weather.PrepareAsync(hexagon, stop); // a plant outdoors goes there now, and one in the greenhouse may soon
         await plants.SetPlaceAsync(gardener.Id, hexagon, stop);
         return Results.Ok(await GetAsync(gardener, places, world, clock, stop));
     }

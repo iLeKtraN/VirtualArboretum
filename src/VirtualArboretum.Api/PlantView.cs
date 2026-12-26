@@ -45,6 +45,9 @@ internal sealed record PlantView
     /// <summary>When it freezes next, if that is within two days and would harm it, or null.</summary>
     public required DateTimeOffset? FrostAt { get; init; }
 
+    /// <summary>The weather it stands in, or null in the greenhouse.</summary>
+    public required WeatherView? Weather { get; init; }
+
     /// <summary>What a seed out of season waits for, or null if it isn't one.</summary>
     public required RestView? Rest { get; init; }
 
@@ -92,6 +95,7 @@ internal sealed record PlantView
             Discoveries = [.. state.DiscoveredTraits.Select(code => new DiscoveryView(code, nameTrait(code)))],
             Spot = visit.Spot.Spot,
             FrostAt = visit.Spot.FrostAt,
+            Weather = visit.Spot.Weather is { } weather ? new WeatherView(weather.Temperature, weather.RainMillimetres, visit.Spot.IsRealWeather) : null,
             Rest = visit.Spot.IsResting ? new RestView(visit.Spot.SproutsFrom) : null,
             Looks = visit.Looks,
             DiedAt = summary.DiedAt,
@@ -117,6 +121,12 @@ internal sealed record PlantView
 /// <param name="IsNeededNow">Whether it is below that line.</param>
 /// <param name="NeededAt">When it will fall below it if nothing is done, or null if that is not in sight.</param>
 internal sealed record MeterView(double Level, double NeedBelow, bool IsNeededNow, DateTimeOffset? NeededAt);
+
+/// <summary>The weather in this hour.</summary>
+/// <param name="Temperature">In °C.</param>
+/// <param name="RainMillimetres">What falls in the hour, as rain or snow.</param>
+/// <param name="IsReal">Whether it comes from the weather service, or is made up.</param>
+internal sealed record WeatherView(decimal Temperature, decimal RainMillimetres, bool IsReal);
 
 /// <summary>A seed waiting for its season.</summary>
 /// <param name="Until">The first day of the season, or null if it never comes there.</param>

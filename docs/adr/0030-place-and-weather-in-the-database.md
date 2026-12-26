@@ -1,6 +1,6 @@
 # 0030. Place, weather and spots in the database
 
-Date: 2026-12-25 · Status: **Proposed**, for Colin to accept with the pull request
+Date: 2026-12-25 · Status: **Accepted** 2026-12-25 (Colin, with PR 35)
 
 The choices themselves were made in ADR 0029 and in `docs/spec/phase-2.md`. This records how the first part (seasons) is built, and the small rules the spec left open.
 

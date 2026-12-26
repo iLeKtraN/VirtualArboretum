@@ -1,4 +1,5 @@
 using System.Globalization;
+using VirtualArboretum.Environment.World;
 using VirtualArboretum.Plant.Core;
 using VirtualArboretum.Plant.Core.Genetics;
 using VirtualArboretum.Plant.Core.Life;
@@ -37,6 +38,9 @@ public sealed class PlantWorld
 
     /// <summary>The world of every plant that isn't outdoors: the same as in Phase 1 (docs/spec/phase-2.md, R6).</summary>
     public IEnvironment Greenhouse { get; }
+
+    /// <summary>Real weather for outdoors. The host fills it; without it weather is made up.</summary>
+    public Forecasts Forecasts { get; } = new();
 
     /// <summary>Whose days and hours notices speak of.</summary>
     public TimeZoneInfo TimeZone { get; }

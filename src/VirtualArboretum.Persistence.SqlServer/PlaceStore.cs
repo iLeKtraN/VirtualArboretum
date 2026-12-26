@@ -25,6 +25,23 @@ public sealed class PlaceStore
         return await ReadPlaceOfAsync(work, gardenerId, cancellationToken);
     }
 
+    /// <summary>The hexagons with a living plant outdoors, each with the first hour that one there has yet to live.</summary>
+    public async Task<Dictionary<Hexagon, DateTimeOffset>> ListPlacesInUseAsync(CancellationToken cancellationToken = default)
+    {
+        var places = await Work.ReadAsync(
+            _connectionString,
+            """
+            SELECT s.zone_code, MIN(p.state_as_of)
+            FROM dbo.plant AS p
+            CROSS APPLY (SELECT TOP (1) zone_code FROM dbo.plant_spot WHERE plant_id = p.plant_id ORDER BY since DESC) AS s
+            WHERE p.is_alive = 1 AND s.zone_code IS NOT NULL
+            GROUP BY s.zone_code;
+            """,
+            reader => (Hexagon.Parse(reader.GetString(0)), reader.GetDateTimeOffset(1)),
+            cancellationToken);
+        return places.ToDictionary();
+    }
+
     /// <summary>Whether a hexagon's climate is known, so that it needn't be asked for again.</summary>
     public async Task<bool> HasClimateAsync(Hexagon hexagon, CancellationToken cancellationToken = default)
     {

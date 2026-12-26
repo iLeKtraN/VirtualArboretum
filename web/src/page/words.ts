@@ -1,5 +1,5 @@
 import type { Looks } from '../drawing/looks';
-import type { CareAction, CauseOfDeath, HistoryLine, Meter, PastPlant, Place, Plant, Seed, Spot, Stage, Trouble } from './api';
+import type { CareAction, CauseOfDeath, HistoryLine, Meter, PastPlant, Place, Plant, Seed, Spot, Stage, Trouble, Weather } from './api';
 
 /** Everything the page says about a plant. Times are in the device's own time zone (SPEC §7.2). */
 
@@ -78,6 +78,13 @@ export function describeNeed(meter: Meter, what: string, now: Date): string {
 }
 
 export const spots: Record<Spot, string> = { greenhouse: 'In the greenhouse', outdoors: 'Outdoors' };
+
+/** Such as "8 °C, light rain". */
+export function describeWeather({ temperature, rainMillimetres }: Weather, region = regionOf(navigator.language)): string {
+  const falls = temperature < 0 ? 'snow' : 'rain';
+  const sky = rainMillimetres < 0.1 ? 'dry' : rainMillimetres < 2.5 ? `light ${falls}` : rainMillimetres < 7.6 ? falls : `heavy ${falls}`;
+  return `${degrees(temperature, region)}, ${sky}`;
+}
 
 /** The frost to come, or nothing. */
 export function describeFrost({ frostAt }: Plant, now: Date): string {

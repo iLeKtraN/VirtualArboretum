@@ -1,3 +1,4 @@
+using VirtualArboretum.Environment.World;
 using VirtualArboretum.Plant.Core.Life;
 
 namespace VirtualArboretum.Persistence.SqlServer;
@@ -20,7 +21,10 @@ public sealed record PlantVisit(
 /// <param name="FrostAt">When it freezes next, if that is within two days and harms it. In a frost, this hour.</param>
 /// <param name="IsResting">Whether it is a seed that waits for its season.</param>
 /// <param name="SproutsFrom">The first day of that season, or null if it isn't resting or never can sprout there.</param>
-public sealed record SpotVisit(Spot Spot, bool IsFreezing, DateTimeOffset? FrostAt, bool IsResting, DateOnly? SproutsFrom);
+/// <param name="Weather">This hour's weather, or null in the greenhouse.</param>
+/// <param name="IsRealWeather">Whether that is real, or made up because none was known.</param>
+public sealed record SpotVisit(
+    Spot Spot, bool IsFreezing, DateTimeOffset? FrostAt, bool IsResting, DateOnly? SproutsFrom, WeatherHour? Weather, bool IsRealWeather);
 
 /// <summary>What came of moving a plant.</summary>
 /// <param name="Outcome">Whether it stands there now.</param>

@@ -7,7 +7,7 @@ import { make, moveTo, setTitle, type View } from './html';
 import { noteLook, type LookedBefore } from './lastLook';
 import { seedPackets } from './planting';
 import { loadLife, Replay } from './replay';
-import { careDone, describeCondition, describeFrost, describeMeter, describeNeed, describeStage, formatTime, nameOf, pastDay, spots } from './words';
+import { careDone, describeCondition, describeFrost, describeMeter, describeNeed, describeStage, describeWeather, formatTime, nameOf, pastDay, spots } from './words';
 
 const refreshMs = 60_000;
 
@@ -40,7 +40,11 @@ export class PlantView implements View {
   private readonly spot = make('p');
   private readonly move = make('button', { type: 'button', onclick: () => void this.moveTo(this.plant?.spot === 'outdoors' ? 'greenhouse' : 'outdoors') });
   private readonly setPlace = make('a', { href: '#place' }, 'Set your place to move it outdoors');
-  private readonly standing = make('section', { class: 'standing', 'aria-label': 'Where it is' }, this.frost, this.spot, this.move, this.setPlace);
+  private readonly realWeather = make('span', {}, 'Weather from ', make('a', { href: 'https://open-meteo.com/' }, 'Open-Meteo'), ' (CC BY 4.0).');
+  private readonly madeUpWeather = make('span', {}, "Made up from the usual climate, because the real weather can't be reached.");
+  private readonly weatherSource = make('p', { class: 'credits' }, this.realWeather, this.madeUpWeather);
+  private readonly standing = make('section', { class: 'standing', 'aria-label': 'Where it is' },
+    this.frost, this.spot, this.move, this.setPlace, this.weatherSource);
   private hasPlace = false;
   private readonly noticesLink = make('a', { href: '#notices' }, 'Notices');
   private readonly journalLink = make('a', {}, 'Journal');
@@ -91,8 +95,8 @@ export class PlantView implements View {
 
     const place = document.activeElement;
     const now = new Date();
-    this.picture.show(plant.looks, plant.id);
-    this.pictureWords.textContent = describe(plant.looks);
+    this.picture.show(plant.looks, plant.id, plant.weather);
+    this.pictureWords.textContent = describe(plant.looks, plant.weather);
     document.documentElement.toggleAttribute('data-night', !plant.looks.isDaylight);
     this.name.textContent = nameOf(plant);
     setTitle(nameOf(plant));
@@ -170,7 +174,10 @@ export class PlantView implements View {
     const isDead = plant.condition === 'dead';
     setText(this.frost, describeFrost(plant, now));
     this.frost.hidden = plant.frostAt === null;
-    this.spot.textContent = isDead ? `It stood ${plant.spot === 'outdoors' ? 'outdoors' : 'in the greenhouse'}.` : `${spots[plant.spot]}.`;
+    this.spot.textContent = isDead ? `It stood ${plant.spot === 'outdoors' ? 'outdoors' : 'in the greenhouse'}.` : `${spots[plant.spot]}.${plant.weather ? ` ${describeWeather(plant.weather)}.` : ''}`;
+    this.weatherSource.hidden = isDead || plant.weather === null;
+    this.realWeather.hidden = !plant.weather?.isReal;
+    this.madeUpWeather.hidden = plant.weather?.isReal ?? true;
     this.move.textContent = plant.spot === 'outdoors' ? 'Move into the greenhouse' : 'Move outdoors';
     this.move.classList.toggle('main-action', plant.frostAt !== null);
     this.move.hidden = isDead || (plant.spot === 'greenhouse' && !this.hasPlace);

@@ -837,6 +837,10 @@ textarea {
   stroke-width: 2.5px;
 }
 
+.standing .credits {
+  flex: 1 0 100%;
+}
+
 .credits {
   font-size: 0.9375rem;
   color: var(--soft-ink);

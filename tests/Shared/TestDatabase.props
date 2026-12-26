@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)TestDatabase.cs;$(MSBuildThisFileDirectory)TestClock.cs" LinkBase="Shared" />
+    <Compile Include="$(MSBuildThisFileDirectory)TestDatabase.cs;$(MSBuildThisFileDirectory)TestClock.cs;$(MSBuildThisFileDirectory)StandInWeather.cs" LinkBase="Shared" />
     <Compile Include="$(MSBuildThisFileDirectory)../VirtualArboretum.Plant.Core.Tests/Genetics/TestGenetics.cs" LinkBase="Shared" />
     <Compile Include="$(MSBuildThisFileDirectory)../VirtualArboretum.Environment.World.Tests/Places.cs" LinkBase="Shared" />
     <!-- The reviewed files themselves, so the tests check what ships. -->

@@ -6,7 +6,7 @@ namespace VirtualArboretum.Api;
 /// Catches up plants whose next event has come, so that the gardener hears about it without looking (ADR 0001, 0016).
 /// Plants don't depend on it: if it stops, notices are only late.
 /// </summary>
-internal sealed partial class PlantWatch(PlantStore plants, TimeProvider clock, ILogger<PlantWatch> log) : BackgroundService
+internal sealed partial class PlantWatch(PlantStore plants, WeatherWatch weather, TimeProvider clock, ILogger<PlantWatch> log) : BackgroundService
 {
     private static readonly TimeSpan Pause = TimeSpan.FromMinutes(1);
 
@@ -15,6 +15,7 @@ internal sealed partial class PlantWatch(PlantStore plants, TimeProvider clock, 
     {
         try
         {
+            await weather.RefreshAsync(cancellationToken);
             foreach (var plant in await plants.FindDuePlantsAsync(cancellationToken))
             {
                 try

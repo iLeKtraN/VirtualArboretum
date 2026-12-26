@@ -1,8 +1,8 @@
 # Specification: Phase 2, Real Time and Place
 
-Version 1.0.1 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.0.2 · Status: **Approved** 2026-12-25 · Owner: Colin
 
-Choices behind it: `../adr/0029-seasons-rain-and-place.md`, `../adr/0030-place-and-weather-in-the-database.md` for how part 1 is built, and `../adr/0018-seed-seasons-and-wild-hotspots.md` for the seed shelf. It adds to the approved Phase 1 spec (`../SPEC.md`). Still one gardener and one living plant at a time.
+Choices behind it: `../adr/0029-seasons-rain-and-place.md`, `../adr/0030-place-and-weather-in-the-database.md` and `../adr/0031-real-weather.md` for how parts 1 and 2 are built, and `../adr/0018-seed-seasons-and-wild-hotspots.md` for the seed shelf. It adds to the approved Phase 1 spec (`../SPEC.md`). Still one gardener and one living plant at a time.
 
 It is built in three parts, each useful alone: **(1)** place, seasons, the two spots and frost, with made-up weather; **(2)** real weather; **(3)** the seed shelf.
 
@@ -134,4 +134,5 @@ Each migration needs Colin's go-ahead for the real database.
 | --- | --- | --- |
 | 0.1 | 2026-12-25 | First draft |
 | 1.0 | 2026-12-25 | Approved by Colin, with six new plants |
+| 1.0.2 | 2026-12-25 | Part 2 built. Its small rules are in ADR 0031 (W1 to W7) |
 | 1.0.1 | 2026-12-25 | Part 1 built. The small rules the spec left open are in ADR 0030 (S1 to S8) |

@@ -24,6 +24,7 @@
   <ItemGroup>
     <!-- The contract tests every environment adapter must pass (ADR 0019, P8). -->
     <Compile Include="../Shared/EnvironmentContractTests.cs" Link="EnvironmentContractTests.cs" />
+    <Compile Include="../Shared/StandInWeather.cs" Link="StandInWeather.cs" />
   </ItemGroup>
 
 </Project>
