@@ -1,5 +1,5 @@
 import type { Looks } from '../drawing/looks';
-import type { CareAction, CauseOfDeath, HistoryLine, Kind, Meter, Origin, PastPlant, Place, Plant, Seed, Spot, Stage, Trouble, Weather } from './api';
+import type { CareAction, CauseOfDeath, HistoryLine, Kind, Meter, Origin, PastPlant, Place, Plant, PlantLabel, Seed, Spot, Stage, Trouble, Weather } from './api';
 
 /** Everything the page says about a plant. Times are in the device's own time zone (SPEC §7.2). */
 
@@ -354,7 +354,8 @@ function describePollen({ way, result, side, other = 'a plant without a name', f
     return result === 'pod' ? 'It had no pod when its flowers ended, so it pollinated itself.' : "Its flowers ended without a pod. It doesn't take its own pollen.";
   }
   if (way === 'by_insects') {
-    return side === 'own' ? `An insect put its own pollen on it${branch}.`
+    return side === 'unknown' ? `An insect brought pollen from an unknown plant${flower === 'branch' ? ' to its mutated branch' : ''}.`
+      : side === 'own' ? `An insect put its own pollen on it${branch}.`
       : side === 'received' ? `An insect brought pollen from ${other}${flower === 'branch' ? ' to its mutated branch' : ''}.`
       : `An insect took pollen from it${flower === 'branch' ? ', from its mutated branch,' : ''} to ${other}.`;
   }
@@ -366,8 +367,9 @@ function describePollen({ way, result, side, other = 'a plant without a name', f
 
 /** Where a bred seed or plant comes from (phase 3, F21). */
 export function describeOrigin({ seedParent, pollenParent, generation, pollinatedAt }: Origin): string {
-  const [seed, pollen] = [seedParent, pollenParent].map(({ name }) => name ?? 'a plant without a name');
-  const parents = seedParent.id === pollenParent.id ? `A seed of ${seed}, with its own pollen.` : `A seed of ${seed}, with pollen from ${pollen}.`;
+  const nameOf = (plant: PlantLabel | null): string => (plant === null ? 'an unknown plant' : plant.name ?? 'a plant without a name');
+  const [seed, pollen] = [nameOf(seedParent), nameOf(pollenParent)];
+  const parents = seedParent.id === pollenParent?.id ? `A seed of ${seed}, with its own pollen.` : `A seed of ${seed}, with pollen from ${pollen}.`;
   return `${parents} Generation ${generation}, pollinated on ${formatDate(new Date(pollinatedAt))}.`;
 }
 

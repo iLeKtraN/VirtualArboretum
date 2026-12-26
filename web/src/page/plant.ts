@@ -25,7 +25,7 @@ export class PlantView implements View {
   private readonly kind = make('p', { class: 'kind' });
   private readonly identify = make('button', { type: 'button', onclick: () => void this.identifyCross() }, 'Identify');
   private readonly identifying = make('div', { class: 'identify' },
-    make('p', {}, 'An insect made this cross, and nobody has identified it yet. Identify it to give it a name.'), this.identify);
+    make('p', {}, 'An insect made this cross, and one of its parents is unknown. Identify it to compare it with the plants you know, and to give it a name.'), this.identify);
   private readonly summary = make('p', { class: 'summary' });
   private readonly condition = make('p', { class: 'condition' });
   private readonly status = make('p', { class: 'status', role: 'status' });
@@ -199,8 +199,9 @@ export class PlantView implements View {
       return;
     }
     await this.run(async () => {
-      const { newCross } = await api.identify(this.plant.id);
-      const words = newCross === null ? 'It was identified before.' : await nameNew(newCross, 'You identified a new cross');
+      const { newCross, plant } = await api.identify(this.plant.id);
+      const parents = plant.kind?.cross?.parents.join(' and ');
+      const words = newCross === null ? 'It was identified before.' : `Its parents are ${parents}. ${await nameNew(newCross, 'You identified a new cross', `Its parents are ${parents}. `)}`;
       this.show(await api.getPlant(this.plant.id));
       this.say(words);
       moveTo(this.status);

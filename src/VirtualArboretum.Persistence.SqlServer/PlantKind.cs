@@ -17,7 +17,8 @@ public sealed record PlantKind(int Generation, KindName? Pure, CrossName? Cross)
     /// <summary>The columns that <see cref="Read"/> takes, for a query with <see cref="JoinsOf"/>.</summary>
     internal static string ColumnsOf(string plant) => $"""
         ISNULL({plant}_pod.generation, 0), {plant}_kind.code, {plant}_kind.name, {plant}_cross.public_id, {plant}_cross.name,
-        ISNULL({plant}_seed_kind.name, {plant}_seed_cross.name), ISNULL({plant}_pollen_kind.name, {plant}_pollen_cross.name),
+        ISNULL({plant}_seed_kind.name, {plant}_seed_cross.name),
+        IIF({plant}_cross.identified_at IS NULL, NULL, ISNULL({plant}_pollen_kind.name, {plant}_pollen_cross.name)),
         IIF({plant}_cross.identified_at IS NULL, 0, 1)
         """;
 
@@ -35,6 +36,11 @@ public sealed record PlantKind(int Generation, KindName? Pure, CrossName? Cross)
     /// <summary>The same for the seeds of a pollination, which the query calls the name with <c>_pod</c> behind it.</summary>
     internal static string JoinsOfSeeds(string seeds) => JoinsOfSeeds(seeds, $"{seeds}_pod.kind_code");
 
+    /// <summary>
+    /// Whether the gardener doesn't know yet where the pollen came from: insects brought it from another plant, and the cross isn't identified.
+    /// </summary>
+    internal bool HidesPollenOf(Guid pollenPlant, Guid seedPlant) => Cross is { IsIdentified: false } && pollenPlant != seedPlant;
+
     /// <summary>Its name, or null for a plant from a genome that is no founder's.</summary>
     public string? Name => Pure?.Name ?? Cross?.Name;
 
@@ -43,7 +49,7 @@ public sealed record PlantKind(int Generation, KindName? Pure, CrossName? Cross)
         reader.IsDBNull(first + 1) ? null : new KindName(reader.GetString(first + 1), reader.GetString(first + 2)),
         reader.IsDBNull(first + 3)
             ? null
-            : new CrossName(reader.GetGuid(first + 3), reader.GetString(first + 4), reader.GetString(first + 5), reader.GetString(first + 6),
+            : new CrossName(reader.GetGuid(first + 3), reader.GetString(first + 4), reader.GetString(first + 5), Work.TextOrNull(reader, first + 6),
                 reader.GetInt32(first + 7) == 1));
 
     // Crosses are looked up by index, for the same reason as in Pods.
@@ -61,9 +67,9 @@ public sealed record PlantKind(int Generation, KindName? Pure, CrossName? Cross)
 /// <param name="Id">Names it outside the database.</param>
 /// <param name="Name">What the gardener calls it, or a made-up name.</param>
 /// <param name="SeedParent">The kind or cross that bore its first seeds.</param>
-/// <param name="PollenParent">The kind or cross that the pollen came from then.</param>
+/// <param name="PollenParent">The kind or cross that the pollen came from then. Null until the cross is identified (ADR 0036, B19).</param>
 /// <param name="IsIdentified">Whether the gardener made or identified it. Otherwise only insects did, and it can't be named yet.</param>
-public sealed record CrossName(Guid Id, string Name, string SeedParent, string PollenParent, bool IsIdentified);
+public sealed record CrossName(Guid Id, string Name, string SeedParent, string? PollenParent, bool IsIdentified);
 
 /// <summary>One of the kinds from the seed shelf.</summary>
 /// <param name="Code">The founder's code.</param>

@@ -679,6 +679,8 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, await NameAsync((string)made["id"]!, "Too Soon"));
         await LiveUntilAsync(child, plant => (bool)plant["openFlowers"]!["plant"]!);
         Assert.False((bool)(await GetAsync($"/api/garden/{child}"))["plant"]!["kind"]!["cross"]!["isIdentified"]!);
+        Assert.Null((await GetAsync($"/api/garden/{child}"))["plant"]!["kind"]!["cross"]!["parents"]![1]);
+        Assert.Null((await GetAsync($"/api/plants/{child}"))["origin"]!["pollenParent"]);
         Assert.Equal(HttpStatusCode.NotFound, await IdentifyAsync(Guid.NewGuid().ToString()));
         var identified = await PostAsync($"/api/garden/{child}/identify", new { });
         Assert.Equal((string)made["id"]!, (string)identified["newCross"]!["id"]!);

@@ -134,10 +134,26 @@ public class InsectTests(TestDatabase database)
         var child = (await Store.PlantBredAsync(gardener, pod.Id, 1, cancellationToken: Token)).PublicId!.Value;
         Assert.Null(await Crossings.IdentifyAsync(await database.AddGardenerAsync(), child, _clock.Now, Token));
         Assert.Null(await Crossings.IdentifyAsync(gardener, white, _clock.Now, Token));
-        Assert.Equal(cross with { IsIdentified = true }, await Crossings.IdentifyAsync(gardener, child, _clock.Now, Token));
+
+        // Until then only the plant that bears the pod is known, and the other one's journal says nothing (B19).
+        var giver = bearer.Key == white ? amber : white;
+        Assert.Null(pod.Pollen);
+        Assert.Null(cross.PollenParent);
+        Assert.Null((await Garden.FindOriginAsync(child, Token))!.PollenParent);
+        Assert.Contains("\"side\":\"unknown\"", await JournalAsync(bearer.Key));
+        Assert.DoesNotContain("\"other\"", await JournalAsync(bearer.Key));
+        Assert.DoesNotContain("\"gave\"", await JournalAsync(giver));
+        var identified = (await Crossings.IdentifyAsync(gardener, child, _clock.Now, Token))!;
+        Assert.Equal(cross with { IsIdentified = true, PollenParent = identified.PollenParent }, identified);
+        Assert.Equal(["Tall amber", "White button"], new[] { identified.SeedParent, identified.PollenParent }.Order());
+        Assert.Equal(giver, (await Garden.FindOriginAsync(child, Token))!.PollenParent!.Id);
+        Assert.Contains("\"side\":\"gave\"", await JournalAsync(giver));
         Assert.Null(await Crossings.IdentifyAsync(gardener, child, _clock.Now, Token));
         Assert.Equal(NamingOutcome.Named, await Crossings.RenameAsync(gardener, cross.Id, "Bee's Choice", Token));
         Assert.Equal("Bee's Choice", (await Garden.FindPlantAsync(gardener, child, Token))!.Kind.Name);
+
+        async Task<string> JournalAsync(Guid plant) => string.Join('\n', (await Garden.ReadHistoryAsync(gardener, plant, Token))!
+            .Where(entry => entry.Event?.Kind == HistoryEntry.Pollinated).Select(entry => entry.Event!.Detail));
     }
 
     // Making it by hand is another way to get to know it.

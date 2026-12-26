@@ -83,7 +83,7 @@ Colin asked whether rejecting its own pollen could be in a plant's genes. It can
 - **B16.** Insects start in the hour in which the program first runs with them. *Instead:* from the day each plant was planted, so that pods would appear in a past that was already seen.
 - **B17.** An insect's visit sends no notice. The pod shows on the plant's page and in both journals. *Instead:* a notice for each pod, or only for a new cross.
 - **B18.** A cross can be identified only on a plant in flower. Making the same cross by hand identifies it too, and asks for a name. *Instead:* identify it at any stage, before there is anything to tell it by.
-- **B19.** The parents of a cross are shown before it is identified. *Instead:* "Unknown parents" until then, though the pod already says where the pollen came from.
+- **B19.** (Colin's idea, 2026-12-26) The plant that bears a pod is always known. Which other plant an insect brought the pollen from stays unknown until the cross is identified: on the pod, the seeds, the plants grown from them and in the journals. Identifying compares the cross with the plants of the garden and names the other parent. In a garden it always finds it, because insects only fly between its own plants. If the same cross came about both ways round, the two pods together give the answer away, which is a clue to find. *Instead:* show both parents at once; or let the gardener pick the other parent from a list first, which can still be added.
 - **B20.** The insects' numbers are in a file of their own, `rules/garden-rules.json`, without versions. What has happened is stored, so a new number counts only for hours that weren't worked out yet, and no plant's own life or replay changes. *Instead:* a new version of the plants' rules for each change.
 
 ## Decision 5. What a cross is called
@@ -105,7 +105,7 @@ At first a cross of two kinds was to be named after both, and any later generati
 
 - A made-up name is two ordinary words, such as "Quiet Harbour". It never repeats in a garden and hints at nothing: no colours, no hidden traits, no words from the seven kinds.
 - No two crosses of a gardener share a name, and none is called like one of the seven kinds. An empty name gives the made-up one back.
-- The two parents stand below the name: "White button × Tall amber". A cross has no Latin name.
+- The two parents stand below the name: "White button × Tall amber", or "White button × unknown" while the cross isn't identified (B19). A cross has no Latin name.
 - Until an insects' cross is identified it keeps its made-up name. It can't be renamed before that. Identifying gives it its first name, and renaming corrects it later.
 - Names belong to the gardener's own garden. In Phase 4 whoever first identifies an unknown cross in a park or another place that no gardener owns may suggest its name, and a community poll settles the official one. In a gardener's own garden only they may, even if they haven't yet (Colin, 2026-12-26; W15).
 

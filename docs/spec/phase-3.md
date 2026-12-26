@@ -190,7 +190,7 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
-| 1.2.1 | 2026-12-26 | F15 and identifying a cross built; no rule changed. Small rules B16 to B20 in ADR 0036 |
+| 1.2.1 | 2026-12-26 | F15 and identifying a cross built. Small rules B16 to B20 in ADR 0036; by B19 (Colin) the plant that insects brought the pollen from stays unknown until the cross is identified (F21, F24) |
 | 1.2 | 2026-12-26 | F24: crosses have names of their own, given by the gardener or made up (Colin; ADR 0036, Decision 5). F27 follows it |
 | 1.1.1 | 2026-12-26 | F14 and F16 to F24 built; no rule changed. Small rules B10 to B15 in ADR 0036 |
 | 1.1 | 2026-12-26 | F16: a gene can make a plant reject its own pollen (Colin; ADR 0036) |

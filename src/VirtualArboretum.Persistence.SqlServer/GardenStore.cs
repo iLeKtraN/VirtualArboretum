@@ -215,16 +215,21 @@ public sealed class GardenStore
             WHERE p.gardener_id = @gardener_id AND p.place_code IS NOT NULL {(plantId is null ? "" : "AND p.public_id = @plant_id")}
             ORDER BY o_pod.pollination_id;
             """,
-            reader => (Plant: reader.GetGuid(8), Pod: new PlantPod(
-                reader.GetGuid(9),
-                reader.IsDBNull(10) ? null : reader.GetByte(10),
-                !reader.IsDBNull(11),
-                new PlantLabel(reader.GetGuid(12), Work.TextOrNull(reader, 13) ?? PlantKind.Read(reader, 0).Name),
-                !reader.IsDBNull(14),
-                Pods.WayOf(reader.GetString(15)),
-                reader.GetDateTimeOffset(16),
-                Work.TextOrNull(reader, 17)?.Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToList() ?? [],
-                PlantKind.Read(reader, 18))),
+            reader =>
+            {
+                var (plant, pollen, seeds) = (reader.GetGuid(8), reader.GetGuid(12), PlantKind.Read(reader, 18));
+                var isHidden = seeds.HidesPollenOf(pollen, plant);
+                return (Plant: plant, Pod: new PlantPod(
+                    reader.GetGuid(9),
+                    reader.IsDBNull(10) ? null : reader.GetByte(10),
+                    !reader.IsDBNull(11),
+                    isHidden ? null : new PlantLabel(pollen, Work.TextOrNull(reader, 13) ?? PlantKind.Read(reader, 0).Name),
+                    !isHidden && !reader.IsDBNull(14),
+                    Pods.WayOf(reader.GetString(15)),
+                    reader.GetDateTimeOffset(16),
+                    Work.TextOrNull(reader, 17)?.Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToList() ?? [],
+                    seeds));
+            },
             cancellationToken,
             plantId is { } id ? [("@gardener_id", gardenerId), ("@plant_id", id)] : [("@gardener_id", gardenerId)]);
         return rows.ToLookup(row => row.Plant, row => row.Pod);
@@ -254,39 +259,46 @@ public sealed class GardenStore
             {PlantKind.JoinsOf("giver")}
             {where};
             """,
-            reader => new Origin(
-                reader.GetGuid(0),
-                PlantKind.Read(reader, 1),
-                new PlantLabel(reader.GetGuid(10), Work.TextOrNull(reader, 11) ?? PlantKind.Read(reader, 12).Name),
-                new PlantLabel(reader.GetGuid(20), Work.TextOrNull(reader, 21) ?? PlantKind.Read(reader, 22).Name),
-                reader.GetDateTimeOffset(9)),
+            reader =>
+            {
+                var (kind, bearer, giver) = (PlantKind.Read(reader, 1), reader.GetGuid(10), reader.GetGuid(20));
+                return new Origin(
+                    reader.GetGuid(0),
+                    kind,
+                    new PlantLabel(bearer, Work.TextOrNull(reader, 11) ?? PlantKind.Read(reader, 12).Name),
+                    kind.HidesPollenOf(giver, bearer) ? null : new PlantLabel(giver, Work.TextOrNull(reader, 21) ?? PlantKind.Read(reader, 22).Name),
+                    reader.GetDateTimeOffset(9));
+            },
             cancellationToken,
             parameters);
 
-    // It stands in both journals (F14).
+    // It stands in both journals (F14). While a cross isn't identified, only in that of the plant that bears it, and without the other's name.
     private Task<List<HistoryEntry>> ReadPollenAsync(Guid publicId, CancellationToken cancellationToken) => Work.ReadAsync(
         _connectionString,
         $"""
         SELECT {PlantKind.ColumnsOf("other")}, o.pollinated_at, o.way_code, IIF(o.pod_number IS NULL, 0, 1), IIF(o.plant_id = p.plant_id, 1, 0),
-               IIF(o.plant_id = o.pollen_plant_id, 1, 0), other.name, IIF(o.plant_id = p.plant_id, o.branch_key, o.pollen_branch_key)
+               IIF(o.plant_id = o.pollen_plant_id, 1, 0), other.name, IIF(o.plant_id = p.plant_id, o.branch_key, o.pollen_branch_key),
+               IIF(o.plant_id <> o.pollen_plant_id AND o.bred_cross_id IS NOT NULL AND c.identified_at IS NULL, 1, 0)
         FROM dbo.plant AS p
         JOIN dbo.pollination AS o ON p.plant_id IN (o.plant_id, o.pollen_plant_id)
         JOIN dbo.plant AS other ON other.plant_id = IIF(o.plant_id = p.plant_id, o.pollen_plant_id, o.plant_id)
+        LEFT JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
         {PlantKind.JoinsOf("other")}
         WHERE p.public_id = @public_id
+          AND (o.plant_id = p.plant_id OR o.bred_cross_id IS NULL OR c.identified_at IS NOT NULL)
         ORDER BY o.pollinated_at, o.pollination_id;
         """,
         reader =>
         {
             var at = reader.GetDateTimeOffset(8);
-            var isOwn = reader.GetInt32(12) == 1;
+            var (isOwn, isHidden) = (reader.GetInt32(12) == 1, reader.GetInt32(15) == 1);
             var detail = new JsonObject
             {
                 ["way"] = reader.GetString(9),
                 ["result"] = reader.GetInt32(10) == 1 ? "pod" : "rejected",
-                ["side"] = isOwn ? "own" : reader.GetInt32(11) == 1 ? "received" : "gave",
+                ["side"] = isOwn ? "own" : isHidden ? "unknown" : reader.GetInt32(11) == 1 ? "received" : "gave",
             };
-            if (!isOwn && (Work.TextOrNull(reader, 13) ?? PlantKind.Read(reader, 0).Name) is { } other)
+            if (!isOwn && !isHidden && (Work.TextOrNull(reader, 13) ?? PlantKind.Read(reader, 0).Name) is { } other)
             {
                 detail["other"] = other;
             }
@@ -351,23 +363,23 @@ public sealed record PlantSummary(
 /// <param name="Id">Names it outside the database.</param>
 /// <param name="Number">Which of the plant's pods it became, from 1, or null if the plant rejected its own pollen.</param>
 /// <param name="IsOnBranch">Whether the pod is on the mutated branch.</param>
-/// <param name="Pollen">The plant the pollen came from, which can be the same one.</param>
+/// <param name="Pollen">The plant the pollen came from, which can be the same one. Null while an insects' cross isn't identified.</param>
 /// <param name="IsPollenFromBranch">Whether it came from that plant's mutated branch.</param>
 /// <param name="Way">How it got there.</param>
 /// <param name="PollinatedAt">When.</param>
 /// <param name="Kept">The numbers of the seeds that were kept.</param>
 /// <param name="Seeds">What kind of plant its seeds are.</param>
 public sealed record PlantPod(
-    Guid Id, int? Number, bool IsOnBranch, PlantLabel Pollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt, IReadOnlyList<int> Kept,
+    Guid Id, int? Number, bool IsOnBranch, PlantLabel? Pollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt, IReadOnlyList<int> Kept,
     PlantKind Seeds);
 
 /// <summary>Where a bred seed comes from (F21). All of it was known to the gardener before the seed was.</summary>
 /// <param name="Pod">Names the pod outside the database.</param>
 /// <param name="Kind">What a plant from it is called after.</param>
 /// <param name="SeedParent">The plant that bore the pod.</param>
-/// <param name="PollenParent">The plant that the pollen came from.</param>
+/// <param name="PollenParent">The plant that the pollen came from. Null while an insects' cross isn't identified.</param>
 /// <param name="PollinatedAt">When.</param>
-public sealed record Origin(Guid Pod, PlantKind Kind, PlantLabel SeedParent, PlantLabel PollenParent, DateTimeOffset PollinatedAt);
+public sealed record Origin(Guid Pod, PlantKind Kind, PlantLabel SeedParent, PlantLabel? PollenParent, DateTimeOffset PollinatedAt);
 
 /// <summary>One line of a plant's history: something that happened, or something the gardener did.</summary>
 public sealed record HistoryEntry(DateTimeOffset OccurredAt, PlantEvent? Event, CareAction? Care)
