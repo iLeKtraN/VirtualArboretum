@@ -95,7 +95,7 @@ Tailscale has to be on to open the page, but not to get notices. `tailscale serv
 
 - `Plants:TimeZone` in the API's `appsettings.json` decides when the plants' day is (06:00 to 18:00 there). Set it before the first real seed is planted: a later change alters days a living plant is still to be caught up on.
 - On the host the API needs `ConnectionStrings__VirtualArboretum` and `Gardener__PasswordHash`, and for web push `Push__PublicKey`, `Push__PrivateKey` and `Push__Contact`, outgoing HTTPS to the push services, and a page served over HTTPS. Outside development its sign-in cookie is sent over HTTPS only.
-- Only on the host: `Host__KeysFolder` keeps the keys that protect the sign-in cookie, so that an update doesn't sign every device out. `Host__LogsFolder` writes log files. `Host__IsBehindProxy` takes the visitor's address from the program in front, so that visitors don't share one limit on password tries; only use it where nothing else can reach the API.
+- Only on the host: `Host__KeysFolder` keeps the keys that protect the sign-in cookie, so that an update doesn't sign every device out. `Host__LogsFolder` writes log files. `Host__BackupsFolder` is where to look for the last good backup; the API's user has to be able to read it. `Host__IsBehindProxy` takes the visitor's address from the program in front, so that visitors don't share one limit on password tries; only use it where nothing else can reach the API.
 
 ## Database migrations
 
@@ -165,4 +165,5 @@ What the gardener did after the backup is lost with a restore. The plant is then
 - `docker compose ps` shows each container's state. `api` is unhealthy when it can't reach its database, `backup` when the last good backup is more than 26 hours old.
 - `/health` answers `Healthy`, or `Unhealthy` with status 503. It needs no sign-in and says nothing else.
 - The API's log is one file a day in the `logs` volume, kept for 14 days: `docker compose exec api ls /data/logs`. `docker compose logs <container>` shows the others.
-- Nobody is told when something fails (KNOWN-GAPS G20).
+- The gardener gets a notice when the last good backup is more than 26 hours old, and again every 7 days while that lasts (ADR 0027). `docker compose logs backup` says what went wrong. The first look is an hour after the API starts.
+- Nobody is told when the API or the computer is down (KNOWN-GAPS G20); the page not opening says so.

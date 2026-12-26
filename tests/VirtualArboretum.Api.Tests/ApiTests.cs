@@ -425,6 +425,67 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheGardenerHearsThatBackupsHaveStopped()
+    {
+        var folder = Directory.CreateTempSubdirectory("arboretum-backups");
+        try
+        {
+            await SignInAsync(_page, Password);
+            await PostAsync("/api/push/devices", new { subscription = _pushService.Subscription });
+            await using var host = Start(PasswordHash).WithWebHostBuilder(host => host.UseSetting("Host:BackupsFolder", folder.FullName));
+            host.Services.GetRequiredService<Gardener>().Id = _program.Services.GetRequiredService<Gardener>().Id;
+            var watch = host.Services.GetRequiredService<BackupWatch>();
+            var file = Path.Combine(folder.FullName, "last-good");
+
+            await File.WriteAllTextAsync(file, "", Token);
+            BackUp();
+            await LookAfterAsync(TimeSpan.FromHours(26));
+            Assert.Empty(await ReadNoticesAsync());
+
+            // Once, however often it looks, and again after 7 days.
+            await LookAfterAsync(TimeSpan.FromHours(1));
+            await Sender.SendDueAsync(Token);
+            await LookAfterAsync(TimeSpan.FromDays(6));
+            Assert.Equal(["The last good one was 1 day ago. Look at the backup container's log on the host."], await ReadNoticesAsync());
+            Assert.Equal("Backups have stopped", (string)JsonNode.Parse(Assert.Single(_pushService.Messages).Text)!["title"]!);
+            await LookAfterAsync(TimeSpan.FromDays(1));
+            Assert.Equal(2, (await ReadNoticesAsync()).Count);
+
+            // A good backup calls off what wasn't sent yet, and the next failure is told anew.
+            BackUp();
+            await LookAfterAsync(TimeSpan.Zero);
+            await Sender.SendDueAsync(Token);
+            Assert.Single(_pushService.Messages);
+            File.Delete(file);
+            await LookAfterAsync(TimeSpan.FromDays(8));
+            var told = await ReadNoticesAsync();
+            Assert.StartsWith("There has never been a good one.", told[0]);
+
+            // Not to someone who doesn't want to hear about the arboretum.
+            object[] rules = [new { channel = "in_app", category = "arboretum", kind = (string?)null, minLevel = "info", isEnabled = false },
+                new { channel = "web_push", category = "arboretum", kind = (string?)null, minLevel = "info", isEnabled = false }];
+            Assert.Equal(HttpStatusCode.NoContent, (await _page.PutAsJsonAsync("/api/notices/settings", new { rules }, Token)).StatusCode);
+            await LookAfterAsync(TimeSpan.FromDays(8));
+            Assert.Equal(told, await ReadNoticesAsync());
+
+            void BackUp() => File.SetLastWriteTimeUtc(file, _clock.Now.UtcDateTime);
+
+            async Task LookAfterAsync(TimeSpan time)
+            {
+                _clock.Now += time;
+                await watch.CheckAsync(Token);
+            }
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+
+        async Task<List<string>> ReadNoticesAsync() =>
+            [.. (await GetAsync("/api/notices"))["notices"]!.AsArray().Select(notice => (string)notice!["body"]!)];
+    }
+
+    [Fact]
     public async Task ANoticeIsSentAsSoonAsItIsWritten()
     {
         await SignInAsync(_page, Password);

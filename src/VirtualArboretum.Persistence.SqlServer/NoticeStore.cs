@@ -2,9 +2,11 @@ using System.Data;
 
 namespace VirtualArboretum.Persistence.SqlServer;
 
-/// <summary>A gardener's notices and which ones they want (ADR 0016). <see cref="PlantStore"/> writes them.</summary>
+/// <summary>A gardener's notices and which ones they want (ADR 0016). <see cref="PlantStore"/> writes those about plants.</summary>
 public sealed class NoticeStore
 {
+    private static readonly TimeSpan BackupReminder = TimeSpan.FromDays(7);
+
     private readonly string _connectionString;
     private readonly string _channels; // email joins these once it is built
 
@@ -82,6 +84,54 @@ public sealed class NoticeStore
         var isFound = await update.ExecuteNonQueryAsync(cancellationToken) == 1;
         await work.CommitAsync(cancellationToken);
         return isFound;
+    }
+
+    /// <summary>
+    /// Tells the gardener that backups have stopped, unless they were told since the last good one and less than 7 days ago
+    /// (ADR 0027). <see cref="PushStore"/> finds what is to be sent.
+    /// </summary>
+    /// <param name="gardenerId">Whom to tell.</param>
+    /// <param name="lastGood">When the last good backup was made, or null if there never was one.</param>
+    /// <param name="now">World time.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task TellBackupsStoppedAsync(long gardenerId, DateTimeOffset? lastGood, DateTimeOffset now, CancellationToken cancellationToken = default)
+    {
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        await using (var find = work.Command("""
+            SELECT TOP (1) 1 FROM dbo.notice
+            WHERE gardener_id = @gardener_id AND kind_code = @kind_code AND occurred_at > @told_since;
+            """))
+        {
+            find.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
+            find.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = NoticeText.BackupFailed;
+            var reminder = now - BackupReminder;
+            Work.AddTime(find, "@told_since", lastGood > reminder ? lastGood : reminder);
+            if (await find.ExecuteScalarAsync(cancellationToken) is not null)
+            {
+                return;
+            }
+        }
+
+        await NoticeWriter.WriteAsync(
+            work, gardenerId, source: null, now, NoticeText.BackupsStopped(now - lastGood), canPush: true, now, cancellationToken);
+        await work.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>Calls off what is still to be sent about backups, now that there is a good one again. The list keeps it.</summary>
+    public async Task CallOffBackupNoticeAsync(long gardenerId, CancellationToken cancellationToken = default)
+    {
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        await using var update = work.Command("""
+            UPDATE d
+            SET status_code = 'cancelled', next_attempt_at = NULL
+            FROM dbo.notice_delivery AS d WITH (READPAST)
+            JOIN dbo.notice AS n WITH (READPAST) ON n.notice_id = d.notice_id
+            WHERE d.status_code = 'pending' AND n.gardener_id = @gardener_id AND n.kind_code = @kind_code;
+            """);
+        update.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
+        update.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = NoticeText.BackupFailed;
+        await update.ExecuteNonQueryAsync(cancellationToken);
+        await work.CommitAsync(cancellationToken);
     }
 
     /// <summary>Everything there is to choose from, in the order to show it.</summary>

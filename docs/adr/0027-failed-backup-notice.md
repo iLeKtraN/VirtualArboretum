@@ -1,8 +1,8 @@
 # 0027. A notice when backups fail
 
-Date: 2026-12-25 · Status: **Proposed**
+Date: 2026-12-25 · Status: **Accepted** 2026-12-25 (Colin chose 1A and 2A; the smaller points are accepted with the pull request that builds them)
 
-Would close G20 (`KNOWN-GAPS.md`) for backups. Nothing is built until it is accepted. Builds on ADR 0016 (notices) and ADR 0026 (hosting).
+Closes G20 (`KNOWN-GAPS.md`) for backups. Builds on ADR 0016 (notices) and ADR 0026 (hosting).
 
 ## Context
 
@@ -52,5 +52,5 @@ It takes work away: nobody has to remember to look.
 
 - Migration `0012_backup_notice.sql`: category `arboretum` (sort 40) and kind `backup_failed` (sort 130). Lookup rows only.
 - The API stops at start-up when its kinds don't match the database (ADR 0011), so migration and program are updated together. On the separate PC the update steps do that. **On the main PC the migration has to be applied, with a backup first, before the API is started again from the new version.**
-- `NoticeWriter` has to write a notice without a plant.
+- `NoticeWriter` can write a notice without a plant.
 - Spec §7.6 gains a line and goes to v1.1.0. G20 stays open only for a computer that is down.

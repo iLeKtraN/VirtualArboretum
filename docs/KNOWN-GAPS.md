@@ -7,7 +7,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | # | Gap | Blocks | Notes |
 | --- | --- | --- | --- |
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
-| G20 | Nobody is told when a backup fails or the API is down; it shows only in `docker compose ps`. Should the gardener get a notice about a failed backup? That would be a new kind of notice | Hosting | ADR 0026; options in ADR 0027 (proposed) |
+| G20 | Nobody is told when the API or the whole computer is down; the page not opening is the only sign. An outside service could tell (ADR 0027, option 1C). Failed backups are covered | Hosting | ADR 0026, ADR 0027 |
 
 ## Open: World layer (Phases 2–5, deferred)
 

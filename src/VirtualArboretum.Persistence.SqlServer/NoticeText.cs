@@ -14,13 +14,24 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
 {
     private const string Wilting = "wilting"; // the event is called wilted
 
+    /// <summary>The one kind that isn't about a plant (ADR 0027).</summary>
+    public const string BackupFailed = "backup_failed";
+
     /// <summary>Every kind of notice, for comparing with <c>notice_kind</c>.</summary>
     public static IEnumerable<string> Kinds =>
     [
         PlantEventKinds.NeedsWater, PlantEventKinds.NeedsFood, PlantEventKinds.Stressed, Wilting, PlantEventKinds.Dying,
         PlantEventKinds.Recovered, PlantEventKinds.Died, PlantEventKinds.StageChanged, PlantEventKinds.Dormant,
-        PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose,
+        PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed,
     ];
+
+    /// <summary>The notice that backups have stopped.</summary>
+    /// <param name="sinceLastGood">How long ago the last good one was, or null if there never was one.</param>
+    public static NoticeText BackupsStopped(TimeSpan? sinceLastGood) => new(
+        BackupFailed,
+        "Backups have stopped",
+        (sinceLastGood is { } time ? $"The last good one was {(time.Days == 1 ? "1 day" : $"{time.Days} days")} ago." : "There has never been a good one.")
+            + " Look at the backup container's log on the host.");
 
     /// <summary>The notice for an event, or null for a milestone, which is only told in the history (ADR 0017).</summary>
     /// <param name="item">What happened.</param>

@@ -15,7 +15,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## In progress
 
-- ADR 0027 (a notice when backups fail) **proposed** 2026-12-25: 1A (the API looks), 2A (a new category, migration 0012). Waits for Colin.
+- ADR 0027 (a notice when backups stop) **accepted** 2026-12-25: 1A (the API looks), 2A (a new category); built, Spec v1.1.0. **Migration 0012 is not applied to the real database. The API stops at start-up without it, so before the API on the main PC is started from this version: back up, then apply 0012 (needs Colin's go-ahead).**
 - ADR 0026 (hosting) **accepted** 2026-12-25: Colin's main PC while developing (Tailscale in front of what runs now), then a separate PC Colin has (containers, Express, backups). Steps for the phone are in `DEPLOYMENT.md`, "On a phone". Open: that PC's processor, memory, and Linux or Windows.
 - ADR 0025 (natural differences between plants) **accepted** 2026-12-24: 1B, 2B (5%), I1 to I6; built. No migration.
 - ADR 0024 (drawing the plant) **accepted** 2026-12-24: 1A, 2A, 3A (botanical), 4A, 5A, 6B, 7B, D1 to D8; Spec §6 approved. The looks, the seed packet and the time zone setting (`Plants:TimeZone`, America/Los_Angeles) are built, and so are the drawing and the page around it (sign in, planting, care, names, past plants, history). So are notices on the page and the service worker.
@@ -42,6 +42,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 | Date | Decision | Where recorded |
 | --- | --- | --- |
+| 2026-12-25 | The API tells the gardener when backups have stopped, as a notice in a category of its own | `adr/0027-failed-backup-notice.md` |
 | 2026-12-25 | Hosting: main PC now, a separate PC later; private through Tailscale; containers with SQL Server Express | `adr/0026-hosting.md` |
 | 2026-12-25 | Engagement features and their principles agreed; replay, journal and guesses in a new Phase 1b, others in Phases 3 and 4 | `spec/engagement.md` |
 | 2026-12-24 | Plants with the same genes differ by about 5% in height, flowering day and lifespan; not inherited | `adr/0025-natural-differences.md` |
@@ -146,4 +147,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-25 | Claude | Merged PR 25. Colin approved §9: Spec v1.0.0. Drafted proposed ADR 0026 (hosting); all 97 database and API tests pass on SQL Server 2025 Express held to 2 GB |
 | 2026-12-25 | Claude | Merged PR 26, which accepted ADR 0026. Wrote the steps for reaching the page from a phone |
 | 2026-12-25 | Claude | Merged PR 27. Built `deploy/`: containers, nightly backup with a restore check, restore, and the API's host settings. Tried start, planting, backup, restore, a damaged backup, an update and a crash on a scratch database |
-| 2026-12-25 | Claude | Merged PR 28. Drafted proposed ADR 0027 (a notice when backups fail) |
+| 2026-12-25 | Claude | Merged PR 28. Drafted ADR 0027 (a notice when backups stop); Colin chose 1A and 2A. Built it with migration 0012 (not applied). Tried in the containers on a scratch database: silent with a fresh backup, one notice with an old one |

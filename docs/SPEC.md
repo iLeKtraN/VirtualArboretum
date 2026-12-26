@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.0.0 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.0 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -328,6 +328,8 @@ The list of notices, a count of unread ones, and settings by channel, kind and l
 
 A device can be added to get notices when the page is closed, and removed again. It is told only what still holds: news found late, or answered by care before it was sent, stays in the list but isn't sent. Tapping a notice on a device opens the plant.
 
+One kind isn't about a plant: on the host, the gardener is told when there has been no good backup for more than 26 hours, and again every 7 days while that lasts (ADR 0027).
+
 ### 7.7 For everyone
 
 Every meter and state also reads as text, colour is never the only sign, and everything works from a keyboard. When a view opens, or the button just used goes away, the keyboard's place moves to the heading or line that says where the gardener is now. The browser's tab is named after what is on show.
@@ -482,3 +484,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 0.28.0 | 2026-12-25 | §9 drafted with proof for each criterion and put forward for approval |
 | 0.28.1 | 2026-12-25 | §7.7: where the keyboard's place goes, and tab names. §9: W5 met |
 | 1.0.0 | 2026-12-25 | §9 approved by Colin, and with it every section of the Phase 1 spec |
+| 1.1.0 | 2026-12-25 | §7.6: a notice when backups have stopped (ADR 0027) |
