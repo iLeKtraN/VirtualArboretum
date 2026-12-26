@@ -1,7 +1,9 @@
 using Microsoft.Data.SqlClient;
+using VirtualArboretum.Environment.Fixed;
 using VirtualArboretum.Environment.World;
 using VirtualArboretum.Environment.World.Tests;
 using VirtualArboretum.Plant.Core.Life;
+using VirtualArboretum.Plant.Core.Tests.Genetics;
 using VirtualArboretum.Tests.Shared;
 using Climates = VirtualArboretum.Environment.World.Tests.Places;
 
@@ -109,6 +111,47 @@ public class OutdoorTests(TestDatabase database)
     }
 
     // R4 and R5, with the journal's lines for them.
+    // R17 to R21: real weather counts where it is known, the rest is made up, and what has passed stays as it was.
+    [Fact]
+    public async Task RealWeatherCountsUntilItHasPassed()
+    {
+        var gardener = await database.AddGardenerAsync();
+        var (place, climate) = (Hexagon.Parse("84be0e3ffffffff"), Climates.Singapore.Climate); // a hexagon no other test has weather in
+        await SetPlaceAsync(gardener, (place, climate));
+        var world = new PlantWorld([TestGenetics.Catalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment());
+        var store = new PlantStore(database.ConnectionString, world, _clock);
+        var plant = (await store.PlantFounderAsync(gardener, "annual-01", 0, spot: Spot.Outdoors, cancellationToken: Token)).PublicId!.Value;
+        Assert.Contains(place, (await Places().ListPlacesInUseAsync(Token)).Keys);
+
+        // Dry for a day and then unknown.
+        var start = new DateTimeOffset(2027, 4, 10, 9, 0, 0, TimeSpan.Zero);
+        var dry = new WeatherHour(21.5m, 0, 0.2m);
+        world.Forecasts.Put(place, new Forecast(_clock.Now, start, Enumerable.Range(0, 24).ToDictionary(hour => start.AddHours(hour), _ => dry)));
+        _clock.Now = start.AddHours(23.5);
+        var visit = (await store.CatchUpAsync(plant, Token))!;
+        Assert.Equal((dry, true), (visit.Spot.Weather, visit.Spot.IsRealWeather));
+
+        _clock.Now = start.AddHours(30.5);
+        visit = (await store.CatchUpAsync(plant, Token))!;
+        Assert.False(visit.Spot.IsRealWeather);
+        Assert.Equal((place, climate).Outdoors().WeatherAt(_clock.Now), visit.Spot.Weather);
+        Assert.Equal([("made_up", 6), ("open_meteo", 24)], await SourcesAsync());
+
+        // A new forecast changes what is to come, and what the plant will need, but nothing it has lived.
+        var before = visit.Needs.WaterAt!.Value;
+        var rainy = new WeatherHour(21.5m, 1, 0.05m);
+        world.Forecasts.Put(place, new Forecast(_clock.Now, start, Enumerable.Range(0, 24 * 10).ToDictionary(hour => start.AddHours(hour), _ => rainy)));
+        visit = (await store.CatchUpAsync(plant, Token))!;
+        Assert.Equal((rainy, true), (visit.Spot.Weather, visit.Spot.IsRealWeather));
+        Assert.True(visit.Needs.WaterAt is not { } later || later > before.AddDays(3));
+        Assert.Equal([("made_up", 6), ("open_meteo", 24)], await SourcesAsync());
+        Assert.True((await store.ReplayAsync(plant, Token))!.IsExact);
+
+        async Task<IEnumerable<(string, int)>> SourcesAsync() => (await database.RowsAsync(
+            "SELECT source_code, COUNT(*) FROM dbo.weather_hour WHERE zone_code = @zone GROUP BY source_code ORDER BY source_code;", ("@zone", place.Code)))
+            .Select(row => ((string)row[0], (int)row[1]));
+    }
+
     [Fact]
     public async Task MovesCountFromTheirHourAndStandInTheHistory()
     {

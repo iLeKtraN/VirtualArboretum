@@ -1,4 +1,5 @@
 import type { Looks, Mimicry, Part } from './looks';
+import { showsFrost, showsRain, type Weather } from './weather';
 
 const numbers = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const count = (value: number, one: string, many = `${one}s`): string => `${numbers[value] ?? value} ${value === 1 ? one : many}`;
@@ -10,7 +11,13 @@ const likeness: Record<Mimicry['pattern'], string> = {
 };
 
 /** The picture in words (SPEC §6.7), for those who can't see it. */
-export function describe(looks: Looks): string {
+export function describe(looks: Looks, weather: Weather | null = null): string {
+  const rain = weather !== null && showsRain(weather) ? ' It is raining.' : '';
+  const frost = weather !== null && showsFrost(weather) ? ' There is frost on the ground.' : '';
+  return describePlant(looks) + rain + frost;
+}
+
+function describePlant(looks: Looks): string {
   if (looks.heightCm <= 0) {
     return 'A seed on the soil.';
   }

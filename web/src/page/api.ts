@@ -19,6 +19,15 @@ export interface Meter {
   neededAt: string | null;
 }
 
+/** This hour's weather, in °C and millimetres. */
+export interface Weather {
+  temperature: number;
+  /** Rain, or snow as water. */
+  rainMillimetres: number;
+  /** Whether it comes from the weather service, or is made up because that couldn't be asked. */
+  isReal: boolean;
+}
+
 export interface Plant {
   id: string;
   name: string | null;
@@ -34,6 +43,8 @@ export interface Plant {
   spot: Spot;
   /** When it freezes next, if that is within two days and would harm it. */
   frostAt: string | null;
+  /** Null in the greenhouse. */
+  weather: Weather | null;
   /** Only for a seed out of season. `until` is a date such as "2027-05-08", or null if the season never comes. */
   rest: { until: string | null } | null;
   looks: Looks;

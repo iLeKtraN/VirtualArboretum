@@ -2,6 +2,7 @@ import './picture.css';
 import { describe } from './describe';
 import type { Looks } from './looks';
 import { drawPlant, height, width } from './plant';
+import { drawWeather, type Weather } from './weather';
 
 const changeMs = 1200;
 const staysClosedMs = 6000;
@@ -13,6 +14,7 @@ const closingMs = (speed: number): number => 1800 - 1500 * speed;
 export class PlantPicture {
   readonly element: SVGSVGElement;
   private shown: { id: string; looks: Looks; night: number } | null = null;
+  private weather: Weather | null = null;
   private frame = 0;
   private reopening = 0;
   private readonly stillness = matchMedia('(prefers-reduced-motion: reduce)');
@@ -25,17 +27,22 @@ export class PlantPicture {
   }
 
   /** Shows the plant as it is now. A plant already on show changes gently; another one simply takes its place. */
-  show(looks: Looks, id: string): void {
+  show(looks: Looks, id: string, weather: Weather | null = null): void {
     cancelAnimationFrame(this.frame);
-    this.element.setAttribute('aria-label', describe(looks));
+    this.element.setAttribute('aria-label', describe(looks, weather));
 
     const before = this.shown;
     const night = looks.isDaylight ? 0 : 1;
+    const isSameWeather = drawWeather(this.weather, night) === drawWeather(weather, night);
+    this.weather = weather;
     if (before?.id !== id || this.stillness.matches || document.hidden) {
       this.draw(looks, id, night);
       return;
     }
     if (before.night === night && JSON.stringify(before.looks) === JSON.stringify(looks)) {
+      if (!isSameWeather) {
+        this.draw(looks, id, night);
+      }
       return;
     }
 
@@ -56,6 +63,7 @@ export class PlantPicture {
 
   /** Draws one picture of a replay. What it shows is told by `describeAs`, once it stands still. */
   set(looks: Looks, id: string): void {
+    this.weather = null; // a replay is of the plant alone
     this.draw(looks, id, looks.isDaylight ? 0 : 1);
   }
 
@@ -79,7 +87,7 @@ export class PlantPicture {
     this.shown = { id, looks, night };
     this.element.style.setProperty('--moving-since', `${-performance.now() / 1000}s`);
     const falling = this.element.querySelector('.falling');
-    this.element.innerHTML = drawPlant(looks, id, night); // only shapes made from numbers, never text from outside
+    this.element.innerHTML = drawPlant(looks, id, night) + drawWeather(this.weather, night); // only shapes made from numbers, never text from outside
     if (falling !== null) {
       this.element.append(falling);
     }

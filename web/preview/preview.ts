@@ -1,23 +1,33 @@
 // Shows the drawing with made-up looks, without the API: `npm run dev`, then open /preview/.
 import { PlantPicture } from '../src/drawing/picture';
+import type { Weather } from '../src/drawing/weather';
 import { samples } from './samples';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const [stage, sample, plantId] = [get('stage'), get<HTMLSelectElement>('sample'), get<HTMLInputElement>('plant-id')];
+const weather = get<HTMLSelectElement>('weather');
+const weathers: Record<string, Weather | null> = {
+  None: null,
+  'Light rain': { temperature: 12, rainMillimetres: 1 },
+  'Heavy rain': { temperature: 12, rainMillimetres: 12 },
+  Frost: { temperature: -3, rainMillimetres: 0 },
+};
 
 const picture = new PlantPicture();
 stage.append(picture.element);
 sample.append(...Object.keys(samples).map((name) => new Option(name)));
 sample.value = 'Full bloom';
+weather.append(...Object.keys(weathers).map((name) => new Option(name)));
 
 function show(): void {
   const looks = samples[sample.value]!;
-  picture.show(looks, plantId.value);
+  picture.show(looks, plantId.value, weathers[weather.value]);
   stage.classList.toggle('is-night', !looks.isDaylight);
   get('words').textContent = picture.element.getAttribute('aria-label');
 }
 
 sample.addEventListener('change', show);
+weather.addEventListener('change', show);
 plantId.addEventListener('input', show);
 get('touch').addEventListener('click', () => picture.touch());
 picture.element.addEventListener('click', () => picture.touch());

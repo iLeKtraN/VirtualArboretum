@@ -499,7 +499,9 @@ public sealed class PlantStore
                 canFreeze && weather.IsFreezing,
                 canFreeze ? stored.Surroundings.NextFrost(now) : null,
                 isResting,
-                isResting ? climate!.NextGrowingSeason(outdoors!.LocalDate(now), _world.CurrentRules.Outdoors!.SeasonFrom) : null));
+                isResting ? climate!.NextGrowingSeason(outdoors!.LocalDate(now), _world.CurrentRules.Outdoors!.SeasonFrom) : null,
+                outdoors?.WeatherAt(now),
+                outdoors?.IsForecast(StepGrid.AtOrBefore(now)) == true));
     }
 
     // Locks the gardener's row, so that two requests can't both find no living plant.

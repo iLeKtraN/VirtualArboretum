@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { newRequestId, type HistoryLine, type Meter, type PastPlant, type Place, type Plant } from './api';
-import { describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeSeason, describeNeed, describeSize, describeStage, partOfDay } from './words';
+import { describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeSeason, describeNeed, describeSize, describeStage, describeWeather, partOfDay } from './words';
 
 // A Thursday, in the time zone of whoever runs the tests.
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute);
@@ -68,6 +68,17 @@ test('frost is announced, and then it is there', () => {
   expect(frost(null)).toBe('');
   expect(frost(at(25, 3).toISOString())).toBe('Frost is expected tonight. It harms the plant from the first hour.');
   expect(frost(at(24, 14).toISOString())).toBe('It is freezing outdoors.');
+});
+
+test.each([
+  [8.4, 0, '8 °C, dry'],
+  [8.4, 0.3, '8 °C, light rain'],
+  [15, 3, '15 °C, rain'],
+  [28, 12, '28 °C, heavy rain'],
+  [-0.4, 1, '0 °C, light snow'],
+])('weather of %s degrees with %s mm', (temperature, rainMillimetres, words) => {
+  expect(describeWeather({ temperature, rainMillimetres, isReal: true }, 'NO')).toBe(words);
+  expect(describeWeather({ temperature: 10, rainMillimetres: 0, isReal: true }, 'US')).toBe('50 °F, dry');
 });
 
 describe('a place', () => {

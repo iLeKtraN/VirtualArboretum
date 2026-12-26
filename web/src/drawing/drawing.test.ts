@@ -4,6 +4,7 @@ import { describe } from './describe';
 import type { Looks } from './looks';
 import { drawPlant } from './plant';
 import { variationOf } from './variation';
+import { drawWeather } from './weather';
 
 const bloom = samples['Full bloom']!;
 const count = (drawing: string, part: string) => drawing.split(part).length - 1;
@@ -76,6 +77,23 @@ group('the words', () => {
     ['Double white branch', 'A plant about 65 cm tall, seven pairs of leaves, three buds, seven red flowers. One branch is different: double white flowers.'],
     ['Cut branch', 'A plant about 65 cm tall, seven pairs of leaves, three buds, seven red flowers. A stub where a branch was cut.'],
   ])('%s', (name, words) => expect(describe(samples[name]!)).toBe(words));
+});
+
+group('the weather', () => {
+  const at = (temperature: number, rainMillimetres: number) => ({ temperature, rainMillimetres });
+
+  test('shows rain and frost, and snow only as frost', () => {
+    expect(drawWeather(null, 0) + drawWeather(at(8, 0), 0)).toBe('');
+    expect(count(drawWeather(at(8, 5), 0), 'l-1.6 16')).toBeGreaterThan(count(drawWeather(at(8, 1), 0), 'l-1.6 16'));
+    expect(drawWeather(at(-2, 1), 1)).toMatch(/frost-on-ground(?!.*class="rain")/);
+    expect(drawWeather(at(-2, 9), 0.5) + drawWeather(at(2, 9), 0.5)).not.toMatch(/NaN|undefined/);
+  });
+
+  test('is in the words', () => {
+    expect(describe(samples.Seed!, at(8, 1))).toBe('A seed on the soil. It is raining.');
+    expect(describe(samples.Seed!, at(-1, 0))).toBe('A seed on the soil. There is frost on the ground.');
+    expect(describe(samples.Seed!, at(8, 0))).toBe('A seed on the soil.');
+  });
 });
 
 test('variation is spread evenly from -1 to 1', () => {

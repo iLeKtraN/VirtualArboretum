@@ -5,8 +5,8 @@ using VirtualArboretum.Plant.Core.Rules;
 namespace VirtualArboretum.Environment.World;
 
 /// <summary>
-/// Outdoors in one hexagon: the real sun, and the weather hour by hour (docs/spec/phase-2.md). Known hours come from the
-/// host; any other is made up, so that every hour has an answer.
+/// Outdoors in one hexagon: the real sun, and the weather hour by hour (docs/spec/phase-2.md). Settled hours come from the
+/// host, then those of the forecast; any other is made up, so that every hour has an answer.
 /// </summary>
 public sealed class OutdoorEnvironment : IEnvironment
 {
@@ -16,24 +16,31 @@ public sealed class OutdoorEnvironment : IEnvironment
     private readonly Climate _climate;
     private readonly OutdoorRules _rules;
     private readonly IReadOnlyDictionary<DateTimeOffset, WeatherHour> _known;
+    private readonly IReadOnlyDictionary<DateTimeOffset, WeatherHour>? _forecast;
     private readonly MadeUpWeather _madeUp;
 
     /// <param name="place">The hexagon.</param>
     /// <param name="climate">What is usual there.</param>
     /// <param name="rules">How weather becomes what a plant feels.</param>
-    /// <param name="known">The hours whose weather is known, by when they start.</param>
-    public OutdoorEnvironment(Hexagon place, Climate climate, OutdoorRules rules, IReadOnlyDictionary<DateTimeOffset, WeatherHour> known)
+    /// <param name="known">The hours whose weather is settled, by when they start.</param>
+    /// <param name="forecast">Real weather for hours that aren't settled, if there is any.</param>
+    public OutdoorEnvironment(
+        Hexagon place, Climate climate, OutdoorRules rules, IReadOnlyDictionary<DateTimeOffset, WeatherHour> known, Forecast? forecast = null)
     {
         ArgumentNullException.ThrowIfNull(place);
         ArgumentNullException.ThrowIfNull(climate);
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(known);
         (_place, _climate, _rules, _known) = (place, climate, rules, known);
+        _forecast = forecast?.Hours;
         _madeUp = new MadeUpWeather(place, climate);
     }
 
-    /// <summary>Whether an hour's weather came from the host.</summary>
+    /// <summary>Whether an hour's weather is settled.</summary>
     public bool IsKnown(DateTimeOffset hour) => _known.ContainsKey(hour);
+
+    /// <summary>Whether there is real weather for an hour in the forecast.</summary>
+    public bool IsForecast(DateTimeOffset hour) => _forecast?.ContainsKey(hour) == true;
 
     /// <summary>The date by the sun there, by which the season goes.</summary>
     public DateOnly LocalDate(DateTimeOffset worldTime) => DateOnly.FromDateTime(MadeUpWeather.LocalTime(_place, worldTime));
@@ -42,7 +49,9 @@ public sealed class OutdoorEnvironment : IEnvironment
     public WeatherHour WeatherAt(DateTimeOffset worldTime)
     {
         var hour = StepGrid.AtOrBefore(worldTime);
-        return _known.TryGetValue(hour, out var known) ? known : _madeUp.At(hour);
+        return _known.TryGetValue(hour, out var known) ? known
+            : _forecast is not null && _forecast.TryGetValue(hour, out var coming) ? coming
+            : _madeUp.At(hour);
     }
 
     /// <inheritdoc />

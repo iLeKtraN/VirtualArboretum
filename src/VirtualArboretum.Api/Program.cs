@@ -49,6 +49,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(new GardenStore(connectionString));
 builder.Services.AddSingleton(new PlaceStore(connectionString));
 builder.Services.AddSingleton(_ => new PowerClimate());
+builder.Services.AddSingleton(_ => new OpenMeteo());
 builder.Services.AddSingleton(services => new PlantStore(connectionString, world, services.GetRequiredService<TimeProvider>(), deliveries.Writer));
 builder.Services.AddSingleton(services => new NoteStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new GuessStore(
@@ -56,6 +57,8 @@ builder.Services.AddSingleton(services => new GuessStore(
 builder.Services.AddSingleton(services => new PushStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(new NoticeStore(connectionString, hasPush: pushSettings is not null));
 builder.Services.AddSingleton<Gardener>();
+builder.Services.AddSingleton<WeatherWatch>();
+builder.Services.AddHostedService(services => services.GetRequiredService<WeatherWatch>()); // first, so that plants find weather
 builder.Services.AddSingleton<PlantWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<PlantWatch>());
 if (pushSettings is not null)
