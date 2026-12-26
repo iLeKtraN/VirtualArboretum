@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.22 · Draft · Phase 1 focus
+Version 0.23 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -133,7 +133,7 @@ Migrations: forward-only SQL files in `db/migrations/`, applied by `src/VirtualA
 
 Dependencies: `dbup-sqlserver` 7.2.0 and `Microsoft.Extensions.Configuration.UserSecrets` / `.EnvironmentVariables` (migrations runner only, ADR 0006), plus a security pin of `System.Security.Cryptography.Pkcs` 10.0.16 over the vulnerable transitive 9.0.11 from `Microsoft.Data.SqlClient` 6.1.4 (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7). A repo-level `nuget.config` lets `dbup-core` and `dbup-sqlserver` through package source mapping.
 
-`VirtualArboretum.Persistence.SqlServer` (ADR 0022) uses plain SQL through `Microsoft.Data.SqlClient` 6.1.4, the version the runner already gets through DbUp, with the same `Pkcs` pin. `PlantStore` plants, records care and catches up, each in one transaction that locks the plant's row first and also writes the events and the notices they lead to. `GardenStore` and `NoticeStore` read and change what is around the plant. `PlantStore.ReplayAsync` works a life out again from the care log and stores nothing (ADR 0028).
+`VirtualArboretum.Persistence.SqlServer` (ADR 0022) uses plain SQL through `Microsoft.Data.SqlClient` 6.1.4, the version the runner already gets through DbUp, with the same `Pkcs` pin. `PlantStore` plants, records care and catches up, each in one transaction that locks the plant's row first and also writes the events and the notices they lead to. `GardenStore` and `NoticeStore` read and change what is around the plant. `PlantStore.ReplayAsync` works a life out again from the care log and stores nothing (ADR 0028). `NoteStore` keeps the gardener's notes, the only rows about a plant that can be edited and deleted.
 
 `VirtualArboretum.Api` (ADR 0023) uses ASP.NET Core's own cookie sign-in, password hasher and rate limiter. Its one package is `Lib.Net.Http.WebPush` 3.3.1 (MIT), with `Lib.Net.Http.EncryptedContentEncoding` 2.1.1 behind it: it encrypts and signs messages for the browsers' push services (ADR 0016). `nuget.config` lets `Lib.Net.Http.*` through. It carries every catalogue and rules file with it.
 

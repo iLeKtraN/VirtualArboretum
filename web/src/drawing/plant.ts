@@ -28,6 +28,14 @@ export function drawPlant(looks: Looks, id: string, night = looks.isDaylight ? 0
   return drawSoil(palette) + place(width / 2, ground, 0, plant);
 }
 
+/** A plant pressed for the journal: without soil, and in a frame that fits its size. */
+export function drawPressed(looks: Looks, id: string): { frame: string; shapes: string } {
+  const tall = Math.max(70, pixels(looks.heightCm) * 1.2 + 25);
+  const wide = tall * 0.85;
+  const shapes = place(width / 2, ground, 0, new Drawing(looks, variationOf(id), new Palette(0)).draw());
+  return { frame: [width / 2 - wide / 2, ground + tall * 0.07 - tall, wide, tall].map((value) => Math.round(value)).join(' '), shapes };
+}
+
 /** Tall plants are drawn smaller, so that a seedling can be seen and a giant still fits. */
 const pixels = (cm: number): number => (470 * cm) / (cm + 40);
 

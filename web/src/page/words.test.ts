@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { newRequestId, type HistoryLine, type Meter, type Plant } from './api';
-import { describeCondition, describeEvent, describeMeter, describeNeed, describeStage, partOfDay } from './words';
+import { newRequestId, type HistoryLine, type Meter, type PastPlant, type Plant } from './api';
+import { describeCondition, describeEvent, describeMeter, describeNeed, describeSize, describeStage, partOfDay } from './words';
 
 // A Thursday, in the time zone of whoever runs the tests.
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute);
@@ -63,4 +63,11 @@ test('request ids are UUIDs, each different', () => {
   const ids = Array.from({ length: 50 }, newRequestId);
   expect(new Set(ids).size).toBe(50);
   ids.forEach((id) => expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/));
+});
+
+test('the head of a journal tells age and height', () => {
+  const plant: PastPlant = { id: '', name: null, plantedAt: at(4, 14).toISOString(), stage: 'flowering', diedAt: null, causeOfDeath: null };
+  expect(describeSize(plant, 44.6, now)).toBe('It is 20 days old, and 45 cm at its tallest.');
+  expect(describeSize({ ...plant, diedAt: at(5, 15).toISOString() }, 0.2, now)).toBe('It lived 1 day.');
+  expect(describeSize({ ...plant, diedAt: at(20, 15).toISOString() }, 70, now)).toBe('It lived 16 days and reached 70 cm.');
 });

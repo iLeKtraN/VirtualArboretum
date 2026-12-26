@@ -52,8 +52,9 @@ ASP.NET Core minimal APIs, answering in JSON (confirms assumption A2).
 | `POST /api/plant` | Plants a seed. Refused while a plant is alive |
 | `POST /api/plant/care` | Water, feed, prune or touch, with a request id so that a repeated tap counts once |
 | `GET /api/plants` | Past plants, newest first |
-| `GET /api/plants/{id}` | One plant with its history |
+| `GET /api/plants/{id}` | One plant with its history and the gardener's notes |
 | `GET /api/plants/{id}/replay` | What could be seen of it at every hour of its life (ADR 0028) |
+| `PUT`, `PATCH`, `DELETE /api/plants/{id}/notes/{noteId}` | Adds, changes or deletes a note; the page makes up the id, so sending one twice keeps one (ADR 0028) |
 | `PUT /api/plants/{id}/name` | Names a plant, or takes its name away (added while building, G16) |
 
 ## Small rules

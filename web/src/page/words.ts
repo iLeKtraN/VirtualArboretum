@@ -134,6 +134,27 @@ export function describePast(plant: PastPlant): string {
   return `${planted} to ${died}. ${reached[plant.stage]}, and died${cause}.`;
 }
 
+/** The size and age of a plant, living or dead, for the head of its journal. */
+export function describeSize(plant: PastPlant, greatestHeightCm: number, now: Date): string {
+  const until = plant.diedAt === null ? now.getTime() : Date.parse(plant.diedAt);
+  const days = Math.floor((until - Date.parse(plant.plantedAt)) / 86_400_000);
+  const age = days <= 0 ? 'less than a day' : count(days, 'day');
+  const height = Math.round(greatestHeightCm);
+  return plant.diedAt === null
+    ? `It is ${age} old${height < 1 ? '' : `, and ${height} cm at its tallest`}.`
+    : `It lived ${age}${height < 1 ? '' : ` and reached ${height} cm`}.`;
+}
+
+/** What a pressed drawing shows. */
+export const pressedStages: Record<Stage, string> = {
+  seed: 'Seed',
+  seedling: 'Seedling',
+  vegetative: 'In leaf',
+  flowering: 'In flower',
+  seeding: 'Setting seed',
+  senescent: 'In old age',
+};
+
 const reached: Record<Stage, string> = {
   seed: 'Never sprouted',
   seedling: 'Got as far as a seedling',

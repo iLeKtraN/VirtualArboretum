@@ -54,6 +54,15 @@ describe('a life played back', () => {
     expect(life.changesSince(start + 238 * hour)).toBe('');
   });
 
+  test('is pressed once for each stage that is over', () => {
+    const at = (hours: number, stage: string, opened = 0, spent = 0) =>
+      ({ at: iso(hours), stage, looks: { heightCm: hours, flowers: { buds: 0, opened, spent, pods: 0 } } }) as unknown as Moment;
+    const grown = new Timeline([at(0, 'seed'), at(1, 'seedling'), at(2, 'seedling'), at(3, 'flowering', 2), at(4, 'flowering', 5, 1), at(5, 'flowering', 5, 4), at(6, 'seeding', 5, 5), at(7, 'seeding', 5, 5)], []);
+    expect(grown.pressings(false).map((moment) => moment.looks.heightCm)).toEqual([2, 4]);
+    expect(grown.pressings(true).map((moment) => moment.looks.heightCm)).toEqual([2, 4, 6]); // dead at 7, so 6 was its last hour
+    expect(grown.greatestHeightCm).toBe(7);
+  });
+
   test('takes 30 seconds for a life and 5 to 10 for an absence', () => {
     expect(playingMs(life, life.start)).toBe(30_000);
     expect(playingMs(life, life.end - 8 * hour)).toBe(5000);

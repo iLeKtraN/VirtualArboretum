@@ -1,7 +1,7 @@
 import { describe } from '../drawing/describe';
 import { between, PlantPicture } from '../drawing/picture';
-import { api, SignedOutError } from './api';
-import { make, once } from './html';
+import { api, type HistoryLine, type Moment } from './api';
+import { make } from './html';
 import { Timeline } from './timeline';
 
 const wholeLifeMs = 30_000;
@@ -112,37 +112,27 @@ export class Replay {
   }
 }
 
-/** Gets what a replay needs, or null while the plant has nothing to show yet. */
-export async function loadLife(plantId: string): Promise<{ timeline: Timeline; isExact: boolean } | null> {
-  const [{ moments, isExact }, { history }] = await Promise.all([api.getReplay(plantId), api.getHistory(plantId)]);
-  return moments.length < 2 ? null : { timeline: new Timeline(moments, history), isExact };
+export interface Life {
+  timeline: Timeline;
+  isExact: boolean;
+}
+
+/** Null while the plant has nothing to show yet. */
+export const lifeOf = ({ moments, isExact }: { moments: Moment[]; isExact: boolean }, history: readonly HistoryLine[]): Life | null =>
+  moments.length < 2 ? null : { timeline: new Timeline(moments, history), isExact };
+
+export async function loadLife(plantId: string): Promise<Life | null> {
+  const [replay, { history }] = await Promise.all([api.getReplay(plantId), api.getHistory(plantId)]);
+  return lifeOf(replay, history);
 }
 
 /** A button that turns into the replay of a whole life. */
-export function replayOffer(plantId: string, onSignedOut: () => void): HTMLElement {
-  const status = make('p', { class: 'problem', role: 'status' });
-  const button = make('button', { type: 'button', class: 'main-action', onclick: () => void once(button, play) }, 'Play its life');
-  const place = make('div', { class: 'replay-place' }, button, status);
+export function replayOffer(plantId: string, { timeline, isExact }: Life): HTMLElement {
+  const place = make('div', { class: 'replay-place' }, make('button', { type: 'button', class: 'main-action', onclick: () => {
+    const replay = new Replay(plantId, timeline, isExact);
+    place.replaceChildren(replay.element);
+    replay.button.focus();
+    replay.start();
+  } }, 'Play its life'));
   return place;
-
-  async function play(): Promise<void> {
-    status.textContent = '';
-    try {
-      const life = await loadLife(plantId);
-      if (life === null) {
-        status.textContent = "It has only just been planted, so there's nothing to play yet.";
-        return;
-      }
-      const replay = new Replay(plantId, life.timeline, life.isExact);
-      place.replaceChildren(replay.element);
-      replay.button.focus();
-      replay.start();
-    } catch (error) {
-      if (error instanceof SignedOutError) {
-        onSignedOut();
-      } else {
-        status.textContent = "The replay didn't load. Try again in a moment.";
-      }
-    }
-  }
 }

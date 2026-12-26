@@ -45,6 +45,7 @@ builder.Services.AddSingleton(world);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(new GardenStore(connectionString));
 builder.Services.AddSingleton(services => new PlantStore(connectionString, world, services.GetRequiredService<TimeProvider>(), deliveries.Writer));
+builder.Services.AddSingleton(services => new NoteStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new PushStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(new NoticeStore(connectionString, hasPush: pushSettings is not null));
 builder.Services.AddSingleton<Gardener>();
@@ -89,6 +90,7 @@ app.MapHealthChecks("/health"); // to anyone, and says no more than one word
 var api = app.MapGroup("/api").RequireAuthorization();
 SignIn.Map(api);
 PlantRequests.Map(api);
+NoteRequests.Map(api);
 NoticeRequests.Map(api);
 PushRequests.Map(api, pushSettings);
 
