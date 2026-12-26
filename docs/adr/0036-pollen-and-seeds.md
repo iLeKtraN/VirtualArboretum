@@ -2,7 +2,7 @@
 
 Date: 2026-12-26 · Status: **Proposed**, for Colin to decide
 
-The Phase 3 spec (`docs/spec/phase-3.md`, F14 to F29) says what breeding does. This asks how it is worked out and kept, and one thing the spec left open: how busy the insects are. Nothing in Decisions 1 to 3 is built yet. How a seed gets its genes is built (the last section), because the spec had settled it.
+The Phase 3 spec (`docs/spec/phase-3.md`, F14 to F29) says what breeding does. This asks how it is worked out and kept, and two things the spec left open: how busy the insects are, and how often a plant pollinates itself. Nothing in Decisions 1 to 4 is built yet. How a seed gets its genes is built (the last section), because the spec had settled it.
 
 ## Decision 1. When the insects' visits are worked out
 
@@ -34,10 +34,23 @@ A plant flowers for about three to six days. That is some 35 hours of daylight t
 
 It is a number in the rules file, so it can be changed later for hours that haven't happened yet.
 
+## Decision 4. How often a plant pollinates itself
+
+Raised by Colin's notes on self-pollination, 2026-12-26. Real plants do it in two ways: inside one flower, or from one flower to another on the same plant. Many others can't, because they reject their own pollen or because their flowers' shape or timing prevents it. The spec already has the first way as a last resort: a plant without a pod when its flowers end bears one of its own (F16). It also lets a gardener do it by hand (F14).
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. Only as a last resort. Insects bring a plant's own pollen only if nothing else is in flower outdoors | The most crosses, so the most surprises | Not how insects behave: they mostly go on to the next flower of the same plant |
+| **B. As A, and half of the insects' visits bring pollen from another flower of the same plant (recommended)** | Both ways exist, as in nature. With Decision 3 B a plant has about one pod of its own and one cross. Lines come true more easily, which varieties need (F26) | Fewer surprise crosses |
+| C. As B, and some kinds reject their own pollen, by a gene | The most realistic. A reason to grow two plants | The seven kinds are fixed, and F16 promises each a pod, so the spec would change. A plant alone would leave no seeds |
+| D. As B, and lines that pollinate themselves for generations grow weaker | True of many plants that normally cross | Works against naming a variety, which needs two generations bred within a line. Annuals that often pollinate themselves suffer little from it |
+
+C fits the shrub better than the annuals: it lives for years, so it can wait for a partner. If Colin wants it, it belongs in the shrub's own ADR (part 3; KNOWN-GAPS W9).
+
 ## Small rules
 
 - **B1.** A plant has an open flower from its first flower until its seeding stage begins, while it is alive and in its place.
-- **B2.** An insect brings pollen from any other outdoor plant with an open flower, each with the same chance. If there is no other, it brings the plant's own.
+- **B2.** Half of the visits bring the plant's own pollen (Decision 4). The others bring it from any other outdoor plant with an open flower, each with the same chance. If there is no other, it is the plant's own too.
 - **B3.** A mutated branch with a flower counts like a flower of its own, for insects too. The rest of the plant has three times its share.
 - **B4.** Pods are filled in the order the pollen came, by hand or by insect. When there are four, no more pollen is taken.
 - **B5.** The plant's page shows how many pods it has and which plant each pollen came from. The pods in the drawing stay as they are, so that no picture of a past life changes.
