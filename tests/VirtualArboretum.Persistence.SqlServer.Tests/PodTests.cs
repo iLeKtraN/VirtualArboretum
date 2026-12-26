@@ -26,7 +26,7 @@ public class PodTests(TestDatabase database)
         Assert.Equal(PollinationOutcome.Pollinated, await PollinateAsync(gardener, white, amber, request));
         Assert.Equal(PollinationOutcome.Pollinated, await PollinateAsync(gardener, white, amber, request)); // the first answer got lost
         var pod = Assert.Single(await PodsAsync(gardener, white));
-        Assert.Equal((1, amber, "Bert", PollinationWay.ByHand), (pod.Number, pod.Pollen.Id, pod.Pollen.Name, pod.Way));
+        Assert.Equal((1, amber, "Bert", PollinationWay.ByHand), (pod.Number, pod.Pollen!.Id, pod.Pollen.Name, pod.Way));
         Assert.Empty(await PodsAsync(gardener, amber));
         Assert.Contains("\"side\":\"received\",\"other\":\"Bert\"", Assert.Single(await PollenInJournalAsync(gardener, white)));
         Assert.Contains("\"side\":\"gave\",\"other\":\"White button\"", Assert.Single(await PollenInJournalAsync(gardener, amber)));
@@ -73,7 +73,7 @@ public class PodTests(TestDatabase database)
         // Its own offspring is the same cross, whatever it looks like.
         await LiveUntilAsync(LifeStage.Seeding, gardener, child);
         var own = Assert.Single(await PodsAsync(gardener, child));
-        Assert.Equal((child, PollinationWay.ByItself), (own.Pollen.Id, own.Way));
+        Assert.Equal((child, PollinationWay.ByItself), (own.Pollen!.Id, own.Way));
         await KeepAsync(gardener, child, own.Id, 2);
         var second = (await Seeds.ListBredAsync(gardener, Token))[0].Origin.Kind;
         Assert.Equal((2, cross), (second.Generation, second.Cross));

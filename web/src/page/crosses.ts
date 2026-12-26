@@ -5,8 +5,8 @@ import { go, make, once } from './html';
 const later = 'You can change it at any time.';
 
 /** Offers to name a cross that the gardener has just come to know (phase 3, F24). Returns what to say about it. */
-export async function nameNew({ id, name }: { id: string; name: string }, title = 'You made a new cross'): Promise<string> {
-  let words = `Name it if you like. Leave the name empty to call it ${name}. ${later}`;
+export async function nameNew({ id, name }: { id: string; name: string }, title = 'You made a new cross', found = ''): Promise<string> {
+  let words = `${found}Name it if you like. Leave the name empty to call it ${name}. ${later}`;
   let given = '';
   for (;;) {
     const answer = (await askCrossName(title, words, given))?.trim();

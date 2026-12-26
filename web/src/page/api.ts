@@ -39,7 +39,8 @@ export interface Kind {
 /** A cross of two kinds or crosses. The one that bore its first seeds is the first parent. */
 export interface Cross {
   id: string;
-  parents: [string, string];
+  /** The second one is null until the cross is identified. */
+  parents: [string, string | null];
   /** False while only insects have made it. Until then it can't be named. */
   isIdentified: boolean;
 }
@@ -89,7 +90,8 @@ export interface PlantLabel {
 export interface Pod {
   id: string;
   isOnBranch: boolean;
-  pollen: PlantLabel;
+  /** Null while a cross that insects made isn't identified. */
+  pollen: PlantLabel | null;
   isOwnPollen: boolean;
   isPollenFromBranch: boolean;
   way: 'by_hand' | 'by_itself' | 'by_insects';
@@ -107,7 +109,8 @@ export interface Origin {
   /** 1 for a seed of two plants from the shelf. */
   generation: number;
   seedParent: PlantLabel;
-  pollenParent: PlantLabel;
+  /** Null as for a pod. */
+  pollenParent: PlantLabel | null;
   pollinatedAt: string;
 }
 

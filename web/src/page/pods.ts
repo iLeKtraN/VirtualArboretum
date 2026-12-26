@@ -38,7 +38,7 @@ function ripeness(plant: Plant, isDead: boolean): string {
 const ways: Record<Pod['way'], string> = { by_hand: 'by hand on ', by_insects: 'brought by insects on ', by_itself: '' };
 
 function describePod(pod: Pod): string {
-  const from = `${pod.isOwnPollen ? 'Its own pollen' : `Pollen from ${pod.pollen.name ?? 'a plant without a name'}`}${pod.isPollenFromBranch ? ', from its mutated branch' : ''}`;
+  const from = `${pod.isOwnPollen ? 'Its own pollen' : `Pollen from ${pod.pollen === null ? 'an unknown plant' : pod.pollen.name ?? 'a plant without a name'}`}${pod.isPollenFromBranch ? ', from its mutated branch' : ''}`;
   const kept = pod.kept.length === 0 ? ''
     : pod.kept.length === seedsInAPod ? ' You kept all three seeds.'
     : ` You kept ${count(pod.kept.length, 'seed')}.`;

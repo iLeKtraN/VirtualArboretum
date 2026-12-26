@@ -159,6 +159,7 @@ test.each([
   [{ way: 'by_hand', result: 'pod', side: 'own' }, 'You put its own pollen on it.'],
   [{ way: 'by_hand', result: 'rejected', side: 'own' }, "You put its own pollen on it, but it doesn't take that."],
   [{ way: 'by_itself', result: 'pod', side: 'own' }, 'It had no pod when its flowers ended, so it pollinated itself.'],
+  [{ way: 'by_insects', result: 'pod', side: 'unknown' }, 'An insect brought pollen from an unknown plant.'],
   [{ way: 'by_insects', result: 'pod', side: 'own' }, 'An insect put its own pollen on it.'],
   [{ way: 'by_insects', result: 'pod', side: 'received', other: 'Bert', flower: 'branch' }, 'An insect brought pollen from Bert to its mutated branch.'],
   [{ way: 'by_insects', result: 'pod', side: 'gave', other: 'Bert' }, 'An insect took pollen from it to Bert.'],
@@ -171,5 +172,6 @@ test('a bred seed names its parents', () => {
   const [seed, pollen] = [{ id: 'a', name: 'White button' }, { id: 'b', name: 'Bert' }];
   const origin = { pod: '', kind: { name: '', latinName: null, cross: null }, generation: 1, seedParent: seed, pollenParent: pollen, pollinatedAt: at(24, 12).toISOString() };
   expect(describeOrigin(origin)).toBe('A seed of White button, with pollen from Bert. Generation 1, pollinated on December 24.');
+  expect(describeOrigin({ ...origin, pollenParent: null })).toBe('A seed of White button, with pollen from an unknown plant. Generation 1, pollinated on December 24.');
   expect(describeOrigin({ ...origin, pollenParent: seed })).toBe('A seed of White button, with its own pollen. Generation 1, pollinated on December 24.');
 });
