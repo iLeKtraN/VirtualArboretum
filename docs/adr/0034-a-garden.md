@@ -1,6 +1,6 @@
 # 0034. A garden (Phase 3)
 
-Date: 2026-12-25 · Status: **Proposed**, for Colin to decide
+Date: 2026-12-25 · Status: **Accepted** 2026-12-26 (Colin): 1B, 2C, 3A, 4C, 5B, 6B, 7A, S1 to S8
 
 The first choices for Phase 3. They set its scope and what its spec has to describe. No code is written from this until the choices are made and that spec is approved.
 
@@ -108,9 +108,11 @@ The tree would follow once the shrub has proved itself. A shrub is another genus
 
 **1B, 2C, 3A, 4C, 5B, 6B, 7A**, with S1 to S8.
 
-## Consequences
+## Decision
 
-If accepted:
+**Accepted by Colin, 2026-12-26: 1B, 2C, 3A, 4C, 5B, 6B, 7A**, and S1 to S8.
+
+## Consequences
 
 - The Phase 3 spec is written next (`docs/spec/phase-3.md`), with acceptance criteria, and nothing is built before it is approved.
 - The settled rule "one living plant at a time" (ADR 0023) ends with part 1, and the table in `ARCHITECTURE.md` is updated then.
