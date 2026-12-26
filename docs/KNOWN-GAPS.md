@@ -22,7 +22,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | W5 | Does the weather model run on coarse hexes at a fixed tick, from a fixed seed for replay? | 5 |
 | W8 | Does Wikidata list enough parks, gardens, reserves and resorts in rural regions to supply hotspots? (ADR 0018) | 4 |
 | W9 | What is the first shrub like? A shrub comes before a tree (ADR 0034); it is designed at the start of Phase 3, part 3. Among its questions: does it reject its own pollen, so that it needs a partner? The gene for it exists (ADR 0036, Decision 4) | 3 |
-| W14 | Frost-patterned leaves (`FRS`) belonged to Phase 2 and have no drawing or discovery yet. They can't appear without breeding, so nobody misses them; planned for Phase 3, part 2 | 3 |
 | W10 | How fast do shrubs and trees use nutrients? The annual's rate would starve a fast (`PACE`) tree within hours, so each growth form needs its own (ADR 0020 Q4) | 3 |
 | W11 | The stored life average is rounded to 6 places, so in a very long life small changes stop moving it: after two years a change in stress below about 0.01 no longer registers. Annuals are tested and unaffected. Does a tree need a more precise average? (ADR 0015) | 3 |
 | W12 | Endgame goal proposed by Colin, 2026-12-25: a mature garden that waters and feeds itself, so that the gardener tends it by choice. Needs an ADR before Phase 3: rain (weather is Phase 5 now; a simple local rain could come earlier), shade and mulch slowing drying, fallen leaves and dead plants feeding the soil, self-sown seedlings, and plants with roles. Plants that affect each other must be caught up together, garden by garden | 3 |
@@ -55,6 +54,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 
 | # | Gap | Resolved in | Date |
 | --- | --- | --- | --- |
+| W14 | Frost-patterned leaves had no drawing or discovery | Built with families, ADR 0036 Decision 6f | 2026-12-26 |
 | G1 | Compression factor | ADR 0002, SPEC §2.1 | 2026-12-09 |
 | G2 | Ageing while away | ADR 0001, SPEC §2.2 | 2026-12-09 |
 | G7 | Novel traits mechanism | ADR 0004, SPEC §3.2 | 2026-12-09 |

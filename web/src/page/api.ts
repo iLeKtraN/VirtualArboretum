@@ -34,11 +34,15 @@ export interface Kind {
   /** Null for a cross. */
   latinName: string | null;
   cross: Cross | null;
+  /** Its name stands in quotes at the end of `name` too. */
+  variety: { id: string; name: string } | null;
 }
 
 /** A cross of two kinds or crosses. The one that bore its first seeds is the first parent. */
 export interface Cross {
   id: string;
+  /** Without a variety. */
+  name: string;
   /** The second one is null until the cross is identified. */
   parents: [string, string | null];
   /** False while only insects have made it. Until then it can't be named. */
@@ -98,8 +102,8 @@ export interface Pod {
   pollinatedAt: string;
   /** Which of the three were kept, from 1. */
   kept: number[];
-  /** What cross its seeds are called, or null if they are of a kind from the shelf. */
-  cross: string | null;
+  /** What cross or variety its seeds are called, or null if they are simply of a kind from the shelf. */
+  seedsAre: string | null;
 }
 
 /** Where a bred seed or plant comes from. */
@@ -181,6 +185,31 @@ export interface Specimen {
   seenAt: string;
   plant: PastPlant;
   looks: Looks;
+}
+
+/** A plant in a family tree. */
+export interface Relative {
+  plant: PastPlant;
+  /** Null for one from the shelf. `pollen` is null if it isn't known, because insects brought it and the cross isn't identified. */
+  parents: { seed: PlantLabel; pollen: PlantLabel | null } | null;
+  /** At its best in flower. Null if it hasn't flowered. */
+  looks: Looks | null;
+  /** The hidden traits seen on it. */
+  traits: string[];
+}
+
+/** How far a line is on its way to a name. The numbers are how many plants of each of its two generations were seen in flower. */
+export interface Line {
+  state: 'growing' | 'not_alike' | 'looks_like_another' | 'not_identified' | 'ready';
+  first: number;
+  second: number;
+  /** The kind or variety that it looks like. */
+  like: string | null;
+}
+
+export interface Family {
+  plants: Relative[];
+  line: Line | null;
 }
 
 export interface HistoryLine {
@@ -337,6 +366,14 @@ export const api = {
   getReplay: (id: string) => read<{ moments: Moment[]; isExact: boolean }>('GET', `plants/${id}/replay`),
   rename: async (id: string, name: string): Promise<void> => {
     await send('PUT', `plants/${id}/name`, { name });
+  },
+  getFamily: (id: string) => read<Family>('GET', `plants/${id}/family`),
+  /** Only when its line is ready. */
+  nameLine: async (plantId: string, name: string): Promise<void> => {
+    await send('POST', `plants/${plantId}/variety`, { name });
+  },
+  renameVariety: async (id: string, name: string): Promise<void> => {
+    await send('PUT', `varieties/${id}/name`, { name });
   },
   /** Empty gives a cross its made-up name back. */
   nameCross: async (id: string, name: string): Promise<void> => {

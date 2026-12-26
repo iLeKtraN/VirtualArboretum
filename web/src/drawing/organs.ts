@@ -86,6 +86,10 @@ export function leaf(palette: Palette, part: Part, length: number, side: 1 | -1,
   }
   drawn += `<path d="${lines}" fill="none" stroke="${ink}" stroke-width=".55" opacity=".65"/>`;
 
+  if (part.frostPattern !== null && length > 12) {
+    drawn += frostFlowers(palette, length, width, bend, part.frostPattern, browning);
+  }
+
   const edge = (at: number, high: number): [number, number] => [
     cubic(at, 0, length * 0.2, length * 0.7, length),
     cubic(at, 0, -width * high, -width * high + bend * 0.6, bend),
@@ -124,6 +128,29 @@ export function leaf(palette: Palette, part: Part, length: number, side: 1 | -1,
     drawn += `<path d="${glands}" fill="${palette.lit(rgb('#d8c25a'))}" stroke="${ink}" stroke-width=".3"/>`;
   }
   return drawn;
+}
+
+/** Fern-like frost flowers on a leaf, as on a cold window: feathers that grow from the midrib to the edge. */
+function frostFlowers(palette: Palette, length: number, width: number, bend: number, density: number, browning: number): string {
+  const count = Math.round(2 + 4 * density);
+  let feathers = '';
+  for (let i = 0; i < count; i++) {
+    const at = 0.14 + (0.62 * i) / count;
+    for (const half of [-1, 1] as const) {
+      // Longest at the middle of the leaf, and always inside it.
+      const reach = width * (half < 0 ? 0.56 : 0.48) * Math.sin(Math.PI * (0.18 + 0.72 * at));
+      const [x, y] = [length * at, bend * at * at * 0.8];
+      const [dx, dy] = [length * 0.13, half * reach];
+      feathers += `M${n(x)} ${n(y)}l${n(dx)} ${n(dy)}`;
+      for (const barb of [0.35, 0.6, 0.82]) {
+        const size = (1 - barb * 0.6) * length * 0.075;
+        const start = `M${n(x + dx * barb)} ${n(y + dy * barb)}`;
+        feathers += `${start}l${n(size)} ${n(half * size * 0.15)}${start}l${n(-size * 0.25)} ${n(half * size * 0.85)}`;
+      }
+    }
+  }
+  const colour = palette.lit(mix(rgb('#f1f8fb'), brown, 0.5 * browning));
+  return `<path class="frost" d="${feathers}" fill="none" stroke="${colour}" stroke-width="${n(0.7 + length * 0.006)}" stroke-linecap="round" opacity="${n(0.7 + 0.2 * density)}"/>`;
 }
 
 /** A stem as an outline that narrows towards its tip. */
@@ -297,6 +324,14 @@ export function bud(palette: Palette, part: Part, size: number, browning: number
   const line = `stroke="${palette.ink(browning)}" stroke-width=".9" stroke-linejoin="round"`;
   return `<path d="M0 0C${n(s)} ${n(-s * 0.3)} ${n(s * 0.7)} ${n(-s * 1.7)} 0 ${n(-s * 2)}C${n(-s * 0.7)} ${n(-s * 1.7)} ${n(-s)} ${n(-s * 0.3)} 0 0Z" fill="${palette.lit(palette.petal(part.flowerColour, browning))}" ${line}/>`
     + `<path d="M0 0C${n(s * 1.1)} ${n(-s * 0.2)} ${n(s)} ${n(-s)} ${n(s * 0.5)} ${n(-s * 1.2)}L0 ${n(-s * 0.6)}L${n(-s * 0.5)} ${n(-s * 1.2)}C${n(-s)} ${n(-s)} ${n(-s * 1.1)} ${n(-s * 0.2)} 0 0Z" fill="${light}" ${line}/>`;
+}
+
+/** A bud on its stalk, still shut, so that it tells no colour. It stands at 0,0. */
+export function shutBud(palette: Palette): string {
+  const ink = palette.ink(0);
+  return `<path d="M0 0Q3 -22 0 -44" fill="none" stroke="${palette.stem(0)}" stroke-width="3.4" stroke-linecap="round"/>`
+    + `<path d="M0 -42C15 -46 13 -68 0 -76C-13 -68 -15 -46 0 -42Z" fill="${palette.lit(rgb('#87b25f'))}" stroke="${ink}" stroke-width="1.2" stroke-linejoin="round"/>`
+    + `<path d="M0 -76Q-5 -60 0 -42M0 -76Q7 -60 6 -46M0 -76Q-9 -62 -8 -49" fill="none" stroke="${ink}" stroke-width=".7" opacity=".7"/>`;
 }
 
 /** A seed pod standing on its stalk at 0,0. */

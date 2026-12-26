@@ -38,6 +38,10 @@ function describePlant(looks: Looks): string {
   add(open, `${flowerWords(plant)} flower`);
   add(spent, 'spent flower');
   add(pods, 'seed pod');
+  if (plant.hasGlands && !plant.hasStickyTraps && pairs > 0) {
+    parts.push('glands on its leaves');
+  }
+  parts.push(...hiddenTraits(plant, open > 0));
 
   if (looks.droop >= 0.75) {
     parts.push('hanging down');
@@ -62,19 +66,26 @@ function describeBranch({ branch, plant, flowers }: Looks): string {
 
   const { part } = branch;
   const inFlower = flowers.opened > 0;
+  const common = hiddenTraits(plant, inFlower);
   const differences = [
     inFlower && flowerWords(part) !== flowerWords(plant) && `${flowerWords(part)} flowers`,
     part.leafForm !== plant.leafForm && `${part.leafForm} leaves`,
-    part.hasStickyTraps && 'sticky traps on its leaves',
     !part.hasStickyTraps && part.hasGlands && !plant.hasGlands && 'glands on its leaves',
-    part.glow && 'glowing leaves',
-    inFlower && part.mimicry && likeness[part.mimicry.pattern],
-    part.scent !== null && 'scented flowers',
-    part.moodHue !== null && 'leaves in another colour',
-    part.thornLength !== null && 'thorns',
-    part.closingSpeed !== null && 'leaves that close when touched',
+    ...hiddenTraits(part, inFlower).filter((words) => !common.includes(words)),
   ].filter((words) => typeof words === 'string');
   return ` One branch is different${differences.length > 0 ? `: ${differences.join(', ')}` : ''}.`;
 }
+
+/** What a plant or a branch has shown of its hidden traits. */
+const hiddenTraits = (part: Part, inFlower: boolean): string[] => [
+  part.hasStickyTraps && 'sticky traps on its leaves',
+  part.glow && 'glowing leaves',
+  inFlower && part.mimicry && likeness[part.mimicry.pattern],
+  part.scent !== null && 'scented flowers',
+  part.moodHue !== null && 'leaves in another colour',
+  part.frostPattern !== null && 'frost patterns on its leaves',
+  part.thornLength !== null && 'thorns',
+  part.closingSpeed !== null && 'leaves that close when touched',
+].filter((words) => typeof words === 'string');
 
 const flowerWords = (part: Part): string => `${part.petalForm === 'double' ? 'double ' : ''}${part.flowerColour ?? ''}`; // never null in flower

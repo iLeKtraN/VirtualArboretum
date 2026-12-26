@@ -1,4 +1,5 @@
 import { api, RefusedError, SignedOutError, type Spot } from './page/api';
+import { familyView } from './page/family';
 import { GardenView, places } from './page/garden';
 import { herbariumView } from './page/herbarium';
 import { make, moveTo, setTitle, takeArrival, type View } from './page/html';
@@ -46,7 +47,7 @@ const askToSignIn = (): void => show(signInView(() => void open()));
 /**
  * Shows what the address asks for. Without anything that is the garden, or the plant if there is only one (phase 3, F3).
  * `#at-` and an id is a plant in the garden, `#plant-` its journal, `#move-` where to move it, `#pollen-` what to
- * pollinate it with, and `#new-outdoors-3` plants a seed in that place. The others are `load`'s first lines.
+ * pollinate it with, `#family-` its family tree, and `#new-outdoors-3` plants a seed in that place. The others are `load`'s first lines.
  */
 async function open(): Promise<void> {
   const turn = ++latest;
@@ -103,6 +104,10 @@ async function load(hash: string): Promise<View> {
     const [journal, replay] = await Promise.all([api.getJournal(id), api.getReplay(id).catch(() => null)]);
     const help = canGuess(journal) ? await api.getGuessHelp(id).catch(() => null) : null;
     return journalView(journal, replay === null ? undefined : lifeOf(replay, journal.history), help, askToSignIn);
+  }
+  const relative = /^#family-([0-9a-f-]{36})$/.exec(hash)?.[1];
+  if (relative !== undefined) {
+    return familyView(relative, await api.getFamily(relative), askToSignIn);
   }
   const at = /^#at-([0-9a-f-]{36})$/.exec(hash)?.[1];
   if (at !== undefined) {

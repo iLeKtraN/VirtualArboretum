@@ -14,6 +14,9 @@ internal static class PlantRequests
         api.MapGet("/plants/{id:guid}", GetHistoryAsync);
         api.MapGet("/plants/{id:guid}/replay", GetReplayAsync);
         api.MapPut("/plants/{id:guid}/name", RenameAsync);
+        api.MapGet("/plants/{id:guid}/family", ReadFamilyAsync);
+        api.MapPost("/plants/{id:guid}/variety", NameLineAsync);
+        api.MapPut("/varieties/{id:guid}/name", RenameVarietyAsync);
         api.MapGet("/herbarium", ReadHerbariumAsync);
     }
 
@@ -53,6 +56,42 @@ internal static class PlantRequests
             : Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound);
     }
 
+    // Those in the garden are caught up first, because a flower that opened since they were last saved counts too.
+    private static async Task<IResult> ReadFamilyAsync(
+        Guid id, Gardener gardener, GardenStore garden, PlantStore plants, Families families, PlantWorld world, SeedShelf shelf, CancellationToken stop)
+    {
+        foreach (var plant in await garden.ListGardenAsync(gardener.Id, stop))
+        {
+            await plants.CatchUpAsync(plant.PublicId, stop);
+        }
+
+        return await families.ReadAsync(gardener.Id, id, stop) is { } family
+            ? Results.Ok(new FamilyView([.. family.Plants.Select(relative => RelativeView.Create(relative, world.NameTrait, shelf))], family.Line))
+            : Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound);
+    }
+
+    private static async Task<IResult> NameLineAsync(Guid id, NameRequest request, Gardener gardener, Families families, CancellationToken stop) =>
+        !TryReadName(request.Name, out var name) || name is null
+            ? VarietyNameProblem()
+            : Answer(await families.NameLineAsync(gardener.Id, id, name, stop), name);
+
+    private static async Task<IResult> RenameVarietyAsync(Guid id, NameRequest request, Gardener gardener, Families families, CancellationToken stop) =>
+        !TryReadName(request.Name, out var name) || name is null
+            ? VarietyNameProblem()
+            : Answer(await families.RenameAsync(gardener.Id, id, name, stop), name);
+
+    private static IResult VarietyNameProblem() =>
+        Results.Problem($"A variety needs a name of 1 to {LongestName} characters on one line.", statusCode: StatusCodes.Status400BadRequest);
+
+    private static IResult Answer(VarietyOutcome outcome, string name) => outcome switch
+    {
+        VarietyOutcome.Named => Results.NoContent(),
+        VarietyOutcome.NameIsTaken => Results.Problem($"Another variety is already called {name}.", statusCode: StatusCodes.Status409Conflict),
+        VarietyOutcome.NotReady => Results.Problem("Its line can't be named now.", statusCode: StatusCodes.Status409Conflict),
+        VarietyOutcome.NoSuchPlant => Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound),
+        _ => Results.Problem("There is no such variety.", statusCode: StatusCodes.Status404NotFound),
+    };
+
     // Blank means no name.
     internal static bool TryReadName(string? given, out string? name)
     {
@@ -74,6 +113,22 @@ internal sealed record NameRequest(string? Name);
 /// <summary>A plant with its history and the gardener's notes, both newest first, and the gardener's guesses. Its origin is null if it is from the shelf.</summary>
 internal sealed record PlantHistory(
     PastPlantView Plant, OriginView? Origin, IEnumerable<HistoryView> History, IReadOnlyList<PlantNote> Notes, IReadOnlyList<PlantGuess> Guesses);
+
+/// <summary>A plant with its ancestors and offspring, three generations each way (F25).</summary>
+/// <param name="Plants">All of them, the plant itself included.</param>
+/// <param name="Line">How far its line is on its way to a name of its own, or null.</param>
+internal sealed record FamilyView(IReadOnlyList<RelativeView> Plants, LineProgress? Line);
+
+/// <summary>A plant in a family tree.</summary>
+/// <param name="Plant">The plant.</param>
+/// <param name="Parents">Its parents, or null for one from the shelf.</param>
+/// <param name="Looks">How it looked in flower, or null if it hasn't flowered.</param>
+/// <param name="Traits">What the hidden traits seen on it are called.</param>
+internal sealed record RelativeView(PastPlantView Plant, Parents? Parents, PlantLooks? Looks, IReadOnlyList<string> Traits)
+{
+    public static RelativeView Create(Relative relative, Func<string, string> nameTrait, SeedShelf shelf) => new(
+        PastPlantView.Create(relative.Plant, shelf), relative.Parents, relative.InFlower?.Looks, [.. relative.Traits.Select(nameTrait)]);
+}
 
 /// <summary>A pressed plant in the herbarium.</summary>
 /// <param name="Group">What sort of thing it shows.</param>

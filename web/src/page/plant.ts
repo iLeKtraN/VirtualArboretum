@@ -55,6 +55,7 @@ export class PlantView implements View {
     this.frost, this.spot, this.move, this.setPlace, this.choosePlace, this.weatherSource);
   private hasPlace = false;
   private readonly journalLink = make('a', {}, 'Journal');
+  private readonly familyLink = make('a', {}, 'Family');
   private readonly more: More;
   private readonly clearPlace = make('button', { type: 'button', class: 'main-action', onclick: () => void this.clear() }, 'Clear its place');
   private readonly takeOut = make('button', { type: 'button', class: 'quiet', onclick: () => void this.clear() }, 'Take it out of the garden');
@@ -72,7 +73,7 @@ export class PlantView implements View {
 
   constructor(private plant: Plant, private readonly onSignedOut: () => void) {
     document.addEventListener('visibilitychange', this.onVisible);
-    this.more = new More(onSignedOut, (error) => this.fail(error), make('a', { href: '#garden' }, 'Garden'), this.journalLink);
+    this.more = new More(onSignedOut, (error) => this.fail(error), make('a', { href: '#garden' }, 'Garden'), this.journalLink, this.familyLink);
     this.layOut(plant);
     this.show(plant);
     void this.more.countUnread();
@@ -133,6 +134,7 @@ export class PlantView implements View {
   private layOut(plant: Plant): void {
     this.stage.replaceChildren(this.plate, this.pictureWords);
     this.journalLink.href = `#plant-${plant.id}`;
+    this.familyLink.href = `#family-${plant.id}`;
     this.choosePlace.href = `#move-${plant.id}`;
     this.element.replaceChildren(
       this.stage,

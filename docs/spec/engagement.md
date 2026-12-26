@@ -65,7 +65,7 @@ The open points below are settled in ADR 0028, and the approved details are in `
 ### E6 Naming a new variety
 
 - A gardener who breeds a line that comes true from seed can name it, and the name goes with its seeds.
-- **To settle:** how many generations count as true, what counts as different, and, from Phase 4, unique and acceptable names.
+- **Settled for Phase 3** in `phase-3.md` (F26) and ADR 0036, Decision 6. **To settle for Phase 4:** unique and acceptable names.
 
 ## Phase 4: a regional arboretum
 

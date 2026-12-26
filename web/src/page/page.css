@@ -920,6 +920,29 @@ textarea {
   color: inherit;
 }
 
+.family section,
+.family section > div {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+
+.family section {
+  margin-top: 1rem;
+}
+
+.family h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.family .its-line {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  max-width: 36rem;
+}
+
 .blank {
   display: grid;
   align-content: end;

@@ -44,6 +44,12 @@ export function askCrossName(title: string, words: string, current: string): Pro
     'Save name', current === '' ? 'Not now' : 'Cancel', () => name.value);
 }
 
+/** Asks what to call a variety, which needs a name (phase 3, F26). Null if the gardener changes their mind. */
+export function askVarietyName(title: string, words: string, current: string): Promise<string | null> {
+  const name = make('input', { id: 'variety-name', maxlength: 40, autocomplete: 'off', required: true, value: current });
+  return ask(title, make('div', {}, make('p', {}, words), make('label', { for: name.id }, 'Name of the variety'), name), 'Save name', 'Cancel', () => name.value);
+}
+
 /** Asks for a note's new text. Null if the gardener changes their mind. */
 export function askNote(current: string): Promise<string | null> {
   const text = make('textarea', { id: 'note-text', maxlength: longestNote, rows: 6, required: true }, current);

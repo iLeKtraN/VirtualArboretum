@@ -522,7 +522,7 @@ internal sealed class PlantWalk
         }
     }
 
-    // The table in ADR 0021. A sleeping plant shows nothing but its sleep.
+    // The table in ADR 0021, and frost from docs/spec/phase-3.md, F29. A sleeping plant shows nothing but its sleep.
     private bool Shows(string traitCode, EnvironmentSnapshot conditions)
     {
         if (_dormancy is not null)
@@ -546,6 +546,7 @@ internal sealed class PlantWalk
             "PODR" or "PODX" => _stage == LifeStage.Seeding,
             "RBL" => _flush == 2,
             "TCH" => hasLeaves && _wasTouched,
+            "FRS" => hasLeaves && conditions.IsFreezing,
             _ => false, // RES while awake, and traits whose effect belongs to a later phase
         };
     }
