@@ -15,7 +15,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## In progress
 
-- ADR 0026 (hosting) **proposed** 2026-12-25: recommends Colin's PC, reached privately with Tailscale, in containers (1A, 2A, 3A), or a rented server if the PC isn't always on. Waits for Colin.
+- ADR 0026 (hosting) **proposed** 2026-12-25: recommends Colin's PC, reached privately with Tailscale, in containers (1A, 2A, 3A). Colin chose 1A, since the PC is on most of the time; 2 and 3 wait for Colin.
 - ADR 0025 (natural differences between plants) **accepted** 2026-12-24: 1B, 2B (5%), I1 to I6; built. No migration.
 - ADR 0024 (drawing the plant) **accepted** 2026-12-24: 1A, 2A, 3A (botanical), 4A, 5A, 6B, 7B, D1 to D8; Spec §6 approved. The looks, the seed packet and the time zone setting (`Plants:TimeZone`, America/Los_Angeles) are built, and so are the drawing and the page around it (sign in, planting, care, names, past plants, history). So are notices on the page and the service worker.
 - ADR 0023 (the gardener's API) **accepted** 2026-12-24: 1B (one password), 2B (meters, words, predicted needs), 3A (asks every minute), R1 to R7. Spec §7 approved and the API built. Not run on Colin's PC yet; it needs its two settings first (`DEPLOYMENT.md`).
