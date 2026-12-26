@@ -27,7 +27,7 @@ Version 0.1 · Status: **Draft.** The list and its principles were agreed by Col
 
 ## Phase 1b: looking back
 
-The open points below are taken up in ADR 0028 (proposed), and the details are drafted in `phase-1b.md`.
+The open points below are settled in ADR 0028, and the approved details are in `phase-1b.md`.
 
 ### E1 Growth replay
 

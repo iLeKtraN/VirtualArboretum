@@ -81,6 +81,10 @@ internal sealed class TestLife
 
     public PlantLooks Look() => _life.Look(Now, Now.AsOf, _environment);
 
+    public PlantReplay Replay(DateTimeOffset to, params CareEvent[] care) => _life.Replay(to, care, _environment);
+
+    public PlantLooks LookByDay(PlantCheckpoint plant) => _life.Look(plant, new DateTimeOffset(PlantedAt.UtcDateTime.Date.AddHours(12), TimeSpan.Zero), _environment);
+
     public SeedPacket DescribeSeed() => _life.DescribeSeed(_environment);
 
     public bool IsFirstTouch(params CareEvent[] care) => _life.IsFirstTouch(Now, care, Now.AsOf.AddMinutes(30), _environment);

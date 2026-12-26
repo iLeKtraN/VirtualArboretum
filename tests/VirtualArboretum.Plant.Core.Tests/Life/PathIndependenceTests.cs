@@ -68,6 +68,34 @@ public class PathIndependenceTests
         Assert.True(grown >= 5);
     }
 
+    /// <summary>A replay shows each hour as a gardener who looked then saw it (phase 1b, B1 and B2).</summary>
+    [Theory]
+    [MemberData(nameof(PlantNames))]
+    public void AReplayShowsEveryHourAsItWas(string plant)
+    {
+        for (var seed = 0; seed < LivesPerPlant / 4; seed++)
+        {
+            var random = new Random(seed);
+            var life = new TestLife(Plants[plant], TestLife.RealRules, plantedHour: random.Next(24), seed: SeedFor(plant, seed));
+            var end = life.PlantedAt.AddDays(45);
+            var care = RandomCare(random, life.PlantedAt, end);
+
+            var replay = life.Replay(end, care);
+
+            var now = life.Now;
+            var seen = new List<PlantMoment> { new(now.AsOf, now.Stage, life.LookByDay(now)) };
+            while (now.AsOf < end && now.IsAlive)
+            {
+                CareEvent[] recorded = [.. care.Where(item => item.OccurredAt >= now.AsOf && item.OccurredAt < now.AsOf.AddHours(1))];
+                now = life.Advance(now, now.AsOf.AddHours(1), recorded).Checkpoint;
+                seen.Add(new PlantMoment(now.AsOf, now.Stage, life.LookByDay(now)));
+            }
+
+            Assert.Equal(seen, replay.Moments);
+            Assert.Equal(now.State.Write(), replay.End.State.Write());
+        }
+    }
+
     [Theory]
     [MemberData(nameof(PlantNames))]
     public void PredictionsComeTrue(string plant)

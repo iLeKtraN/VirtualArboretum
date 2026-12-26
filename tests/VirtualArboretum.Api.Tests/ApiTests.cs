@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
@@ -42,6 +43,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("GET", "/api/plants")]
     [InlineData("GET", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000")]
     [InlineData("GET", "/api/seeds")]
+    [InlineData("GET", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/replay")]
     [InlineData("GET", "/api/notices")]
     [InlineData("POST", "/api/notices/read")]
     [InlineData("DELETE", "/api/notices/7b1a3c1e-0000-4000-8000-000000000000")]
@@ -422,6 +424,32 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         await NextNoticeAsync();
         await Sender.SendDueAsync(Token);
         Assert.Equal(2, _pushService.Messages.Count);
+    }
+
+    [Fact]
+    public async Task ALifeCanBeShownAgain()
+    {
+        await SignInAsync(_page, Password);
+        var plant = (await PostAsync("/api/plant", new { seed = "annual-01" }))["plant"]!;
+        _clock.Now += TimeSpan.FromDays(3);
+        await PostAsync("/api/plant/care", new { action = "water", requestId = Guid.NewGuid() });
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/plants/{(string)plant["id"]!}/replay");
+        request.Headers.AcceptEncoding.ParseAdd("gzip");
+        var answer = await _page.SendAsync(request, Token);
+        Assert.Equal(["gzip"], answer.Content.Headers.ContentEncoding);
+        await using var content = new GZipStream(await answer.Content.ReadAsStreamAsync(Token), CompressionMode.Decompress);
+        var replay = (await JsonNode.ParseAsync(content, cancellationToken: Token))!;
+
+        var moments = replay["moments"]!.AsArray();
+        Assert.True((bool)replay["isExact"]!);
+        Assert.Equal((DateTimeOffset)plant["plantedAt"]!, (DateTimeOffset)moments[0]!["at"]!);
+        Assert.Equal(("seed", 0.0), ((string)moments[0]!["stage"]!, (double)moments[0]!["looks"]!["heightCm"]!));
+        Assert.Equal(["at", "looks", "stage"], moments[^1]!.AsObject().Select(item => item.Key).Order());
+        Assert.True((double)moments[^1]!["looks"]!["heightCm"]! > 0);
+        Assert.All(moments, moment => Assert.True((bool)moment!["looks"]!["isDaylight"]!));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await _page.GetAsync($"/api/plants/{Guid.NewGuid()}/replay", Token)).StatusCode);
     }
 
     [Fact]

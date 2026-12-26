@@ -39,6 +39,20 @@ public class PlantStoreTests(TestDatabase database)
     }
 
     [Fact]
+    public async Task AReplayUnderOtherRulesSaysSo()
+    {
+        var plant = await PlantAsync(seed: 7);
+        _clock.Now += TimeSpan.FromDays(3);
+        await Store().CatchUpAsync(plant, Token);
+
+        var rules = TestDatabase.Rules;
+        var thirstier = rules with { Needs = rules.Needs with { Drying = rules.Needs.Drying with { Base = rules.Needs.Drying.Base * 1.4 } } };
+        var world = new PlantWorld([TestGenetics.Catalogue], [thirstier], compressionFactor: 9, Environment);
+        Assert.False((await new PlantStore(database.ConnectionString, world, _clock).ReplayAsync(plant, Token))!.IsExact);
+        Assert.Null(await Store().ReplayAsync(Guid.NewGuid(), Token));
+    }
+
+    [Fact]
     public async Task AFounderThatDoesNotExistIsRefused()
     {
         var gardener = await database.AddGardenerAsync();
@@ -351,6 +365,9 @@ public class PlantStoreTests(TestDatabase database)
             [expected.AsOf, LifeStageCodes.ToCode(expected.Stage), expected.IsAlive, (double)expected.BiologicalAgeSeconds, expected.HasSport],
             row[4..9]);
         Assert.Equal(expected.State.Write(), PlantState.Read(1, (string)row[9]).Write());
+
+        var replay = (await Store().ReplayAsync(plant, Token))!;
+        Assert.Equal((true, plantedAt, asOf), (replay.IsExact, replay.Moments[0].At, replay.Moments[^1].At));
 
         CareEvent[] pending = [.. care.Where(item => item.OccurredAt >= asOf || asOf == plantedAt)];
         var next = life.PredictNext(expected, pending, Environment);

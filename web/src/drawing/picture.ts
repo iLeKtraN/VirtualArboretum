@@ -54,6 +54,15 @@ export class PlantPicture {
     this.frame = requestAnimationFrame(step);
   }
 
+  /** Draws one picture of a replay. What it shows is told by `describeAs`, once it stands still. */
+  set(looks: Looks, id: string): void {
+    this.draw(looks, id, looks.isDaylight ? 0 : 1);
+  }
+
+  describeAs(words: string): void {
+    this.element.setAttribute('aria-label', words);
+  }
+
   /** Folds the leaves that can close and opens them again after a while. Does nothing if none can. */
   touch(): void {
     const speed = this.shown?.looks.branch?.part?.closingSpeed ?? this.shown?.looks.plant.closingSpeed ?? null;
@@ -109,7 +118,7 @@ export class PlantPicture {
 }
 
 /** Numbers move part of the way. Everything else is as it will be. */
-function between<T>(from: T, to: T, share: number): T {
+export function between<T>(from: T, to: T, share: number): T {
   if (typeof from === 'number' && typeof to === 'number') {
     return (from + (to - from) * share) as T;
   }

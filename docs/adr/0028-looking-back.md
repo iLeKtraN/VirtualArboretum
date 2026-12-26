@@ -1,8 +1,8 @@
 # 0028. Looking back on a plant (Phase 1b)
 
-Date: 2026-12-25 · Status: **Proposed**
+Date: 2026-12-25 · Status: **Accepted** 2026-12-25 (Colin): 1A, 2B, 3A, 4B, 5B, 6B
 
-Settles the open points of E1 (growth replay), E2 (field journal) and E3 (guesses) in `docs/spec/engagement.md`. What would be built is in `docs/spec/phase-1b.md`. No code is written until that is approved.
+Settles the open points of E1 (growth replay), E2 (field journal) and E3 (guesses) in `docs/spec/engagement.md`. What would be built is in `docs/spec/phase-1b.md`.
 
 ## Context
 

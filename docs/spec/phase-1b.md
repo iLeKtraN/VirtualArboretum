@@ -1,8 +1,8 @@
 # Specification: Phase 1b, Looking Back
 
-Version 0.1 · Status: **Draft, awaiting approval** · Owner: Colin
+Version 1.0 · Status: **Approved** 2026-12-25 · Owner: Colin
 
-Choices behind it: `../adr/0028-looking-back.md` (proposed). It is written as recommended there, and changes with Colin's choices. It adds to the approved Phase 1 spec (`../SPEC.md`) and keeps the principles in `engagement.md`: it helps the gardener look more closely, never punishes being away, and never hints at a hidden trait.
+Choices behind it: `../adr/0028-looking-back.md`. It adds to the approved Phase 1 spec (`../SPEC.md`) and keeps the principles in `engagement.md`: it helps the gardener look more closely, never punishes being away, and never hints at a hidden trait.
 
 ## 1. Growth replay
 
@@ -57,7 +57,7 @@ Choices behind it: `../adr/0028-looking-back.md` (proposed). It is written as re
 
 ## 5. Build order
 
-1. Replay: no migration.
+1. Replay: no migration. **Built.** B1 is met, and B2 and B3 for the replay.
 2. Journal: migration 0013.
 3. Guesses: migration 0014.
 
@@ -66,3 +66,4 @@ Choices behind it: `../adr/0028-looking-back.md` (proposed). It is written as re
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1 | 2026-12-25 | First draft |
+| 1.0 | 2026-12-25 | Approved by Colin, with every choice as recommended |

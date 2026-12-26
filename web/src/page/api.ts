@@ -58,6 +58,13 @@ export interface HistoryLine {
   detail: Record<string, string>;
 }
 
+/** What could be seen of a plant at one hour, by daylight. */
+export interface Moment {
+  at: string;
+  stage: Stage;
+  looks: Looks;
+}
+
 export interface Notice {
   id: string;
   kind: string;
@@ -128,6 +135,8 @@ export const api = {
   listSeeds: () => read<Seed[]>('GET', 'seeds'),
   listPastPlants: () => read<PastPlant[]>('GET', 'plants'),
   getHistory: (id: string) => read<{ plant: PastPlant; history: HistoryLine[] }>('GET', `plants/${id}`),
+  /** `isExact` is false if the rules have changed since, so that it may differ from what was seen. */
+  getReplay: (id: string) => read<{ moments: Moment[]; isExact: boolean }>('GET', `plants/${id}/replay`),
   rename: async (id: string, name: string): Promise<void> => {
     await send('PUT', `plants/${id}/name`, { name });
   },

@@ -3,8 +3,10 @@ import { PlantPicture } from '../drawing/picture';
 import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type CareAction, type Meter, type Plant } from './api';
 import { askName, confirmCut } from './dialogs';
 import { make, moveTo, setTitle, type View } from './html';
+import { noteLook, type LookedBefore } from './lastLook';
 import { seedPackets } from './planting';
-import { careDone, describeCondition, describeMeter, describeNeed, describeStage, formatTime, nameOf } from './words';
+import { loadLife, Replay } from './replay';
+import { careDone, describeCondition, describeMeter, describeNeed, describeStage, formatTime, nameOf, pastDay } from './words';
 
 const refreshMs = 60_000;
 
@@ -36,6 +38,8 @@ export class PlantView implements View {
   private readonly noticesLink = make('a', { href: '#notices' }, 'Notices');
   private readonly historyLink = make('a', {}, 'History');
   private readonly planting = make('div');
+  private readonly stage = make('div', { class: 'stage' }, this.plate, this.pictureWords);
+  private readonly lookingBack = make('div', { class: 'looking-back' });
 
   private plant: Plant | null = null;
   private isClosed = false;
@@ -101,6 +105,11 @@ export class PlantView implements View {
       moveTo(this.condition); // what was just used is no longer offered
     }
 
+    const lookedBefore = document.hidden ? null : noteLook(plant.id, plant.seenAt);
+    if (lookedBefore !== null) {
+      void this.offerLookBack(plant, lookedBefore);
+    }
+
     if (plant.condition === 'dead' && (isNew || before?.condition !== 'dead')) {
       void this.offerSeeds();
     }
@@ -108,16 +117,19 @@ export class PlantView implements View {
 
   private layOut(plant: Plant | null): void {
     this.planting.replaceChildren();
+    this.lookingBack.replaceChildren();
+    this.lookingBack.hidden = false;
+    this.stage.replaceChildren(this.plate, this.pictureWords);
     if (plant === null) {
       this.element.replaceChildren(make('div', { class: 'tending' }, make('h1', {}, 'Arboretum'), this.status, this.planting));
       return;
     }
     this.historyLink.href = `#plant-${plant.id}`;
     this.element.replaceChildren(
-      make('div', { class: 'stage' }, this.plate, this.pictureWords),
+      this.stage,
       make('div', { class: 'tending' },
         make('header', {}, this.name, make('button', { type: 'button', class: 'quiet', onclick: () => void this.rename() }, 'Rename')),
-        this.summary, this.condition, this.status, this.caring, this.discoveriesPart, this.planting,
+        this.summary, this.lookingBack, this.condition, this.status, this.caring, this.discoveriesPart, this.planting,
         make('nav', { 'aria-label': 'More' }, this.noticesLink, this.historyLink, make('a', { href: '#past' }, 'Past plants'), make('button', { type: 'button', class: 'quiet', onclick: () => void this.signOut() }, 'Sign out'))));
   }
 
@@ -182,6 +194,43 @@ export class PlantView implements View {
         this.picture.touch();
       }
     }
+  }
+
+  /** Says what changed while the gardener was away, with a button to watch it (phase 1b, section 1). */
+  private async offerLookBack(plant: Plant, { at }: LookedBefore): Promise<void> {
+    try {
+      const life = await loadLife(plant.id);
+      if (life === null || this.isClosed || this.plant?.id !== plant.id) {
+        return;
+      }
+      const { timeline, isExact } = life;
+      const from = at === null ? timeline.start : Math.max(timeline.start, Date.parse(at));
+      const changes = at === null ? '' : timeline.changesSince(from);
+      if (at !== null && changes === '') {
+        return;
+      }
+      const words = at === null ? 'New on this device: its life so far.' : `Since ${pastDay(new Date(at), new Date(plant.seenAt))}: ${changes}`;
+      const watch = make('button', { type: 'button', onclick: () => this.watch(new Replay(plant.id, timeline, isExact, from, [this.backToNow])) }, 'Watch');
+      this.lookingBack.replaceChildren(make('p', {}, words), watch);
+    } catch {
+      // It can be played from the history too. If something is wrong, asking for the plant says so.
+    }
+  }
+
+  private readonly backToNow = make('button', { type: 'button', onclick: () => this.showNow() }, 'Back to now');
+
+  private watch(replay: Replay): void {
+    this.stage.replaceChildren(replay.element);
+    this.lookingBack.hidden = true;
+    replay.button.focus({ preventScroll: true });
+    scrollTo({ top: 0 });
+    replay.start();
+  }
+
+  private showNow(): void {
+    this.stage.replaceChildren(this.plate, this.pictureWords);
+    this.lookingBack.hidden = false;
+    this.plate.focus({ preventScroll: true });
   }
 
   private async rename(): Promise<void> {

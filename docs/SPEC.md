@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.0 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.1 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -17,7 +17,7 @@ Sections marked **TBD** are placeholders. Items marked **(Assumption)** are prop
 - Notices to the gardener about their plant, in the app and by device (web) push; email once a sending service is chosen (ADR 0016, G10).
 
 ### Out of scope (later phases)
-- Growth replay, field journal and guesses (Phase 1b), herbarium, family tree and named varieties (Phase 3), giving seeds and seasonal sightings (Phase 4): agreed by Colin 2026-12-25, `spec/engagement.md`. Details wait for approval.
+- Growth replay, field journal and guesses (Phase 1b), herbarium, family tree and named varieties (Phase 3), giving seeds and seasonal sightings (Phase 4): agreed by Colin 2026-12-25, `spec/engagement.md`. The details of Phase 1b are approved (`spec/phase-1b.md`), the others wait.
 - Real-world clock and location (Phase 2).
 - Multiple plants, pollination, hybrids (Phase 3).
 - Shared regions, other gardeners, pollinators (Phase 4).
@@ -260,7 +260,7 @@ Every other trait is drawn in the phase, or with the founder, that makes it poss
 - After care: leaves lift when watered, and spent flowers or brown leaves fall when pruned.
 - When touched: only leaves that can close do.
 - If the device asks for reduced motion, things change without moving.
-- Later, not in the first version: playing back the growth since the last visit.
+- Playing back its growth is part of Phase 1b (`spec/phase-1b.md`).
 
 ### 6.5 The seed packet
 
@@ -485,3 +485,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 0.28.1 | 2026-12-25 | §7.7: where the keyboard's place goes, and tab names. §9: W5 met |
 | 1.0.0 | 2026-12-25 | §9 approved by Colin, and with it every section of the Phase 1 spec |
 | 1.1.0 | 2026-12-25 | §7.6: a notice when backups have stopped (ADR 0027) |
+| 1.1.1 | 2026-12-25 | §1 and §6.4 point to the approved Phase 1b spec; wording only |
