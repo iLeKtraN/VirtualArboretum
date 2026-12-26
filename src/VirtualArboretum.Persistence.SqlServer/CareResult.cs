@@ -13,6 +13,11 @@ public sealed record PlantVisit(
     PlantCheckpoint Plant, IReadOnlyList<CareEvent> PendingCare, IReadOnlyList<PlantEvent> NewEvents, PlantCheckpoint Seen, NeedForecast Needs,
     PlantLooks Looks);
 
+/// <summary>A plant's life, worked out again.</summary>
+/// <param name="Moments">What could be seen at its start and after each hour, oldest first.</param>
+/// <param name="IsExact">Whether it ends in exactly the plant that was saved. If not, the rules have changed since.</param>
+public sealed record ReplayedLife(IReadOnlyList<PlantMoment> Moments, bool IsExact);
+
 /// <summary>What came of planting a seed.</summary>
 /// <param name="Outcome">Whether it was planted.</param>
 /// <param name="PublicId">The new plant, if there is one.</param>

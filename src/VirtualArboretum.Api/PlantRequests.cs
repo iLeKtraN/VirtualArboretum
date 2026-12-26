@@ -17,6 +17,7 @@ internal static class PlantRequests
         api.MapPost("/plant/care", CareAsync);
         api.MapGet("/plants", ListPastAsync);
         api.MapGet("/plants/{id:guid}", GetHistoryAsync);
+        api.MapGet("/plants/{id:guid}/replay", GetReplayAsync);
         api.MapPut("/plants/{id:guid}/name", RenameAsync);
         api.MapGet("/seeds", (GardenStore garden, PlantWorld world, CancellationToken stop) => garden.ListFoundersAsync(world, stop));
     }
@@ -74,6 +75,11 @@ internal static class PlantRequests
 
         return Results.Ok(new PlantHistory(PastPlantView.Create(plant), history.Select(entry => HistoryView.Create(entry, world.NameTrait))));
     }
+
+    private static async Task<IResult> GetReplayAsync(Guid id, Gardener gardener, GardenStore garden, PlantStore plants, CancellationToken stop) =>
+        await garden.FindPlantAsync(gardener.Id, id, stop) is not null && await plants.ReplayAsync(id, stop) is { } life
+            ? Results.Ok(life)
+            : Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound);
 
     private static async Task<IResult> RenameAsync(Guid id, NameRequest request, Gardener gardener, GardenStore garden, CancellationToken stop)
     {

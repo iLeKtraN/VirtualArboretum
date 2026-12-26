@@ -198,6 +198,26 @@ public sealed class PlantLife
                 .ToCheckpoint().State.DiscoveredTraits.Contains("TCH");
     }
 
+    /// <summary>
+    /// Lives a life again from its start and shows the plant at each step boundary on the way (ADR 0028). It is always
+    /// day in the pictures, so that a replay doesn't flicker.
+    /// </summary>
+    /// <param name="to">The step boundary to stop at.</param>
+    /// <param name="care">Every care event since planting, oldest first. Later ones than <paramref name="to"/> are left out.</param>
+    /// <param name="environment">The world, already set up for the plant's place.</param>
+    public PlantReplay Replay(DateTimeOffset to, IReadOnlyList<CareEvent> care, IEnvironment environment)
+    {
+        RequireOnGrid(to, nameof(to));
+
+        var portrait = new Portrait(this);
+        var start = Start();
+        var moments = new List<PlantMoment> { Show(start) };
+        var end = Walk(start, to, care, environment, stopAtEvent: false, afterStep: walk => moments.Add(Show(walk.ToCheckpoint()))).ToCheckpoint();
+        return new PlantReplay(moments, end);
+
+        PlantMoment Show(PlantCheckpoint plant) => new(plant.AsOf, plant.Stage, portrait.Draw(plant, isDaylight: true));
+    }
+
     /// <summary>What can be seen of the plant (SPEC §6).</summary>
     /// <param name="plant">A checkpoint, or the plant as projected to this moment.</param>
     /// <param name="now">The moment. Day and night change with the steps, as they do for growth.</param>
@@ -247,7 +267,8 @@ public sealed class PlantLife
         return Rules.Quality.ShareLow + ((1 - Rules.Quality.ShareLow) * quality);
     }
 
-    private PlantWalk Walk(PlantCheckpoint from, DateTimeOffset to, IReadOnlyList<CareEvent> care, IEnvironment environment, bool stopAtEvent)
+    private PlantWalk Walk(
+        PlantCheckpoint from, DateTimeOffset to, IReadOnlyList<CareEvent> care, IEnvironment environment, bool stopAtEvent, Action<PlantWalk>? afterStep = null)
     {
         ArgumentNullException.ThrowIfNull(care);
         ArgumentNullException.ThrowIfNull(environment);
@@ -264,6 +285,7 @@ public sealed class PlantLife
             }
 
             walk.Step(environment.Sample(walk.AsOf), care.Skip(first).Take(next - first));
+            afterStep?.Invoke(walk);
         }
 
         return walk;

@@ -1,4 +1,6 @@
-:root {
+/* A replay is always by day. */
+:root,
+.replay {
   color-scheme: light;
   --paper: #f3ecd9;
   --panel: #fbf8ef;
@@ -567,4 +569,54 @@ dialog form {
   .fill {
     transition: none;
   }
+}
+
+.looking-back:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.looking-back p {
+  flex: 1 1 14rem;
+}
+
+.replay-place {
+  width: 100%;
+}
+
+.replay {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.replay .screen {
+  height: clamp(14rem, 46svh, 34rem);
+}
+
+.replay .caption {
+  min-height: 4.25rem;
+}
+
+.replay .caption strong {
+  display: block;
+  font: 600 1.375rem/1.2 var(--plant-name);
+}
+
+.replay input {
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--action);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }

@@ -118,6 +118,25 @@ public sealed class PlantStore
         return visit;
     }
 
+    /// <summary>
+    /// Works a plant's life out again from its care log, up to where it was last saved (ADR 0028). Null if there is no
+    /// such plant. Saves nothing.
+    /// </summary>
+    public async Task<ReplayedLife?> ReplayAsync(Guid publicId, CancellationToken cancellationToken = default)
+    {
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        if (await LockAsync(work, publicId, cancellationToken) is not { } stored)
+        {
+            return null;
+        }
+
+        var care = await ReadCareAsync(work, stored.PlantId, DateTimeOffset.MinValue, cancellationToken);
+        var saved = stored.Checkpoint;
+        var (moments, end) = stored.Life.Replay(saved.AsOf, care, _world.Environment);
+        var isExact = end with { State = saved.State } == saved && end.State.Write() == saved.State.Write();
+        return new ReplayedLife(moments, isExact);
+    }
+
     /// <summary>The living plants with something to tell: catching them up now would produce their next event (ADR 0001).</summary>
     public Task<List<Guid>> FindDuePlantsAsync(CancellationToken cancellationToken = default) => Work.ReadAsync(
         _connectionString,

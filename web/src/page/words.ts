@@ -93,6 +93,12 @@ export function partOfDay(at: Date, now: Date): string {
   return days === 1 ? `tomorrow ${part}` : `on ${weekdayOrDate(at, days)} ${part}`;
 }
 
+/** A moment that has been, such as "yesterday", to follow "since". */
+export function pastDay(at: Date, now: Date): string {
+  const days = Math.round((startOfDay(now) - startOfDay(at)) / 86_400_000);
+  return days <= 0 ? 'earlier today' : days === 1 ? 'yesterday' : weekdayOrDate(at, days);
+}
+
 const startOfDay = (at: Date): number => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
 
 const weekdayOrDate = (at: Date, days: number): string =>

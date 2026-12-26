@@ -67,7 +67,7 @@ async function load(hash: string): Promise<View> {
   const id = /^#plant-([0-9a-f-]{36})$/.exec(hash)?.[1];
   if (id !== undefined) {
     const { plant, history } = await api.getHistory(id);
-    return historyView(plant, history);
+    return historyView(plant, history, askToSignIn);
   }
   const plant = await api.getPlant();
   void keepDevice();
