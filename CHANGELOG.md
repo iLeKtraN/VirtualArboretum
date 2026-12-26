@@ -11,7 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
-- ADR `docs/adr/0034-a-garden.md`, proposed: the first choices for Phase 3.
+- `docs/spec/phase-3.md` v0.1, a draft: the garden in four parts, with 43 rules, 11 acceptance criteria and three questions. Raises W14.
+- ADR `docs/adr/0034-a-garden.md`, accepted 2026-12-26: the first choices for Phase 3. Architecture v0.29.
 - The seed shelf (Phase 2, part 3; ADR 0033): three common annuals that are always there and one for each season, a drawer for the seasonal seeds taken, a notice when a new one comes, and the common and Latin names on the page. Six founder files, `shelf/seed-shelf.json` and migration `0016_seed_drawer.sql`, applied to the real database 2026-12-25; the API won't start without it and the founders. Phase 2 spec v1.0.3, Architecture v0.28.
 - ADR `docs/adr/0032-six-new-annuals.md`, accepted 2026-12-25: two more common annuals and one for each season, with their genomes, Latin names (one invented genus, *Horanthus*), how they live and a picture. ADR 0031 accepted.
 - Real weather (Phase 2, part 2; ADR 0031): outdoors now has the weather of the gardener's hexagon from Open-Meteo, 16 days ahead, and made-up weather where that is missing. Frost warnings and the time of the next watering follow the forecast. The page shows the weather in one line and where it comes from, and the drawing shows rain, and frost on the ground. No migration. Phase 2 spec v1.0.2, Architecture v0.27.

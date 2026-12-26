@@ -1,0 +1,179 @@
+# Specification: Phase 3, A Garden
+
+Version 0.1 · Status: **Draft**, for Colin to approve · Owner: Colin
+
+Choices behind it: `../adr/0034-a-garden.md`. It adds to the approved specs of Phases 1, 1b and 2 and keeps the principles in `engagement.md`. Still one gardener.
+
+It is built in four parts, each useful alone: **(1)** twelve places and the herbarium; **(2)** pollen, seeds and families; **(3)** a shrub; **(4)** soil, shade and seedlings that come up by themselves.
+
+## 0. Three questions for Colin
+
+A quick simulation of breeding showed that two of today's rules give hidden traits away much faster than Colin asked for ("slowly", and "rare random surprises", 2026-12-09). The third question comes from having many plants.
+
+### Q1. Sticky traps
+
+First annual was given two of the three things that sticky-trap leaves need, and carries the third hidden. That was right for a plant that couldn't have offspring. Pollinated by itself, **one in four of its seedlings would have sticky traps**.
+
+| Option | First annual's own seedlings | Best cross, second generation | For | Against |
+| --- | --- | --- | --- | --- |
+| A. Leave it | 1 in 4 | 1 in 7 (with Autumn lace) | Nothing to change. A sure first find | The rarest leaf of Phase 1 becomes the most common hidden trait |
+| **B. Ask for hairier leaves: 0.80 instead of 0.70 (recommended)** | 1 in 2,500 | About 1 in 90 (with Winter candle) or 1 in 100 (with Summer ember) | A find that takes the right parents and two generations | A second version of the gene catalogue |
+| C. 0.85 | about 1 in 10,000 | 1 in 110 (with Winter candle) | Rarer still | Random crosses hardly ever find it |
+
+Plants already alive keep the catalogue they were planted with, so the first plant doesn't change.
+
+### Q2. How often a seed wakes a sleeping trait
+
+Glow, mimicry, touch-closing leaves and the others sleep in every plant. In a branch, one wakes in about 1 in 1,000 plants. For seeds, only the general rate has been set: 1 in 200 for each gene.
+
+| Option | Seeds with a new hidden trait | For | Against |
+| --- | --- | --- | --- |
+| A. 1 in 200 for each gene, sleeping ones too | About 1 in 22 from a founder. After six generations of random crosses 1 in 4 plants shows one | One rule for every gene | With some 160 plants a year, hidden traits would be everyday |
+| **B. All sleeping traits together 1 in 1,000 seeds, as for branches (recommended)** | About 1 in 1,500 to 1 in 300 from a founder. After six generations of random crosses about 1 in 70 | As rare in a seed as on a branch. Breeding, not luck, brings most of them out | One more number in the catalogue |
+
+With B, about one or two plants a year show something hidden in a full garden. The traits that need two pieces or two steps keep the general rate for their pieces, because a piece alone shows nothing.
+
+### Q3. Taking out a living plant
+
+Today a living plant can't be thrown away (SPEC §7.4). With one plant for four weeks that was no trouble. With seedlings to choose from, and a shrub that lives for years, it is.
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. Never | Every plant matters to the end | One place can be blocked for years, and breeders can't select |
+| **B. Yes. The page asks first, it is final, and the plant goes to the past plants with its journal (recommended)** | Room for the plants a gardener wants | A plant can be ended by choice |
+| C. Seedlings only | Selection stays possible | A shrub can still block a place for good |
+
+The rules below follow the recommended options.
+
+## 1. Part 1: the garden
+
+| # | Rule |
+| --- | --- |
+| F1 | There are twelve places: eight outdoors, in two rows of four, and four in the greenhouse. Everyone has all of them from the start. A place holds one plant |
+| F2 | The plant alive when this part comes keeps its spot, its life and its replay. It gets the first place in that spot |
+| F3 | With more than one plant, the page opens on the garden: every plant drawn small in its place, with its name and anything it needs. A tap opens the plant's own page, which stays as it is. With one plant the page still opens on that plant |
+| F4 | The greenhouse and the outdoors are two pictures. Weather and the time of day show in each |
+| F5 | **Water all** waters every plant that has room for it, not only the thirsty ones: each that is at three quarters or less, the line below which water never overflows (SPEC §4.2). **Feed all** feeds every plant that can take a full feed without having too much. Both say how many plants got some, and stand in each plant's journal |
+| F6 | A plant can be moved to any free place, or change places with another. Between outdoors and the greenhouse that counts as a move (Phase 2, R5) |
+| F7 | A dead plant stays in its place, with its cause of death, until the gardener clears it. It is then among the past plants |
+| F8 | Taking out a living plant: as Q3 |
+| F9 | Several plants with the same news make one message on a device, such as "3 plants need water". The list of notices names each plant |
+| F10 | Seasonal seeds in the drawer can be planted whenever there is a free place |
+
+**Why F5 waters more than the thirsty.** Tried with twelve plants of the seven kinds in the greenhouse. If only plants below the dry line were watered, each would ask at its own time: about 32 times a week. Watering all that have room keeps them in step: **about 3 times a week**, as for one plant today.
+
+### Herbarium
+
+| # | Rule |
+| --- | --- |
+| F11 | It has a mount for each kind of plant, flower colour, petal form, leaf form and hidden trait the gardener has grown and seen. Each has a pressed specimen of the first plant that showed it, with its name and date |
+| F12 | Past plants count, from the first one on |
+| F13 | One blank mount stands at the end, always. It doesn't say what is missing or how much |
+
+## 2. Part 2: pollen, seeds and families
+
+### Pollination
+
+| # | Rule |
+| --- | --- |
+| F14 | **By hand:** while a plant has an open flower, the gardener can put pollen on it from any plant with an open flower, itself included, wherever both stand. It counts as care and stands in both journals |
+| F15 | **By insects:** outdoors, in daylight, when it is at least 10 °C and dry. They carry pollen only between open flowers outdoors. Which flower and when is drawn from the garden's own fixed seed, so it doesn't matter when anyone looks |
+| F16 | A plant can bear up to four pods. A pod comes from one pollination. If a plant has none when its flowers end, it has pollinated itself and bears one |
+| F17 | Each pod has three seeds. Every seed has its own genes: one allele of each gene from each parent, with mutations as in ADR 0007 and Q2 |
+| F18 | A pod on a mutated branch passes on the branch's genes. The branch gets a pod like the rest of the plant, and the gardener can choose it when pollinating by hand |
+| F19 | The seven annuals can all be crossed with each other |
+
+### Seeds
+
+| # | Rule |
+| --- | --- |
+| F20 | Ripe pods can be opened from the seeding stage on, also after the plant has died, until it is cleared. The gardener picks which seeds to keep. They go into the drawer and never spoil |
+| F21 | A bred seed names its parents, its generation and its date. It says nothing about how it will look, and nothing about its genes is sent to the page |
+| F22 | Before the first flower opens, the journal of a bred plant also asks to guess its flower colour |
+| F23 | Every plant that reached its seeding stage before this part leaves one pod of its own in the drawer |
+
+### Names and families
+
+| # | Rule |
+| --- | --- |
+| F24 | A cross of two kinds is named after both, the seed parent first: *Horanthus candidus × electrinus*. Later generations are "Horanthus hybrid". Offspring of a kind with itself keep its name |
+| F25 | The **family tree** shows a plant's parents and offspring, three generations each way, drawn as they looked in flower. It shows only what could be seen on each plant. A plant that hasn't flowered yet is a bud |
+| F26 | A gardener can **name a variety** when a line has come true: two generations in a row, at least five plants in each, all bred within the line, with the same flower colour, petals, leaves and hidden traits. It has to look different from the seven kinds and from the gardener's other varieties |
+| F27 | The name goes with its seeds as botanists write it: *Horanthus* 'Name'. A seedling that looks different doesn't carry it |
+| F28 | A line can come true and still hide a gene. That happens in about 1 of 8 lines that carry one, as with real breeders. The page doesn't warn of it |
+
+### Traits that wait for breeding
+
+| # | Rule |
+| --- | --- |
+| F29 | Frost-patterned leaves get their drawing and their discovery, by the first frost. They belonged to Phase 2 but can't appear without breeding, and Winter candle now carries half of them |
+
+## 3. Part 3: a shrub
+
+Its genes, looks, numbers and Latin name (a genus of its own) are designed in an ADR at the start of this part, with rates for water and food of its own (W10).
+
+| # | Rule |
+| --- | --- |
+| F30 | One shrub is always on the seed shelf. In spring there is also a sapling, which has its first weeks behind it (ADR 0018) |
+| F31 | It flowers for the first time after 2 to 3 months and lives for years. It asks for less attention than an annual |
+| F32 | Outdoors it rests while it isn't the growing season: it drops its leaves, doesn't grow, hardly drinks, and frost doesn't harm it. In the greenhouse it never rests |
+| F33 | Its needs count only while it is awake. A gardener who is away for a winter loses nothing |
+| F34 | It takes one place, and doesn't cross with the annuals |
+| F35 | Its journal goes by the year, and its replay takes about as long as an annual's |
+
+## 4. Part 4: a garden that looks after itself
+
+Outdoors only. The numbers are found by simulating whole years, and written in an ADR before anything is built.
+
+| # | Rule |
+| --- | --- |
+| F36 | **Soil.** Each place outdoors has its own, and it remembers how much food it holds. Plants feed from it first. Feeding by the gardener works as before |
+| F37 | **Leaves and dead plants** left in place turn into food for that place and its neighbours over some weeks, and cover the ground meanwhile |
+| F38 | **Shade and cover** slow drying. The shrub shades the places beside it. Shade never slows growth, because the world only opens and shuts the gate |
+| F39 | **Self-sown seedlings.** Seeds the gardener doesn't pick fall when their plant is cleared or has rotted. In the growing season they can come up in a free place outdoors, or in one whose dead plant has rotted away, but never on their own in the greenhouse. The gardener can turn this off |
+| F40 | A trait that warns its neighbours can be found from now on |
+| F41 | The gardener stays welcome but not needed. A tended garden flowers more and holds rarer lines. An untended one keeps going where the climate allows |
+| F42 | The plants outdoors are worked out together, hour by hour. The new rules count for a plant from a recorded hour, and its life and replay before it stay as they were. This closes G21 |
+| F43 | What a garden remembers has a version number, and each influence between plants is a rule of its own, so that roles, pests and helpers can be added later (ADR 0034) |
+
+**The aim for the numbers:** a garden with a shrub and six annuals, tended for three months and then left alone for a year, still has at least three living plants in 9 of 10 trials in Seattle and in Singapore. In Phoenix it needs its gardener. If the trials show that this can't be reached without making care pointless, the ADR says so and offers options.
+
+## 5. What doesn't change
+
+- The plant's clock, stress and care rates of the annuals. Until part 4 every plant is still worked out alone.
+- The greenhouse stays exactly as it is, in every part.
+- Hidden traits stay hidden: in seeds, families, the herbarium and the names.
+- No streaks, no speed-ups, no rewards for opening the page.
+
+**Left out:** trees (after the shrub has proved itself), roles, pests and helpers, cuttings, grafting, planting from a shared code and anything with other gardeners (Phase 4), and pollen on the wind (Phase 5).
+
+## 6. Acceptance criteria
+
+| # | Criterion | Proof |
+| --- | --- | --- |
+| C1 | The first real plant's life and replay are unchanged by each part | Test, and tried on a copy of the real database |
+| C2 | Twelve plants of the seven kinds in the greenhouse stay healthy with "Water all" and "Feed all" at most 4 times a week | Simulation as a test |
+| C3 | Many plants with the same news send one message to a device | Test |
+| C4 | A garden with twelve plants in flower opens within 2 seconds on Colin's phone and scrolls smoothly | Tried on the phone |
+| C5 | A garden comes out the same whether it is looked at every hour or once a month, with insects, and later with soil and shade | Random-schedule test |
+| C6 | Seeds follow the rules of inheritance: the shares of 20,000 seedlings match the expected ones, and hidden traits stay within the rates of Q1 and Q2 | Test |
+| C7 | Nothing the page receives gives away a hidden gene, in seeds, families, herbarium or varieties | Test |
+| C8 | Seeds in ripe pods aren't lost when the gardener is away | Test |
+| C9 | The shrub lives through a winter without care, and two years of it are worked out in under a second | Test |
+| C10 | The aim for an untended garden is met in simulated years | Simulation, kept in the repository |
+| C11 | Every part works by keyboard, at phone size and with a screen reader's rules | As in Phase 1 |
+
+## 7. Build order
+
+1. **The garden.** A migration for places and cleared plants, the garden page, care for all, moving, messages together, the herbarium.
+2. **Pollen, seeds and families.** The second version of the gene catalogue, inheritance in the core, then a migration for seeds, parents and varieties, pollination by hand, insects, the drawer, the family tree, names.
+3. **The shrub.** Its ADR first, then rules for its growth form, winter rest, its drawing.
+4. **The self-sustaining garden.** The simulation and its ADR first, then G21, the garden worked out together, soil, shade and seedlings.
+
+Each migration needs Colin's go-ahead for the real database. The open tries of Phases 1 and 2 go on beside it.
+
+## Spec changelog
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 0.1 | 2026-12-26 | First draft |

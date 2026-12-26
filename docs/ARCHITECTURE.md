@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.28 · Draft · Phases 1 and 2
+Version 0.29 · Draft · Phases 1 and 2
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -30,6 +30,7 @@ Copied from the original handoff (2026-11-25); they came out of the November 202
 | Drawing the plant | Drawn by code in the browser as SVG, in a botanical illustration style; the server sends only what can be seen; the fixed day follows a time zone set on the host (ADR 0024, 2026-12-24) |
 | Hosting | Colin's own machines, in containers, with SQL Server Express; private to the gardener's devices through Tailscale (ADR 0026, 2026-12-25) |
 | Place, seasons and weather | From Phase 2 a gardener's place is only the number of an H3 hexagon (size 4, about 45 km), worked out on the device. Real weather is fetched once per hexagon and kept; missing hours are made up from its climate, so nothing stops when a service does. A plant is outdoors or in a greenhouse with Phase 1's conditions (ADR 0029, 2026-12-25) |
+| A garden | From Phase 3 a gardener has twelve places, eight outdoors and four in the greenhouse. Pollination by hand anywhere and by insects outdoors; a bred seed tells only its parents. Plants affect each other only through pollen until the last part, which adds soil, shade and self-sown seedlings outdoors and works the garden out together. One shrub; trees later (ADR 0034, 2026-12-26). Replaces "one living plant at a time" when part 1 is built |
 | World grid | Hexagonal overlay of the Earth defining large regions with local variance (H3 is the candidate library) |
 | Sharding | One arboretum per region; others may visit through a portal but take part only in their own geocentric arboretum |
 | Visiting | A visit is read-only: a query against another shard, never a command |
