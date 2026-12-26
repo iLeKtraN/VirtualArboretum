@@ -98,8 +98,8 @@ At first a cross of two kinds was to be named after both, and any later generati
 - A made-up name is two ordinary words, such as "Quiet Harbour". It never repeats in a garden and hints at nothing: no colours, no hidden traits, no words from the seven kinds.
 - No two crosses of a gardener share a name, and none is called like one of the seven kinds. An empty name gives the made-up one back.
 - The two parents stand below the name: "White button × Tall amber". A cross has no Latin name.
-- Until an insects' cross is identified it keeps its made-up name.
-- In Phase 4 whoever first identifies an unknown cross in a park or another place that no gardener owns may name it. In a gardener's own garden only they may, even if they haven't yet (Colin, 2026-12-26; W15).
+- Until an insects' cross is identified it keeps its made-up name. It can't be renamed before that. Identifying gives it its first name, and renaming corrects it later.
+- Names belong to the gardener's own garden. In Phase 4 whoever first identifies an unknown cross in a park or another place that no gardener owns may suggest its name, and a community poll settles the official one. In a gardener's own garden only they may, even if they haven't yet (Colin, 2026-12-26; W15).
 
 Colin asked for the names and 5c D came from Colin. 5a and 5b are built as recommended and wait for Colin's word with the rest of step 1.
 
