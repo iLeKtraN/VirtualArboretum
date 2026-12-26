@@ -1,6 +1,6 @@
 # Specification: Phase 2, Real Time and Place
 
-Version 0.1 · Status: **Draft**, waiting for Colin's approval · Owner: Colin
+Version 1.0 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 Choices behind it: `../adr/0029-seasons-rain-and-place.md`, and `../adr/0018-seed-seasons-and-wild-hotspots.md` for the seed shelf. It adds to the approved Phase 1 spec (`../SPEC.md`). Still one gardener and one living plant at a time.
 
@@ -96,7 +96,7 @@ A plant put out in an Oslo January died after about 2 to 3 days, and never in th
 | R29 | New seasonal seed is told in the list of notices only, never on a device. No countdown and no hurry |
 | R30 | The packet shows what it shows today (SPEC §6.5). Hidden traits stay hidden |
 
-The six new plants are designed in an ADR of their own at the start of part 3, from the genes that exist. If six are too many for one person to design well, the seasonal ones can start with two, spring and autumn.
+The six new plants are designed in an ADR of their own at the start of part 3, from the genes that exist.
 
 ## 8. What doesn't change
 
@@ -133,3 +133,4 @@ Each migration needs Colin's go-ahead for the real database.
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1 | 2026-12-25 | First draft |
+| 1.0 | 2026-12-25 | Approved by Colin, with six new plants |

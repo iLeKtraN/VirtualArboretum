@@ -8,7 +8,7 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 | --- | --- | --- | --- |
 | 1 | One plant | Full life cycle from a genome, gardener care, fixed test environment behind the port | **In build** (spec approved) |
 | 1b | Looking back | Growth replay, field journal and guesses for one plant (`spec/engagement.md`) | **Built** (`spec/phase-1b.md`); B4 to B6 wait for the first real plant, a restore and a phone |
-| 2 | Real time and place | World clock: seasons and day/night from location, gating the biological clock | Spec **drafted** (`spec/phase-2.md`), waiting for approval |
+| 2 | Real time and place | World clock: seasons and day/night from location, gating the biological clock | **In build** (`spec/phase-2.md` approved): seasons, then real weather, then the seed shelf |
 | 3 | A garden | Several plants per gardener, pollination and hybrids in one garden | Not started |
 | 4 | A regional arboretum | One H3 region as a shard, shared viewing, in-region pollinators | Not started, re-scope first |
 | 5 | The connected world | Portals, weather and wind carrying pollen, travellers carrying seed | Not started, re-scope first |
