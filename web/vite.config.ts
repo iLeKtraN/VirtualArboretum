@@ -6,6 +6,7 @@ export default defineConfig({
     outDir: '../src/VirtualArboretum.Api/wwwroot',
     emptyOutDir: true,
     assetsInlineLimit: 0,
+    chunkSizeWarningLimit: 600, // the map and h3-js, loaded only to set a place
     rolldownOptions: {
       input: { page: 'index.html', worker: 'worker/worker.ts' },
       // Browsers look for a new worker at the address of the old one, so its name must stay the same.

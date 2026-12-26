@@ -4,10 +4,11 @@ import type { Looks } from '../drawing/looks';
 
 export type Stage = 'seed' | 'seedling' | 'vegetative' | 'flowering' | 'seeding' | 'senescent';
 export type Condition = 'healthy' | 'stressed' | 'wilting' | 'dying' | 'dormant' | 'dead';
-export type Trouble = 'dry' | 'too_wet' | 'hungry' | 'too_much_food';
+export type Trouble = 'dry' | 'too_wet' | 'hungry' | 'too_much_food' | 'too_cold';
 export type CareAction = 'water' | 'feed' | 'prune_spent_flowers' | 'prune_damage' | 'prune_sport' | 'touch';
-export type CareOutcome = 'recorded' | 'already_recorded' | 'plant_is_dead' | 'touch_not_recorded';
-export type CauseOfDeath = 'neglect' | 'old_age';
+export type CareOutcome = 'recorded' | 'already_recorded' | 'plant_is_dead' | 'touch_not_recorded' | 'plant_is_resting';
+export type CauseOfDeath = 'neglect' | 'frost' | 'old_age';
+export type Spot = 'greenhouse' | 'outdoors';
 
 export interface Meter {
   /** 0 is empty and 1 is full. Above 1 is too much. */
@@ -30,9 +31,25 @@ export interface Plant {
   food: Meter;
   canPrune: { spentFlowers: boolean; damagedGrowth: boolean; branch: boolean };
   discoveries: { code: string; name: string }[];
+  spot: Spot;
+  /** When it freezes next, if that is within two days and would harm it. */
+  frostAt: string | null;
+  /** Only for a seed out of season. `until` is a date such as "2027-05-08", or null if the season never comes. */
+  rest: { until: string | null } | null;
   looks: Looks;
   diedAt: string | null;
   causeOfDeath: CauseOfDeath | null;
+}
+
+/** A place on the map and what is usual there, in °C and millimetres. */
+export interface Place {
+  /** The number of an H3 cell of size 4. */
+  hexagon: string;
+  /** January to December. */
+  months: { dayTemperature: number; nightTemperature: number; rainMillimetres: number; wetDays: number }[];
+  /** Whether a seed planted outdoors now sprouts. If not, `seasonStarts` says from when, or null for never. */
+  isGrowingSeason: boolean;
+  seasonStarts: string | null;
 }
 
 export interface Seed {
@@ -160,7 +177,12 @@ export const api = {
     await send('DELETE', 'session');
   },
   getPlant: async (): Promise<Plant | null> => (await read<{ plant: Plant | null }>('GET', 'plant')).plant,
-  plant: async (seed: string, name: string): Promise<Plant> => (await read<{ plant: Plant }>('POST', 'plant', { seed, name })).plant,
+  plant: async (seed: string, name: string, spot: Spot): Promise<Plant> =>
+    (await read<{ plant: Plant }>('POST', 'plant', { seed, name, spot })).plant,
+  move: async (spot: Spot): Promise<Plant> => (await read<{ plant: Plant }>('POST', 'plant/spot', { spot })).plant,
+  getPlace: async (): Promise<Place | null> => (await read<{ place: Place | null }>('GET', 'place')).place,
+  /** A new hexagon's climate has to be looked up first, which takes a while. */
+  setPlace: async (hexagon: string): Promise<Place> => (await read<{ place: Place }>('PUT', 'place', { hexagon }, 60_000)).place,
   care: (action: CareAction, requestId: string) =>
     read<{ outcome: CareOutcome; plant: Plant }>('POST', 'plant/care', { action, requestId }),
   listSeeds: () => read<Seed[]>('GET', 'seeds'),
@@ -205,8 +227,8 @@ export const api = {
   },
 };
 
-async function read<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const answer = await send(method, path, body);
+async function read<T>(method: string, path: string, body?: unknown, patienceMs?: number): Promise<T> {
+  const answer = await send(method, path, body, patienceMs);
   try {
     return (await answer.json()) as T;
   } catch {
@@ -214,12 +236,12 @@ async function read<T>(method: string, path: string, body?: unknown): Promise<T>
   }
 }
 
-async function send(method: string, path: string, body?: unknown): Promise<Response> {
+async function send(method: string, path: string, body?: unknown, patienceMs = 20_000): Promise<Response> {
   let answer: Response;
   try {
     answer = await fetch(`/api/${path}`, {
       method,
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(patienceMs),
       ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }),
     });
   } catch {

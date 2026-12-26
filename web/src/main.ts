@@ -29,7 +29,7 @@ function show(view: View): void {
 
 const askToSignIn = (): void => show(signInView(() => void open()));
 
-/** Shows what the address asks for: the plant, `#notices`, `#notice-settings`, `#past`, or `#plant-` and an id for a journal. */
+/** Shows what the address asks for: the plant, `#notices`, `#notice-settings`, `#past`, `#place`, or `#plant-` and an id for a journal. */
 async function open(): Promise<void> {
   const turn = ++latest;
   try {
@@ -66,6 +66,11 @@ async function load(hash: string): Promise<View> {
   if (hash === '#notice-settings') {
     const [{ options, rules }, push] = await Promise.all([api.getNoticeSettings(), api.getPush()]);
     return noticeSettingsView(options, rules, push, askToSignIn);
+  }
+  if (hash === '#place') {
+    // Loaded only when asked for: the map and the arithmetic of hexagons are larger than the rest of the page.
+    const [{ placeView }, place] = await Promise.all([import('./page/place'), api.getPlace()]);
+    return placeView(place, askToSignIn);
   }
   const id = /^#plant-([0-9a-f-]{36})$/.exec(hash)?.[1];
   if (id !== undefined) {

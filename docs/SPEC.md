@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.2 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.3 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -184,6 +184,9 @@ Status: **Approved** 2026-12-24 (Colin)
 | `Evaporation` | 0 to 5 | Multiplier on the drying rate in the rules file; 1.0 is normal | 1.0 |
 | `SoilNutrients` | 0 to 1 | Richness of the ground; sticky-trap leaves feed the plant when it is poor | 0.3 (poor) |
 | `InFloweringSeason` | true/false | Whether a mature perennial may start a flowering cycle | Always true |
+| `RainMillimetres` | 0 to 500 | Rain in this hour (Phase 2, `spec/phase-2.md`) | 0 |
+| `IsFreezing` | true/false | Whether it is below 0 °C (Phase 2) | Always false |
+| `SeedsMaySprout` | true/false | Whether it is the growing season; if not, a seed rests (Phase 2) | Always true |
 
 **What every adapter guarantees**
 
@@ -487,3 +490,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.0 | 2026-12-25 | §7.6: a notice when backups have stopped (ADR 0027) |
 | 1.1.1 | 2026-12-25 | §1 and §6.4 point to the approved Phase 1b spec; wording only |
 | 1.1.2 | 2026-12-25 | §7.5: the history is now the journal (Phase 1b) |
+| 1.1.3 | 2026-12-25 | §5: the three values Phase 2 adds to the port, which don't change the fixed environment |

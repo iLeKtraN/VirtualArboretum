@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { newRequestId, type HistoryLine, type Meter, type PastPlant, type Plant } from './api';
-import { describeCondition, describeEvent, describeMeter, describeNeed, describeSize, describeStage, partOfDay } from './words';
+import { newRequestId, type HistoryLine, type Meter, type PastPlant, type Place, type Plant } from './api';
+import { describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeSeason, describeNeed, describeSize, describeStage, partOfDay } from './words';
 
 // A Thursday, in the time zone of whoever runs the tests.
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute);
@@ -47,10 +47,47 @@ test.each([
   ['milestone', { code: 'full_bloom' }, 'It was in full bloom.'],
   ['recovered', { from: 'dying', to: 'wilting' }, 'It got better, from dying to wilting.'],
   ['died', { cause: 'old_age' }, 'It died of old age.'],
+  ['died', { cause: 'frost' }, 'It died of frost.'],
+  ['planted_in', { to: 'outdoors' }, 'You planted it outdoors.'],
+  ['moved', { to: 'greenhouse' }, 'You moved it into the greenhouse.'],
+  ['place_changed', { to: 'outdoors' }, 'You changed your place, and it came along.'],
   ['trait_discovered', { trait: 'LUM', trait_name: 'Bioluminescence', branch_key: 'sport-1' }, 'It showed a hidden trait: Bioluminescence, on its mutated branch.'],
 ] as [string, Record<string, string>, string][])('history of %s', (kind, detail, words) => {
   const line: HistoryLine = { at: now.toISOString(), kind, care: null, detail };
   expect(describeEvent(line)).toBe(words);
+});
+
+test('a resting seed says until when', () => {
+  const plant = { condition: 'healthy', troubles: [], causeOfDeath: null, rest: { until: '2027-05-08' } } as unknown as Plant;
+  expect(describeCondition(plant)).toMatch(/^Resting until about .*8.*, when it gets warm enough to sprout\. It needs nothing until then\.$/);
+  expect(describeCondition({ ...plant, rest: { until: null } })).toMatch(/^Resting\. It never gets warm enough/);
+});
+
+test('frost is announced, and then it is there', () => {
+  const frost = (frostAt: string | null) => describeFrost({ frostAt } as Plant, now);
+  expect(frost(null)).toBe('');
+  expect(frost(at(25, 3).toISOString())).toBe('Frost is expected tonight. It harms the plant from the first hour.');
+  expect(frost(at(24, 14).toISOString())).toBe('It is freezing outdoors.');
+});
+
+describe('a place', () => {
+  // January is the coldest month and July the warmest.
+  const months = Array.from({ length: 12 }, (_, month) => {
+    const warmth = 6 - Math.abs(month - 6);
+    return { dayTemperature: 5 + (3 * warmth), nightTemperature: 3 * warmth, rainMillimetres: 60, wetDays: 10 };
+  });
+  const place: Place = { hexagon: '8428d55ffffffff', months, isGrowingSeason: false, seasonStarts: '2027-04-12' };
+
+  test('has its climate in the degrees people use there', () => {
+    expect(describeClimate(place, 'NO')).toBe('In January it is 0 °C at night and 5 °C by day, in July it is 18 °C at night and 23 °C by day. It rains on 120 days a year.');
+    expect(describeClimate(place, 'US')).toMatch(/^In January it is 32 °F at night and 41 °F by day/);
+  });
+
+  test('says when seeds sprout outdoors', () => {
+    expect(describeSeason(place, now)).toMatch(/^A seed planted outdoors now rests until about .*12.*2027, when it gets warm enough\./);
+    expect(describeSeason({ ...place, isGrowingSeason: true }, now)).toMatch(/^It is warm enough now/);
+    expect(describeSeason({ ...place, seasonStarts: null }, now)).toMatch(/^It never gets warm enough/);
+  });
 });
 
 test('a dead plant says how far it got and how long it lived', () => {
