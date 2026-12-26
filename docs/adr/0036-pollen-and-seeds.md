@@ -1,6 +1,6 @@
 # 0036. Pollen, insects and seeds
 
-Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1A, 2A, 3B, 4B with the gene of C1, B1 to B9; then 5a A, 5b A, 5c D and B10 to B15). B16 to B20 are proposed
+Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1A, 2A, 3B, 4B with the gene of C1, B1 to B9; then 5a A, 5b A, 5c D and B10 to B15; then B16 to B20). Decision 6 and B21 to B27 are proposed
 
 The Phase 3 spec (`docs/spec/phase-3.md`, F14 to F29) says what breeding does. This asks how it is worked out and kept, and two things the spec left open: how busy the insects are, and how often a plant pollinates itself. Decisions 1 to 3 weren't built when this was written. How a seed gets its genes is built (the last section), because the spec had settled it.
 
@@ -78,7 +78,7 @@ Colin asked whether rejecting its own pollen could be in a plant's genes. It can
 - **B14.** Names of crosses: see Decision 5, which replaced the first idea.
 - **B15.** A mutated branch can give or get pollen once it has grown to more than half its size, which is when the drawing shows flowers on it. *Instead:* as soon as the branch appears, before there is a flower to see.
 
-### Added while building the insects (proposed, waits for Colin)
+### Added while building the insects (accepted 2026-12-26)
 
 - **B16.** Insects start in the hour in which the program first runs with them. *Instead:* from the day each plant was planted, so that pods would appear in a past that was already seen.
 - **B17.** An insect's visit sends no notice. The pod shows on the plant's page and in both journals. *Instead:* a notice for each pod, or only for a new cross.
@@ -121,6 +121,42 @@ Colin asked for the names and 5c D came from Colin. 5a A and 5b A were accepted 
 | `plant` gains | The pollination it came from, so that its kind is read without touching other plants' rows |
 | `pollination_way`, `flower_colour` | Lookups. `guess_kind` gains the flower colour |
 
+## Decision 6. How families work (proposed, waits for Colin)
+
+Built as recommended, so that it can be tried. The spec (F25 to F29) says a line can be named once two generations in a row, with at least five flowered plants in each, look the same in colour, petals, leaves and hidden traits. It left these six points open.
+
+| Question | Options | For | Against |
+| --- | --- | --- | --- |
+| **6a. What is a line?** | **A. It starts from one plant with its own pollen, or from a pair. All their flowered offspring are the first generation, and offspring bred among those are the second. One that looks different breaks it (recommended, built)** | What plant breeders mean by breeding true. The gardener can't leave out the odd ones | Takes more places and time |
+| | B. Any group of plants that look alike | Easier to reach | Says nothing about their seeds, which could look different |
+| | C. Every plant of one generation in a cross | Simple to count | Mixes unrelated pairs, so one early mix spoils the whole cross |
+| **6b. Which hidden traits must match?** | **A. Those that show by themselves. One that waits for something (frost, touch, a full moon and so on) doesn't break a line, and belongs to the variety only if five plants in each generation showed it (recommended, built)** | A plant that never met frost isn't counted as different | A plant may turn out to have a trait that its variety doesn't list |
+| | B. All, strictly | Follows the words of the spec most closely | A line breaks because one plant met frost and its sister didn't |
+| | C. Keep track of whether each plant had the chance to show it | The most exact | Much more to work out and store for a rare case |
+| **6c. Where is a variety's name kept?** | **A. As a label on each plant, set at naming or sowing and taken away once the plant is seen to look different (recommended, built)** | Quick to read. One table and one column | A young plant can carry a name that it loses later |
+| | B. Worked out each time | Can never be out of date | Slow for a large family, and old names could change by themselves |
+| **6d. How does the gardener learn that a line can be named?** | **A. On the family page, which also shows how far the line is (recommended, built)** | No interruption | It has to be looked for |
+| | B. Also as a notice | Can't be missed | One more kind of notice. Can be added later |
+| **6e. How is the family tree laid out?** | **A. In rows by generation, grouped by their parents (recommended, built)** | Fits a phone and works with a screen reader | The links are read, not seen as lines |
+| | B. A drawn tree with lines | Looks like a pedigree | Scrolls sideways on a phone and gets tangled |
+| **6f. When does a frost pattern show?** | **A. From the first frost on, for the rest of the plant's life (recommended, built)** | It can be seen in the morning and in the herbarium | Less true to real frost |
+| | B. Only while it freezes | Like real frost flowers | Mostly seen by nobody, as it freezes at night |
+
+Small rules:
+
+- **B21.** Leaves count as the same when their form and their glands are. Height and hairiness aren't compared. *Instead:* compare those too, though they differ a little in every plant.
+- **B22.** A plant counts once it has been in flower for a day, also if it has died since. *Instead:* count it from the first open bud, or only while it lives.
+- **B23.** Seeds from the flowers of a mutated branch don't pass on the variety's name. *Instead:* pass it on until a plant is seen to differ.
+- **B24.** Naming a line also names its seeds that are already in the drawer or growing, and the plant it started from if that looks the same. *Instead:* only seeds bred from then on.
+- **B25.** A variety's name can be changed at any time, can't be empty and is used only once by a gardener. *Instead:* fixed once given.
+- **B26.** An insects' cross has to be identified before its line can be named, and an unknown parent stays unknown in the family tree, seen from either plant. *Instead:* let the family tree tell it, which would give away what identifying is for.
+- **B27.** Finding frost patterns needs no new version of the plants' rules: no seed of the seven kinds shows the trait, so no life so far changes. *Instead:* a new version, which asks for G21 first.
+
+## Tables (migration 0020)
+
+- `variety`: the gardener, the name, what its plants look like, and when it was named. A name and a look are each used once by a gardener.
+- `plant.variety_id`: the variety a plant carries, or nothing. No existing plant gets one.
+
 ## Tables (migration 0019)
 
 | Table | Holds |
@@ -138,13 +174,13 @@ Colin asked for the names and 5c D came from Colin. 5a A and 5b A were accepted 
 
 A test keeps two gardens with the same seeds, one looked at every few hours and the other only cared for, and they get the same pods (C5).
 
-Varieties (F26) and the family tree (F25) need no more than this and one table for names, which comes with them.
+Varieties (F26) and the family tree (F25) need no more than this, one table for names and one column on the plant (migration 0020, above).
 
 ## In what order
 
 1. **Pods and seeds (built 2026-12-26):** migration 0018, pollen by hand, opening pods, the drawer, sowing bred seeds, their names (F14, F16 to F24).
 2. **Insects (built 2026-12-26):** migration 0019, visits, and identifying a cross (F15, Decision 5c).
-3. **Families:** the family tree, varieties and frost-patterned leaves (F25 to F29). Split from the insects so that each can be reviewed by itself.
+3. **Families (built 2026-12-26):** migration 0020, the family tree, varieties and frost-patterned leaves (F25 to F29). Split from the insects so that each can be reviewed by itself.
 
 ## Already built: how a seed gets its genes
 
