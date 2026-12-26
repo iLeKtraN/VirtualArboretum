@@ -1,7 +1,8 @@
 import { describe } from '../drawing/describe';
 import { drawPressed } from '../drawing/plant';
-import { api, newRequestId, RefusedError, SignedOutError, type HistoryLine, type Moment, type Note, type PastPlant } from './api';
+import { api, newRequestId, RefusedError, SignedOutError, type GuessHelp, type HistoryLine, type Journal, type Moment, type Note } from './api';
 import { askNote, confirmDelete, longestNote } from './dialogs';
+import { guessesPart } from './guesses';
 import { make, moveTo, once, type View } from './html';
 import { back } from './past';
 import { replayOffer, type Life } from './replay';
@@ -11,8 +12,9 @@ import { describeEvent, describePast, describeSize, formatDate, formatTime, pres
  * A plant's journal: its replay, and by day its pressed drawings, the gardener's notes, and what happened (phase 1b,
  * section 2). `life` is null while there is nothing to show, and missing if it didn't load.
  */
-export function journalView(plant: PastPlant, history: readonly HistoryLine[], given: readonly Note[], life: Life | null | undefined, onSignedOut: () => void): View {
-  let notes = [...given]; // newest first
+export function journalView(journal: Journal, life: Life | null | undefined, help: GuessHelp | null, onSignedOut: () => void): View {
+  const { plant, history } = journal;
+  let notes = [...journal.notes]; // newest first
   let newId = newRequestId();
   const pressings = life?.timeline.pressings(plant.diedAt !== null) ?? [];
   const status = make('p', { class: 'problem', role: 'status' });
@@ -30,7 +32,7 @@ export function journalView(plant: PastPlant, history: readonly HistoryLine[], g
     element: make('main', { class: 'reading-page journal' }, back(), make('h1', {}, `Journal of ${plant.name ?? 'your plant'}`),
       make('p', {}, describePast(plant), ...(life ? [make('br'), describeSize(plant, life.timeline.greatestHeightCm, new Date())] : [])),
       life ? replayOffer(plant.id, life) : life === undefined ? make('p', {}, "The replay and drawings didn't load. Open the journal again to retry.") : '',
-      form, status, days),
+      guessesPart(journal, life?.timeline ?? null, help, onSignedOut), form, status, days),
   };
 
   async function add(): Promise<void> {

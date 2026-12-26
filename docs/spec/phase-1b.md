@@ -1,6 +1,6 @@
 # Specification: Phase 1b, Looking Back
 
-Version 1.0.1 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.0.2 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 Choices behind it: `../adr/0028-looking-back.md`. It adds to the approved Phase 1 spec (`../SPEC.md`) and keeps the principles in `engagement.md`: it helps the gardener look more closely, never punishes being away, and never hints at a hidden trait.
 
@@ -59,7 +59,7 @@ Choices behind it: `../adr/0028-looking-back.md`. It adds to the approved Phase 
 
 1. Replay: no migration. **Built.** B1 is met, and B2 and B3 for the replay.
 2. Journal: migration 0013. **Built.** B2 is met for the pressed drawings too. B4 waits for the first real plant, and B5 for the restore test.
-3. Guesses: migration 0014.
+3. Guesses: migration 0014. **Built.** B2 is met for guesses too: help comes only from the seed packet and earlier plants.
 
 ## Spec changelog
 
@@ -68,3 +68,4 @@ Choices behind it: `../adr/0028-looking-back.md`. It adds to the approved Phase 
 | 0.1 | 2026-12-25 | First draft |
 | 1.0 | 2026-12-25 | Approved by Colin, with every choice as recommended |
 | 1.0.1 | 2026-12-25 | §5: the journal is built; no rule changed |
+| 1.0.2 | 2026-12-25 | §5: the guesses are built; no rule changed |

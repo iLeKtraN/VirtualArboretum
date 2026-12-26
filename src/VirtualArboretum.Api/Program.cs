@@ -46,6 +46,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(new GardenStore(connectionString));
 builder.Services.AddSingleton(services => new PlantStore(connectionString, world, services.GetRequiredService<TimeProvider>(), deliveries.Writer));
 builder.Services.AddSingleton(services => new NoteStore(connectionString, services.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton(services => new GuessStore(
+    connectionString, services.GetRequiredService<PlantStore>(), world, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new PushStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(new NoticeStore(connectionString, hasPush: pushSettings is not null));
 builder.Services.AddSingleton<Gardener>();
@@ -91,6 +93,7 @@ var api = app.MapGroup("/api").RequireAuthorization();
 SignIn.Map(api);
 PlantRequests.Map(api);
 NoteRequests.Map(api);
+GuessRequests.Map(api);
 NoticeRequests.Map(api);
 PushRequests.Map(api, pushSettings);
 

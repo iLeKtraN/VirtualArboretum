@@ -1,6 +1,6 @@
 import { describe } from '../drawing/describe';
 import { between, PlantPicture } from '../drawing/picture';
-import { api, type HistoryLine, type Moment } from './api';
+import { api, type HistoryLine, type Journal, type Moment } from './api';
 import { make } from './html';
 import { Timeline } from './timeline';
 
@@ -121,9 +121,10 @@ export interface Life {
 export const lifeOf = ({ moments, isExact }: { moments: Moment[]; isExact: boolean }, history: readonly HistoryLine[]): Life | null =>
   moments.length < 2 ? null : { timeline: new Timeline(moments, history), isExact };
 
-export async function loadLife(plantId: string): Promise<Life | null> {
-  const [replay, { history }] = await Promise.all([api.getReplay(plantId), api.getHistory(plantId)]);
-  return lifeOf(replay, history);
+export async function loadLife(plantId: string): Promise<(Life & { journal: Journal }) | null> {
+  const [replay, journal] = await Promise.all([api.getReplay(plantId), api.getJournal(plantId)]);
+  const life = lifeOf(replay, journal.history);
+  return life && { ...life, journal };
 }
 
 /** A button that turns into the replay of a whole life. */

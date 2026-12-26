@@ -1,6 +1,7 @@
 import { api, SignedOutError } from './page/api';
 import { make, moveTo, setTitle, type View } from './page/html';
 import { keepDevice } from './page/device';
+import { canGuess } from './page/guesses';
 import { journalView } from './page/journal';
 import { pastPlantsView } from './page/past';
 import { lifeOf } from './page/replay';
@@ -68,9 +69,10 @@ async function load(hash: string): Promise<View> {
   }
   const id = /^#plant-([0-9a-f-]{36})$/.exec(hash)?.[1];
   if (id !== undefined) {
-    // The journal can be read without its pictures.
-    const [{ plant, history, notes }, replay] = await Promise.all([api.getHistory(id), api.getReplay(id).catch(() => null)]);
-    return journalView(plant, history, notes, replay === null ? undefined : lifeOf(replay, history), askToSignIn);
+    // The journal can be read without its pictures, and guesses made without help.
+    const [journal, replay] = await Promise.all([api.getJournal(id), api.getReplay(id).catch(() => null)]);
+    const help = canGuess(journal) ? await api.getGuessHelp(id).catch(() => null) : null;
+    return journalView(journal, replay === null ? undefined : lifeOf(replay, journal.history), help, askToSignIn);
   }
   const plant = await api.getPlant();
   void keepDevice();

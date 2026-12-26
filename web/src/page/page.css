@@ -647,6 +647,41 @@ textarea {
   gap: 1.25rem;
 }
 
+.guesses {
+  display: grid;
+  gap: 1rem;
+}
+
+.guesses dl {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.guesses dt {
+  font-weight: 600;
+}
+
+.guesses dd {
+  margin: 0;
+}
+
+.guesses form {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) auto;
+  gap: 0.5rem 0.75rem;
+  justify-content: start;
+}
+
+.guesses form :is(label, p) {
+  grid-column: 1 / -1;
+}
+
+.guesses form p {
+  font-size: 0.9375rem;
+  color: var(--soft-ink);
+}
+
 .day {
   display: grid;
   gap: 0.75rem;
