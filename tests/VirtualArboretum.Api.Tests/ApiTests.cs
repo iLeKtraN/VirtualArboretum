@@ -52,6 +52,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("POST", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000/pollen")]
     [InlineData("POST", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000/pods/7b1a3c1e-0000-4000-8000-000000000001/seeds")]
     [InlineData("GET", "/api/seeds/bred")]
+    [InlineData("PUT", "/api/crosses/7b1a3c1e-0000-4000-8000-000000000000/name")]
     [InlineData("GET", "/api/herbarium")]
     [InlineData("GET", "/api/place")]
     [InlineData("PUT", "/api/place")]
@@ -615,11 +616,15 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, await PollinateAsync(white, amber));
         await LiveUntilAsync(white, plant => (bool)plant["openFlowers"]!["plant"]!);
         await LiveUntilAsync(amber, plant => (bool)plant["openFlowers"]!["plant"]!);
-        Assert.Equal(HttpStatusCode.OK, await PollinateAsync(white, amber));
+        var pollen = new { from = amber, requestId = Guid.NewGuid() };
+        var made = (await PostAsync($"/api/garden/{white}/pollen", pollen))["newCross"]!;
+        Assert.Equal((string)made["id"]!, (string)(await PostAsync($"/api/garden/{white}/pollen", pollen))["newCross"]!["id"]!); // the first answer got lost
+        Assert.Null((await PostAsync($"/api/garden/{white}/pollen", new { from = amber, requestId = Guid.NewGuid() }))["newCross"]);
         Assert.Equal(HttpStatusCode.NotFound, await PollinateAsync(white, Guid.NewGuid().ToString()));
 
         var plant = (await GetAsync($"/api/garden/{white}"))["plant"]!;
-        var pod = Assert.Single(plant["pods"]!.AsArray())!;
+        var pod = plant["pods"]!.AsArray()[0]!;
+        Assert.Equal((string)made["name"]!, (string)pod["cross"]!);
         Assert.Equal(("Bert", false, true), ((string)pod["pollen"]!["name"]!, (bool)pod["isOwnPollen"]!, (bool)pod["isByHand"]!));
         Assert.False((bool)plant["rejectsOwnPollen"]!);
         var seeds = $"/api/garden/{white}/pods/{(string)pod["id"]!}/seeds";
@@ -630,9 +635,20 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, await KeepAsync(2));
 
         var drawer = Assert.Single((await GetAsync("/api/seeds/bred")).AsArray())!;
-        Assert.Equal(("Horanthus candidus × electrinus", "White button × Tall amber"),
-            ((string)drawer["origin"]!["kind"]!["latinName"]!, (string)drawer["origin"]!["kind"]!["name"]!));
+        var kind = drawer["origin"]!["kind"]!;
+        Assert.Equal((string)made["name"]!, (string)kind["name"]!);
+        Assert.Null(kind["latinName"]);
+        Assert.Equal(["White button", "Tall amber"], kind["cross"]!["parents"]!.AsArray().Select(parent => (string)parent!));
         Assert.All(["looks", "packet", "genome", "colour", "random"], word => Assert.DoesNotContain(word, drawer.ToJsonString(), StringComparison.OrdinalIgnoreCase));
+
+        // Its name can be changed at any time.
+        Assert.Equal(HttpStatusCode.NoContent, await NameAsync((string)made["id"]!, " Evening Lantern "));
+        Assert.Equal("Evening Lantern", (string)(await GetAsync("/api/seeds/bred"))[0]!["origin"]!["kind"]!["name"]!);
+        Assert.Equal(HttpStatusCode.Conflict, await NameAsync((string)made["id"]!, "Tall amber"));
+        Assert.Equal(HttpStatusCode.BadRequest, await NameAsync((string)made["id"]!, new string('a', 41)));
+        Assert.Equal(HttpStatusCode.NotFound, await NameAsync(Guid.NewGuid().ToString(), "Nobody"));
+        Assert.Equal(HttpStatusCode.NoContent, await NameAsync((string)made["id"]!, ""));
+        Assert.Equal((string)made["name"]!, (string)(await GetAsync("/api/seeds/bred"))[0]!["origin"]!["kind"]!["name"]!);
 
         // Until it has buds, what its flowers will be is told nowhere, and can be guessed.
         var child = (string)(await PostAsync("/api/garden", new { pod = (string)pod["id"]! }))["plant"]!["id"]!;
@@ -661,6 +677,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
 
         async Task<HttpStatusCode> PollinateAsync(string to, string from) =>
             (await _page.PostAsJsonAsync($"/api/garden/{to}/pollen", new { from, requestId = Guid.NewGuid() }, Token)).StatusCode;
+
+        async Task<HttpStatusCode> NameAsync(string cross, string name) =>
+            (await _page.PutAsJsonAsync($"/api/crosses/{cross}/name", new { name }, Token)).StatusCode;
 
         async Task<HttpStatusCode> KeepAsync(params int[] numbers) => (await _page.PostAsJsonAsync(seeds, new { seeds = numbers }, Token)).StatusCode;
 

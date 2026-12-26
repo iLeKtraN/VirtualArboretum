@@ -1,4 +1,5 @@
 import { api, newRequestId, RefusedError, SignedOutError, type GuessHelp, type HistoryLine, type Journal, type Moment, type Note } from './api';
+import { renaming } from './crosses';
 import { askNote, confirmDelete, longestNote } from './dialogs';
 import { guessesPart } from './guesses';
 import { make, moveTo, once, type View } from './html';
@@ -34,6 +35,7 @@ export function journalView(journal: Journal, life: Life | null | undefined, hel
       make('h1', {}, `Journal of ${labelOf(plant)}`),
       make('p', { class: 'kind' }, ...kindOf(plant)),
       journal.origin === null ? '' : make('p', {}, describeOrigin(journal.origin)),
+      plant.kind === null ? '' : renaming(plant.kind, onSignedOut),
       make('p', {}, describePast(plant), ...(life ? [make('br'), describeSize(plant, life.timeline.greatestHeightCm, new Date())] : [])),
       life ? replayOffer(plant.id, life) : life === undefined ? make('p', {}, "The replay and drawings didn't load. Open the journal again to retry.") : '',
       guessesPart(journal, life?.timeline ?? null, help, onSignedOut), form, status, days),

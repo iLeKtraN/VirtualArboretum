@@ -123,7 +123,8 @@ internal static class GardenRequests
     }
 
     private static async Task<IResult> PollinateAsync(
-        Guid id, PollenRequest request, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, SeedShelf shelf, CancellationToken stop)
+        Guid id, PollenRequest request, Gardener gardener, GardenStore garden, PlantStore plants, CrossStore crosses, PlantWorld world, SeedShelf shelf,
+        CancellationToken stop)
     {
         var outcome = await plants.PollinateAsync(
             gardener.Id, new FlowerChoice(id, request.OnBranch), new FlowerChoice(request.From, request.FromBranch), request.RequestId, stop);
@@ -134,7 +135,8 @@ internal static class GardenRequests
             PollinationOutcome.PodsAreFull => Refused("It bears four pods, and more is too much for it."),
             PollinationOutcome.NoSuchPlant => NoSuchPlant(),
             _ => await plants.CatchUpAsync(id, stop) is { } visit
-                ? Results.Ok(new PollenAnswer(outcome, await ViewAsync(gardener, garden, world, shelf, id, visit, stop)))
+                ? Results.Ok(new PollenAnswer(
+                    outcome, NewCrossView.Create(await crosses.FindNewAsync(id, request.RequestId, stop)), await ViewAsync(gardener, garden, world, shelf, id, visit, stop)))
                 : NoSuchPlant(),
         };
 
@@ -195,7 +197,18 @@ internal sealed record PlantRequest(string? Seed = null, string? Name = null, Sp
 internal sealed record PollenRequest(Guid From, Guid RequestId, bool OnBranch = false, bool FromBranch = false);
 
 /// <summary>What came of the pollen, and the plant after it.</summary>
-internal sealed record PollenAnswer(PollinationOutcome Outcome, PlantView Plant);
+/// <param name="Outcome">Whether a pod forms.</param>
+/// <param name="NewCross">The cross that its seeds are, if the garden had none like it before.</param>
+/// <param name="Plant">The plant.</param>
+internal sealed record PollenAnswer(PollinationOutcome Outcome, NewCrossView? NewCross, PlantView Plant);
+
+/// <summary>A cross that can be named now.</summary>
+/// <param name="Id">Names it.</param>
+/// <param name="Name">The name that was made up for it.</param>
+internal sealed record NewCrossView(Guid Id, string Name)
+{
+    public static NewCrossView? Create(CrossName? cross) => cross is null ? null : new NewCrossView(cross.Id, cross.Name);
+}
 
 /// <summary>Seeds to keep, by their number in the pod, from 1 to 3.</summary>
 internal sealed record SeedsRequest(IReadOnlyList<int> Seeds);

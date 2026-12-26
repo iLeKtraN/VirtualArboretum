@@ -1,6 +1,6 @@
 /*
     0018_pods_and_seeds.sql
-    Pollination, pods and bred seeds, and which plant came from which. A guess about the colour of the flowers.
+    Pollination, pods and bred seeds, crosses and their names, and which plant came from which. A guess about the colour of the flowers.
     Source: docs/spec/phase-3.md (F14, F16 to F24), docs/adr/0036-pollen-and-seeds.md.
     Target: SQL Server 2025. Forward-only.
 
@@ -32,6 +32,42 @@ INSERT dbo.pollination_way (code, name, sort_order, description) VALUES
     ('by_itself', N'By itself', 20, N'The plant had no pod when its flowers ended, so it used its own pollen.');
 GO
 
+-- Every seed of the same two kinds of parent, either way round, belongs to one cross with one name (F24). A parent is a founder's kind or
+-- another cross. Plants bred within a cross still belong to it.
+CREATE TABLE dbo.bred_cross
+(
+    bred_cross_id      bigint             NOT NULL IDENTITY(1, 1),
+    public_id          uniqueidentifier   NOT NULL CONSTRAINT df_bred_cross_public_id DEFAULT (NEWID()),
+    gardener_id        bigint             NOT NULL,
+    seed_kind_code     varchar(32)        NULL,      -- the parents as they were the first time
+    seed_cross_id      bigint             NULL,
+    pollen_kind_code   varchar(32)        NULL,
+    pollen_cross_id    bigint             NULL,
+    made_up_name       nvarchar(40)       NOT NULL,
+    name               nvarchar(40)       NOT NULL,  -- the made-up one until the gardener gives it another
+    -- The same two parents have the same two keys, whichever bore the seed.
+    lower_parent AS CAST(IIF(ISNULL(seed_kind_code, CONCAT('#', seed_cross_id)) < ISNULL(pollen_kind_code, CONCAT('#', pollen_cross_id)),
+        ISNULL(seed_kind_code, CONCAT('#', seed_cross_id)), ISNULL(pollen_kind_code, CONCAT('#', pollen_cross_id))) AS varchar(32)) PERSISTED NOT NULL,
+    higher_parent AS CAST(IIF(ISNULL(seed_kind_code, CONCAT('#', seed_cross_id)) < ISNULL(pollen_kind_code, CONCAT('#', pollen_cross_id)),
+        ISNULL(pollen_kind_code, CONCAT('#', pollen_cross_id)), ISNULL(seed_kind_code, CONCAT('#', seed_cross_id))) AS varchar(32)) PERSISTED NOT NULL,
+
+    CONSTRAINT pk_bred_cross PRIMARY KEY CLUSTERED (bred_cross_id),
+    CONSTRAINT uq_bred_cross_public_id UNIQUE (public_id),
+    CONSTRAINT uq_bred_cross_parents UNIQUE (gardener_id, lower_parent, higher_parent),
+    CONSTRAINT uq_bred_cross_name UNIQUE (gardener_id, name),
+    CONSTRAINT uq_bred_cross_made_up_name UNIQUE (gardener_id, made_up_name),
+    CONSTRAINT fk_bred_cross_gardener FOREIGN KEY (gardener_id) REFERENCES dbo.gardener (gardener_id),
+    CONSTRAINT fk_bred_cross_seed_kind FOREIGN KEY (seed_kind_code) REFERENCES dbo.founder (code),
+    CONSTRAINT fk_bred_cross_seed_cross FOREIGN KEY (seed_cross_id) REFERENCES dbo.bred_cross (bred_cross_id),
+    CONSTRAINT fk_bred_cross_pollen_kind FOREIGN KEY (pollen_kind_code) REFERENCES dbo.founder (code),
+    CONSTRAINT fk_bred_cross_pollen_cross FOREIGN KEY (pollen_cross_id) REFERENCES dbo.bred_cross (bred_cross_id),
+    CONSTRAINT ck_bred_cross_seed CHECK (IIF(seed_kind_code IS NULL, 0, 1) + IIF(seed_cross_id IS NULL, 0, 1) = 1),
+    CONSTRAINT ck_bred_cross_pollen CHECK (IIF(pollen_kind_code IS NULL, 0, 1) + IIF(pollen_cross_id IS NULL, 0, 1) = 1),
+    CONSTRAINT ck_bred_cross_two_parents CHECK (lower_parent <> higher_parent),
+    CONSTRAINT ck_bred_cross_name CHECK (DATALENGTH(name) > 0 AND DATALENGTH(name) = DATALENGTH(TRIM(name)))
+);
+GO
+
 -- Pollen that reached a flower. With a pod_number it became a pod, which holds three seeds. Without one the plant rejected its own pollen.
 CREATE TABLE dbo.pollination
 (
@@ -45,8 +81,8 @@ CREATE TABLE dbo.pollination
     pollinated_at      datetimeoffset(3)  NOT NULL,
     pod_number         tinyint            NULL,
     generation         smallint           NOT NULL,  -- of the seeds: one more than the older parent's. A founder's seed is generation 0
-    seed_kind_code     varchar(32)        NULL,      -- the founder whose kind the plant is, or null if it is a cross itself
-    pollen_kind_code   varchar(32)        NULL,
+    kind_code          varchar(32)        NULL,      -- what the seeds are: a founder's kind, or else a cross
+    bred_cross_id      bigint             NULL,
     random_seed        bigint             NOT NULL,  -- settles the genes of the seeds (ADR 0036, Decision 2). Never sent out
     client_request_id  uniqueidentifier   NULL,
 
@@ -57,8 +93,9 @@ CREATE TABLE dbo.pollination
     CONSTRAINT fk_pollination_pollen_plant FOREIGN KEY (pollen_plant_id) REFERENCES dbo.plant (plant_id),
     CONSTRAINT fk_pollination_pollen_branch FOREIGN KEY (pollen_plant_id, pollen_branch_key) REFERENCES dbo.plant_sport (plant_id, branch_key),
     CONSTRAINT fk_pollination_way FOREIGN KEY (way_code) REFERENCES dbo.pollination_way (code),
-    CONSTRAINT fk_pollination_seed_kind FOREIGN KEY (seed_kind_code) REFERENCES dbo.founder (code),
-    CONSTRAINT fk_pollination_pollen_kind FOREIGN KEY (pollen_kind_code) REFERENCES dbo.founder (code),
+    CONSTRAINT fk_pollination_kind FOREIGN KEY (kind_code) REFERENCES dbo.founder (code),
+    CONSTRAINT fk_pollination_cross FOREIGN KEY (bred_cross_id) REFERENCES dbo.bred_cross (bred_cross_id),
+    CONSTRAINT ck_pollination_kind CHECK (IIF(kind_code IS NULL, 0, 1) + IIF(bred_cross_id IS NULL, 0, 1) = 1),
     CONSTRAINT ck_pollination_pod_number CHECK (pod_number BETWEEN 1 AND 4 OR (pod_number IS NULL AND pollen_plant_id = plant_id)),
     CONSTRAINT ck_pollination_by_itself CHECK (way_code <> 'by_itself' OR pollen_plant_id = plant_id),
     CONSTRAINT ck_pollination_generation CHECK (generation > 0),
@@ -69,6 +106,7 @@ GO
 CREATE UNIQUE INDEX uq_pollination_pod ON dbo.pollination (plant_id, pod_number) WHERE pod_number IS NOT NULL;
 CREATE UNIQUE INDEX uq_pollination_client_request ON dbo.pollination (plant_id, client_request_id) WHERE client_request_id IS NOT NULL;
 CREATE INDEX ix_pollination_pollen_plant ON dbo.pollination (pollen_plant_id);
+CREATE INDEX ix_pollination_cross ON dbo.pollination (bred_cross_id) WHERE bred_cross_id IS NOT NULL;
 GO
 
 CREATE TRIGGER dbo.trg_pollination_immutable ON dbo.pollination

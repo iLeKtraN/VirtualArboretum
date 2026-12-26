@@ -34,24 +34,23 @@ internal static class Pods
     public static async Task<long> AddAsync(
         Work work, Flower seed, Flower pollen, string way, DateTimeOffset at, int? podNumber, Guid? requestId, CancellationToken cancellationToken)
     {
-        await using var insert = work.Command($"""
+        var (kind, cross) = await Crosses.FindOrAddAsync(work, seed.PlantId, pollen.PlantId, cancellationToken);
+        await using var insert = work.Command("""
             INSERT dbo.pollination
                 (plant_id, branch_key, pollen_plant_id, pollen_branch_key, way_code, pollinated_at, pod_number, generation,
-                 seed_kind_code, pollen_kind_code, random_seed, client_request_id)
-            SELECT s.plant_id, @branch_key, o.plant_id, @pollen_branch_key, @way, @at,
-                   @pod_number,
-                   GREATEST(s_pod.generation, o_pod.generation, 0) + 1,
-                   IIF(s_seed.code = s_pollen.code, s_seed.code, NULL),
-                   IIF(o_seed.code = o_pollen.code, o_seed.code, NULL),
-                   @random_seed, @request_id
+                 kind_code, bred_cross_id, random_seed, client_request_id)
+            SELECT s.plant_id, @branch_key, o.plant_id, @pollen_branch_key, @way, @at, @pod_number,
+                   GREATEST(s_pod.generation, o_pod.generation, 0) + 1, @kind_code, @bred_cross_id, @random_seed, @request_id
             FROM dbo.plant AS s
-            {PlantKind.JoinsOf("s")}
+            LEFT JOIN dbo.pollination AS s_pod ON s_pod.pollination_id = s.pollination_id
             CROSS JOIN dbo.plant AS o
-            {PlantKind.JoinsOf("o")}
+            LEFT JOIN dbo.pollination AS o_pod ON o_pod.pollination_id = o.pollination_id
             WHERE s.plant_id = @plant_id AND o.plant_id = @pollen_plant_id;
 
             SELECT CAST(SCOPE_IDENTITY() AS bigint);
             """);
+        insert.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = (object?)kind ?? DBNull.Value;
+        insert.Parameters.Add("@bred_cross_id", SqlDbType.BigInt).Value = (object?)cross ?? DBNull.Value;
         insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = seed.PlantId;
         AddBranch(insert, "@branch_key", seed.Branch);
         insert.Parameters.Add("@pollen_plant_id", SqlDbType.BigInt).Value = pollen.PlantId;

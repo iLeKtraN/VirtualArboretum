@@ -1,7 +1,7 @@
 import { api, RefusedError, SignedOutError, type BredSeeds, type Garden, type Place, type Plant, type Seed, type Spot } from './api';
 import { places } from './garden';
 import { go, make, once, type View } from './html';
-import { latin } from './kind';
+import { belowKind } from './kind';
 import { More } from './more';
 import { back } from './past';
 import { headingId, packet, seasonPart } from './shelf';
@@ -87,7 +87,7 @@ function seedPackets(
     const heading = make('h3', { id: `bred-${origin.pod}` }, origin.kind.name);
     const { attributes, parts } = planting(origin.pod, heading.id, (name) => api.sow(origin.pod, name, spot, chosen?.number ?? null));
     return make('form', { ...attributes, class: 'packet is-bred' }, make('div', { class: 'packet-back' },
-      make('div', {}, heading, origin.kind.latinName === null ? '' : latin(origin.kind.latinName)),
+      make('div', {}, heading, belowKind(origin.kind)),
       make('p', {}, describeOrigin(origin)),
       make('p', {}, inDrawer === 1 ? 'You have one.' : `You have ${inDrawer}, each with its own genes.`), ...parts));
   };

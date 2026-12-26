@@ -163,7 +163,7 @@ test.each([
 
 test('a bred seed names its parents', () => {
   const [seed, pollen] = [{ id: 'a', name: 'White button' }, { id: 'b', name: 'Bert' }];
-  const origin = { pod: '', kind: { name: '', latinName: null }, generation: 1, seedParent: seed, pollenParent: pollen, pollinatedAt: at(24, 12).toISOString() };
+  const origin = { pod: '', kind: { name: '', latinName: null, cross: null }, generation: 1, seedParent: seed, pollenParent: pollen, pollinatedAt: at(24, 12).toISOString() };
   expect(describeOrigin(origin)).toBe('A seed of White button, with pollen from Bert. Generation 1, pollinated on December 24.');
   expect(describeOrigin({ ...origin, pollenParent: seed })).toBe('A seed of White button, with its own pollen. Generation 1, pollinated on December 24.');
 });

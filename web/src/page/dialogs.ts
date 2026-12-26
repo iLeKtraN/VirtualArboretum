@@ -37,6 +37,13 @@ export function askName(current: string | null): Promise<string | null> {
   return ask('Name your plant', make('div', {}, make('label', { for: name.id }, 'Name, or leave empty for none'), name), 'Save name', 'Cancel', () => name.value);
 }
 
+/** Asks what to call a cross (phase 3, F24). Null if the gardener changes their mind; empty for its made-up name. */
+export function askCrossName(title: string, words: string, current: string): Promise<string | null> {
+  const name = make('input', { id: 'cross-name', maxlength: 40, autocomplete: 'off', value: current });
+  return ask(title, make('div', {}, make('p', {}, words), make('label', { for: name.id }, 'Name of the cross'), name),
+    'Save name', current === '' ? 'Not now' : 'Cancel', () => name.value);
+}
+
 /** Asks for a note's new text. Null if the gardener changes their mind. */
 export function askNote(current: string): Promise<string | null> {
   const text = make('textarea', { id: 'note-text', maxlength: longestNote, rows: 6, required: true }, current);

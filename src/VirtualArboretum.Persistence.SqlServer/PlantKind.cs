@@ -3,20 +3,22 @@ using Microsoft.Data.SqlClient;
 namespace VirtualArboretum.Persistence.SqlServer;
 
 /// <summary>
-/// What kind of plant one is, by the founders behind it (docs/spec/phase-3.md, F24). It comes from its parents alone and says
-/// nothing about its genes.
+/// What kind of plant one is: a founder's, or a cross (docs/spec/phase-3.md, F24). It comes from its parents alone and says nothing about
+/// its genes.
 /// </summary>
 /// <param name="Generation">0 for one from the seed shelf, and otherwise one more than its older parent's.</param>
-/// <param name="Seed">The founder whose kind its seed parent is, or null if that was a cross itself.</param>
-/// <param name="Pollen">The same for its pollen parent. Both are the same for a plant from the shelf.</param>
-public sealed record PlantKind(int Generation, KindName? Seed, KindName? Pollen)
+/// <param name="Pure">The founder whose kind it is, or null if it is a cross.</param>
+/// <param name="Cross">The cross that it is, or null.</param>
+public sealed record PlantKind(int Generation, KindName? Pure, CrossName? Cross)
 {
-    /// <summary>What any cross is called that isn't one of two kinds.</summary>
-    public const string Hybrid = "Horanthus hybrid";
+    /// <summary>How many columns <see cref="Read"/> takes.</summary>
+    internal const int Columns = 7;
 
     /// <summary>The columns that <see cref="Read"/> takes, for a query with <see cref="JoinsOf"/>.</summary>
-    internal static string ColumnsOf(string plant) =>
-        $"ISNULL({plant}_pod.generation, 0), {plant}_seed.code, {plant}_seed.name, {plant}_pollen.code, {plant}_pollen.name";
+    internal static string ColumnsOf(string plant) => $"""
+        ISNULL({plant}_pod.generation, 0), {plant}_kind.code, {plant}_kind.name, {plant}_cross.public_id, {plant}_cross.name,
+        ISNULL({plant}_seed_kind.name, {plant}_seed_cross.name), ISNULL({plant}_pollen_kind.name, {plant}_pollen_cross.name)
+        """;
 
     /// <summary>
     /// Joins what a plant's kind follows from. Not a view, because that would read the plant's table a second time, and could then wait
@@ -26,26 +28,39 @@ public sealed record PlantKind(int Generation, KindName? Seed, KindName? Pollen)
     internal static string JoinsOf(string plant) => $"""
         LEFT JOIN dbo.pollination AS {plant}_pod ON {plant}_pod.pollination_id = {plant}.pollination_id
         LEFT JOIN dbo.founder AS {plant}_own ON {plant}.pollination_id IS NULL AND {plant}_own.genome_id = {plant}.genome_id
-        LEFT JOIN dbo.founder AS {plant}_seed ON {plant}_seed.code = ISNULL({plant}_own.code, {plant}_pod.seed_kind_code)
-        LEFT JOIN dbo.founder AS {plant}_pollen ON {plant}_pollen.code = ISNULL({plant}_own.code, {plant}_pod.pollen_kind_code)
+        {JoinsOfSeeds(plant, $"ISNULL({plant}_own.code, {plant}_pod.kind_code)")}
         """;
 
-    /// <summary>The kind that it is, or null if it is a cross.</summary>
-    public KindName? Pure => Seed == Pollen ? Seed : null;
+    /// <summary>The same for the seeds of a pollination, which the query calls the name with <c>_pod</c> behind it.</summary>
+    internal static string JoinsOfSeeds(string seeds) => JoinsOfSeeds(seeds, $"{seeds}_pod.kind_code");
 
-    /// <summary>Its common name, or null for a plant from a genome that is no founder's.</summary>
-    public string? Name => Pure is { } pure ? pure.Name
-        : Seed is not null && Pollen is not null ? $"{Seed.Name} × {Pollen.Name}"
-        : Generation > 0 ? Hybrid
-        : null;
+    /// <summary>Its name, or null for a plant from a genome that is no founder's.</summary>
+    public string? Name => Pure?.Name ?? Cross?.Name;
 
-    internal static PlantKind Read(SqlDataReader reader, int first)
-    {
-        return new PlantKind(Convert.ToInt32(reader.GetValue(first), null), KindAt(first + 1), KindAt(first + 3));
+    internal static PlantKind Read(SqlDataReader reader, int first) => new(
+        Convert.ToInt32(reader.GetValue(first), null),
+        reader.IsDBNull(first + 1) ? null : new KindName(reader.GetString(first + 1), reader.GetString(first + 2)),
+        reader.IsDBNull(first + 3)
+            ? null
+            : new CrossName(reader.GetGuid(first + 3), reader.GetString(first + 4), reader.GetString(first + 5), reader.GetString(first + 6)));
 
-        KindName? KindAt(int column) => reader.IsDBNull(column) ? null : new KindName(reader.GetString(column), reader.GetString(column + 1));
-    }
+    // Crosses are looked up by index, for the same reason as in Pods.
+    private static string JoinsOfSeeds(string seeds, string kindCode) => $"""
+        LEFT JOIN dbo.founder AS {seeds}_kind ON {seeds}_kind.code = {kindCode}
+        LEFT JOIN dbo.bred_cross AS {seeds}_cross WITH (FORCESEEK) ON {seeds}_cross.bred_cross_id = {seeds}_pod.bred_cross_id
+        LEFT JOIN dbo.founder AS {seeds}_seed_kind ON {seeds}_seed_kind.code = {seeds}_cross.seed_kind_code
+        LEFT JOIN dbo.bred_cross AS {seeds}_seed_cross WITH (FORCESEEK) ON {seeds}_seed_cross.bred_cross_id = {seeds}_cross.seed_cross_id
+        LEFT JOIN dbo.founder AS {seeds}_pollen_kind ON {seeds}_pollen_kind.code = {seeds}_cross.pollen_kind_code
+        LEFT JOIN dbo.bred_cross AS {seeds}_pollen_cross WITH (FORCESEEK) ON {seeds}_pollen_cross.bred_cross_id = {seeds}_cross.pollen_cross_id
+        """;
 }
+
+/// <summary>A cross as it is called now.</summary>
+/// <param name="Id">Names it outside the database.</param>
+/// <param name="Name">What the gardener calls it, or a made-up name.</param>
+/// <param name="SeedParent">The kind or cross that bore its first seeds.</param>
+/// <param name="PollenParent">The kind or cross that the pollen came from then.</param>
+public sealed record CrossName(Guid Id, string Name, string SeedParent, string PollenParent);
 
 /// <summary>One of the kinds from the seed shelf.</summary>
 /// <param name="Code">The founder's code.</param>

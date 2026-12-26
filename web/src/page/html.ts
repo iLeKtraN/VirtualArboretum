@@ -42,10 +42,14 @@ export function setText(element: HTMLElement, text: string): void {
   }
 }
 
-/** Goes to another view, which then says what has just happened. */
+/** Goes to another view, or loads the same one again. It then says what has just happened. */
 export function go(hash: string, message = ''): void {
   arrival = message;
-  location.hash = hash;
+  if (hash === location.hash) {
+    dispatchEvent(new HashChangeEvent('hashchange'));
+  } else {
+    location.hash = hash;
+  }
 }
 
 let arrival = '';
