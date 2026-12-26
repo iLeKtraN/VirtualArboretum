@@ -60,6 +60,11 @@ public sealed class GardenStore
             throw new InvalidOperationException("The database has no table for gardens. Has every migration been applied?");
         }
 
+        if ((await Work.ReadAsync(_connectionString, "SELECT OBJECT_ID('dbo.variety');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database has no table for varieties. Has every migration been applied?");
+        }
+
         await CheckAsync("SELECT code FROM dbo.pollination_way;", "ways of pollination", Pods.Ways);
         await CheckAsync("SELECT code FROM dbo.flower_colour;", "colours of flowers", GuessStore.ColourCodes);
         await CheckAsync("SELECT code FROM dbo.garden_place;", "places in a garden", GardenPlace.All.Select(place => place.Code));
@@ -217,17 +222,17 @@ public sealed class GardenStore
             """,
             reader =>
             {
-                var (plant, pollen, seeds) = (reader.GetGuid(8), reader.GetGuid(12), PlantKind.Read(reader, 18));
+                var (plant, pollen, seeds) = (reader.GetGuid(10), reader.GetGuid(14), PlantKind.Read(reader, 20));
                 var isHidden = seeds.HidesPollenOf(pollen, plant);
                 return (Plant: plant, Pod: new PlantPod(
-                    reader.GetGuid(9),
-                    reader.IsDBNull(10) ? null : reader.GetByte(10),
-                    !reader.IsDBNull(11),
-                    isHidden ? null : new PlantLabel(pollen, Work.TextOrNull(reader, 13) ?? PlantKind.Read(reader, 0).Name),
-                    !isHidden && !reader.IsDBNull(14),
-                    Pods.WayOf(reader.GetString(15)),
-                    reader.GetDateTimeOffset(16),
-                    Work.TextOrNull(reader, 17)?.Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToList() ?? [],
+                    reader.GetGuid(11),
+                    reader.IsDBNull(12) ? null : reader.GetByte(12),
+                    !reader.IsDBNull(13),
+                    isHidden ? null : new PlantLabel(pollen, Work.TextOrNull(reader, 15) ?? PlantKind.Read(reader, 0).Name),
+                    !isHidden && !reader.IsDBNull(16),
+                    Pods.WayOf(reader.GetString(17)),
+                    reader.GetDateTimeOffset(18),
+                    Work.TextOrNull(reader, 19)?.Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToList() ?? [],
                     seeds));
             },
             cancellationToken,
@@ -261,13 +266,13 @@ public sealed class GardenStore
             """,
             reader =>
             {
-                var (kind, bearer, giver) = (PlantKind.Read(reader, 1), reader.GetGuid(10), reader.GetGuid(20));
+                var (kind, bearer, giver) = (PlantKind.Read(reader, 1), reader.GetGuid(12), reader.GetGuid(24));
                 return new Origin(
                     reader.GetGuid(0),
                     kind,
-                    new PlantLabel(bearer, Work.TextOrNull(reader, 11) ?? PlantKind.Read(reader, 12).Name),
-                    kind.HidesPollenOf(giver, bearer) ? null : new PlantLabel(giver, Work.TextOrNull(reader, 21) ?? PlantKind.Read(reader, 22).Name),
-                    reader.GetDateTimeOffset(9));
+                    new PlantLabel(bearer, Work.TextOrNull(reader, 13) ?? PlantKind.Read(reader, 14).Name),
+                    kind.HidesPollenOf(giver, bearer) ? null : new PlantLabel(giver, Work.TextOrNull(reader, 25) ?? PlantKind.Read(reader, 26).Name),
+                    reader.GetDateTimeOffset(11));
             },
             cancellationToken,
             parameters);
@@ -290,20 +295,20 @@ public sealed class GardenStore
         """,
         reader =>
         {
-            var at = reader.GetDateTimeOffset(8);
-            var (isOwn, isHidden) = (reader.GetInt32(12) == 1, reader.GetInt32(15) == 1);
+            var at = reader.GetDateTimeOffset(10);
+            var (isOwn, isHidden) = (reader.GetInt32(14) == 1, reader.GetInt32(17) == 1);
             var detail = new JsonObject
             {
-                ["way"] = reader.GetString(9),
-                ["result"] = reader.GetInt32(10) == 1 ? "pod" : "rejected",
-                ["side"] = isOwn ? "own" : isHidden ? "unknown" : reader.GetInt32(11) == 1 ? "received" : "gave",
+                ["way"] = reader.GetString(11),
+                ["result"] = reader.GetInt32(12) == 1 ? "pod" : "rejected",
+                ["side"] = isOwn ? "own" : isHidden ? "unknown" : reader.GetInt32(13) == 1 ? "received" : "gave",
             };
-            if (!isOwn && !isHidden && (Work.TextOrNull(reader, 13) ?? PlantKind.Read(reader, 0).Name) is { } other)
+            if (!isOwn && !isHidden && (Work.TextOrNull(reader, 15) ?? PlantKind.Read(reader, 0).Name) is { } other)
             {
                 detail["other"] = other;
             }
 
-            if (!reader.IsDBNull(14))
+            if (!reader.IsDBNull(16))
             {
                 detail["flower"] = "branch";
             }

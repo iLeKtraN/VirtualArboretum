@@ -53,6 +53,16 @@ public sealed class Herbarium
         ];
     }
 
+    /// <summary>A plant at its finest while in flower, or null if it hasn't flowered, and the hidden traits seen on it (F25).</summary>
+    public async Task<(PlantMoment? InFlower, IReadOnlyList<string> Traits)> ReadInFlowerAsync(PlantSummary plant, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(plant);
+        var findings = await ReadPlantAsync(plant, cancellationToken);
+        return (
+            findings.Where(finding => finding.Group == SpecimenGroup.FlowerColour).Select(finding => finding.Pressed).MaxBy(moment => Finest(moment.Looks)),
+            [.. findings.Where(finding => finding.Group == SpecimenGroup.HiddenTrait).Select(finding => finding.Code)]);
+    }
+
     private async Task<List<Finding>> ReadPlantAsync(PlantSummary plant, CancellationToken cancellationToken)
     {
         if (_finished.TryGetValue(plant.PublicId, out var known))

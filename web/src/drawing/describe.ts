@@ -38,6 +38,9 @@ function describePlant(looks: Looks): string {
   add(open, `${flowerWords(plant)} flower`);
   add(spent, 'spent flower');
   add(pods, 'seed pod');
+  if (plant.hasGlands && !plant.hasStickyTraps && pairs > 0) {
+    parts.push('glands on its leaves');
+  }
   parts.push(...hiddenTraits(plant, open > 0));
 
   if (looks.droop >= 0.75) {

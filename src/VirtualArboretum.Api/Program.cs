@@ -61,6 +61,8 @@ builder.Services.AddSingleton(services => new GuessStore(
     connectionString, services.GetRequiredService<PlantStore>(), world, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new Herbarium(
     connectionString, services.GetRequiredService<GardenStore>(), services.GetRequiredService<PlantStore>(), world));
+builder.Services.AddSingleton(services => new Families(
+    connectionString, services.GetRequiredService<GardenStore>(), services.GetRequiredService<Herbarium>(), world, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new PushStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(new NoticeStore(connectionString, hasPush: pushSettings is not null));
 builder.Services.AddSingleton<Gardener>();

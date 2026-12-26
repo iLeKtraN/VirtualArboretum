@@ -85,18 +85,19 @@ public sealed partial class PlantStore
 
         long genomeId;
         Genome genome;
-        long? bredSeedId, pollinationId;
+        long? bredSeedId, pollinationId, varietyId;
         await using (var find = work.Command(seed.Pod is null
             ? """
-            SELECT g.genome_id, g.sequence, g.catalogue_version, NULL, NULL
+            SELECT g.genome_id, g.sequence, g.catalogue_version, NULL, NULL, NULL
             FROM dbo.founder AS f
             JOIN dbo.genome AS g ON g.genome_id = f.genome_id
             WHERE f.code = @code;
             """
-            : """
-            SELECT TOP (1) g.genome_id, g.sequence, g.catalogue_version, b.bred_seed_id, o.pollination_id
+            : $"""
+            SELECT TOP (1) g.genome_id, g.sequence, g.catalogue_version, b.bred_seed_id, o.pollination_id, {PlantKind.VarietyOf("o", "p", "giver")}
             FROM dbo.pollination AS o
             JOIN dbo.plant AS p ON p.plant_id = o.plant_id
+            JOIN dbo.plant AS giver WITH (FORCESEEK) ON giver.plant_id = o.pollen_plant_id
             JOIN dbo.bred_seed AS b WITH (FORCESEEK) ON b.pollination_id = o.pollination_id
             JOIN dbo.genome AS g ON g.genome_id = b.genome_id
             WHERE o.public_id = @pod AND p.gardener_id = @gardener_id AND b.plant_id IS NULL
@@ -115,6 +116,7 @@ public sealed partial class PlantStore
             genomeId = reader.GetInt64(0);
             genome = Genome.Parse(reader.GetString(1), _world.GetCatalogue(reader.GetInt32(2)));
             (bredSeedId, pollinationId) = reader.IsDBNull(3) ? ((long?)null, (long?)null) : (reader.GetInt64(3), reader.GetInt64(4));
+            varietyId = reader.IsDBNull(5) ? null : Convert.ToInt64(reader.GetValue(5), null);
         }
 
         var now = Now();
@@ -126,14 +128,15 @@ public sealed partial class PlantStore
         await using var insert = work.Command("""
             INSERT dbo.plant
                 (gardener_id, genome_id, name, random_seed, planted_at, stage, is_alive, biological_age_s, state_as_of,
-                 state_format_version, state, next_event_at, next_event_kind, has_sport, rules_version, compression_factor, place_code, pollination_id)
+                 state_format_version, state, next_event_at, next_event_kind, has_sport, rules_version, compression_factor, place_code, pollination_id, variety_id)
             OUTPUT inserted.public_id, inserted.plant_id
             VALUES
                 (@gardener_id, @genome_id, @name, @random_seed, @planted_at, @stage, @is_alive, @biological_age_s, @state_as_of,
-                 @state_format_version, @state, @next_event_at, @next_event_kind, @has_sport, @rules_version, @compression_factor, @place_code, @pollination_id);
+                 @state_format_version, @state, @next_event_at, @next_event_kind, @has_sport, @rules_version, @compression_factor, @place_code, @pollination_id, @variety_id);
             """);
         insert.Parameters.Add("@place_code", SqlDbType.VarChar, 32).Value = place.Code;
         insert.Parameters.Add("@pollination_id", SqlDbType.BigInt).Value = (object?)pollinationId ?? DBNull.Value;
+        insert.Parameters.Add("@variety_id", SqlDbType.BigInt).Value = (object?)varietyId ?? DBNull.Value;
         insert.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
         insert.Parameters.Add("@genome_id", SqlDbType.BigInt).Value = genomeId;
         insert.Parameters.Add("@name", SqlDbType.NVarChar, 40).Value = (object?)name ?? DBNull.Value;
@@ -545,10 +548,12 @@ public sealed partial class PlantStore
         PlantCheckpoint checkpoint;
         Genome genome;
         DateTimeOffset plantedAt;
+        VarietyLooks? variety;
         await using (var select = work.Command($"""
             SELECT p.plant_id, p.row_version, p.random_seed, p.planted_at, p.stage, p.is_alive, p.biological_age_s,
                    p.state_as_of, p.state_format_version, CAST(p.state AS nvarchar(max)), p.has_sport,
-                   g.sequence, g.catalogue_version, p.gardener_id, p.name, p.rested_hours, p.place_code, {PlantKind.ColumnsOf("p")}
+                   g.sequence, g.catalogue_version, p.gardener_id, p.name, p.rested_hours, p.place_code, p_variety.looks,
+                   {PlantKind.ColumnsOf("p")}
             FROM dbo.plant AS p WITH (UPDLOCK, ROWLOCK)
             JOIN dbo.genome AS g ON g.genome_id = p.genome_id
             {PlantKind.JoinsOf("p")}
@@ -564,7 +569,8 @@ public sealed partial class PlantStore
 
             plantId = reader.GetInt64(0);
             gardenerId = reader.GetInt64(13);
-            name = Work.TextOrNull(reader, 14) ?? PlantKind.Read(reader, 17).Name;
+            name = Work.TextOrNull(reader, 14) ?? PlantKind.Read(reader, 18).Name;
+            variety = Work.TextOrNull(reader, 17) is { } looks ? VarietyLooks.Parse(looks) : null;
             place = Work.TextOrNull(reader, 16) is { } code ? GardenPlace.FromCode(code) : null;
             rowVersion = reader.GetFieldValue<byte[]>(1);
             plantedAt = reader.GetDateTimeOffset(3);
@@ -585,7 +591,7 @@ public sealed partial class PlantStore
         // A separate statement, so that it sees all care saved before this transaction got the lock.
         var isAtStart = checkpoint.AsOf == plantedAt;
         var care = await ReadCareAsync(work, plantId, isAtStart ? DateTimeOffset.MinValue : checkpoint.AsOf, cancellationToken);
-        return new StoredPlant(plantId, gardenerId, name, place, rowVersion, genome, life, checkpoint, isAtStart, care);
+        return new StoredPlant(plantId, gardenerId, name, place, rowVersion, genome, life, checkpoint, isAtStart, care, variety);
     }
 
     // At or after the checkpoint: care on the boundary itself belongs to the step still to be lived. A plant at its
@@ -787,11 +793,14 @@ public sealed partial class PlantStore
             SET stage = @stage, is_alive = @is_alive, biological_age_s = @biological_age_s, state_as_of = @state_as_of,
                 state_format_version = @state_format_version, state = @state, next_event_at = @next_event_at,
                 next_event_kind = @next_event_kind, has_sport = @has_sport, rested_hours = @rested_hours, rules_version = @rules_version,
-                compression_factor = @compression_factor
+                compression_factor = @compression_factor, variety_id = IIF(@is_true = 1, variety_id, NULL)
             WHERE plant_id = @plant_id AND row_version = @row_version;
             """);
         update.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = stored.PlantId;
         update.Parameters.Add("@row_version", SqlDbType.Timestamp).Value = stored.RowVersion;
+
+        // A seedling that turns out to look different doesn't carry its variety's name (F27).
+        update.Parameters.Add("@is_true", SqlDbType.Bit).Value = stored.Variety?.CanBe(Phenotype.Express(stored.Genome), visit.Plant) ?? true;
         AddCheckpoint(update, visit.Plant, stored.Life.PredictNext(visit.Plant, visit.PendingCare, stored.Surroundings.Environment), stored.Genome);
         if (await update.ExecuteNonQueryAsync(cancellationToken) != 1)
         {
@@ -820,7 +829,10 @@ public sealed partial class PlantStore
     /// <summary>What to plant: a founder's seed, or one from a pod.</summary>
     private sealed record Seed(string? FounderCode, Guid? Pod, bool IsFromDrawer);
 
-    /// <summary>A plant as read under the lock. Its name is that of its kind if the gardener gave it none. Without a place it was cleared.</summary>
+    /// <summary>
+    /// A plant as read under the lock. Its name is that of its kind if the gardener gave it none. Without a place it was cleared. The variety
+    /// is how that looks, if it carries the name of one.
+    /// </summary>
     private sealed record StoredPlant(
         long PlantId,
         long GardenerId,
@@ -831,7 +843,8 @@ public sealed partial class PlantStore
         PlantLife Life,
         PlantCheckpoint Checkpoint,
         bool IsAtStart,
-        List<CareEvent> Care)
+        List<CareEvent> Care,
+        VarietyLooks? Variety)
     {
         /// <summary>The world around it, once it has been looked up for some moment.</summary>
         public Surroundings Surroundings
