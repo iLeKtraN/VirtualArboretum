@@ -1,4 +1,4 @@
-import type { Looks } from '../drawing/looks';
+import type { FlowerColour, Looks } from '../drawing/looks';
 import type { HistoryLine, Moment } from './api';
 import { describeEvent, formatDate, stages } from './words';
 
@@ -60,6 +60,11 @@ export class Timeline {
     return Math.min(next ?? this.end, this.end);
   }
 
+  /** The colour of its own flowers, or null if none opened. */
+  get flowerColour(): FlowerColour | null {
+    return this.moments.find(({ looks }) => looks.flowers.opened >= 1)?.looks.plant.flowerColour ?? null;
+  }
+
   get greatestHeightCm(): number {
     return Math.max(...this.moments.map((moment) => moment.looks.heightCm));
   }
@@ -94,7 +99,8 @@ const openFlowers = ({ looks: { flowers } }: Moment): number => flowers.opened -
 
 const isOnlyANeed = ({ kind }: HistoryLine): boolean => kind === 'needs_water' || kind === 'needs_food';
 
-/** Like care, a move is the gardener's own doing and no news to them. */
-const isAMove = ({ kind }: HistoryLine): boolean => kind === 'planted_in' || kind === 'moved' || kind === 'place_changed';
+/** Like care, a move and pollen by hand are the gardener's own doing and no news to them. */
+const isTheirDoing = ({ kind, detail }: HistoryLine): boolean =>
+  kind === 'planted_in' || kind === 'moved' || kind === 'place_changed' || (kind === 'pollinated' && detail.way === 'by_hand');
 
-const isNotable = (line: HistoryLine): boolean => line.care === null && !isOnlyANeed(line) && !isAMove(line);
+const isNotable = (line: HistoryLine): boolean => line.care === null && !isOnlyANeed(line) && !isTheirDoing(line);

@@ -1,5 +1,5 @@
 import type { Looks } from '../drawing/looks';
-import type { CareAction, CauseOfDeath, HistoryLine, Kind, Meter, PastPlant, Place, Plant, Seed, Spot, Stage, Trouble, Weather } from './api';
+import type { CareAction, CauseOfDeath, HistoryLine, Kind, Meter, Origin, PastPlant, Place, Plant, Seed, Spot, Stage, Trouble, Weather } from './api';
 
 /** Everything the page says about a plant. Times are in the device's own time zone (SPEC §7.2). */
 
@@ -222,7 +222,7 @@ export function describeShelfTime({ comesOn, leavesAfter, isTaken }: Pick<Seed, 
     : `On the shelf until ${dateFrom(leavesAfter!, now)}, and again every year.`;
 }
 
-const flowersOf = ({ plant }: Looks): string => `${plant.flowerColour[0]!.toUpperCase()}${plant.flowerColour.slice(1)} ${plant.petalForm} flowers`;
+const flowersOf = ({ plant }: Looks): string => `${plant.flowerColour![0]!.toUpperCase()}${plant.flowerColour!.slice(1)} ${plant.petalForm} flowers`;
 
 export function describePast(plant: PastPlant): string {
   const planted = formatDate(new Date(plant.plantedAt));
@@ -319,6 +319,8 @@ export function describeEvent({ kind, care, detail }: HistoryLine): string {
       return arrivals[detail.to ?? ''] ?? 'It reached a new stage.';
     case 'milestone':
       return milestones[detail.code ?? ''] ?? 'It grew.';
+    case 'pollinated':
+      return describePollen(detail);
     case 'planted_in':
       return `You planted it ${detail.to === 'outdoors' ? 'outdoors' : 'in the greenhouse'}.`;
     case 'moved':
@@ -338,6 +340,24 @@ export function describeEvent({ kind, care, detail }: HistoryLine): string {
     default:
       return 'Something happened that this page has no words for.';
   }
+}
+
+function describePollen({ way, result, side, other = 'a plant without a name', flower }: Record<string, string>): string {
+  const branch = flower === 'branch' ? ', on its mutated branch' : '';
+  if (way === 'by_itself') {
+    return result === 'pod' ? 'It had no pod when its flowers ended, so it pollinated itself.' : "Its flowers ended without a pod. It doesn't take its own pollen.";
+  }
+  if (side === 'own') {
+    return result === 'pod' ? `You put its own pollen on it${branch}.` : "You put its own pollen on it, but it doesn't take that.";
+  }
+  return side === 'received' ? `You put pollen from ${other} on it${branch}.` : `You took pollen from it${flower === 'branch' ? ', from its mutated branch,' : ''} for ${other}.`;
+}
+
+/** Where a bred seed or plant comes from (phase 3, F21). */
+export function describeOrigin({ seedParent, pollenParent, generation, pollinatedAt }: Origin): string {
+  const [seed, pollen] = [seedParent, pollenParent].map(({ name }) => name ?? 'a plant without a name');
+  const parents = seedParent.id === pollenParent.id ? `A seed of ${seed}, with its own pollen.` : `A seed of ${seed}, with pollen from ${pollen}.`;
+  return `${parents} Generation ${generation}, pollinated on ${formatDate(new Date(pollinatedAt))}.`;
 }
 
 export const count = (value: number, one: string): string => `${value} ${one}${value === 1 ? '' : 's'}`;

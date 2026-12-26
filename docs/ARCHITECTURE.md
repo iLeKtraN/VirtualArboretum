@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.31 · Draft · Phases 1 to 3
+Version 0.32 · Draft · Phases 1 to 3
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 

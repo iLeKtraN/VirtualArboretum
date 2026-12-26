@@ -48,6 +48,9 @@ public sealed class PlantWorld
     /// <summary>The newest rules.</summary>
     public CoreRules CurrentRules { get; }
 
+    /// <summary>The newest gene catalogue, under which seeds are written.</summary>
+    internal GeneCatalogue NewestCatalogue => _catalogues.Values.MaxBy(catalogue => catalogue.Version)!;
+
     /// <summary>What a trait is called, by its code. The newest catalogue's name counts.</summary>
     public string NameTrait(string code) =>
         _catalogues.Values.OrderByDescending(catalogue => catalogue.Version)

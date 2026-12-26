@@ -1,4 +1,4 @@
-import type { Looks } from '../drawing/looks';
+import type { FlowerColour, Looks } from '../drawing/looks';
 
 /** The requests in ADR 0023. Names and codes are as the API sends them. */
 
@@ -57,8 +57,52 @@ export interface Plant {
   /** Only for a seed out of season. `until` is a date such as "2027-05-08", or null if the season never comes. */
   rest: { until: string | null } | null;
   looks: Looks;
+  /** Which flowers are open: the plant's own and those on its mutated branch. */
+  openFlowers: { plant: boolean; branch: boolean };
+  /** In the order the pollen came. */
+  pods: Pod[];
+  /** Whether they can be opened, if there are any. */
+  hasRipePods: boolean;
+  /** Only once that was seen. */
+  rejectsOwnPollen: boolean;
   diedAt: string | null;
   causeOfDeath: CauseOfDeath | null;
+}
+
+/** A plant as another one names it: by its own name, or else its kind. */
+export interface PlantLabel {
+  id: string;
+  name: string | null;
+}
+
+/** A pod with three seeds. What they will become isn't told. */
+export interface Pod {
+  id: string;
+  isOnBranch: boolean;
+  pollen: PlantLabel;
+  isOwnPollen: boolean;
+  isPollenFromBranch: boolean;
+  isByHand: boolean;
+  pollinatedAt: string;
+  /** Which of the three were kept, from 1. */
+  kept: number[];
+}
+
+/** Where a bred seed or plant comes from. */
+export interface Origin {
+  pod: string;
+  kind: Kind;
+  /** 1 for a seed of two plants from the shelf. */
+  generation: number;
+  seedParent: PlantLabel;
+  pollenParent: PlantLabel;
+  pollinatedAt: string;
+}
+
+/** The seeds of one pod in the drawer. */
+export interface BredSeeds {
+  origin: Origin;
+  inDrawer: number;
 }
 
 /** What stands in the garden: the greenhouse first, then by place. */
@@ -139,25 +183,29 @@ export interface Note {
   editedAt: string | null;
 }
 
-export type GuessKind = 'first_flower' | 'greatest_height' | 'days_lived';
+export type GuessKind = 'first_flower' | 'greatest_height' | 'days_lived' | 'flower_colour';
 
 /** `date`, such as "2027-01-08", is for the first flower. `number` is centimetres or days. */
 export interface Guess {
   kind: GuessKind;
   date: string | null;
   number: number | null;
+  /** Only for the colour of the flowers. */
+  colour: FlowerColour | null;
 }
 
-/** What the seed packet said and how the gardener's last few plants did, newest first. */
+/** What the seed packet said, or null for a bred seed, and how the gardener's last few plants did, newest first. */
 export interface GuessHelp {
-  heightCm: number;
-  lifeDays: number;
+  heightCm: number | null;
+  lifeDays: number | null;
   earlier: { name: string | null; plantedAt: string; diedAt: string; firstFlowerAt: string | null; greatestHeightCm: number }[];
 }
 
 /** All that is kept about one plant. `history` and `notes` come newest first. */
 export interface Journal {
   plant: PastPlant;
+  /** Null for a plant from the seed shelf. */
+  origin: Origin | null;
   history: HistoryLine[];
   notes: Note[];
   guesses: Guess[];
@@ -238,6 +286,14 @@ export const api = {
   /** Without a number it gets the first free place in the spot. */
   plant: async (seed: string, name: string, spot: Spot, number: number | null): Promise<Plant> =>
     (await read<{ plant: Plant }>('POST', 'garden', { seed, name, spot, number })).plant,
+  /** Sows a seed from the drawer, which uses it up. */
+  sow: async (pod: string, name: string, spot: Spot, number: number | null): Promise<Plant> =>
+    (await read<{ plant: Plant }>('POST', 'garden', { pod, name, spot, number })).plant,
+  pollinate: (id: string, pollen: { from: string; fromBranch: boolean; onBranch: boolean; requestId: string }) =>
+    read<{ outcome: 'pollinated' | 'own_pollen_rejected'; plant: Plant }>('POST', `garden/${id}/pollen`, pollen),
+  /** Keeping a seed again changes nothing. */
+  keepSeeds: async (id: string, pod: string, seeds: number[]): Promise<Plant> =>
+    (await read<{ plant: Plant }>('POST', `garden/${id}/pods/${pod}/seeds`, { seeds })).plant,
   /** Without a number it gets the first free place in the spot. A living plant in that place comes to where this one was. */
   move: async (id: string, spot: Spot, number: number | null = null): Promise<Plant> =>
     (await read<{ plant: Plant }>('POST', `garden/${id}/place`, { spot, number })).plant,
@@ -254,6 +310,7 @@ export const api = {
   care: (id: string, action: CareAction, requestId: string) =>
     read<{ outcome: CareOutcome; plant: Plant }>('POST', `garden/${id}/care`, { action, requestId }),
   listSeeds: () => read<Seed[]>('GET', 'seeds'),
+  listBred: () => read<BredSeeds[]>('GET', 'seeds/bred'),
   /** Taking it again in the same season changes nothing. */
   takeSeed: (code: string) => read<Seed[]>('POST', `seeds/${code}/take`),
   getHerbarium: () => read<Specimen[]>('GET', 'herbarium'),

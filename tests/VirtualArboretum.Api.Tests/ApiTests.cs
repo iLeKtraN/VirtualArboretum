@@ -49,6 +49,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("DELETE", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000")]
     [InlineData("POST", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000/care")]
     [InlineData("POST", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000/place")]
+    [InlineData("POST", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000/pollen")]
+    [InlineData("POST", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000/pods/7b1a3c1e-0000-4000-8000-000000000001/seeds")]
+    [InlineData("GET", "/api/seeds/bred")]
     [InlineData("GET", "/api/herbarium")]
     [InlineData("GET", "/api/place")]
     [InlineData("PUT", "/api/place")]
@@ -599,6 +602,81 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal("Touch-closing leaves", (string)Assert.Single(plant["discoveries"]!.AsArray())!["name"]!);
         var history = (await GetAsync($"/api/plants/{(string)plant["id"]!}"))["history"]!.AsArray();
         Assert.Contains(history, line => (string?)line!["detail"]!["trait_name"] == "Touch-closing leaves");
+    }
+
+    // docs/spec/phase-3.md, F14 to F24 and C7.
+    [Fact]
+    public async Task AnUnknownPlantGrowsFromABredSeed()
+    {
+        await SignInAsync(_page, Password);
+        var amber = await PlantAsync("annual-03", "Bert");
+        await LiveUntilAsync(amber, plant => (string)plant["stage"]! == "vegetative");
+        var white = await PlantAsync("annual-02", null);
+        Assert.Equal(HttpStatusCode.Conflict, await PollinateAsync(white, amber));
+        await LiveUntilAsync(white, plant => (bool)plant["openFlowers"]!["plant"]!);
+        await LiveUntilAsync(amber, plant => (bool)plant["openFlowers"]!["plant"]!);
+        Assert.Equal(HttpStatusCode.OK, await PollinateAsync(white, amber));
+        Assert.Equal(HttpStatusCode.NotFound, await PollinateAsync(white, Guid.NewGuid().ToString()));
+
+        var plant = (await GetAsync($"/api/garden/{white}"))["plant"]!;
+        var pod = Assert.Single(plant["pods"]!.AsArray())!;
+        Assert.Equal(("Bert", false, true), ((string)pod["pollen"]!["name"]!, (bool)pod["isOwnPollen"]!, (bool)pod["isByHand"]!));
+        Assert.False((bool)plant["rejectsOwnPollen"]!);
+        var seeds = $"/api/garden/{white}/pods/{(string)pod["id"]!}/seeds";
+        Assert.Equal(HttpStatusCode.Conflict, await KeepAsync(1));
+        await LiveUntilAsync(white, plant => (bool)plant["hasRipePods"]!);
+        Assert.Equal(HttpStatusCode.BadRequest, await KeepAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, await KeepAsync(4));
+        Assert.Equal(HttpStatusCode.OK, await KeepAsync(2));
+
+        var drawer = Assert.Single((await GetAsync("/api/seeds/bred")).AsArray())!;
+        Assert.Equal(("Horanthus candidus × electrinus", "White button × Tall amber"),
+            ((string)drawer["origin"]!["kind"]!["latinName"]!, (string)drawer["origin"]!["kind"]!["name"]!));
+        Assert.All(["looks", "packet", "genome", "colour", "random"], word => Assert.DoesNotContain(word, drawer.ToJsonString(), StringComparison.OrdinalIgnoreCase));
+
+        // Until it has buds, what its flowers will be is told nowhere, and can be guessed.
+        var child = (string)(await PostAsync("/api/garden", new { pod = (string)pod["id"]! }))["plant"]!["id"]!;
+        Assert.Equal(HttpStatusCode.Conflict, (await _page.PostAsJsonAsync("/api/garden", new { pod = (string)pod["id"]! }, Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync("/api/garden", new { pod = (string)pod["id"]!, seed = "annual-01" }, Token)).StatusCode);
+        await LiveUntilAsync(child, plant => (string)plant["stage"]! == "vegetative");
+        foreach (var path in new[] { $"/api/garden/{child}", $"/api/plants/{child}/replay" })
+        {
+            var text = (await GetAsync(path)).ToJsonString();
+            Assert.Contains("\"flowerColour\":null", text);
+            Assert.All(["\"white\"", "\"yellow\"", "\"red\"", "\"single\"", "\"double\""], word => Assert.DoesNotContain(word, text));
+        }
+
+        var journal = await GetAsync($"/api/plants/{child}");
+        Assert.Equal((1, "Bert"), ((int)journal["origin"]!["generation"]!, (string)journal["origin"]!["pollenParent"]!["name"]!));
+        Assert.Null((await GetAsync($"/api/plants/{white}"))["origin"]);
+        Assert.Null((await GetAsync($"/api/plants/{child}/guess-help"))["heightCm"]);
+        Assert.Equal(HttpStatusCode.NoContent, await GuessAsync(child, new { kind = "flower_colour", colour = "white" }));
+        Assert.Equal(HttpStatusCode.Conflict, await GuessAsync(child, new { kind = "flower_colour", colour = "red" }));
+        Assert.Equal(HttpStatusCode.BadRequest, await GuessAsync(child, new { kind = "flower_colour", number = 3 }));
+        Assert.Equal(HttpStatusCode.Conflict, await GuessAsync(amber, new { kind = "flower_colour", colour = "red" }));
+        await LiveUntilAsync(child, plant => (double)plant["looks"]!["flowers"]!["buds"]! > 0);
+        Assert.NotNull((await GetAsync($"/api/garden/{child}"))["plant"]!["looks"]!["plant"]!["flowerColour"]);
+
+        async Task<string> PlantAsync(string seed, string? name) => (string)(await PostAsync("/api/garden", new { seed, name }))["plant"]!["id"]!;
+
+        async Task<HttpStatusCode> PollinateAsync(string to, string from) =>
+            (await _page.PostAsJsonAsync($"/api/garden/{to}/pollen", new { from, requestId = Guid.NewGuid() }, Token)).StatusCode;
+
+        async Task<HttpStatusCode> KeepAsync(params int[] numbers) => (await _page.PostAsJsonAsync(seeds, new { seeds = numbers }, Token)).StatusCode;
+
+        async Task<HttpStatusCode> GuessAsync(string plant, object guess) =>
+            (await _page.PostAsJsonAsync($"/api/plants/{plant}/guesses", guess, Token)).StatusCode;
+
+        async Task LiveUntilAsync(string id, Func<JsonNode, bool> isThere)
+        {
+            for (var step = 0; !isThere((await GetAsync($"/api/garden/{id}"))["plant"]!); step++)
+            {
+                Assert.True(step < 90);
+                await PostAsync("/api/garden/care", new { action = "water", requestId = Guid.NewGuid() });
+                await PostAsync("/api/garden/care", new { action = "feed", requestId = Guid.NewGuid() });
+                _clock.Now += TimeSpan.FromHours(8);
+            }
+        }
     }
 
     [Fact]

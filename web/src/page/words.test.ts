@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { newRequestId, type HistoryLine, type Meter, type PastPlant, type Place, type Plant } from './api';
-import { describeCall, describeCareForAll, describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeSeason, describeNeed, describePast, describeShelfTime, describeSize, describeStage, describeWeather, partOfDay } from './words';
+import { describeCall, describeCareForAll, describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeOrigin, describeSeason, describeNeed, describePast, describeShelfTime, describeSize, describeStage, describeWeather, partOfDay } from './words';
 
 // A Thursday, in the time zone of whoever runs the tests.
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute);
@@ -147,4 +147,23 @@ test('the head of a journal tells age and height', () => {
   const takenOut = { ...plant, takenOutAt: at(14, 15).toISOString() };
   expect(describeSize(takenOut, 30, now)).toBe('It lived 10 days and reached 30 cm.');
   expect(describePast(takenOut)).toMatch(/ to .+\. Flowered, and you took it out\.$/);
+});
+
+test.each([
+  [{ way: 'by_hand', result: 'pod', side: 'received', other: 'Bert' }, 'You put pollen from Bert on it.'],
+  [{ way: 'by_hand', result: 'pod', side: 'received', other: 'Bert', flower: 'branch' }, 'You put pollen from Bert on it, on its mutated branch.'],
+  [{ way: 'by_hand', result: 'pod', side: 'gave', other: 'Bert' }, 'You took pollen from it for Bert.'],
+  [{ way: 'by_hand', result: 'pod', side: 'own' }, 'You put its own pollen on it.'],
+  [{ way: 'by_hand', result: 'rejected', side: 'own' }, "You put its own pollen on it, but it doesn't take that."],
+  [{ way: 'by_itself', result: 'pod', side: 'own' }, 'It had no pod when its flowers ended, so it pollinated itself.'],
+  [{ way: 'by_itself', result: 'rejected', side: 'own' }, "Its flowers ended without a pod. It doesn't take its own pollen."],
+])('pollen in the journal: %o', (detail, words) => {
+  expect(describeEvent({ at: '', kind: 'pollinated', care: null, detail: detail as unknown as Record<string, string> })).toBe(words);
+});
+
+test('a bred seed names its parents', () => {
+  const [seed, pollen] = [{ id: 'a', name: 'White button' }, { id: 'b', name: 'Bert' }];
+  const origin = { pod: '', kind: { name: '', latinName: null }, generation: 1, seedParent: seed, pollenParent: pollen, pollinatedAt: at(24, 12).toISOString() };
+  expect(describeOrigin(origin)).toBe('A seed of White button, with pollen from Bert. Generation 1, pollinated on December 24.');
+  expect(describeOrigin({ ...origin, pollenParent: seed })).toBe('A seed of White button, with its own pollen. Generation 1, pollinated on December 24.');
 });

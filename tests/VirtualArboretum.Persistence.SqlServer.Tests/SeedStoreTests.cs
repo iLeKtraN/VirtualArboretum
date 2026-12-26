@@ -11,6 +11,8 @@ public sealed class SeedStoreTests(TestDatabase database)
     private static readonly DateTimeOffset NewYear = new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
     private static readonly string File = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", "seed-shelf.json"));
 
+    internal static SeedShelf Shelf => SeedShelf.Parse(File);
+
     private readonly TestClock _clock = new(NewYear);
 
     [Fact]
@@ -123,5 +125,5 @@ public sealed class SeedStoreTests(TestDatabase database)
 
     private int Today => DateOnly.FromDateTime(_clock.Now.UtcDateTime).DayNumber;
 
-    private SeedStore Store() => new(database.ConnectionString, TestDatabase.World, SeedShelf.Parse(File), _clock);
+    private SeedStore Store() => new(database.ConnectionString, TestDatabase.World, Shelf, _clock);
 }

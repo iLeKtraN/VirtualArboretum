@@ -19,7 +19,7 @@ public class PlantStoreTests(TestDatabase database)
     private static readonly FixedEnvironment Environment = new();
 
     // Watered every other day, these grow a sport. Found once, by living them.
-    private static readonly Lazy<long[]> SeedsWithSport = new(() =>
+    internal static readonly Lazy<long[]> SeedsWithSport = new(() =>
         [.. Enumerable.Range(1, 2000).Select(seed => (long)seed).Where(seed => LiveWell(seed).NewSport is not null).Take(4)]);
 
     private readonly TestClock _clock = new(Morning);

@@ -1,3 +1,4 @@
+import type { FlowerColour } from '../drawing/looks';
 import { api, RefusedError, SignedOutError, type Guess, type GuessHelp, type GuessKind, type Journal } from './api';
 import { make, moveTo, once } from './html';
 import type { Timeline } from './timeline';
@@ -12,9 +13,15 @@ const kinds: Record<GuessKind, { name: string; question: string; button: string 
   first_flower: { name: 'First flower', question: 'When will the first flower open?', button: 'Guess the day' },
   greatest_height: { name: 'Greatest height', question: 'How many centimetres tall will it get?', button: 'Guess the height' },
   days_lived: { name: 'Days lived', question: 'How many days will it live?', button: 'Guess the lifespan' },
+  flower_colour: { name: 'Flower colour', question: 'What colour will its flowers be?', button: 'Guess the colour' },
 };
 
+const colours: Record<FlowerColour, string> = { red: 'Red', yellow: 'Yellow', white: 'White' };
+
 const allKinds = Object.keys(kinds) as GuessKind[];
+
+/** A plant from the shelf had its colour on the packet, so that is asked only about a bred one (phase 3, F22). */
+const askedAbout = ({ origin }: Journal): GuessKind[] => allKinds.filter((kind) => kind !== 'flower_colour' || origin !== null);
 
 /** Until the first buds form (phase 1b, P12). The server knows best, as the journal can be a little behind. */
 export const canGuess = ({ plant, history }: Journal): boolean =>
@@ -35,6 +42,14 @@ export function describeGuess(guess: Guess, { plant, history }: Journal, timelin
     return off === 0 ? `${words}, and that is the day it opened.` : `${words}. It opened on ${formatDate(flower)}, ${count(Math.abs(off), 'day')} ${off > 0 ? 'later' : 'earlier'}.`;
   }
 
+  if (guess.kind === 'flower_colour') {
+    const guessed = `You guessed ${guess.colour!}`;
+    const shown = firstFlower(history) === null ? null : timeline?.flowerColour ?? null;
+    return shown !== null ? `${guessed}, and ${shown === guess.colour ? 'that is what they are' : `they are ${shown}`}.`
+      : isOver && firstFlower(history) === null ? `${guessed}. It ${hasDied ? 'died' : 'was taken out'} before it flowered.`
+      : `${guessed}.`;
+  }
+
   const inWords = (value: number): string => (guess.kind === 'greatest_height' ? `${value} cm` : count(value, 'day'));
   const words = `You guessed ${inWords(guess.number!)}`;
   const result = !isOver ? null
@@ -53,13 +68,17 @@ export function resultsSince(time: number, journal: Journal, timeline: Timeline)
   const flower = firstFlower(journal.history);
   const died = journal.plant.diedAt === null ? null : Date.parse(journal.plant.diedAt);
   return journal.guesses
-    .filter(({ kind }) => ((kind === 'first_flower' ? flower?.getTime() : null) ?? died ?? 0) >= time)
+    .filter(({ kind }) => ((kind === 'first_flower' || kind === 'flower_colour' ? flower?.getTime() : null) ?? died ?? 0) >= time)
     .map((guess) => describeGuess(guess, journal, timeline));
 }
 
 /** What helps with a guess: the seed packet and the gardener's own earlier plants (P14). */
 export function describeHelp(kind: GuessKind, { heightCm, lifeDays, earlier }: GuessHelp): string {
-  const packet = kind === 'first_flower' ? "The seed packet didn't say."
+  if (kind === 'flower_colour') {
+    return 'It was bred here, so no packet shows it.';
+  }
+  const packet = kind === 'first_flower' && heightCm !== null ? "The seed packet didn't say."
+    : heightCm === null || lifeDays === null ? 'It was bred here, so it has no seed packet.'
     : `The seed packet said about ${kind === 'greatest_height' ? `${Math.round(heightCm)} cm` : count(Math.round(lifeDays), 'day')}.`;
   return [packet, ...earlier.map((plant) => {
     const name = plant.name ?? `Your plant from ${formatDate(new Date(plant.plantedAt))}`;
@@ -85,7 +104,7 @@ export function guessesPart(journal: Journal, timeline: Timeline | null, help: G
   const made = make('dl');
   const rule = make('p', {}, "You can guess until the first buds form. A guess can't be changed.");
   const status = make('p', { class: 'problem', role: 'status' });
-  const forms = new Map((isOpen ? allKinds : []).filter((kind) => !guesses.some((guess) => guess.kind === kind)).map((kind) => [kind, question(kind)]));
+  const forms = new Map((isOpen ? askedAbout(journal) : []).filter((kind) => !guesses.some((guess) => guess.kind === kind)).map((kind) => [kind, question(kind)]));
   const part = make('section', { class: 'guesses' }, make('h2', {}, 'Your guesses'), made, rule, ...forms.values(), status);
   show();
   return part;
@@ -99,14 +118,18 @@ export function guessesPart(journal: Journal, timeline: Timeline | null, help: G
 
   function question(kind: GuessKind): HTMLElement {
     const isDay = kind === 'first_flower';
-    const input = make('input', {
+    const isColour = kind === 'flower_colour';
+    const input = isColour ? make('select', { id: `guess-${kind}`, 'aria-describedby': `help-${kind}` },
+      ...Object.entries(colours).map(([value, words]) => make('option', { value }, words))) : make('input', {
       id: `guess-${kind}`, required: true, 'aria-describedby': `help-${kind}`,
       ...(isDay ? { type: 'date', min: isoDay(new Date()), max: isoDay(new Date(Date.now() + 365 * dayMs)) } : { type: 'number', min: 1, max: largestNumber, step: 1, inputmode: 'numeric' }),
     });
     const button = make('button', {}, kinds[kind].button);
     return make('form', { onsubmit: (event) => {
       event.preventDefault();
-      void once(button, () => send({ kind, date: isDay ? input.value : null, number: isDay ? null : Number(input.value) }));
+      void once(button, () => send({
+        kind, date: isDay ? input.value : null, number: isDay || isColour ? null : Number(input.value), colour: isColour ? input.value as FlowerColour : null,
+      }));
     } }, make('label', { for: input.id }, kinds[kind].question), make('p', { id: `help-${kind}` }, help === null ? '' : describeHelp(kind, help)), input, button);
   }
 

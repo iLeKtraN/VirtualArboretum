@@ -38,6 +38,14 @@ public sealed class SeedStore
             throw new InvalidOperationException("The database has no table for seeds in the drawer. Has every migration been applied?");
         }
 
+        var catalogues = await Work.ReadAsync(
+            _connectionString, "SELECT MAX(catalogue_version) FROM dbo.catalogue_version;", reader => reader.IsDBNull(0) ? 0 : reader.GetInt32(0), cancellationToken);
+        if (_world.NewestCatalogue is var newest && (newest.SeedMutations is null || newest.Version != catalogues[0]))
+        {
+            throw new InvalidOperationException(
+                $"Seeds are bred under version {newest.Version} of the gene catalogue, but the database has version {catalogues[0]}. Has the migration runner loaded it?");
+        }
+
         var loaded = await Work.ReadAsync(_connectionString, "SELECT code FROM dbo.founder;", reader => reader.GetString(0), cancellationToken);
         var missing = _shelf.Entries.Select(entry => entry.Founder).Except(loaded).ToList();
         if (missing.Count > 0)
@@ -87,6 +95,27 @@ public sealed class SeedStore
                        isOnShelf ? dates?.End.AddDays(-1) : null,
                        dates == now && taken.Any(row => row.TakenIn == now.Start),
                        taken.Sum(row => row.InDrawer))];
+    }
+
+    /// <summary>The bred seeds in the drawer, by the pod they came from, the newest first (F20, F21).</summary>
+    public async Task<IReadOnlyList<BredSeeds>> ListBredAsync(long gardenerId, CancellationToken cancellationToken = default)
+    {
+        const string InDrawer = "SELECT COUNT(*) FROM dbo.bred_seed AS b WHERE b.pollination_id = o.pollination_id AND b.plant_id IS NULL";
+        var counts = await Work.ReadAsync(
+            _connectionString,
+            $"SELECT o.public_id, ({InDrawer}) FROM dbo.pollination AS o JOIN dbo.plant AS p ON p.plant_id = o.plant_id WHERE p.gardener_id = @gardener_id;",
+            reader => (Pod: reader.GetGuid(0), InDrawer: reader.GetInt32(1)),
+            cancellationToken,
+            ("@gardener_id", gardenerId));
+        var inDrawer = counts.Where(count => count.InDrawer > 0).ToDictionary(count => count.Pod, count => count.InDrawer);
+        var origins = await GardenStore.ReadOriginsAsync(
+            _connectionString,
+            $"WHERE bearer.gardener_id = @gardener_id AND ({InDrawer}) > 0 ORDER BY o.pollinated_at DESC, o.pollination_id DESC",
+            cancellationToken,
+            ("@gardener_id", gardenerId));
+
+        // A seed that was sown between the two questions is in neither.
+        return [.. origins.Where(origin => inDrawer.ContainsKey(origin.Pod)).Select(origin => new BredSeeds(origin, inDrawer[origin.Pod]))];
     }
 
     /// <summary>Takes a seed of this season for the drawer (R28). Taking it again in the same season changes nothing.</summary>
@@ -189,6 +218,11 @@ public sealed class SeedStore
 /// <param name="InDrawer">How many the gardener has in the drawer.</param>
 public sealed record ShelfSeed(
     string Code, string Name, string LatinName, SeedPacket Packet, Season? Season, bool IsOnShelf, DateOnly? ComesOn, DateOnly? LeavesAfter, bool IsTaken, int InDrawer);
+
+/// <summary>The seeds of one pod that are in the drawer.</summary>
+/// <param name="Origin">Where they come from.</param>
+/// <param name="InDrawer">How many are left.</param>
+public sealed record BredSeeds(Origin Origin, int InDrawer);
 
 /// <summary>Whether a seed was taken, and why not.</summary>
 public enum TakingOutcome

@@ -69,19 +69,31 @@ Colin asked whether rejecting its own pollen could be in a plant's genes. It can
 - **B8.** Sowing a bred seed uses it up, as with seasonal seeds.
 - **B9.** Own pollen by hand on a plant that rejects it is tried and fails, and takes no pod. The page and the journal then say that the plant doesn't take its own pollen, and so does the journal of one that ends without a pod. Until something like that happens, nothing says so.
 
-## Tables (migration 0018, to be written)
+### Added while building step 1 (proposed, waits for Colin)
+
+- **B10.** Seeds that aren't kept when a pod is opened stay in it, and can still be taken until the plant is cleared. *Instead:* they are lost when the pod is opened, which would punish a slip.
+- **B11.** The question about the flower colour closes when the first buds form, like the other three. Buds show the colour already. *Instead:* until the first flower opens, when the answer is in the picture.
+- **B12.** The colour and form of a bred plant's flowers aren't sent to the page before it has buds, so they can't be found by looking behind the page. *Instead:* send them as for the seven kinds, whose packets show them.
+- **B13.** The drawer shows the seeds of one pod together, since nothing tells them apart. Sowing takes the first that is left. *Instead:* a line for each seed.
+- **B14.** Without a name of its own a cross goes by "White button × Tall amber", with its Latin name below. Later generations go by "Horanthus hybrid". *Instead:* only the Latin names.
+- **B15.** A mutated branch can give or get pollen once it has grown to more than half its size, which is when the drawing shows flowers on it. *Instead:* as soon as the branch appears, before there is a flower to see.
+
+## Tables (migration 0018)
 
 | Table | Holds |
 | --- | --- |
-| `pod` | The plant that bears it, and its branch if it is on one; the plant and branch the pollen came from; when; by hand, by insect or by itself; its hidden number |
-| `bred_seed` | One row for each seed kept: its pod, its number in the pod, its genome, its generation, and the plant it became |
-| `gardener` gains | The garden's fixed seed, and until when the insects are worked out |
+| `pollination` | Pollen that reached a flower: the plant that got it, and its branch if it is on one; the plant and branch it came from; when; by hand or by itself; which pod it became, or none if the plant rejected its own pollen; the generation and kinds of its seeds; its hidden number |
+| `bred_seed` | One row for each seed kept: its pod, its number in the pod, its genome, and the plant it became |
+| `plant` gains | The pollination it came from, so that its kind is read without touching other plants' rows |
+| `pollination_way`, `flower_colour` | Lookups. `guess_kind` gains the flower colour |
+
+What the insects need (the garden's fixed seed, until when they are worked out, and their way of pollination) comes with step 2, which needs a migration for the names of varieties anyway.
 
 Varieties (F26) and the family tree (F25) need no more than this and one table for names, which comes with them.
 
 ## In what order
 
-1. **Pods and seeds:** migration 0018, pollen by hand, opening pods, the drawer, sowing bred seeds, their names (F14, F16 to F24).
+1. **Pods and seeds (built 2026-12-26):** migration 0018, pollen by hand, opening pods, the drawer, sowing bred seeds, their names (F14, F16 to F24).
 2. **Insects and families:** visits, the family tree, varieties and frost-patterned leaves (F15, F25 to F29).
 
 ## Already built: how a seed gets its genes

@@ -2,14 +2,18 @@ using VirtualArboretum.Persistence.SqlServer;
 
 namespace VirtualArboretum.Api;
 
-/// <summary>The seed shelf and the drawer (docs/spec/phase-2.md, R25 to R30).</summary>
+/// <summary>The seed shelf and the drawer (docs/spec/phase-2.md, R25 to R30, and docs/spec/phase-3.md, F20 and F21).</summary>
 internal static class SeedRequests
 {
     public static void Map(RouteGroupBuilder api)
     {
         api.MapGet("/seeds", (Gardener gardener, SeedStore seeds, CancellationToken stop) => seeds.ListAsync(gardener.Id, stop));
         api.MapPost("/seeds/{code}/take", TakeAsync);
+        api.MapGet("/seeds/bred", ListBredAsync);
     }
+
+    private static async Task<IEnumerable<BredSeedsView>> ListBredAsync(Gardener gardener, SeedStore seeds, SeedShelf shelf, CancellationToken stop) =>
+        (await seeds.ListBredAsync(gardener.Id, stop)).Select(bred => new BredSeedsView(OriginView.Create(bred.Origin, shelf), bred.InDrawer));
 
     private static async Task<IResult> TakeAsync(string code, Gardener gardener, SeedStore seeds, CancellationToken stop) =>
         await seeds.TakeAsync(gardener.Id, code, stop) switch
@@ -20,3 +24,6 @@ internal static class SeedRequests
             _ => Results.Ok(await seeds.ListAsync(gardener.Id, stop)),
         };
 }
+
+/// <summary>The seeds of one pod in the drawer.</summary>
+internal sealed record BredSeedsView(OriginView Origin, int InDrawer);

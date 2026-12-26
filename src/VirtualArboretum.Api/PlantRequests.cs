@@ -30,14 +30,15 @@ internal static class PlantRequests
 
         return Results.Ok(new PlantHistory(
             PastPlantView.Create(plant, shelf),
+            await garden.FindOriginAsync(id, stop) is { } origin ? OriginView.Create(origin, shelf) : null,
             history.Select(entry => HistoryView.Create(entry, world.NameTrait)),
             await notes.ListAsync(gardener.Id, id, stop),
             await guesses.ListAsync(gardener.Id, id, stop)));
     }
 
     private static async Task<IResult> GetReplayAsync(Guid id, Gardener gardener, GardenStore garden, PlantStore plants, CancellationToken stop) =>
-        await garden.FindPlantAsync(gardener.Id, id, stop) is not null && await plants.ReplayAsync(id, stop) is { } life
-            ? Results.Ok(life)
+        await garden.FindPlantAsync(gardener.Id, id, stop) is { } plant && await plants.ReplayAsync(id, stop) is { } life
+            ? Results.Ok(life with { Moments = [.. life.Moments.Select(moment => moment with { Looks = ShownLooks.Of(plant, moment.Looks) })] })
             : Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound);
 
     private static async Task<IResult> RenameAsync(Guid id, NameRequest request, Gardener gardener, GardenStore garden, CancellationToken stop)
@@ -70,9 +71,9 @@ internal static class PlantRequests
 /// <summary>A plant's new name, or null for none.</summary>
 internal sealed record NameRequest(string? Name);
 
-/// <summary>A plant with its history and the gardener's notes, both newest first, and the gardener's guesses.</summary>
+/// <summary>A plant with its history and the gardener's notes, both newest first, and the gardener's guesses. Its origin is null if it is from the shelf.</summary>
 internal sealed record PlantHistory(
-    PastPlantView Plant, IEnumerable<HistoryView> History, IReadOnlyList<PlantNote> Notes, IReadOnlyList<PlantGuess> Guesses);
+    PastPlantView Plant, OriginView? Origin, IEnumerable<HistoryView> History, IReadOnlyList<PlantNote> Notes, IReadOnlyList<PlantGuess> Guesses);
 
 /// <summary>A pressed plant in the herbarium.</summary>
 /// <param name="Group">What sort of thing it shows.</param>
@@ -89,7 +90,7 @@ internal sealed record SpecimenView(
     {
         var (plant, finding) = specimen;
         return new SpecimenView(
-            finding.Group, finding.Code, finding.Name, finding.Group == SpecimenGroup.Kind ? KindView.Create(plant, shelf)?.LatinName : null, finding.SeenAt,
-            PastPlantView.Create(plant, shelf), finding.Pressed.Looks);
+            finding.Group, finding.Code, finding.Name, finding.Group == SpecimenGroup.Kind ? shelf.Find(finding.Code)?.LatinName : null, finding.SeenAt,
+            PastPlantView.Create(plant, shelf), ShownLooks.Of(plant, finding.Pressed.Looks));
     }
 }

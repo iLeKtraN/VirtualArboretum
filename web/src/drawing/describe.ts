@@ -77,4 +77,4 @@ function describeBranch({ branch, plant, flowers }: Looks): string {
   return ` One branch is different${differences.length > 0 ? `: ${differences.join(', ')}` : ''}.`;
 }
 
-const flowerWords = (part: Part): string => (part.petalForm === 'double' ? `double ${part.flowerColour}` : part.flowerColour);
+const flowerWords = (part: Part): string => `${part.petalForm === 'double' ? 'double ' : ''}${part.flowerColour ?? ''}`; // never null in flower

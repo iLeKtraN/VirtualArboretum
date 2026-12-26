@@ -1,4 +1,6 @@
 using System.Data;
+using System.Globalization;
+using System.Text.Json.Nodes;
 using Microsoft.Data.SqlClient;
 using VirtualArboretum.Plant.Core;
 
@@ -48,6 +50,13 @@ public sealed class GardenStore
             throw new InvalidOperationException("The database has no table for the places in a garden. Has every migration been applied?");
         }
 
+        if ((await Work.ReadAsync(_connectionString, "SELECT OBJECT_ID('dbo.bred_seed');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database has no tables for pods and seeds. Has every migration been applied?");
+        }
+
+        await CheckAsync("SELECT code FROM dbo.pollination_way;", "ways of pollination", Pods.Ways);
+        await CheckAsync("SELECT code FROM dbo.flower_colour;", "colours of flowers", GuessStore.ColourCodes);
         await CheckAsync("SELECT code FROM dbo.garden_place;", "places in a garden", GardenPlace.All.Select(place => place.Code));
         await CheckAsync("SELECT code FROM dbo.guess_kind;", "kinds of guesses", GuessStore.KindCodes);
         await CheckAsync("SELECT code FROM dbo.spot;", "spots", SpotCodes.All);
@@ -152,6 +161,8 @@ public sealed class GardenStore
             cancellationToken,
             ("@public_id", publicId));
 
+        var pollen = await ReadPollenAsync(publicId, cancellationToken);
+
         // Outdoors to outdoors is a change of place. Which hexagon isn't told.
         var moves = await Work.ReadAsync(
             _connectionString,
@@ -175,17 +186,122 @@ public sealed class GardenStore
         HistoryEntry[] end = plant.TakenOutAt is { } takenOutAt ? [new HistoryEntry(takenOutAt, new PlantEvent(takenOutAt, HistoryEntry.TakenOut), null)] : [];
 
         // OrderBy keeps the order of equals, so each log stays in its own order.
-        return [.. moves.Concat(care).Concat(events).Concat(end).OrderBy(entry => StepGrid.AtOrBefore(entry.OccurredAt)).Reverse()];
+        return [.. moves.Concat(care).Concat(pollen).Concat(events).Concat(end).OrderBy(entry => StepGrid.AtOrBefore(entry.OccurredAt)).Reverse()];
     }
+
+    /// <summary>
+    /// The pods on the plants in a garden, or on one of them, by plant and in the order the pollen came. A plant that rejected its own
+    /// pollen has an entry without a pod.
+    /// </summary>
+    public async Task<ILookup<Guid, PlantPod>> ListPodsAsync(long gardenerId, Guid? plantId = null, CancellationToken cancellationToken = default)
+    {
+        var rows = await Work.ReadAsync(
+            _connectionString,
+            $"""
+            SELECT {PlantKind.ColumnsOf("other")}, p.public_id, o.public_id, o.pod_number, o.branch_key, other.public_id, other.name, o.pollen_branch_key,
+                   o.way_code, o.pollinated_at,
+                   (SELECT STRING_AGG(b.seed_number, ',') WITHIN GROUP (ORDER BY b.seed_number) FROM dbo.bred_seed AS b WHERE b.pollination_id = o.pollination_id)
+            FROM dbo.pollination AS o
+            JOIN dbo.plant AS p ON p.plant_id = o.plant_id
+            JOIN dbo.plant AS other ON other.plant_id = o.pollen_plant_id
+            {PlantKind.JoinsOf("other")}
+            WHERE p.gardener_id = @gardener_id AND p.place_code IS NOT NULL {(plantId is null ? "" : "AND p.public_id = @plant_id")}
+            ORDER BY o.pollination_id;
+            """,
+            reader => (Plant: reader.GetGuid(5), Pod: new PlantPod(
+                reader.GetGuid(6),
+                reader.IsDBNull(7) ? null : reader.GetByte(7),
+                !reader.IsDBNull(8),
+                new PlantLabel(reader.GetGuid(9), Work.TextOrNull(reader, 10) ?? PlantKind.Read(reader, 0).Name),
+                !reader.IsDBNull(11),
+                reader.GetString(12) == Pods.ByHand,
+                reader.GetDateTimeOffset(13),
+                Work.TextOrNull(reader, 14)?.Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToList() ?? [])),
+            cancellationToken,
+            plantId is { } id ? [("@gardener_id", gardenerId), ("@plant_id", id)] : [("@gardener_id", gardenerId)]);
+        return rows.ToLookup(row => row.Plant, row => row.Pod);
+    }
+
+    /// <summary>The parents of a plant that was bred, or null for one from the seed shelf.</summary>
+    public async Task<Origin?> FindOriginAsync(Guid publicId, CancellationToken cancellationToken = default) => (await ReadOriginsAsync(
+        _connectionString,
+        "JOIN dbo.plant AS p ON p.pollination_id = o.pollination_id WHERE p.public_id = @public_id",
+        cancellationToken,
+        ("@public_id", publicId))).FirstOrDefault();
+
+    /// <summary>Reads pollinations as origins. What follows the join has the pollination as <c>o</c> and the seed parent as <c>bearer</c>.</summary>
+    internal static Task<List<Origin>> ReadOriginsAsync(
+        string connectionString, string where, CancellationToken cancellationToken, params (string Name, object Value)[] parameters) =>
+        Work.ReadAsync(
+            connectionString,
+            $"""
+            SELECT o.public_id, o.generation, sk.code, sk.name, pk.code, pk.name, o.pollinated_at,
+                   bearer.public_id, bearer.name, {PlantKind.ColumnsOf("bearer")},
+                   giver.public_id, giver.name, {PlantKind.ColumnsOf("giver")}
+            FROM dbo.pollination AS o
+            LEFT JOIN dbo.founder AS sk ON sk.code = o.seed_kind_code
+            LEFT JOIN dbo.founder AS pk ON pk.code = o.pollen_kind_code
+            JOIN dbo.plant AS bearer ON bearer.plant_id = o.plant_id
+            {PlantKind.JoinsOf("bearer")}
+            JOIN dbo.plant AS giver ON giver.plant_id = o.pollen_plant_id
+            {PlantKind.JoinsOf("giver")}
+            {where};
+            """,
+            reader => new Origin(
+                reader.GetGuid(0),
+                PlantKind.Read(reader, 1),
+                new PlantLabel(reader.GetGuid(7), Work.TextOrNull(reader, 8) ?? PlantKind.Read(reader, 9).Name),
+                new PlantLabel(reader.GetGuid(14), Work.TextOrNull(reader, 15) ?? PlantKind.Read(reader, 16).Name),
+                reader.GetDateTimeOffset(6)),
+            cancellationToken,
+            parameters);
+
+    // It stands in both journals (F14).
+    private Task<List<HistoryEntry>> ReadPollenAsync(Guid publicId, CancellationToken cancellationToken) => Work.ReadAsync(
+        _connectionString,
+        $"""
+        SELECT {PlantKind.ColumnsOf("other")}, o.pollinated_at, o.way_code, IIF(o.pod_number IS NULL, 0, 1), IIF(o.plant_id = p.plant_id, 1, 0),
+               IIF(o.plant_id = o.pollen_plant_id, 1, 0), other.name, IIF(o.plant_id = p.plant_id, o.branch_key, o.pollen_branch_key)
+        FROM dbo.plant AS p
+        JOIN dbo.pollination AS o ON p.plant_id IN (o.plant_id, o.pollen_plant_id)
+        JOIN dbo.plant AS other ON other.plant_id = IIF(o.plant_id = p.plant_id, o.pollen_plant_id, o.plant_id)
+        {PlantKind.JoinsOf("other")}
+        WHERE p.public_id = @public_id
+        ORDER BY o.pollinated_at, o.pollination_id;
+        """,
+        reader =>
+        {
+            var at = reader.GetDateTimeOffset(5);
+            var isOwn = reader.GetInt32(9) == 1;
+            var detail = new JsonObject
+            {
+                ["way"] = reader.GetString(6),
+                ["result"] = reader.GetInt32(7) == 1 ? "pod" : "rejected",
+                ["side"] = isOwn ? "own" : reader.GetInt32(8) == 1 ? "received" : "gave",
+            };
+            if (!isOwn && (Work.TextOrNull(reader, 10) ?? PlantKind.Read(reader, 0).Name) is { } other)
+            {
+                detail["other"] = other;
+            }
+
+            if (!reader.IsDBNull(11))
+            {
+                detail["flower"] = "branch";
+            }
+
+            return new HistoryEntry(at, new PlantEvent(at, HistoryEntry.Pollinated, detail.ToJsonString()), null);
+        },
+        cancellationToken,
+        ("@public_id", publicId));
 
     private Task<List<PlantSummary>> ReadSummariesAsync(string where, CancellationToken cancellationToken, params (string Name, object Value)[] parameters) =>
         Work.ReadAsync(
             _connectionString,
             $"""
-            SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause'), p.name, f.code, f.name,
-                   p.place_code, p.cleared_at
+            SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause'), p.name,
+                   p.place_code, p.cleared_at, {PlantKind.ColumnsOf("p")}
             FROM dbo.plant AS p
-            LEFT JOIN dbo.founder AS f ON f.genome_id = p.genome_id
+            {PlantKind.JoinsOf("p")}
             LEFT JOIN dbo.plant_event AS died ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
             WHERE {where}
             ORDER BY ISNULL(died.occurred_at, p.cleared_at) DESC, p.plant_id DESC;
@@ -198,10 +314,9 @@ public sealed class GardenStore
                 reader.IsDBNull(4) ? null : reader.GetDateTimeOffset(4),
                 Work.TextOrNull(reader, 5),
                 Work.TextOrNull(reader, 6),
-                Work.TextOrNull(reader, 7),
-                Work.TextOrNull(reader, 8),
-                Work.TextOrNull(reader, 9) is { } place ? GardenPlace.FromCode(place) : null,
-                reader.IsDBNull(10) ? null : reader.GetDateTimeOffset(10)),
+                PlantKind.Read(reader, 9),
+                Work.TextOrNull(reader, 7) is { } place ? GardenPlace.FromCode(place) : null,
+                reader.IsDBNull(8) ? null : reader.GetDateTimeOffset(8)),
             cancellationToken,
             parameters);
 }
@@ -214,17 +329,36 @@ public sealed class GardenStore
 /// <param name="DiedAt">When it died, if it did.</param>
 /// <param name="CauseOfDeath"><c>neglect</c>, <c>frost</c> or <c>old_age</c>, if it died.</param>
 /// <param name="Name">What the gardener calls it, or null.</param>
-/// <param name="FounderCode">Which founder it was grown from, or null if from none.</param>
-/// <param name="FounderName">That founder's common name.</param>
+/// <param name="Kind">What kind of plant it is.</param>
 /// <param name="Place">Where it stands, or null once it was cleared.</param>
 /// <param name="ClearedAt">When it was, or null.</param>
 public sealed record PlantSummary(
     Guid PublicId, DateTimeOffset PlantedAt, LifeStage Stage, bool IsAlive, DateTimeOffset? DiedAt, string? CauseOfDeath, string? Name,
-    string? FounderCode, string? FounderName, GardenPlace? Place, DateTimeOffset? ClearedAt)
+    PlantKind Kind, GardenPlace? Place, DateTimeOffset? ClearedAt)
 {
     /// <summary>When it was taken out alive, or null.</summary>
     public DateTimeOffset? TakenOutAt => IsAlive ? ClearedAt : null;
 }
+
+/// <summary>Pollen that reached a plant in the garden.</summary>
+/// <param name="Id">Names it outside the database.</param>
+/// <param name="Number">Which of the plant's pods it became, from 1, or null if the plant rejected its own pollen.</param>
+/// <param name="IsOnBranch">Whether the pod is on the mutated branch.</param>
+/// <param name="Pollen">The plant the pollen came from, which can be the same one.</param>
+/// <param name="IsPollenFromBranch">Whether it came from that plant's mutated branch.</param>
+/// <param name="IsByHand">Whether the gardener did it.</param>
+/// <param name="PollinatedAt">When.</param>
+/// <param name="Kept">The numbers of the seeds that were kept.</param>
+public sealed record PlantPod(
+    Guid Id, int? Number, bool IsOnBranch, PlantLabel Pollen, bool IsPollenFromBranch, bool IsByHand, DateTimeOffset PollinatedAt, IReadOnlyList<int> Kept);
+
+/// <summary>Where a bred seed comes from (F21). All of it was known to the gardener before the seed was.</summary>
+/// <param name="Pod">Names the pod outside the database.</param>
+/// <param name="Kind">What a plant from it is called after.</param>
+/// <param name="SeedParent">The plant that bore the pod.</param>
+/// <param name="PollenParent">The plant that the pollen came from.</param>
+/// <param name="PollinatedAt">When.</param>
+public sealed record Origin(Guid Pod, PlantKind Kind, PlantLabel SeedParent, PlantLabel PollenParent, DateTimeOffset PollinatedAt);
 
 /// <summary>One line of a plant's history: something that happened, or something the gardener did.</summary>
 public sealed record HistoryEntry(DateTimeOffset OccurredAt, PlantEvent? Event, CareAction? Care)
@@ -237,6 +371,9 @@ public sealed record HistoryEntry(DateTimeOffset OccurredAt, PlantEvent? Event, 
 
     /// <summary>The gardener changed their place, and the plant outdoors went with it.</summary>
     public const string PlaceChanged = "place_changed";
+
+    /// <summary>Pollen came to the plant, or was taken from it. The detail says how, and what came of it.</summary>
+    public const string Pollinated = "pollinated";
 
     /// <summary>The gardener took the plant out alive.</summary>
     public const string TakenOut = "taken_out";

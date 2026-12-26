@@ -64,11 +64,11 @@ public sealed record PartLooks
     /// <summary>How hairy the leaves are, 0 to 1.</summary>
     public required double Hairs { get; init; }
 
-    /// <summary>The colour of the petals.</summary>
-    public required FlowerColour FlowerColour { get; init; }
+    /// <summary>The colour of the petals. Null only where it is held back because nobody can have seen it yet.</summary>
+    public required FlowerColour? FlowerColour { get; init; }
 
-    /// <summary>The form of the flowers.</summary>
-    public required PetalForm PetalForm { get; init; }
+    /// <summary>The form of the flowers, or null like their colour.</summary>
+    public required PetalForm? PetalForm { get; init; }
 
     // Hidden traits (SPEC §6.3), each null or false until it has shown, and while it can't be seen.
 
