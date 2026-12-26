@@ -7,6 +7,7 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 | # | Phase | Outcome | Status |
 | --- | --- | --- | --- |
 | 1 | One plant | Full life cycle from a genome, gardener care, fixed test environment behind the port | **In build** (§9 still in design) |
+| 1b | Looking back | Growth replay, field journal and guesses for one plant (`spec/engagement.md`) | Not started, details to approve |
 | 2 | Real time and place | World clock: seasons and day/night from location, gating the biological clock | Not started |
 | 3 | A garden | Several plants per gardener, pollination and hybrids in one garden | Not started |
 | 4 | A regional arboretum | One H3 region as a shard, shared viewing, in-region pollinators | Not started, re-scope first |
@@ -32,13 +33,14 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 ## Phase notes
 
 - **Phase 1** is the whole of the first specification: a full life cycle driven by a genome, gardener care and a fixed test environment behind the environment port.
+- **Phase 1b** adds ways to look back on a plant's life. It follows Phase 1 so that Phase 1 can finish as specified.
 - **Phase 2** brings the world clock: seasons and day/night from the gardener's location, gating the compressed biological clock. Includes a seasonal seed shelf (ADR 0018).
-- **Phase 3** adds several plants per gardener, with pollination and hybrids inside one garden.
-- **Phase 4** makes one H3 region a shard: gardeners see each other's plants, with in-region pollinators. Includes wild flora and hotspots (ADR 0018), judged again when the phase is re-scoped.
+- **Phase 3** adds several plants per gardener, with pollination and hybrids inside one garden. Also the herbarium, family tree and named varieties (`spec/engagement.md`), and the start of the self-sustaining garden (KNOWN-GAPS W12).
+- **Phase 4** makes one H3 region a shard: gardeners see each other's plants, with in-region pollinators. Includes wild flora and hotspots (ADR 0018), judged again when the phase is re-scoped. Also giving seeds and seasonal sightings (`spec/engagement.md`).
 - **Phase 5** adds portals for read-only visits, weather and wind carrying pollen across regions, and travellers carrying seed.
 - Phases 4 and 5 are where the one-person constraint bites hardest.
 
 ## Next actions
 
-1. First run on Colin's PC, then the acceptance criteria (SPEC §9).
+1. The acceptance criteria (SPEC §9), then notices to devices on Colin's PC.
 2. Confirm the remaining assumptions in `KNOWN-GAPS.md` (stack, hosting).
