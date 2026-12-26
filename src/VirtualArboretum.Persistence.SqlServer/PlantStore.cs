@@ -1,6 +1,7 @@
 using System.Data;
 using System.Threading.Channels;
 using Microsoft.Data.SqlClient;
+using VirtualArboretum.Environment.World;
 using VirtualArboretum.Plant.Core;
 using VirtualArboretum.Plant.Core.Genetics;
 using VirtualArboretum.Plant.Core.Life;
@@ -44,14 +45,21 @@ public sealed class PlantStore
     /// <param name="founderCode">Which founder, such as <c>annual-01</c>.</param>
     /// <param name="randomSeed">The plant's own seed for chance, which must be different for every plant.</param>
     /// <param name="name">What the gardener calls it, or null.</param>
+    /// <param name="spot">Where to plant it. Outdoors needs a place.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<PlantingResult> PlantFounderAsync(
-        long gardenerId, string founderCode, long randomSeed, string? name = null, CancellationToken cancellationToken = default)
+        long gardenerId, string founderCode, long randomSeed, string? name = null, Spot spot = Spot.Greenhouse, CancellationToken cancellationToken = default)
     {
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
         if (await HasLivingPlantAsync(work, gardenerId, cancellationToken))
         {
             return new PlantingResult(PlantingOutcome.PlantIsAlive, null);
+        }
+
+        var place = spot == Spot.Outdoors ? await PlaceStore.ReadPlaceOfAsync(work, gardenerId, cancellationToken) : null;
+        if (spot == Spot.Outdoors && place is null)
+        {
+            return new PlantingResult(PlantingOutcome.NoPlace, null);
         }
 
         long genomeId;
@@ -74,7 +82,8 @@ public sealed class PlantStore
             genome = Genome.Parse(reader.GetString(1), _world.GetCatalogue(reader.GetInt32(2)));
         }
 
-        var plantedAt = StepGrid.AtOrAfter(Now());
+        var now = Now();
+        var plantedAt = StepGrid.AtOrAfter(now);
         var life = _world.CreateLife(genome, randomSeed, plantedAt, _world.CurrentRules.Version);
         var start = life.Start();
 
@@ -82,7 +91,7 @@ public sealed class PlantStore
             INSERT dbo.plant
                 (gardener_id, genome_id, name, random_seed, planted_at, stage, is_alive, biological_age_s, state_as_of,
                  state_format_version, state, next_event_at, next_event_kind, has_sport, rules_version, compression_factor)
-            OUTPUT inserted.public_id
+            OUTPUT inserted.public_id, inserted.plant_id
             VALUES
                 (@gardener_id, @genome_id, @name, @random_seed, @planted_at, @stage, @is_alive, @biological_age_s, @state_as_of,
                  @state_format_version, @state, @next_event_at, @next_event_kind, @has_sport, @rules_version, @compression_factor);
@@ -92,9 +101,23 @@ public sealed class PlantStore
         insert.Parameters.Add("@name", SqlDbType.NVarChar, 40).Value = (object?)name ?? DBNull.Value;
         insert.Parameters.Add("@random_seed", SqlDbType.BigInt).Value = randomSeed;
         Work.AddTime(insert, "@planted_at", plantedAt);
-        AddCheckpoint(insert, start, life.PredictNext(start, [], _world.Environment), genome);
-        var publicId = (Guid)(await insert.ExecuteScalarAsync(cancellationToken))!;
+        AddCheckpoint(insert, start, next: null, genome);
+        Guid publicId;
+        long plantId;
+        await using (var reader = await insert.ExecuteReaderAsync(cancellationToken))
+        {
+            await reader.ReadAsync(cancellationToken);
+            (publicId, plantId) = (reader.GetGuid(0), reader.GetInt64(1));
+        }
 
+        if (place is not null)
+        {
+            await PutAsync(work, plantId, plantedAt, place.Hexagon.Code, now, cancellationToken);
+        }
+
+        // What happens next depends on the spot, which needs the plant's row first.
+        var stored = (await LockAsync(work, publicId, cancellationToken))!;
+        await SaveCheckpointAsync(work, stored, await LiveAsync(work, stored, now, cancellationToken), cancellationToken);
         await CommitAsync(work, cancellationToken);
         return new PlantingResult(PlantingOutcome.Planted, publicId);
     }
@@ -132,18 +155,32 @@ public sealed class PlantStore
 
         var care = await ReadCareAsync(work, stored.PlantId, DateTimeOffset.MinValue, cancellationToken);
         var saved = stored.Checkpoint;
-        var (moments, end) = stored.Life.Replay(saved.AsOf, care, _world.Environment);
+        var surroundings = await Surroundings.LoadAsync(
+            work, _world, stored.PlantId, from: stored.Life.Start().AsOf, to: saved.AsOf, cancellationToken);
+        var (moments, end) = stored.Life.Replay(saved.AsOf, care, surroundings.Environment);
         var isExact = end with { State = saved.State } == saved && end.State.Write() == saved.State.Write();
         return new ReplayedLife(moments, isExact);
     }
 
-    /// <summary>The living plants with something to tell: catching them up now would produce their next event (ADR 0001).</summary>
+    /// <summary>
+    /// The living plants with something to tell: catching them up now would produce their next event (ADR 0001). One
+    /// outdoors is also looked at every hour, for frost to come and because the weather ahead can change.
+    /// </summary>
     public Task<List<Guid>> FindDuePlantsAsync(CancellationToken cancellationToken = default) => Work.ReadAsync(
         _connectionString,
-        "SELECT public_id FROM dbo.plant WHERE is_alive = 1 AND next_event_at <= @now ORDER BY next_event_at;",
+        """
+        SELECT p.public_id
+        FROM dbo.plant AS p
+        WHERE p.is_alive = 1
+            AND (p.next_event_at <= @now
+                OR (p.state_as_of <= @hour_ago
+                    AND (SELECT TOP (1) s.spot_code FROM dbo.plant_spot AS s WHERE s.plant_id = p.plant_id ORDER BY s.since DESC) = 'outdoors'))
+        ORDER BY p.next_event_at;
+        """,
         reader => reader.GetGuid(0),
         cancellationToken,
-        ("@now", Now()));
+        ("@now", Now()),
+        ("@hour_ago", Now() - StepGrid.Step));
 
     /// <summary>Catches a plant up, then records care given now. Null if there is no such plant.</summary>
     /// <param name="publicId">The plant.</param>
@@ -163,13 +200,14 @@ public sealed class PlantStore
         var outcome =
             await IsRecordedAsync(work, stored, requestId, cancellationToken) ? CareOutcome.AlreadyRecorded
             : !visit.Plant.IsAlive ? CareOutcome.PlantIsDead
-            : action == CareAction.Touch && !stored.Life.IsFirstTouch(visit.Plant, visit.PendingCare, now, _world.Environment) ? CareOutcome.TouchNotRecorded
+            : visit.Spot.IsResting ? CareOutcome.PlantIsResting
+            : action == CareAction.Touch && !stored.Life.IsFirstTouch(visit.Plant, visit.PendingCare, now, stored.Surroundings.Environment) ? CareOutcome.TouchNotRecorded
             : CareOutcome.Recorded;
 
         if (outcome == CareOutcome.Recorded)
         {
             await InsertCareAsync(work, stored, action, now, requestId, cancellationToken);
-            await NoticeWriter.CancelCareAsync(work, stored.PlantId, cancellationToken);
+            await NoticeWriter.CancelCareAsync(work, stored.PlantId, isMove: false, cancellationToken);
             visit = Look(stored, visit.Plant, [.. visit.PendingCare, new CareEvent(now, action)], visit.NewEvents, now);
         }
 
@@ -181,6 +219,116 @@ public sealed class PlantStore
 
         await CommitAsync(work, cancellationToken);
         return new CareResult(outcome, visit);
+    }
+
+    /// <summary>Moves a plant to a spot (R5). It counts from the start of the hour it is made in, as care does.</summary>
+    /// <param name="publicId">The plant.</param>
+    /// <param name="spot">Where to. Outdoors needs a place.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<MoveResult> MoveAsync(Guid publicId, Spot spot, CancellationToken cancellationToken = default)
+    {
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        if (await LockAsync(work, publicId, cancellationToken) is not { } stored)
+        {
+            return new MoveResult(MoveOutcome.NoSuchPlant, null);
+        }
+
+        var place = spot == Spot.Outdoors ? await PlaceStore.ReadPlaceOfAsync(work, stored.GardenerId, cancellationToken) : null;
+        if (spot == Spot.Outdoors && place is null)
+        {
+            return new MoveResult(MoveOutcome.NoPlace, null);
+        }
+
+        var visit = await MoveAsync(work, stored, place?.Hexagon.Code, cancellationToken);
+        await CommitAsync(work, cancellationToken);
+        return new MoveResult(visit.Plant.IsAlive ? MoveOutcome.Moved : MoveOutcome.PlantIsDead, visit);
+    }
+
+    /// <summary>
+    /// Sets a gardener's place. A plant of theirs that is outdoors goes with it from this hour (R4). The hexagon's
+    /// climate must be there already.
+    /// </summary>
+    public async Task SetPlaceAsync(long gardenerId, Hexagon hexagon, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(hexagon);
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        var living = await ListLivingAsync(work, gardenerId, cancellationToken);
+
+        await using (var update = work.Command("UPDATE dbo.gardener SET zone_code = @zone WHERE gardener_id = @gardener_id;"))
+        {
+            PlaceStore.AddZone(update, hexagon.Code);
+            update.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
+            await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        foreach (var publicId in living)
+        {
+            var stored = (await LockAsync(work, publicId, cancellationToken))!;
+            var surroundings = await Surroundings.LoadAsync(
+                work, _world, stored.PlantId, stored.Checkpoint.AsOf, stored.Checkpoint.AsOf, cancellationToken);
+            if (surroundings.Spot == Spot.Outdoors)
+            {
+                await MoveAsync(work, stored, hexagon.Code, cancellationToken);
+            }
+        }
+
+        await CommitAsync(work, cancellationToken);
+    }
+
+    // Lives up to now where it was, puts it in its new spot and looks at it there.
+    private async Task<PlantVisit> MoveAsync(Work work, StoredPlant stored, string? zone, CancellationToken cancellationToken)
+    {
+        var now = NoEarlierThanSaved(Now(), stored);
+        var visit = await LiveAsync(work, stored, now, cancellationToken);
+        var isMoved = visit.Plant.IsAlive && stored.Surroundings.ZoneCode != zone;
+        if (isMoved)
+        {
+            await PutAsync(work, stored.PlantId, visit.Plant.AsOf, zone, now, cancellationToken);
+            stored.Surroundings = await Surroundings.LoadAsync(
+                work, _world, stored.PlantId, visit.Plant.AsOf, visit.Plant.AsOf, cancellationToken);
+            await NoticeWriter.CancelCareAsync(work, stored.PlantId, isMove: true, cancellationToken);
+            visit = Look(stored, visit.Plant, visit.PendingCare, visit.NewEvents, now);
+            await TellFrostAsync(work, stored, visit, now, cancellationToken);
+        }
+
+        if (isMoved || visit.Plant.AsOf != stored.Checkpoint.AsOf)
+        {
+            await SaveCheckpointAsync(work, stored, visit, cancellationToken);
+        }
+
+        return visit;
+    }
+
+    // A second move in the same hour takes the first one's place.
+    private static async Task PutAsync(Work work, long plantId, DateTimeOffset since, string? zone, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var put = work.Command("""
+            UPDATE dbo.plant_spot SET spot_code = @spot, zone_code = @zone, moved_at = @now WHERE plant_id = @plant_id AND since = @since;
+            IF @@ROWCOUNT = 0
+                INSERT dbo.plant_spot (plant_id, since, spot_code, zone_code, moved_at) VALUES (@plant_id, @since, @spot, @zone, @now);
+
+            -- Back where it was before this hour: it never moved.
+            DELETE dbo.plant_spot
+            WHERE plant_id = @plant_id AND since = @since
+                AND ISNULL(@zone, '') = ISNULL((
+                    SELECT TOP (1) before.zone_code FROM dbo.plant_spot AS before
+                    WHERE before.plant_id = @plant_id AND before.since < @since ORDER BY before.since DESC), '');
+            """);
+        put.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
+        put.Parameters.Add("@spot", SqlDbType.VarChar, 32).Value = SpotCodes.ToCode(zone is null ? Spot.Greenhouse : Spot.Outdoors);
+        PlaceStore.AddZone(put, zone);
+        Work.AddTime(put, "@since", since);
+        Work.AddTime(put, "@now", now);
+        await put.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private async Task TellFrostAsync(Work work, StoredPlant stored, PlantVisit visit, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (visit.Spot.FrostAt is { } frostAt && !stored.Surroundings.HasFrozenLately(now))
+        {
+            work.Deliveries.AddRange(await NoticeWriter.TellFrostAsync(
+                work, stored.GardenerId, stored.PlantId, stored.Name, frostAt, _world, now, cancellationToken));
+        }
     }
 
     private async Task CommitAsync(Work work, CancellationToken cancellationToken)
@@ -223,7 +371,7 @@ public sealed class PlantStore
         await using (var select = work.Command("""
             SELECT p.plant_id, p.row_version, p.random_seed, p.planted_at, p.stage, p.is_alive, p.biological_age_s,
                    p.state_as_of, p.state_format_version, CAST(p.state AS nvarchar(max)), p.has_sport,
-                   g.sequence, g.catalogue_version, p.gardener_id, p.name
+                   g.sequence, g.catalogue_version, p.gardener_id, p.name, p.rested_hours
             FROM dbo.plant AS p WITH (UPDLOCK, ROWLOCK)
             JOIN dbo.genome AS g ON g.genome_id = p.genome_id
             WHERE p.public_id = @public_id;
@@ -249,6 +397,7 @@ public sealed class PlantStore
                 AsOf = reader.GetDateTimeOffset(7),
                 State = PlantState.Read(reader.GetInt16(8), reader.GetString(9)),
                 HasSport = reader.GetBoolean(10),
+                RestedSteps = reader.GetInt32(15),
             };
             genome = Genome.Parse(reader.GetString(11), _world.GetCatalogue(reader.GetInt32(12)));
             life = _world.CreateLife(genome, reader.GetInt64(2), plantedAt, checkpoint.State.Development.LifeRulesVersion);
@@ -289,7 +438,10 @@ public sealed class PlantStore
     {
         var from = stored.Checkpoint;
         var boundary = StepGrid.AtOrBefore(now);
-        var advance = stored.Life.Advance(from, boundary > from.AsOf ? boundary : from.AsOf, stored.Care, _world.Environment);
+        var to = boundary > from.AsOf ? boundary : from.AsOf;
+        stored.Surroundings = await Surroundings.LoadAsync(
+            work, _world, stored.PlantId, from.AsOf, from.IsAlive ? to : from.AsOf, cancellationToken);
+        var advance = stored.Life.Advance(from, to, stored.Care, stored.Surroundings.Environment);
 
         foreach (var item in advance.Events)
         {
@@ -320,24 +472,38 @@ public sealed class PlantStore
 
         var hasMoved = advance.Checkpoint.AsOf != from.AsOf;
         CareEvent[] pending = hasMoved ? [.. stored.Care.Where(item => item.OccurredAt >= advance.Checkpoint.AsOf)] : [.. stored.Care];
-        return Look(stored, advance.Checkpoint, pending, advance.Events, now);
+        var visit = Look(stored, advance.Checkpoint, pending, advance.Events, now);
+        await TellFrostAsync(work, stored, visit, now, cancellationToken);
+        return visit;
     }
 
     private PlantVisit Look(
         StoredPlant stored, PlantCheckpoint plant, IReadOnlyList<CareEvent> pending, IReadOnlyList<PlantEvent> newEvents, DateTimeOffset now)
     {
-        var seen = stored.Life.Project(plant, now, pending, _world.Environment);
+        var (environment, spot, _, outdoors, climate) = stored.Surroundings;
+        var seen = stored.Life.Project(plant, now, pending, environment);
+
+        // A seed planted just now is looked at before its life starts.
+        var weather = environment.Sample(now > plant.AsOf ? now : plant.AsOf);
+        var isResting = seen is { IsAlive: true, Stage: LifeStage.Seed } && !weather.SeedsMaySprout;
+        var canFreeze = seen.IsAlive && !isResting && seen.State.Dormancy is null;
         return new PlantVisit(
             plant,
             pending,
             newEvents,
             seen,
-            stored.Life.PredictNeeds(plant, pending, _world.Environment),
-            stored.Life.Look(seen, now, _world.Environment));
+            stored.Life.PredictNeeds(plant, pending, environment),
+            stored.Life.Look(seen, now, environment),
+            new SpotVisit(
+                spot,
+                canFreeze && weather.IsFreezing,
+                canFreeze ? stored.Surroundings.NextFrost(now) : null,
+                isResting,
+                isResting ? climate!.NextGrowingSeason(outdoors!.LocalDate(now), _world.CurrentRules.Outdoors!.SeasonFrom) : null));
     }
 
     // Locks the gardener's row, so that two requests can't both find no living plant.
-    private async Task<bool> HasLivingPlantAsync(Work work, long gardenerId, CancellationToken cancellationToken)
+    private static async Task<List<Guid>> ListLivingAsync(Work work, long gardenerId, CancellationToken cancellationToken)
     {
         await using var select = work.Command("""
             SELECT gardener_id FROM dbo.gardener WITH (UPDLOCK, ROWLOCK) WHERE gardener_id = @gardener_id;
@@ -355,7 +521,12 @@ public sealed class PlantStore
             }
         }
 
-        foreach (var publicId in living)
+        return living;
+    }
+
+    private async Task<bool> HasLivingPlantAsync(Work work, long gardenerId, CancellationToken cancellationToken)
+    {
+        foreach (var publicId in await ListLivingAsync(work, gardenerId, cancellationToken))
         {
             var stored = (await LockAsync(work, publicId, cancellationToken))!;
             var visit = await LiveAsync(work, stored, Now(), cancellationToken);
@@ -428,13 +599,13 @@ public sealed class PlantStore
             UPDATE dbo.plant
             SET stage = @stage, is_alive = @is_alive, biological_age_s = @biological_age_s, state_as_of = @state_as_of,
                 state_format_version = @state_format_version, state = @state, next_event_at = @next_event_at,
-                next_event_kind = @next_event_kind, has_sport = @has_sport, rules_version = @rules_version,
+                next_event_kind = @next_event_kind, has_sport = @has_sport, rested_hours = @rested_hours, rules_version = @rules_version,
                 compression_factor = @compression_factor
             WHERE plant_id = @plant_id AND row_version = @row_version;
             """);
         update.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = stored.PlantId;
         update.Parameters.Add("@row_version", SqlDbType.Timestamp).Value = stored.RowVersion;
-        AddCheckpoint(update, visit.Plant, stored.Life.PredictNext(visit.Plant, visit.PendingCare, _world.Environment), stored.Genome);
+        AddCheckpoint(update, visit.Plant, stored.Life.PredictNext(visit.Plant, visit.PendingCare, stored.Surroundings.Environment), stored.Genome);
         if (await update.ExecuteNonQueryAsync(cancellationToken) != 1)
         {
             throw new DBConcurrencyException("The plant changed while it was locked, so something writes to it without the lock.");
@@ -453,6 +624,7 @@ public sealed class PlantStore
         // When the event can be produced, not when it is dated, or the notice job would come an hour early (ADR 0022).
         Work.AddTime(command, "@next_event_at", next?.ReadyAt);
         command.Parameters.Add("@next_event_kind", SqlDbType.VarChar, 32).Value = (object?)next?.Event.Kind ?? DBNull.Value;
+        command.Parameters.Add("@rested_hours", SqlDbType.Int).Value = plant.RestedSteps;
         command.Parameters.Add("@has_sport", SqlDbType.Bit).Value = plant.HasSport;
         command.Parameters.Add("@rules_version", SqlDbType.VarChar, 32).Value = _world.DescribeVersions(genome);
         command.Parameters.Add("@compression_factor", SqlDbType.Float).Value = _world.CompressionFactor;
@@ -468,5 +640,13 @@ public sealed class PlantStore
         PlantLife Life,
         PlantCheckpoint Checkpoint,
         bool IsAtStart,
-        List<CareEvent> Care);
+        List<CareEvent> Care)
+    {
+        /// <summary>The world around it, once it has been looked up for some moment.</summary>
+        public Surroundings Surroundings
+        {
+            get => field ?? throw new InvalidOperationException("The plant's surroundings haven't been read.");
+            set;
+        }
+    }
 }

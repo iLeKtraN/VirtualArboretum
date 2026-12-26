@@ -52,8 +52,8 @@ public sealed class FixedEnvironment : IEnvironment
         return Round(90 + (180 * shareOfDay));
     }
 
-    // The average cycle, not the real one, so it can be some hours off the moon in the sky (ADR 0019).
-    private static double MoonPhase(DateTimeOffset worldTime)
+    /// <summary>The moon's phase, 0 up to 1. It follows the average cycle, so it can be some hours off the moon in the sky (ADR 0019).</summary>
+    public static double MoonPhase(DateTimeOffset worldTime)
     {
         var cycles = (worldTime - ReferenceNewMoon).TotalDays / AverageLunarCycleDays;
         var phase = Round(cycles - Math.Floor(cycles));

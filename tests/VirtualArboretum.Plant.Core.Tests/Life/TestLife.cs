@@ -11,17 +11,18 @@ namespace VirtualArboretum.Plant.Core.Tests.Life;
 internal sealed class TestLife
 {
     private readonly PlantLife _life;
-    private readonly FixedEnvironment _environment;
+    private readonly IEnvironment _environment;
 
-    public TestLife(Genome? genome = null, CoreRules? rules = null, FixedEnvironmentSettings? settings = null, int plantedHour = 9, long seed = 0)
+    public TestLife(Genome? genome = null, CoreRules? rules = null, FixedEnvironmentSettings? settings = null, int plantedHour = 9, long seed = 0,
+        IEnvironment? environment = null)
     {
         PlantedAt = new DateTimeOffset(2027, 3, 14, plantedHour, 0, 0, TimeSpan.Zero);
         _life = new PlantLife(genome ?? TestGenetics.Founder, seed, PlantedAt, rules ?? Rules, rules ?? Rules, compressionFactor: 9);
-        _environment = new FixedEnvironment(settings);
+        _environment = environment ?? new FixedEnvironment(settings);
         Now = _life.Start();
     }
 
-    public static string RulesJson { get; } = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", "core-rules.v0001.json"));
+    public static string RulesJson { get; } = ReadRules(2);
 
     /// <summary>The rules as they are, with every plant a little different.</summary>
     public static CoreRules RealRules { get; } = CoreRules.Parse(RulesJson);
@@ -95,6 +96,10 @@ internal sealed class TestLife
         Now = Now with { State = change(Now.State) };
         return this;
     }
+
+    /// <summary>The text of one version of the rules file.</summary>
+    public static string ReadRules(int version) =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", $"core-rules.v{version:0000}.json"));
 
     /// <summary>Real days from planting to the first event of this kind.</summary>
     public double DayOf(string kind, string? detailPart = null) =>

@@ -14,6 +14,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Channels;
 using VirtualArboretum.Api;
 using VirtualArboretum.Environment.Fixed;
+using VirtualArboretum.Environment.World;
 using VirtualArboretum.Persistence.SqlServer;
 using VirtualArboretum.Plant.Core.Genetics;
 using VirtualArboretum.Plant.Core.Rules;
@@ -32,11 +33,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = Required("ConnectionStrings:VirtualArboretum");
 var signIn = new SignIn(Required("Gardener:PasswordHash"));
+var timeZone = TimeZoneInfo.FindSystemTimeZoneById(Required("Plants:TimeZone"));
 var world = new PlantWorld(
     ReadFiles("catalogue", GeneCatalogue.Parse),
     ReadFiles("rules", CoreRules.Parse),
     builder.Configuration.GetValue<double>("Plants:CompressionFactor"),
-    new FixedEnvironment(new FixedEnvironmentSettings { TimeZone = TimeZoneInfo.FindSystemTimeZoneById(Required("Plants:TimeZone")) }));
+    new FixedEnvironment(new FixedEnvironmentSettings { TimeZone = timeZone }),
+    timeZone);
 var pushSettings = PushSettings.Read(builder.Configuration);
 var deliveries = Channel.CreateBounded<long>(1000);
 
@@ -44,6 +47,8 @@ builder.Services.AddSingleton(signIn);
 builder.Services.AddSingleton(world);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(new GardenStore(connectionString));
+builder.Services.AddSingleton(new PlaceStore(connectionString));
+builder.Services.AddSingleton(_ => new PowerClimate());
 builder.Services.AddSingleton(services => new PlantStore(connectionString, world, services.GetRequiredService<TimeProvider>(), deliveries.Writer));
 builder.Services.AddSingleton(services => new NoteStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new GuessStore(
@@ -92,6 +97,7 @@ app.MapHealthChecks("/health"); // to anyone, and says no more than one word
 var api = app.MapGroup("/api").RequireAuthorization();
 SignIn.Map(api);
 PlantRequests.Map(api);
+PlaceRequests.Map(api);
 NoteRequests.Map(api);
 GuessRequests.Map(api);
 NoticeRequests.Map(api);

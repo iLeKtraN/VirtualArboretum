@@ -37,6 +37,7 @@ internal sealed class PlantWalk
     private long _growth;
 
     private long _stepsLived;
+    private int _restedSteps;
     private LifeStage _stage;
     private long _age;
     private double _hydration;
@@ -63,7 +64,8 @@ internal sealed class PlantWalk
         _life = life;
         _rules = life.Rules;
         _original = from.State;
-        _stepsLived = stepsLived;
+        _stepsLived = stepsLived - from.RestedSteps;
+        _restedSteps = from.RestedSteps;
 
         AsOf = from.AsOf;
         IsAlive = from.IsAlive;
@@ -123,6 +125,14 @@ internal sealed class PlantWalk
     /// <param name="share">Less than 1 for a projection, which stops part of the way and must never be saved.</param>
     public void Step(EnvironmentSnapshot conditions, IEnumerable<CareEvent> care, double share = 1)
     {
+        if (_stage == LifeStage.Seed && !conditions.SeedsMaySprout)
+        {
+            // It rests: nothing touches it, not even care, and its life hasn't begun.
+            _restedSteps++;
+            AsOf += StepGrid.Step;
+            return;
+        }
+
         _days = StepGrid.Step.TotalDays * share;
         _growth = (long)(_life.GrowthSecondsPerStep * share);
         (_wasPruned, _wasTouched) = (false, false);
@@ -134,7 +144,7 @@ internal sealed class PlantWalk
         Dry(conditions);
         var grown = Grow(conditions);
         UseNutrients(grown, conditions);
-        ChangeStress(out var hasUnmetNeed);
+        ChangeStress(conditions, out var hasUnmetNeed);
 
         if (IsAlive && _dormancy is null)
         {
@@ -157,6 +167,7 @@ internal sealed class PlantWalk
         IsAlive = IsAlive,
         BiologicalAgeSeconds = _age,
         HasSport = HasSport,
+        RestedSteps = _restedSteps,
         State = _original with
         {
             Needs = new PlantNeeds(_hydration, _nutrients),
@@ -250,7 +261,19 @@ internal sealed class PlantWalk
     private void Dry(EnvironmentSnapshot conditions)
     {
         var before = _hydration;
-        _hydration = PlantState.Round(Math.Max(0, before - (_drying * conditions.Evaporation * _days)));
+        var level = Math.Max(0, before - (_drying * conditions.Evaporation * _days));
+        if (conditions.RainMillimetres > 0 && _rules.Needs.Rain is { } rain && level < 1)
+        {
+            // A step's share of the hour, for a projection.
+            level = Math.Min(1, level + (rain.FillPerMillimetre * conditions.RainMillimetres * (_days / StepGrid.Step.TotalDays)));
+        }
+
+        _hydration = PlantState.Round(level);
+        if (_dormancy is not null && _hydration > before && _hydration >= _rules.Needs.DryBelow)
+        {
+            Revive();
+        }
+
         if (before >= _rules.Needs.DryBelow && _hydration < _rules.Needs.DryBelow)
         {
             Emit(PlantEventKinds.NeedsWater);
@@ -294,7 +317,7 @@ internal sealed class PlantWalk
         }
     }
 
-    private void ChangeStress(out bool hasUnmetNeed)
+    private void ChangeStress(EnvironmentSnapshot conditions, out bool hasUnmetNeed)
     {
         var rules = _rules.Stress;
         var isDry = _hydration < _rules.Needs.DryBelow;
@@ -303,7 +326,9 @@ internal sealed class PlantWalk
         var hungry = _nutrients < _rules.Needs.HungryBelow ? rules.Rise.Hungry : 0;
         var rootBurn = _nutrients > 1 ? rules.Rise.RootBurn : 0;
 
-        var total = dry + waterlogged + hungry + rootBurn;
+        var frost = conditions.IsFreezing ? rules.Rise.Frost ?? 0 : 0;
+
+        var total = dry + waterlogged + hungry + rootBurn + frost;
         hasUnmetNeed = total > 0;
 
         if (_dormancy is not null)
@@ -313,7 +338,7 @@ internal sealed class PlantWalk
 
         if (hasUnmetNeed)
         {
-            var worst = Math.Max(Math.Max(dry, waterlogged), Math.Max(hungry, rootBurn));
+            var worst = Math.Max(Math.Max(Math.Max(dry, waterlogged), Math.Max(hungry, rootBurn)), frost);
             var rise = (worst + (rules.OtherNeedsFactor * (total - worst))) * _riseFactor;
             rise *= _stress >= rules.SlowFrom ? rules.SlowFactor : 1;
             _stress = PlantState.Round(Math.Min(1, _stress + (rise * _days)));
@@ -338,7 +363,7 @@ internal sealed class PlantWalk
         }
         else
         {
-            Die("neglect");
+            Die(frost > 0 ? "frost" : "neglect");
         }
     }
 

@@ -28,7 +28,7 @@ public sealed class TestDatabase : IAsyncLifetime
     private string? _connectionString;
 
     public static CoreRules Rules { get; } =
-        CoreRules.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", "core-rules.v0001.json")));
+        CoreRules.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", "core-rules.v0002.json")));
 
     public static PlantWorld World { get; } = new([TestGenetics.Catalogue], [Rules], compressionFactor: 9, new FixedEnvironment());
 

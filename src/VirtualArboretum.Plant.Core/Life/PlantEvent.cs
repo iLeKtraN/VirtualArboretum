@@ -27,7 +27,7 @@ public static class PlantEventKinds
     /// <summary>Condition improved by a band or more; the detail says from what to what.</summary>
     public const string Recovered = "recovered";
 
-    /// <summary>The plant died; the detail gives the cause, <c>neglect</c> or <c>old_age</c>.</summary>
+    /// <summary>The plant died; the detail gives the cause, <c>neglect</c>, <c>frost</c> or <c>old_age</c>.</summary>
     public const string Died = "died";
 
     /// <summary>The plant moved to its next stage.</summary>

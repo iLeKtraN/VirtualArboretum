@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../VirtualArboretum.Environment.World/VirtualArboretum.Environment.World.csproj" />
     <ProjectReference Include="../VirtualArboretum.Plant.Core/VirtualArboretum.Plant.Core.csproj" />
   </ItemGroup>
 

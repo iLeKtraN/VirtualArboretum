@@ -49,7 +49,7 @@ internal static class NoticeWriter
     /// </remarks>
     /// <param name="work">The transaction the event is logged in.</param>
     /// <param name="gardenerId">Whom to tell.</param>
-    /// <param name="source">The plant and the logged event it is about, or null for one about the arboretum. Rules for one plant
+    /// <param name="source">The plant and the logged event it is about, if it is about one, or null for one about the arboretum. Rules for one plant
     /// don't count for that.</param>
     /// <param name="occurredAt">When it happened.</param>
     /// <param name="text">What to say.</param>
@@ -59,7 +59,7 @@ internal static class NoticeWriter
     public static async Task<List<long>> WriteAsync(
         Work work,
         long gardenerId,
-        (long PlantId, long EventId)? source,
+        (long PlantId, long? EventId)? source,
         DateTimeOffset occurredAt,
         NoticeText text,
         bool canPush,
@@ -109,8 +109,8 @@ internal static class NoticeWriter
         insert.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
         insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = (object?)source?.PlantId ?? DBNull.Value;
         insert.Parameters.Add("@plant_event_id", SqlDbType.BigInt).Value = (object?)source?.EventId ?? DBNull.Value;
-        insert.Parameters.Add("@dedupe_key", SqlDbType.VarChar, 100).Value = source is { } about
-            ? string.Create(CultureInfo.InvariantCulture, $"plant_event:{about.EventId}")
+        insert.Parameters.Add("@dedupe_key", SqlDbType.VarChar, 100).Value = source?.EventId is { } eventId
+            ? string.Create(CultureInfo.InvariantCulture, $"plant_event:{eventId}")
             : string.Create(CultureInfo.InvariantCulture, $"{text.Kind}:{occurredAt.UtcDateTime:yyyy-MM-dd'T'HH:mm:ss.fff}");
         insert.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = text.Kind;
         insert.Parameters.Add("@title", SqlDbType.NVarChar, 200).Value = text.Title;
@@ -129,9 +129,32 @@ internal static class NoticeWriter
         return deliveries;
     }
 
-    /// <summary>Calls off what a gardener who has just cared for a plant doesn't need to be told about it any more.</summary>
+    /// <summary>
+    /// Tells that it will freeze where a plant is, once for each cold spell (R16): not again while it was told in the
+    /// last two days. That it hasn't frozen in those days is for the caller to know.
+    /// </summary>
+    public static async Task<List<long>> TellFrostAsync(
+        Work work, long gardenerId, long plantId, string? plantName, DateTimeOffset frostAt, PlantWorld world, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using (var select = work.Command(
+            "SELECT TOP (1) 1 FROM dbo.notice WHERE plant_id = @plant_id AND kind_code = @kind AND occurred_at > @since;"))
+        {
+            select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
+            select.Parameters.Add("@kind", SqlDbType.VarChar, 32).Value = NoticeText.FrostComing;
+            Work.AddTime(select, "@since", now - Surroundings.FrostAhead);
+            if (await select.ExecuteScalarAsync(cancellationToken) is not null)
+            {
+                return [];
+            }
+        }
+
+        var text = NoticeText.Frost(plantName, TimeZoneInfo.ConvertTime(frostAt, world.TimeZone));
+        return await WriteAsync(work, gardenerId, (plantId, null), now, text, canPush: true, now, cancellationToken);
+    }
+
+    /// <summary>Calls off what a gardener who has just cared for a plant, or moved it, doesn't need to be told about it any more.</summary>
     /// <remarks>Rows another transaction holds are passed over: they are being sent, or belong to another plant.</remarks>
-    public static async Task CancelCareAsync(Work work, long plantId, CancellationToken cancellationToken)
+    public static async Task CancelCareAsync(Work work, long plantId, bool isMove, CancellationToken cancellationToken)
     {
         await using var update = work.Command("""
             UPDATE d
@@ -139,9 +162,12 @@ internal static class NoticeWriter
             FROM dbo.notice_delivery AS d WITH (READPAST)
             JOIN dbo.notice AS n WITH (READPAST) ON n.notice_id = d.notice_id
             JOIN dbo.notice_kind AS k ON k.code = n.kind_code
-            WHERE d.status_code = 'pending' AND n.plant_id = @plant_id AND k.category_code = 'care';
+            WHERE d.status_code = 'pending' AND n.plant_id = @plant_id AND k.category_code = 'care'
+                AND IIF(k.code = @frost, 1, 0) = @is_move; -- water is no help against frost, nor a move against thirst
             """);
         update.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
+        update.Parameters.Add("@frost", SqlDbType.VarChar, 32).Value = NoticeText.FrostComing;
+        update.Parameters.Add("@is_move", SqlDbType.Int).Value = isMove ? 1 : 0;
         await update.ExecuteNonQueryAsync(cancellationToken);
     }
 }
