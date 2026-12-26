@@ -7,11 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Fixed
+- The seed shelf still said that a seed can be planted only without a living plant.
 - Before something final (cutting a branch, deleting a note, taking a plant out), "Keep it" now has the focus, so that a second Enter can't do harm.
 - The page lost the keyboard's place whenever a view opened, a used button went away or the connection dropped. It now moves to the heading or the plant's condition, and buttons are marked as off instead of disabled. Screen readers can pick up short messages such as "Watered." more reliably, tabs are named after their view, a history says whose it is, and meters show in Windows contrast themes. Spec v0.28.1.
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- Pods and seeds (Phase 3, part 2, step 1; ADR 0036): pollen by hand, a plant's own pollen as a last resort, opening ripe pods, bred seeds in the drawer and sowing them, names for crosses, pollen in both journals, and a guess about the flower colour of a bred plant. Migration `0018_pods_and_seeds.sql`, not applied to the real database yet; the API won't start without it and catalogue version 2. New: `POST /api/garden/{id}/pollen`, `POST /api/garden/{id}/pods/{pod}/seeds`, `GET /api/seeds/bred`. Phase 3 spec v1.1.1, Architecture v0.32.
 - How a seed gets its genes (Phase 3, part 2): `Inheritance` in the plant core, and `catalogue/gene-catalogue.v0002.json` with rarer sticky traps and mutation rates by the size of the change. Nothing uses it yet. A gene lets a plant reject its own pollen; the seven kinds accept it. ADR `docs/adr/0036-pollen-and-seeds.md` accepted 2026-12-26 (1A, 2A, 3B, 4B with C1). Phase 3 spec v1.1, Architecture v0.31.
 - The garden (Phase 3, part 1; ADR 0035): eight places outdoors and four in the greenhouse, drawn together on the page. Water all and Feed all, moving and changing places, clearing dead plants, taking out living ones, and one message for the same news of several plants. A herbarium with a pressed specimen of each kind, flower and leaf the gardener has seen. Migration `0017_garden.sql`, applied to the real database 2026-12-26; the API won't start without it. `/api/plant` is replaced by `/api/garden`. Architecture v0.30, Spec v1.1.4.
 - `docs/spec/phase-3.md` v1.0, approved by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B): the garden in four parts, with 43 rules and 11 acceptance criteria. Raises W14.

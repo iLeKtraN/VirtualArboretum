@@ -1,9 +1,9 @@
 import { PlantPicture } from '../drawing/picture';
-import { api, RefusedError, SignedOutError, type Seed } from './api';
+import { api, RefusedError, SignedOutError, type BredSeeds, type Seed } from './api';
 import { make, moveTo, once, type View } from './html';
 import { latin } from './kind';
 import { back } from './past';
-import { describeSeed, describeShelfTime } from './words';
+import { describeOrigin, describeSeed, describeShelfTime } from './words';
 
 /** The id of a packet's heading. The same seed can be there twice, once to plant and once to take. */
 export const headingId = (seed: Seed, tag: 'form' | 'article'): string => `${tag}-${seed.code}`;
@@ -62,15 +62,17 @@ export function seasonPart(seeds: readonly Seed[], hasPlace: boolean, onTaken: (
 }
 
 /** The whole shelf, to look at while a plant is alive too. */
-export function shelfView(seeds: readonly Seed[], hasPlace: boolean, onSignedOut: () => void): View {
+export function shelfView(seeds: readonly Seed[], bred: readonly BredSeeds[], hasPlace: boolean, onSignedOut: () => void): View {
   const drawer = make('section', { class: 'seeds' });
   const showDrawer = (all: readonly Seed[]): void => {
     const kept = all.filter(({ inDrawer }) => inDrawer > 0);
-    drawer.replaceChildren(make('h2', {}, 'Your drawer'), kept.length === 0
-      ? make('p', {}, 'It is empty. Seeds you take are kept here until you plant them.')
-      : make('ul', { class: 'drawer' }, ...kept.map((seed) =>
+    drawer.replaceChildren(make('h2', {}, 'Your drawer'), kept.length + bred.length === 0
+      ? make('p', {}, 'It is empty. Seeds you take or breed are kept here until you plant them.')
+      : make('ul', { class: 'drawer' }, ...bred.map(({ origin, inDrawer }) =>
+        make('li', {}, origin.kind.name, ...(origin.kind.latinName === null ? [] : [', ', latin(origin.kind.latinName)]), inDrawer === 1 ? '. ' : `, ${inDrawer} seeds. `, describeOrigin(origin))),
+      ...kept.map((seed) =>
         make('li', {}, `${seed.name}, `, latin(seed.latinName), seed.inDrawer === 1 ? '' : `, ${seed.inDrawer} seeds`))),
-    kept.length === 0 ? '' : make('p', {}, 'You can plant one when you have no living plant.'));
+    kept.length + bred.length === 0 ? '' : make('p', {}, 'To plant one, choose a free place in the ', make('a', { href: '#garden' }, 'garden'), '.'));
   };
   showDrawer(seeds);
   return {

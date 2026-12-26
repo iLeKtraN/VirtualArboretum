@@ -1,15 +1,15 @@
 import { describe } from '../drawing/describe';
 import { PlantPicture } from '../drawing/picture';
-import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type CareAction, type Meter, type Plant, type Spot } from './api';
-import { askName, confirmCut, confirmTakeOut } from './dialogs';
+import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type CareAction, type Meter, type Plant, type Pod, type Spot } from './api';
+import { askName, askSeeds, confirmClear, confirmCut, confirmTakeOut } from './dialogs';
 import { resultsSince } from './guesses';
 import { go, make, moveTo, setText, setTitle, type View } from './html';
 import { kindOf } from './kind';
 import { noteLook, type LookedBefore } from './lastLook';
 import { More, weatherCredits } from './more';
+import { podsPart, unopened } from './pods';
 import { loadLife, Replay } from './replay';
-
-import { careDone, describeCondition, describeFrost, describeMeter, describeNeed, describePlace, describeStage, describeWeather, formatTime, labelOf, pastDay } from './words';
+import { careDone, count, describeCondition, describeFrost, describeMeter, describeNeed, describePlace, describeStage, describeWeather, formatTime, labelOf, pastDay } from './words';
 
 const refreshMs = 60_000;
 
@@ -36,6 +36,8 @@ export class PlantView implements View {
     make('button', { type: 'button', onclick: () => void this.care('prune_damage', 'Cut some healthy growth.') }, 'Cut healthy growth'));
   private readonly discoveries = make('ul');
   private readonly discoveriesPart = make('section', { class: 'discoveries' }, make('h2', {}, 'Discoveries'), this.discoveries);
+  private readonly pods = make('section', { class: 'pods' });
+  private shownPods = '';
   private readonly caring = make('section', { class: 'care', 'aria-label': 'Care' },
     this.water.element, this.food.element,
     make('div', { class: 'pruning' }, this.pruneFlowers, this.trim, this.cut), this.pruneAnyway);
@@ -110,6 +112,7 @@ export class PlantView implements View {
     this.caring.hidden = plant.condition === 'dead' || plant.rest !== null;
     this.clearPlace.hidden = plant.condition !== 'dead';
     this.takeOut.hidden = plant.condition === 'dead';
+    this.showPods(plant);
     this.showSpot(plant, now);
     this.enable();
     if (place !== null && this.element.contains(place) && !place.checkVisibility()) {
@@ -130,7 +133,7 @@ export class PlantView implements View {
       this.stage,
       make('div', { class: 'tending' },
         make('header', {}, this.name, make('button', { type: 'button', class: 'quiet', onclick: () => void this.rename() }, 'Rename')),
-        this.kind, this.summary, this.lookingBack, this.condition, this.status, this.clearPlace, this.standing, this.caring, this.discoveriesPart, this.takeOut,
+        this.kind, this.summary, this.lookingBack, this.condition, this.status, this.clearPlace, this.standing, this.caring, this.pods, this.discoveriesPart, this.takeOut,
         this.more.element));
   }
 
@@ -160,6 +163,30 @@ export class PlantView implements View {
     this.move.hidden = isDead || (plant.spot === 'greenhouse' && !this.hasPlace);
     this.setPlace.hidden = isDead || !this.move.hidden;
     this.choosePlace.hidden = isDead;
+  }
+
+  private showPods(plant: Plant): void {
+    // Only when something changed, so that the keyboard's place isn't lost every minute.
+    const now = JSON.stringify([plant.pods, plant.hasRipePods, plant.openFlowers, plant.rejectsOwnPollen, plant.condition === 'dead']);
+    if (now === this.shownPods) {
+      return;
+    }
+    this.shownPods = now;
+    const parts = podsPart(plant, (pod) => void this.openPod(pod));
+    this.pods.replaceChildren(...parts);
+    this.pods.hidden = parts.length === 0;
+  }
+
+  private async openPod(pod: Pod): Promise<void> {
+    const seeds = this.isReachable ? await askSeeds(pod.kept) : null;
+    if (seeds === null || seeds.length === 0) {
+      return;
+    }
+    await this.run(async () => {
+      this.show(await api.keepSeeds(this.plant.id, pod.id, seeds));
+      this.say(`${count(seeds.length, 'seed')} went into your drawer. Plant ${seeds.length === 1 ? 'it' : 'them'} from any free place.`);
+      moveTo(this.status);
+    });
   }
 
   private async askForPlace(): Promise<void> {
@@ -275,10 +302,18 @@ export class PlantView implements View {
     });
   }
 
-  /** Ends its time in the garden. Only a living plant is asked about: the journal of either stays. */
+  // The journal stays, so clearing a dead plant is asked about only if seeds would be lost.
+  private confirmClear(plant: Plant): Promise<boolean> {
+    const pods = unopened(plant);
+    return plant.condition !== 'dead' ? confirmTakeOut(labelOf(plant), pods)
+      : pods > 0 && plant.hasRipePods ? confirmClear(labelOf(plant), pods)
+      : Promise.resolve(true);
+  }
+
+  /** Ends its time in the garden. */
   private async clear(): Promise<void> {
     const { plant } = this;
-    if (!this.isReachable || (plant.condition !== 'dead' && !await confirmTakeOut(labelOf(plant)))) {
+    if (!this.isReachable || !await this.confirmClear(plant)) {
       return;
     }
     await this.run(async () => {
@@ -324,7 +359,7 @@ export class PlantView implements View {
   // Marked as busy or off rather than disabled, so that the keyboard's place isn't lost.
   private enable(): void {
     this.caring.setAttribute('aria-busy', String(this.isBusy));
-    for (const button of this.element.querySelectorAll<HTMLButtonElement>('.care button, .standing button, header button')) {
+    for (const button of this.element.querySelectorAll<HTMLButtonElement>('.care button, .standing button, .pods button, header button')) {
       button.ariaDisabled = this.isReachable ? null : 'true';
     }
   }

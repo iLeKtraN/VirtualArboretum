@@ -42,8 +42,9 @@ export interface Part {
   leafForm: 'flat' | 'cupped';
   hasGlands: boolean;
   hairs: number;
-  flowerColour: FlowerColour;
-  petalForm: 'single' | 'double';
+  /** Null while nobody can have seen it, on a bred plant without buds. */
+  flowerColour: FlowerColour | null;
+  petalForm: 'single' | 'double' | null;
   hasStickyTraps: boolean;
   glow: { hue: number; strength: number; isPulsing: boolean } | null;
   mimicry: Mimicry | null;

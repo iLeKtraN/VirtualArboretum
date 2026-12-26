@@ -49,8 +49,9 @@ export class Palette {
     return { blade: css(mix(blade, glow, share * 0.7)), light: css(mix(light, glow, share)) };
   }
 
-  petal(colour: FlowerColour, wilt: number): Colour {
-    return mix(petals[colour], rgb('#7d5f42'), 0.85 * wilt);
+  /** Only a plant without buds has no colour yet, and then no petals are drawn. */
+  petal(colour: FlowerColour | null, wilt: number): Colour {
+    return mix(petals[colour ?? 'white'], rgb('#7d5f42'), 0.85 * wilt);
   }
 }
 

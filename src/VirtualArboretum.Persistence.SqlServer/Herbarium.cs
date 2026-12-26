@@ -64,9 +64,9 @@ public sealed class Herbarium
         if (await _plants.ReplayAsync(plant.PublicId, cancellationToken) is { } life)
         {
             var moments = life.Moments.Where(moment => moment.Stage != LifeStage.Seed).ToList();
-            if (plant.FounderCode is { } kind)
+            if (plant.Kind.Pure is { } kind)
             {
-                Find(SpecimenGroup.Kind, kind, plant.FounderName, _ => true);
+                Find(SpecimenGroup.Kind, kind.Code, kind.Name, _ => true);
             }
 
             foreach (var colour in Enum.GetValues<FlowerColour>())

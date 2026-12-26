@@ -6,7 +6,7 @@ import { kindOf } from './kind';
 import { back } from './past';
 import { pressed as pressedPicture } from './pressed';
 import { replayOffer, type Life } from './replay';
-import { describeEvent, describePast, describeSize, formatDate, formatTime, labelOf, pressedStages } from './words';
+import { describeEvent, describeOrigin, describePast, describeSize, formatDate, formatTime, labelOf, pressedStages } from './words';
 
 /**
  * A plant's journal: its replay, and by day its pressed drawings, the gardener's notes, and what happened (phase 1b,
@@ -33,6 +33,7 @@ export function journalView(journal: Journal, life: Life | null | undefined, hel
       plant.isInGarden ? back(`#at-${plant.id}`, 'plant') : back('#past', 'past plants'),
       make('h1', {}, `Journal of ${labelOf(plant)}`),
       make('p', { class: 'kind' }, ...kindOf(plant)),
+      journal.origin === null ? '' : make('p', {}, describeOrigin(journal.origin)),
       make('p', {}, describePast(plant), ...(life ? [make('br'), describeSize(plant, life.timeline.greatestHeightCm, new Date())] : [])),
       life ? replayOffer(plant.id, life) : life === undefined ? make('p', {}, "The replay and drawings didn't load. Open the journal again to retry.") : '',
       guessesPart(journal, life?.timeline ?? null, help, onSignedOut), form, status, days),

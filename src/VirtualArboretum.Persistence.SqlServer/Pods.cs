@@ -1,0 +1,140 @@
+using System.Data;
+using System.Security.Cryptography;
+using Microsoft.Data.SqlClient;
+using VirtualArboretum.Plant.Core.Genetics;
+
+namespace VirtualArboretum.Persistence.SqlServer;
+
+/// <summary>Reads and writes pods and the seeds in them (ADR 0036). Whoever writes has the plant's row locked.</summary>
+/// <remarks>
+/// Rows are looked up by index, even while the tables are small. Reading past other plants' rows could wait for a transaction that waits
+/// for this one.
+/// </remarks>
+internal static class Pods
+{
+    public const string ByHand = "by_hand";
+    public const string ByItself = "by_itself";
+
+    /// <summary>As in F16 and F17.</summary>
+    public const int Most = 4;
+    public const int SeedsInEach = 3;
+
+    /// <summary>Every way's code, for comparing with <c>pollination_way</c>.</summary>
+    public static IEnumerable<string> Ways => [ByHand, ByItself];
+
+    public static async Task<int> CountAsync(Work work, long plantId, CancellationToken cancellationToken)
+    {
+        await using var select = work.Command("SELECT COUNT(*) FROM dbo.pollination WITH (FORCESEEK) WHERE plant_id = @plant_id AND pod_number IS NOT NULL;");
+        select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
+        return (int)(await select.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    /// <summary>Records pollen on a flower. It becomes the pod with this number, or nothing if the plant rejects it.</summary>
+    /// <returns>The pollination's row.</returns>
+    public static async Task<long> AddAsync(
+        Work work, Flower seed, Flower pollen, string way, DateTimeOffset at, int? podNumber, Guid? requestId, CancellationToken cancellationToken)
+    {
+        await using var insert = work.Command($"""
+            INSERT dbo.pollination
+                (plant_id, branch_key, pollen_plant_id, pollen_branch_key, way_code, pollinated_at, pod_number, generation,
+                 seed_kind_code, pollen_kind_code, random_seed, client_request_id)
+            SELECT s.plant_id, @branch_key, o.plant_id, @pollen_branch_key, @way, @at,
+                   @pod_number,
+                   GREATEST(s_pod.generation, o_pod.generation, 0) + 1,
+                   IIF(s_seed.code = s_pollen.code, s_seed.code, NULL),
+                   IIF(o_seed.code = o_pollen.code, o_seed.code, NULL),
+                   @random_seed, @request_id
+            FROM dbo.plant AS s
+            {PlantKind.JoinsOf("s")}
+            CROSS JOIN dbo.plant AS o
+            {PlantKind.JoinsOf("o")}
+            WHERE s.plant_id = @plant_id AND o.plant_id = @pollen_plant_id;
+
+            SELECT CAST(SCOPE_IDENTITY() AS bigint);
+            """);
+        insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = seed.PlantId;
+        AddBranch(insert, "@branch_key", seed.Branch);
+        insert.Parameters.Add("@pollen_plant_id", SqlDbType.BigInt).Value = pollen.PlantId;
+        AddBranch(insert, "@pollen_branch_key", pollen.Branch);
+        insert.Parameters.Add("@way", SqlDbType.VarChar, 32).Value = way;
+        Work.AddTime(insert, "@at", at);
+        insert.Parameters.Add("@pod_number", SqlDbType.TinyInt).Value = (object?)(byte?)podNumber ?? DBNull.Value;
+        insert.Parameters.Add("@random_seed", SqlDbType.BigInt).Value = BitConverter.ToInt64(RandomNumberGenerator.GetBytes(sizeof(long)));
+        insert.Parameters.Add("@request_id", SqlDbType.UniqueIdentifier).Value = (object?)requestId ?? DBNull.Value;
+        return (long)(await insert.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    /// <summary>The genes that a flower passes on: those of its branch, or else of its plant (F18).</summary>
+    public static async Task<Genome> ReadGenomeAsync(Work work, Flower flower, PlantWorld world, CancellationToken cancellationToken)
+    {
+        await using var select = work.Command("""
+            SELECT g.sequence, g.catalogue_version
+            FROM dbo.plant AS p
+            LEFT JOIN dbo.plant_sport AS s ON s.plant_id = p.plant_id AND s.branch_key = @branch_key
+            JOIN dbo.genome AS g ON g.genome_id = IIF(@branch_key IS NULL, p.genome_id, s.genome_id)
+            WHERE p.plant_id = @plant_id;
+            """);
+        select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = flower.PlantId;
+        AddBranch(select, "@branch_key", flower.Branch);
+        await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken)
+            ? Genome.Parse(reader.GetString(0), world.GetCatalogue(reader.GetInt32(1)))
+            : throw new InvalidOperationException("A flower's genome is missing.");
+    }
+
+    /// <summary>Puts seeds of a pod in the drawer. Those that were kept before stay as they are.</summary>
+    public static async Task KeepAsync(
+        Work work, long pollinationId, IEnumerable<int> numbers, PlantWorld world, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        Flower seed, pollen;
+        long randomSeed;
+        await using (var select = work.Command(
+            "SELECT plant_id, branch_key, pollen_plant_id, pollen_branch_key, random_seed FROM dbo.pollination WHERE pollination_id = @id AND pod_number IS NOT NULL;"))
+        {
+            select.Parameters.Add("@id", SqlDbType.BigInt).Value = pollinationId;
+            await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                throw new InvalidOperationException("There is no such pod.");
+            }
+
+            seed = new Flower(reader.GetInt64(0), Work.TextOrNull(reader, 1));
+            pollen = new Flower(reader.GetInt64(2), Work.TextOrNull(reader, 3));
+            randomSeed = reader.GetInt64(4);
+        }
+
+        var (seedParent, pollenParent) = (await ReadGenomeAsync(work, seed, world, cancellationToken), await ReadGenomeAsync(work, pollen, world, cancellationToken));
+        foreach (var number in numbers)
+        {
+            // Two seeds can have the same genes, so looking and adding are one locked step.
+            var genome = Inheritance.Cross(seedParent, pollenParent, world.NewestCatalogue, SeedOf(randomSeed, number));
+            await using var insert = work.Command("""
+                INSERT dbo.genome (hash, format_version, sequence, catalogue_version)
+                SELECT @hash, @format_version, @sequence, @catalogue_version
+                WHERE NOT EXISTS (SELECT 1 FROM dbo.genome WITH (UPDLOCK, HOLDLOCK) WHERE hash = @hash);
+
+                INSERT dbo.bred_seed (pollination_id, seed_number, genome_id, kept_at)
+                SELECT @id, @number, genome_id, @now
+                FROM dbo.genome
+                WHERE hash = @hash AND NOT EXISTS (SELECT 1 FROM dbo.bred_seed WITH (FORCESEEK) WHERE pollination_id = @id AND seed_number = @number);
+                """);
+            insert.Parameters.Add("@hash", SqlDbType.Binary, 32).Value = genome.Hash.ToArray();
+            insert.Parameters.Add("@format_version", SqlDbType.SmallInt).Value = (short)Genome.FormatVersion;
+            insert.Parameters.Add("@sequence", SqlDbType.NVarChar, -1).Value = genome.CanonicalText;
+            insert.Parameters.Add("@catalogue_version", SqlDbType.Int).Value = genome.Catalogue.Version;
+            insert.Parameters.Add("@id", SqlDbType.BigInt).Value = pollinationId;
+            insert.Parameters.Add("@number", SqlDbType.TinyInt).Value = (byte)number;
+            Work.AddTime(insert, "@now", now);
+            await insert.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>The random seed of one seed in a pod. Neighbouring numbers draw nothing alike (<c>RandomSource</c>).</summary>
+    public static long SeedOf(long podSeed, int number) => unchecked(podSeed + number);
+
+    private static void AddBranch(SqlCommand command, string name, string? key) =>
+        command.Parameters.Add(name, SqlDbType.VarChar, 32).Value = (object?)key ?? DBNull.Value;
+}
+
+/// <summary>Where pollen comes from or goes to: a plant, or the mutated branch on it.</summary>
+internal sealed record Flower(long PlantId, string? Branch = null);

@@ -5,7 +5,7 @@ using VirtualArboretum.Plant.Core.Life;
 
 namespace VirtualArboretum.Api;
 
-/// <summary>Looking at the garden, and planting, caring for, moving and clearing what stands in it (docs/spec/phase-3.md, F1 to F10).</summary>
+/// <summary>Looking at the garden, and planting, caring for, moving, crossing and clearing what stands in it (docs/spec/phase-3.md, F1 to F20).</summary>
 internal static class GardenRequests
 {
     public static void Map(RouteGroupBuilder api)
@@ -17,6 +17,8 @@ internal static class GardenRequests
         garden.MapGet("/{id:guid}", GetAsync);
         garden.MapPost("/{id:guid}/care", CareAsync);
         garden.MapPost("/{id:guid}/place", MoveAsync);
+        garden.MapPost("/{id:guid}/pollen", PollinateAsync);
+        garden.MapPost("/{id:guid}/pods/{pod:guid}/seeds", KeepSeedsAsync);
         garden.MapDelete("/{id:guid}", ClearAsync);
     }
 
@@ -33,11 +35,12 @@ internal static class GardenRequests
         }
 
         // Read again, because a plant can have died on the way here.
+        var pods = await garden.ListPodsAsync(gardener.Id, cancellationToken: stop);
         var standing = (await garden.ListGardenAsync(gardener.Id, stop))
             .Where(plant => visits.ContainsKey(plant.PublicId))
             .OrderBy(plant => plant.Place!.Value.Spot)
             .ThenBy(plant => plant.Place!.Value.Number)
-            .Select(plant => PlantView.Create(plant, visits[plant.PublicId], world.CurrentRules, world.NameTrait, shelf));
+            .Select(plant => PlantView.Create(plant, visits[plant.PublicId], pods[plant.PublicId], world.CurrentRules, world.NameTrait, shelf));
         return new GardenView([.. standing], await places.FindAsync(gardener.Id, stop) is not null);
     }
 
@@ -56,7 +59,8 @@ internal static class GardenRequests
             return PlantRequests.NameProblem();
         }
 
-        if (shelf.Find(request.Seed) is not { } seed)
+        var seed = shelf.Find(request.Seed);
+        if (request.Pod is null == seed is null)
         {
             return Results.Problem("There is no such seed.", statusCode: StatusCodes.Status400BadRequest);
         }
@@ -68,15 +72,17 @@ internal static class GardenRequests
 
         // Never sent out: it settles whether the plant will have a mutated branch.
         var randomSeed = BinaryPrimitives.ReadInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(long)));
-        var result = await plants.PlantFounderAsync(
-            gardener.Id, seed.Founder, randomSeed, name, request.Spot, isFromDrawer: seed.Season is not null, request.Number, stop);
+        var result = seed is null
+            ? await plants.PlantBredAsync(gardener.Id, request.Pod!.Value, randomSeed, name, request.Spot, request.Number, stop)
+            : await plants.PlantFounderAsync(
+                gardener.Id, seed.Founder, randomSeed, name, request.Spot, isFromDrawer: seed.Season is not null, request.Number, stop);
         return result.Outcome switch
         {
             PlantingOutcome.PlaceIsTaken => PlaceIsTaken(request.Number),
             PlantingOutcome.NotInDrawer => Results.Problem("There is no such seed in your drawer.", statusCode: StatusCodes.Status409Conflict),
             PlantingOutcome.NoPlace => NoPlaceOnMap(),
             PlantingOutcome.Planted => await GetAsync(result.PublicId!.Value, gardener, garden, plants, world, shelf, stop),
-            _ => throw new InvalidOperationException($"Founder {seed.Founder} is on the shelf but not in the database."),
+            _ => throw new InvalidOperationException($"Founder {request.Seed} is on the shelf but not in the database."),
         };
     }
 
@@ -116,6 +122,42 @@ internal static class GardenRequests
         };
     }
 
+    private static async Task<IResult> PollinateAsync(
+        Guid id, PollenRequest request, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, SeedShelf shelf, CancellationToken stop)
+    {
+        var outcome = await plants.PollinateAsync(
+            gardener.Id, new FlowerChoice(id, request.OnBranch), new FlowerChoice(request.From, request.FromBranch), request.RequestId, stop);
+        return outcome switch
+        {
+            PollinationOutcome.NoOpenFlower => Refused("It has no open flower there now."),
+            PollinationOutcome.NoPollen => Refused("The flower that the pollen should come from isn't open now."),
+            PollinationOutcome.PodsAreFull => Refused("It bears four pods, and more is too much for it."),
+            PollinationOutcome.NoSuchPlant => NoSuchPlant(),
+            _ => await plants.CatchUpAsync(id, stop) is { } visit
+                ? Results.Ok(new PollenAnswer(outcome, await ViewAsync(gardener, garden, world, shelf, id, visit, stop)))
+                : NoSuchPlant(),
+        };
+
+        static IResult Refused(string why) => Results.Problem(why, statusCode: StatusCodes.Status409Conflict);
+    }
+
+    private static async Task<IResult> KeepSeedsAsync(
+        Guid id, Guid pod, SeedsRequest request, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, SeedShelf shelf,
+        CancellationToken stop)
+    {
+        if (request.Seeds.Count == 0 || request.Seeds.Any(number => number is < 1 or > 3))
+        {
+            return Results.Problem("Choose from the three seeds in the pod.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return await plants.KeepSeedsAsync(gardener.Id, id, pod, request.Seeds, stop) switch
+        {
+            KeepingOutcome.NotRipe => Results.Problem("The pod isn't ripe.", statusCode: StatusCodes.Status409Conflict),
+            KeepingOutcome.NoSuchPod => Results.Problem("There is no such pod in your garden.", statusCode: StatusCodes.Status404NotFound),
+            _ => await GetAsync(id, gardener, garden, plants, world, shelf, stop),
+        };
+    }
+
     private static async Task<IResult> ClearAsync(Guid id, Gardener gardener, GardenStore garden, PlantStore plants, CancellationToken stop) =>
         await IsInGardenAsync(gardener, garden, id, stop) && await plants.ClearAsync(id, stop) ? Results.NoContent() : NoSuchPlant();
 
@@ -133,7 +175,7 @@ internal static class GardenRequests
         Gardener gardener, GardenStore garden, PlantWorld world, SeedShelf shelf, Guid id, PlantVisit visit, CancellationToken stop)
     {
         var summary = await garden.FindPlantAsync(gardener.Id, id, stop) ?? throw new InvalidOperationException("The plant has gone.");
-        return PlantView.Create(summary, visit, world.CurrentRules, world.NameTrait, shelf);
+        return PlantView.Create(summary, visit, (await garden.ListPodsAsync(gardener.Id, id, stop))[id], world.CurrentRules, world.NameTrait, shelf);
     }
 }
 
@@ -142,7 +184,21 @@ internal static class GardenRequests
 /// <param name="Name">What to call the plant, or nothing.</param>
 /// <param name="Spot">Where to plant it.</param>
 /// <param name="Number">Which place there, or nothing for the first free one.</param>
-internal sealed record PlantRequest(string Seed, string? Name = null, Spot Spot = Spot.Greenhouse, int? Number = null);
+/// <param name="Pod">Instead of <paramref name="Seed"/>: the pod that a bred seed in the drawer came from.</param>
+internal sealed record PlantRequest(string? Seed = null, string? Name = null, Spot Spot = Spot.Greenhouse, int? Number = null, Guid? Pod = null);
+
+/// <summary>Pollen to put on a plant.</summary>
+/// <param name="From">The plant it comes from, which can be the same one.</param>
+/// <param name="RequestId">Made up by the page for each try, so that sending it again doesn't count twice.</param>
+/// <param name="OnBranch">Whether it goes on a flower of the mutated branch.</param>
+/// <param name="FromBranch">Whether it comes from the other plant's mutated branch.</param>
+internal sealed record PollenRequest(Guid From, Guid RequestId, bool OnBranch = false, bool FromBranch = false);
+
+/// <summary>What came of the pollen, and the plant after it.</summary>
+internal sealed record PollenAnswer(PollinationOutcome Outcome, PlantView Plant);
+
+/// <summary>Seeds to keep, by their number in the pod, from 1 to 3.</summary>
+internal sealed record SeedsRequest(IReadOnlyList<int> Seeds);
 
 /// <summary>Where to move a plant.</summary>
 /// <param name="Spot">In the greenhouse or outdoors.</param>

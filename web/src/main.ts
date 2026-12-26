@@ -10,6 +10,7 @@ import { lifeOf } from './page/replay';
 import { noticesView } from './page/notices';
 import { noticeSettingsView } from './page/noticeSettings';
 import { PlantView } from './page/plant';
+import { pollenView } from './page/pollen';
 import { plantingView } from './page/planting';
 import { shelfView } from './page/shelf';
 import { signInView } from './page/signIn';
@@ -44,8 +45,8 @@ const askToSignIn = (): void => show(signInView(() => void open()));
 
 /**
  * Shows what the address asks for. Without anything that is the garden, or the plant if there is only one (phase 3, F3).
- * `#at-` and an id is a plant in the garden, `#plant-` its journal, `#move-` where to move it, and `#new-outdoors-3`
- * plants a seed in that place. The others are `load`'s first lines.
+ * `#at-` and an id is a plant in the garden, `#plant-` its journal, `#move-` where to move it, `#pollen-` what to
+ * pollinate it with, and `#new-outdoors-3` plants a seed in that place. The others are `load`'s first lines.
  */
 async function open(): Promise<void> {
   const turn = ++latest;
@@ -88,8 +89,8 @@ async function load(hash: string): Promise<View> {
     return noticeSettingsView(options, rules, push, askToSignIn);
   }
   if (hash === '#seeds') {
-    const [seeds, place] = await Promise.all([api.listSeeds(), api.getPlace()]);
-    return shelfView(seeds, place !== null, askToSignIn);
+    const [seeds, bred, place] = await Promise.all([api.listSeeds(), api.listBred(), api.getPlace()]);
+    return shelfView(seeds, bred, place !== null, askToSignIn);
   }
   if (hash === '#place') {
     // Loaded only when asked for: the map and the arithmetic of hexagons are larger than the rest of the page.
@@ -113,11 +114,15 @@ async function load(hash: string): Promise<View> {
   if (moving !== undefined) {
     return new GardenView(garden, askToSignIn, moving);
   }
+  const receiving = garden.plants.find((plant) => hash === `#pollen-${plant.id}`);
+  if (receiving !== undefined) {
+    return pollenView(receiving, garden, askToSignIn);
+  }
   const place = /^#new-(greenhouse|outdoors)-(\d)$/.exec(hash);
   if (place !== null || hash === '#new' || (hash === '' && garden.plants.length === 0)) {
-    const [seeds, home] = await Promise.all([api.listSeeds(), api.getPlace()]);
+    const [seeds, bred, home] = await Promise.all([api.listSeeds(), api.listBred(), api.getPlace()]);
     const chosen = place === null ? null : { spot: place[1] as Spot, number: Number(place[2]) };
-    return plantingView(seeds, garden, home, chosen !== null && chosen.number <= places[chosen.spot] ? chosen : null, askToSignIn);
+    return plantingView(seeds, bred, garden, home, chosen !== null && chosen.number <= places[chosen.spot] ? chosen : null, askToSignIn);
   }
   return hash === '' && garden.plants.length === 1 ? new PlantView(garden.plants[0]!, askToSignIn) : new GardenView(garden, askToSignIn);
 }

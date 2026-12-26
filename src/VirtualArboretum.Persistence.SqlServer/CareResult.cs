@@ -13,7 +13,17 @@ namespace VirtualArboretum.Persistence.SqlServer;
 /// <param name="Spot">Where it is, and what the weather there means for it.</param>
 public sealed record PlantVisit(
     PlantCheckpoint Plant, IReadOnlyList<CareEvent> PendingCare, IReadOnlyList<PlantEvent> NewEvents, PlantCheckpoint Seen, NeedForecast Needs,
-    PlantLooks Looks, SpotVisit Spot);
+    PlantLooks Looks, SpotVisit Spot)
+{
+    /// <summary>Whether it has an open flower: from its first one until its seeding stage begins (ADR 0036, B1).</summary>
+    public bool HasOpenFlower => Seen is { IsAlive: true, Stage: LifeStage.Flowering };
+
+    /// <summary>The same for its mutated branch, once that is large enough to show.</summary>
+    public bool HasOpenFlowerOnBranch => HasOpenFlower && Looks.Branch is { Size: > 0.5, Part: not null };
+
+    /// <summary>Whether its pods can be opened, if it has any. A dead plant's too, if it got that far (F20).</summary>
+    public bool HasRipePods => Seen.Stage >= LifeStage.Seeding;
+}
 
 /// <summary>Where a plant is at this moment.</summary>
 /// <param name="Spot">Which spot.</param>

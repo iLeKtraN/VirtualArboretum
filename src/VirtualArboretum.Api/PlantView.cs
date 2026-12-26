@@ -60,13 +60,26 @@ internal sealed record PlantView
     /// <summary>What the picture is drawn from.</summary>
     public required PlantLooks Looks { get; init; }
 
+    /// <summary>Which flowers are open, to put pollen on or take it from.</summary>
+    public required OpenFlowersView OpenFlowers { get; init; }
+
+    /// <summary>Its pods, in the order the pollen came.</summary>
+    public required IReadOnlyList<PodView> Pods { get; init; }
+
+    /// <summary>Whether the pods can be opened, if there are any.</summary>
+    public required bool HasRipePods { get; init; }
+
+    /// <summary>Whether it was seen to reject its own pollen. Before that nothing says so (ADR 0036, B9).</summary>
+    public required bool RejectsOwnPollen { get; init; }
+
     /// <summary>When it died, or null.</summary>
     public required DateTimeOffset? DiedAt { get; init; }
 
     /// <summary><c>neglect</c>, <c>frost</c> or <c>old_age</c>, or null.</summary>
     public required string? CauseOfDeath { get; init; }
 
-    public static PlantView Create(PlantSummary summary, PlantVisit visit, CoreRules rules, Func<string, string> nameTrait, SeedShelf shelf)
+    public static PlantView Create(
+        PlantSummary summary, PlantVisit visit, IEnumerable<PlantPod> pollinations, CoreRules rules, Func<string, string> nameTrait, SeedShelf shelf)
     {
         var (seen, state) = (visit.Seen, visit.Seen.State);
         var (water, food) = state.Needs;
@@ -81,7 +94,7 @@ internal sealed record PlantView
         {
             Id = summary.PublicId,
             Name = summary.Name,
-            Kind = KindView.Create(summary, shelf),
+            Kind = KindView.Create(summary.Kind, shelf),
             PlantedAt = summary.PlantedAt,
             SeenAt = seen.AsOf,
             Stage = seen.Stage,
@@ -105,7 +118,11 @@ internal sealed record PlantView
             FrostAt = visit.Spot.FrostAt,
             Weather = visit.Spot.Weather is { } weather ? new WeatherView(weather.Temperature, weather.RainMillimetres, visit.Spot.IsRealWeather) : null,
             Rest = visit.Spot.IsResting ? new RestView(visit.Spot.SproutsFrom) : null,
-            Looks = visit.Looks,
+            Looks = ShownLooks.Of(summary, visit.Looks),
+            OpenFlowers = new OpenFlowersView(visit.HasOpenFlower, visit.HasOpenFlowerOnBranch),
+            Pods = [.. pollinations.Where(item => item.Number is not null).Select(pod => PodView.Create(pod, summary.PublicId))],
+            HasRipePods = visit.HasRipePods,
+            RejectsOwnPollen = pollinations.Any(item => item.Number is null),
             DiedAt = summary.DiedAt,
             CauseOfDeath = summary.CauseOfDeath,
         };
@@ -128,8 +145,73 @@ internal sealed record PlantView
 /// <param name="LatinName">Its Latin name, or null if it has none.</param>
 internal sealed record KindView(string Name, string? LatinName)
 {
-    public static KindView? Create(PlantSummary plant, SeedShelf shelf) =>
-        plant.FounderName is { } name ? new KindView(name, shelf.Find(plant.FounderCode)?.LatinName) : null;
+    public static KindView? Create(PlantKind kind, SeedShelf shelf) => kind.Name is { } name ? new KindView(name, LatinOf(kind, shelf)) : null;
+
+    // A cross of two kinds repeats the genus only if it is another one (F24).
+    private static string? LatinOf(PlantKind kind, SeedShelf shelf)
+    {
+        var (seed, pollen) = (shelf.Find(kind.Seed?.Code)?.LatinName, shelf.Find(kind.Pollen?.Code)?.LatinName);
+        if (kind.Pure is not null || seed is null || pollen is null)
+        {
+            return kind.Pure is null ? null : seed;
+        }
+
+        var genus = seed[..(seed.IndexOf(' ', StringComparison.Ordinal) + 1)];
+        return $"{seed} × {(pollen.StartsWith(genus, StringComparison.Ordinal) ? pollen[genus.Length..] : pollen)}";
+    }
+}
+
+/// <summary>What may be told of how a plant looks.</summary>
+internal static class ShownLooks
+{
+    /// <summary>
+    /// Holds the flowers of a bred plant back until it has buds: they are a surprise, and something to guess (F21, F22). Those of a plant
+    /// from the shelf are on its packet.
+    /// </summary>
+    public static PlantLooks Of(PlantSummary plant, PlantLooks looks) => plant.Kind.Generation == 0 || looks.Flowers.Buds > 0
+        ? looks
+        : looks with
+        {
+            Plant = WithoutFlowers(looks.Plant),
+            Branch = looks.Branch is { Part: { } part } branch ? branch with { Part = WithoutFlowers(part) } : looks.Branch,
+        };
+
+    private static PartLooks WithoutFlowers(PartLooks part) => part with { FlowerColour = null, PetalForm = null };
+}
+
+/// <summary>Which flowers of a plant are open.</summary>
+/// <param name="Plant">Its own.</param>
+/// <param name="Branch">Those on its mutated branch.</param>
+internal sealed record OpenFlowersView(bool Plant, bool Branch);
+
+/// <summary>A pod on a plant (ADR 0036, B5). What its seeds will become isn't told, not even that something is hidden.</summary>
+/// <param name="Id">Names it.</param>
+/// <param name="IsOnBranch">Whether it is on the mutated branch.</param>
+/// <param name="Pollen">The plant the pollen came from.</param>
+/// <param name="IsOwnPollen">Whether that is the same plant.</param>
+/// <param name="IsPollenFromBranch">Whether it came from a mutated branch.</param>
+/// <param name="IsByHand">Whether the gardener did it.</param>
+/// <param name="PollinatedAt">When.</param>
+/// <param name="Kept">Which of its three seeds were kept, from 1.</param>
+internal sealed record PodView(
+    Guid Id, bool IsOnBranch, PlantLabel Pollen, bool IsOwnPollen, bool IsPollenFromBranch, bool IsByHand, DateTimeOffset PollinatedAt,
+    IReadOnlyList<int> Kept)
+{
+    public static PodView Create(PlantPod pod, Guid plant) =>
+        new(pod.Id, pod.IsOnBranch, pod.Pollen, pod.Pollen.Id == plant, pod.IsPollenFromBranch, pod.IsByHand, pod.PollinatedAt, pod.Kept);
+}
+
+/// <summary>Where a bred seed or plant comes from (F21).</summary>
+/// <param name="Pod">Names the pod.</param>
+/// <param name="Kind">What it is called after.</param>
+/// <param name="Generation">1 for a seed of two plants from the shelf.</param>
+/// <param name="SeedParent">The plant that bore the pod.</param>
+/// <param name="PollenParent">The plant that the pollen came from, which can be the same one.</param>
+/// <param name="PollinatedAt">When.</param>
+internal sealed record OriginView(Guid Pod, KindView Kind, int Generation, PlantLabel SeedParent, PlantLabel PollenParent, DateTimeOffset PollinatedAt)
+{
+    public static OriginView Create(Origin origin, SeedShelf shelf) => new(
+        origin.Pod, KindView.Create(origin.Kind, shelf)!, origin.Kind.Generation, origin.SeedParent, origin.PollenParent, origin.PollinatedAt);
 }
 
 /// <summary>A meter.</summary>
@@ -184,7 +266,7 @@ internal sealed record PastPlantView(
     DateTimeOffset? TakenOutAt, bool IsInGarden)
 {
     public static PastPlantView Create(PlantSummary plant, SeedShelf shelf) => new(
-        plant.PublicId, plant.Name, KindView.Create(plant, shelf), plant.PlantedAt, plant.Stage, plant.DiedAt, plant.CauseOfDeath,
+        plant.PublicId, plant.Name, KindView.Create(plant.Kind, shelf), plant.PlantedAt, plant.Stage, plant.DiedAt, plant.CauseOfDeath,
         plant.TakenOutAt, plant.Place is not null);
 }
 
@@ -197,7 +279,7 @@ internal sealed record HistoryView(DateTimeOffset At, string Kind, CareAction? C
 {
     // Listed one by one, so that a new detail isn't sent before someone has decided it may be. A sport's locus isn't:
     // it is part of the genome.
-    private static readonly string[] Shown = ["from", "to", "code", "cause", "reason", "trait", "branch_key"];
+    private static readonly string[] Shown = ["from", "to", "code", "cause", "reason", "trait", "branch_key", "way", "result", "side", "other", "flower"];
 
     public static HistoryView Create(HistoryEntry entry, Func<string, string> nameTrait)
     {

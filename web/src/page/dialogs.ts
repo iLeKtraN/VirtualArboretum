@@ -1,4 +1,5 @@
 import { make } from './html';
+import { count } from './words';
 
 /** Asks before something final. */
 export function confirmCut(): Promise<boolean> {
@@ -6,10 +7,28 @@ export function confirmCut(): Promise<boolean> {
     .then((answer) => answer ?? false);
 }
 
-/** Asks before a living plant is taken out (phase 3, F8). */
-export function confirmTakeOut(name: string): Promise<boolean> {
-  return ask(`Take out ${name}?`, make('p', {}, 'This ends its life for good. Its journal stays with your past plants.'), 'Take it out', 'Keep it', () => true, true)
+/** Asks before a living plant is taken out (phase 3, F8). Pods that weren't opened are lost with it. */
+export function confirmTakeOut(name: string, pods: number): Promise<boolean> {
+  const lost = pods === 0 ? '' : ` ${pods === 1 ? 'Its pod is' : `Its ${count(pods, 'pod')} are`} lost with it.`;
+  return ask(`Take out ${name}?`, make('p', {}, `This ends its life for good.${lost} Its journal stays with your past plants.`), 'Take it out', 'Keep it', () => true, true)
     .then((answer) => answer ?? false);
+}
+
+/** Asks before a dead plant is cleared that still has ripe pods nobody opened (ADR 0036, B6). */
+export function confirmClear(name: string, pods: number): Promise<boolean> {
+  return ask(`Clear ${name}'s place?`, make('p', {}, `It still has ${count(pods, 'ripe pod')} that you haven't opened. The seeds are lost if you clear it now.`),
+    'Clear its place', 'Keep it', () => true, true).then((answer) => answer ?? false);
+}
+
+/** Asks which seeds of a pod to keep. Null if the gardener changes their mind. Those that were kept before aren't asked about. */
+export function askSeeds(kept: readonly number[]): Promise<number[] | null> {
+  const boxes = ['First seed', 'Second seed', 'Third seed'].map((words, index) => ({
+    words, number: index + 1, box: make('input', { type: 'checkbox', id: `seed-${index + 1}`, checked: true }),
+  })).filter(({ number }) => !kept.includes(number));
+  return ask('Which seeds do you want to keep?', make('div', { class: 'options' },
+    make('p', {}, 'They look alike. What each will become shows only when it grows. The others stay in the pod until you clear the plant.'),
+    ...boxes.map(({ words, box }) => make('div', {}, box, make('label', { for: box.id }, words)))),
+  'Keep these', 'Cancel', () => boxes.filter(({ box }) => box.checked).map(({ number }) => number));
 }
 
 /** Asks for a name. Null if the gardener changes their mind; empty for no name. */
