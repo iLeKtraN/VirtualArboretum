@@ -1,0 +1,16 @@
+# Only what the images are built from. Never .env, .git or anything already built.
+*
+!Directory.Build.props
+!nuget.config
+!global.json
+!catalogue/
+!db/
+!founders/
+!rules/
+!src/
+!web/
+**/bin/
+**/obj/
+**/node_modules/
+src/VirtualArboretum.Api/wwwroot/
+**/.env

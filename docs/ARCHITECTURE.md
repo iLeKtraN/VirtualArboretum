@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.19 · Draft · Phase 1 focus
+Version 0.20 · Draft · Phase 1 focus
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -136,6 +136,8 @@ Dependencies: `dbup-sqlserver` 7.2.0 and `Microsoft.Extensions.Configuration.Use
 `VirtualArboretum.Persistence.SqlServer` (ADR 0022) uses plain SQL through `Microsoft.Data.SqlClient` 6.1.4, the version the runner already gets through DbUp, with the same `Pkcs` pin. `PlantStore` plants, records care and catches up, each in one transaction that locks the plant's row first and also writes the events and the notices they lead to. `GardenStore` and `NoticeStore` read and change what is around the plant.
 
 `VirtualArboretum.Api` (ADR 0023) uses ASP.NET Core's own cookie sign-in, password hasher and rate limiter. Its one package is `Lib.Net.Http.WebPush` 3.3.1 (MIT), with `Lib.Net.Http.EncryptedContentEncoding` 2.1.1 behind it: it encrypts and signs messages for the browsers' push services (ADR 0016). `nuget.config` lets `Lib.Net.Http.*` through. It carries every catalogue and rules file with it.
+
+`deploy/` (ADR 0026) puts the API, the migration runner and SQL Server Express in containers with Docker Compose, and adds one that backs up. Images: `mcr.microsoft.com/dotnet/aspnet`, `runtime` and `sdk` 10.0, `mcr.microsoft.com/mssql/server:2025-latest`, and `node:24-alpine` to build the page. `HostSettings` in the API holds what only the host needs. No new packages.
 
 Test projects use `xunit.v3` 4.0.4 (Apache-2.0) on Microsoft Testing Platform, chosen in `global.json`; `nuget.config` lets `xunit.*` through. The API's tests also use `Microsoft.AspNetCore.Mvc.Testing` 10.0.16 (MIT). The plant core has no package references, and a test enforces that. `Directory.Build.props` holds the shared build settings, and turns off the SDK's git lookup because the .NET 10 SDK can't read this repository's SHA-256 objects.
 

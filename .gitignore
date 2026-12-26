@@ -19,3 +19,6 @@ appsettings.*.local.json
 *.bak
 node_modules/
 src/VirtualArboretum.Api/wwwroot/
+
+# Made on the host
+deploy/backups/

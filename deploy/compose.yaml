@@ -1,0 +1,113 @@
+# The arboretum on its own computer (ADR 0026). How to set it up, update it and restore it: docs/DEPLOYMENT.md.
+# Settings come from .env beside this file (see .env.example). It holds secrets: never commit it.
+
+name: arboretum
+
+x-database-image: &database-image mcr.microsoft.com/mssql/server:2025-latest
+
+x-logging: &logging
+  driver: local
+  options: { max-size: 10m, max-file: "5" }
+
+services:
+  database:
+    image: *database-image
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?Set it in deploy/.env}
+    mem_limit: 2g
+    stop_grace_period: 1m
+    volumes:
+      - database:/var/opt/mssql
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -b -Q 'SELECT 1' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  # These two run each time `docker compose up` does, and end.
+  migrations:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: migrations }
+    image: arboretum-migrations
+    logging: *logging
+    command: ["--database", "VirtualArboretum", "--create-database"]
+    environment:
+      ConnectionStrings__VirtualArboretum: Server=database;Database=VirtualArboretum;User ID=sa;Password='${SA_PASSWORD}';TrustServerCertificate=True
+    depends_on:
+      database: { condition: service_healthy }
+
+  login:
+    image: *database-image
+    logging: *logging
+    entrypoint: ["bash", "/scripts/login.sh"]
+    environment:
+      SQLCMDPASSWORD: ${SA_PASSWORD}
+      API_PASSWORD: ${API_DB_PASSWORD:?Set it in deploy/.env}
+    volumes:
+      - ./login.sh:/scripts/login.sh:ro
+    depends_on:
+      migrations: { condition: service_completed_successfully }
+
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: api }
+    image: arboretum-api
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      ConnectionStrings__VirtualArboretum: Server=database;Database=VirtualArboretum;User ID=arboretum_api;Password='${API_DB_PASSWORD}';TrustServerCertificate=True
+      Gardener__PasswordHash: ${GARDENER_PASSWORD_HASH:-}
+      Push__PublicKey: ${PUSH_PUBLIC_KEY:-}
+      Push__PrivateKey: ${PUSH_PRIVATE_KEY:-}
+      Push__Contact: ${PUSH_CONTACT:-}
+      Host__KeysFolder: /data/keys
+      Host__LogsFolder: /data/logs
+      Host__IsBehindProxy: "true"
+    # Only this computer can reach it; Tailscale passes requests on.
+    ports: ["127.0.0.1:5000:8080"]
+    volumes:
+      - keys:/data/keys
+      - logs:/data/logs
+    depends_on:
+      login: { condition: service_completed_successfully }
+    healthcheck:
+      # The image has no curl.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  backup:
+    image: *database-image
+    restart: unless-stopped
+    logging: *logging
+    init: true # so that it stops at once
+    user: root # to write to folders made on the host
+    entrypoint: ["bash", "/scripts/backup.sh"]
+    command: ["nightly"]
+    environment:
+      SQLCMDPASSWORD: ${SA_PASSWORD}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_DAYS: ${BACKUP_DAYS:-14}
+      TZ: ${TZ:-America/Los_Angeles}
+    volumes:
+      - ./backup.sh:/scripts/backup.sh:ro
+      - ./backups:/backups
+      - ${BACKUP_COPY_FOLDER:-./backups/copy}:/copy
+    depends_on:
+      login: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "bash", "/scripts/backup.sh", "is-recent"]
+      interval: 5m
+      timeout: 10s
+      start_period: 10m
+
+volumes:
+  database:
+  keys:
+  logs:

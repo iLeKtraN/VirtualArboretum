@@ -43,6 +43,10 @@ public sealed class GardenStore
         }
     }
 
+    /// <summary>Fails if the database can't be reached or read.</summary>
+    public Task PingAsync(CancellationToken cancellationToken = default) =>
+        Work.ReadAsync(_connectionString, "SELECT MIN(gardener_id) FROM dbo.gardener;", _ => 0, cancellationToken);
+
     /// <summary>The one gardener of Phase 1, added the first time.</summary>
     public async Task<long> GetOrAddGardenerAsync(CancellationToken cancellationToken = default)
     {

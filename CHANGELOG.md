@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- `deploy/` (ADR 0026): the arboretum in containers for its own computer, with SQL Server Express, a nightly backup that is proved by restoring it, and a restore that refuses damaged files. `DEPLOYMENT.md` has setting up, moving the plant, updating, recovery and monitoring. Raises G20.
+- API: `/health`, log files kept for 14 days, sign-in keys that outlive an update, and the visitor's address from a proxy. All but `/health` only with `Host` settings. Architecture v0.20.
 - `DEPLOYMENT.md`: how to open the page on a phone through Tailscale and turn on notices.
 - ADR 0026 (hosting), accepted 2026-12-25 (closes A8 and A1; Architecture v0.19): where the arboretum runs, how a phone reaches it and how it is installed. Checked that every database test passes on SQL Server 2025 Express in 2 GB.
 - **Spec v1.0.0**: Colin approved the acceptance criteria (§9) 2026-12-25, the last open section of Phase 1.

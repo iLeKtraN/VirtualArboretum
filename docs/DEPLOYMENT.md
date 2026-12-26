@@ -1,6 +1,6 @@
 # Deployment
 
-Status: **Stub.** Nothing is deployable yet. This records the intended approach so that early design choices stay compatible with it.
+Status: the container set-up is built and was tried on a scratch database on 2026-12-25. It doesn't run anywhere yet.
 
 ## Constraints
 
@@ -95,20 +95,74 @@ Tailscale has to be on to open the page, but not to get notices. `tailscale serv
 
 - `Plants:TimeZone` in the API's `appsettings.json` decides when the plants' day is (06:00 to 18:00 there). Set it before the first real seed is planted: a later change alters days a living plant is still to be caught up on.
 - On the host the API needs `ConnectionStrings__VirtualArboretum` and `Gardener__PasswordHash`, and for web push `Push__PublicKey`, `Push__PrivateKey` and `Push__Contact`, outgoing HTTPS to the push services, and a page served over HTTPS. Outside development its sign-in cookie is sent over HTTPS only.
-- Two things to settle with the host (A8): where ASP.NET Core keeps the keys that protect the cookie (if they are lost, every device is signed out), and passing on the visitor's address from a reverse proxy (without it, all visitors share one limit on password tries).
+- Only on the host: `Host__KeysFolder` keeps the keys that protect the sign-in cookie, so that an update doesn't sign every device out. `Host__LogsFolder` writes log files. `Host__IsBehindProxy` takes the visitor's address from the program in front, so that visitors don't share one limit on password tries; only use it where nothing else can reach the API.
 
 ## Database migrations
 
 - Forward-only numbered scripts in `db/migrations/`, applied in file-name order by the DbUp runner `src/VirtualArboretum.Migrations` (ADR 0006), journal `dbo.schema_version`. Never edit a script once applied; add a new one. On the host and in CI the connection string comes from `ConnectionStrings__VirtualArboretum`. `--create-database` is for scratch and CI databases only. Every run names its target with `--database <name>`; the runner refuses when that differs from the connection string's database or from `DB_NAME()` once connected (added 2026-12-10 after a scratch run reached the real database).
 
+## The arboretum's own computer
+
+Everything is in `deploy/` (ADR 0026): `compose.yaml` describes the containers, `.env` holds the settings and secrets, `backup.sh` and `login.sh` run inside containers. The same commands work on Linux and in PowerShell on Windows. Run them in `deploy/`.
+
+**What it needs:** an Intel or AMD processor, 4 GB of memory, about 10 GB of disk, Git, and Docker: Docker Engine on Linux, or Docker Desktop on Windows. With Docker Desktop, turn sleep off, let Docker start at sign-in, and let the computer sign in by itself after a restart.
+
+| Container | Does |
+| --- | --- |
+| `database` | SQL Server 2025 Express. Can't be reached from outside |
+| `migrations`, `login` | Run at each `up` and end: apply migrations as `sa`, then give the API a login that only reads and writes data |
+| `api` | The API and the page, on this computer's port 5000 only |
+| `backup` | Backs up every night and checks each backup |
+
+### Setting it up
+
+1. Clone the repository, and in `deploy/` copy `.env.example` to `.env`. Fill in the two database passwords.
+2. `docker compose build`
+3. `docker compose run --rm --no-deps -it api hash-password`, and put what it prints in `.env`. For notices do the same with `push-keys`.
+4. Set `BACKUP_COPY_FOLDER` in `.env` to a folder on another drive or computer.
+5. `docker compose up -d`, then open http://localhost:5000/health on this computer. It says `Healthy`.
+6. Put Tailscale in front as in "On a phone": name the machine first, then `tailscale serve --bg 5000` (with `sudo` on Linux).
+
+### Moving the plant here
+
+1. Stop the API on the old computer, so that nothing changes any more, and back up its database.
+2. Copy the `.bak` file to `deploy/backups/` here.
+3. `docker compose stop api`, then `docker compose exec backup bash /scripts/backup.sh restore <file>`, then `docker compose up -d`.
+4. Look at the plant and its history. Only then turn the old API off for good: two running copies would live two different lives.
+
+Devices have to be added again for notices, because the address is a new one.
+
 ## Release procedure
 
-TBD. Expected: build the page (`npm run build`), build, run tests, apply migrations, publish, restart service, smoke test.
+In `deploy/`, one after the other:
+
+```
+git pull
+docker compose build --pull
+docker compose pull database
+docker compose exec backup bash /scripts/backup.sh now
+docker compose up -d
+```
+
+Then open `/health`, and look at the plant. `docker compose pull database` brings SQL Server's own updates. If a new version doesn't work, go back to the commit before, build and start again. If a migration was applied, restore the backup made just before as well.
 
 ## Backup and recovery
 
-TBD. At minimum: scheduled SQL Server full backup, tested restore, and a written recovery checklist here.
+- Every night after 3:00 the whole database is backed up to `deploy/backups/`. A night that was missed is made up for once the computer is on.
+- Each backup is restored under another name, checked with `DBCC CHECKDB` and read before it counts. A copy then goes to `BACKUP_COPY_FOLDER`. Both are kept for 14 days.
+- Backups aren't encrypted, since Express can't. `.env` isn't in them: keep a copy of it in a password manager.
+
+| What happened | What to do |
+| --- | --- |
+| Something is wrong in the database | `docker compose stop api`, `docker compose exec backup bash /scripts/backup.sh restore <file>`, `docker compose up -d`. A damaged file is refused before anything is touched, and what was there is backed up first |
+| The computer or its drive is lost | Set up as above on another one, with the saved `.env`, and restore the newest file from the copy folder |
+| Only the containers are gone | `docker compose up -d`. The data is in volumes. **Never** use `docker compose down -v`: it deletes them |
+
+What the gardener did after the backup is lost with a restore. The plant is then caught up from the backup's moment as if nobody had cared for it since.
 
 ## Monitoring
 
-TBD. Structured logs to file; a simple health endpoint (`/health`).
+- `docker compose ps` shows each container's state. `api` is unhealthy when it can't reach its database, `backup` when the last good backup is more than 26 hours old.
+- `/health` answers `Healthy`, or `Unhealthy` with status 503. It needs no sign-in and says nothing else.
+- The API's log is one file a day in the `logs` volume, kept for 14 days: `docker compose exec api ls /data/logs`. `docker compose logs <container>` shows the others.
+- Nobody is told when something fails (KNOWN-GAPS G20).
