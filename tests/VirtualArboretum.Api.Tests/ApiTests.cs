@@ -47,6 +47,8 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("PUT", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/notes/7b1a3c1e-0000-4000-8000-000000000001")]
     [InlineData("PATCH", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/notes/7b1a3c1e-0000-4000-8000-000000000001")]
     [InlineData("DELETE", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/notes/7b1a3c1e-0000-4000-8000-000000000001")]
+    [InlineData("GET", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/guess-help")]
+    [InlineData("POST", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000/guesses")]
     [InlineData("GET", "/api/notices")]
     [InlineData("POST", "/api/notices/read")]
     [InlineData("DELETE", "/api/notices/7b1a3c1e-0000-4000-8000-000000000000")]
@@ -317,6 +319,76 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         async Task<List<(string Text, DateTimeOffset WrittenAt, DateTimeOffset? EditedAt)>> ReadAsync() =>
             [.. (await GetAsync(plant))["notes"]!.AsArray().Select(note =>
                 ((string)note!["text"]!, (DateTimeOffset)note["writtenAt"]!, (DateTimeOffset?)note["editedAt"]))];
+    }
+
+    [Fact]
+    public async Task TheGardenerGuessesUntilTheFirstBuds()
+    {
+        await SignInAsync(_page, Password);
+        var first = await PlantAsync("Clover");
+        var day = DateOnly.FromDateTime(_clock.Now.UtcDateTime);
+
+        var help = await GetAsync($"{first}/guess-help");
+        Assert.InRange((double)help["heightCm"]!, 40, 90);
+        Assert.InRange((double)help["lifeDays"]!, 15, 35);
+        Assert.Empty(help["earlier"]!.AsArray());
+
+        foreach (var wrong in new object[]
+        {
+            new { kind = "first_flower" }, new { kind = "first_flower", number = 3 }, new { kind = "first_flower", date = day.AddDays(-2) },
+            new { kind = "greatest_height", number = 0 }, new { kind = "days_lived", number = 1000 }, new { kind = "days_lived", date = day }, new { kind = "colour", number = 1 },
+        })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, await GuessAsync(first, wrong));
+        }
+
+        Assert.Equal(HttpStatusCode.NoContent, await GuessAsync(first, new { kind = "days_lived", number = 24 }));
+        Assert.Equal(HttpStatusCode.NoContent, await GuessAsync(first, new { kind = "first_flower", date = day.AddDays(16) }));
+        Assert.Equal(HttpStatusCode.NoContent, await GuessAsync(first, new { kind = "first_flower", date = day.AddDays(16) })); // the first answer got lost
+        Assert.Equal(HttpStatusCode.Conflict, await GuessAsync(first, new { kind = "first_flower", date = day.AddDays(17) }));
+        var guesses = (await GetAsync(first))["guesses"]!.AsArray();
+        Assert.Equal(["first_flower", "days_lived"], guesses.Select(guess => (string)guess!["kind"]!));
+        Assert.Equal((day.AddDays(16).ToString("O"), 24), ((string)guesses[0]!["date"]!, (int)guesses[1]!["number"]!));
+
+        // Left alone, it dies. Nobody has looked since, but the guess finds out.
+        _clock.Now += TimeSpan.FromDays(20);
+        Assert.Equal(HttpStatusCode.Conflict, await GuessAsync(first, new { kind = "greatest_height", number = 50 }));
+
+        var second = await PlantAsync(null);
+        var earlier = Assert.Single((await GetAsync($"{second}/guess-help"))["earlier"]!.AsArray())!;
+        Assert.Equal(("Clover", null), ((string)earlier["name"]!, earlier["firstFlowerAt"]));
+        Assert.True((double)earlier["greatestHeightCm"]! > 0);
+
+        // Well kept, it can be guessed about until its buds form, about two weeks on.
+        var closedAfter = 0;
+        for (var hour = 0; closedAfter == 0 && hour < 24 * 20; hour += 12)
+        {
+            _clock.Now += TimeSpan.FromHours(12);
+            var plant = (await GetAsync("/api/plant"))["plant"]!;
+            foreach (var (meter, action) in new[] { ("water", "water"), ("food", "feed") })
+            {
+                if ((double)plant[meter]!["level"]! < 0.5)
+                {
+                    await PostAsync("/api/plant/care", new { action, requestId = Guid.NewGuid() });
+                }
+            }
+
+            var hasBuds = (await GetAsync(second))["history"]!.AsArray().Any(line => (string?)line!["detail"]!["code"] == "buds_forming");
+            Assert.Equal(hasBuds ? HttpStatusCode.Conflict : HttpStatusCode.NoContent, await GuessAsync(second, new { kind = hasBuds ? "days_lived" : "greatest_height", number = 70 }));
+            closedAfter = hasBuds ? hour : 0;
+        }
+
+        Assert.InRange(closedAfter, 24 * 8, 24 * 19);
+
+        // Nobody else can see or make them.
+        _program.Services.GetRequiredService<Gardener>().Id = await database.AddGardenerAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await _page.GetAsync($"{second}/guess-help", Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, await GuessAsync(second, new { kind = "days_lived", number = 24 }));
+
+        async Task<string> PlantAsync(string? name) =>
+            $"/api/plants/{(string)(await PostAsync("/api/plant", new { seed = "annual-01", name }))["plant"]!["id"]!}";
+
+        async Task<HttpStatusCode> GuessAsync(string plant, object guess) => (await _page.PostAsJsonAsync($"{plant}/guesses", guess, Token)).StatusCode;
     }
 
     [Fact]

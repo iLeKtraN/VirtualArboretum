@@ -32,10 +32,13 @@ public sealed class GardenStore
             throw new InvalidOperationException("The database's plants have no name column. Has every migration been applied?");
         }
 
-        if ((await Work.ReadAsync(_connectionString, "SELECT OBJECT_ID('dbo.plant_note');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        if ((await Work.ReadAsync(
+            _connectionString, "SELECT OBJECT_ID('dbo.plant_note') + OBJECT_ID('dbo.guess_kind');", reader => reader.IsDBNull(0), cancellationToken))[0])
         {
-            throw new InvalidOperationException("The database has no table for notes about plants. Has every migration been applied?");
+            throw new InvalidOperationException("The database has no tables for notes or guesses about plants. Has every migration been applied?");
         }
+
+        await CheckAsync("SELECT code FROM dbo.guess_kind;", "kinds of guesses", GuessStore.KindCodes);
 
         async Task CheckAsync(string sql, string what, IEnumerable<string> expected)
         {

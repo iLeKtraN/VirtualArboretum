@@ -2,6 +2,7 @@ import { describe } from '../drawing/describe';
 import { PlantPicture } from '../drawing/picture';
 import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type CareAction, type Meter, type Plant } from './api';
 import { askName, confirmCut } from './dialogs';
+import { resultsSince } from './guesses';
 import { make, moveTo, setTitle, type View } from './html';
 import { noteLook, type LookedBefore } from './lastLook';
 import { seedPackets } from './planting';
@@ -203,9 +204,9 @@ export class PlantView implements View {
       if (life === null || this.isClosed || this.plant?.id !== plant.id) {
         return;
       }
-      const { timeline, isExact } = life;
+      const { timeline, isExact, journal } = life;
       const from = at === null ? timeline.start : Math.max(timeline.start, Date.parse(at));
-      const changes = at === null ? '' : timeline.changesSince(from);
+      const changes = at === null ? '' : [timeline.changesSince(from), ...resultsSince(from, journal, timeline)].filter((words) => words !== '').join(' ');
       if (at !== null && changes === '') {
         return;
       }

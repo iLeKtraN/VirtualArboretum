@@ -67,7 +67,7 @@ internal static class PlantRequests
         (await garden.ListPastPlantsAsync(gardener.Id, stop)).Select(PastPlantView.Create);
 
     private static async Task<IResult> GetHistoryAsync(
-        Guid id, Gardener gardener, GardenStore garden, NoteStore notes, PlantWorld world, CancellationToken stop)
+        Guid id, Gardener gardener, GardenStore garden, NoteStore notes, GuessStore guesses, PlantWorld world, CancellationToken stop)
     {
         if (await garden.FindPlantAsync(gardener.Id, id, stop) is not { } plant || await garden.ReadHistoryAsync(gardener.Id, id, stop) is not { } history)
         {
@@ -75,7 +75,10 @@ internal static class PlantRequests
         }
 
         return Results.Ok(new PlantHistory(
-            PastPlantView.Create(plant), history.Select(entry => HistoryView.Create(entry, world.NameTrait)), await notes.ListAsync(gardener.Id, id, stop)));
+            PastPlantView.Create(plant),
+            history.Select(entry => HistoryView.Create(entry, world.NameTrait)),
+            await notes.ListAsync(gardener.Id, id, stop),
+            await guesses.ListAsync(gardener.Id, id, stop)));
     }
 
     private static async Task<IResult> GetReplayAsync(Guid id, Gardener gardener, GardenStore garden, PlantStore plants, CancellationToken stop) =>
@@ -132,5 +135,6 @@ internal sealed record CurrentPlant(PlantView? Plant);
 /// <summary>What came of the care, and the plant after it.</summary>
 internal sealed record CareAnswer(CareOutcome Outcome, PlantView Plant);
 
-/// <summary>A plant with its history and the gardener's notes, both newest first.</summary>
-internal sealed record PlantHistory(PastPlantView Plant, IEnumerable<HistoryView> History, IReadOnlyList<PlantNote> Notes);
+/// <summary>A plant with its history and the gardener's notes, both newest first, and the gardener's guesses.</summary>
+internal sealed record PlantHistory(
+    PastPlantView Plant, IEnumerable<HistoryView> History, IReadOnlyList<PlantNote> Notes, IReadOnlyList<PlantGuess> Guesses);

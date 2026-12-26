@@ -99,7 +99,7 @@ export function pastDay(at: Date, now: Date): string {
   return days <= 0 ? 'earlier today' : days === 1 ? 'yesterday' : weekdayOrDate(at, days);
 }
 
-const startOfDay = (at: Date): number => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
+export const startOfDay = (at: Date): number => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
 
 const weekdayOrDate = (at: Date, days: number): string =>
   days < 7 ? at.toLocaleDateString(undefined, { weekday: 'long' }) : formatDate(at);
@@ -228,4 +228,4 @@ export function describeEvent({ kind, care, detail }: HistoryLine): string {
   }
 }
 
-const count = (value: number, one: string): string => `${value} ${one}${value === 1 ? '' : 's'}`;
+export const count = (value: number, one: string): string => `${value} ${one}${value === 1 ? '' : 's'}`;

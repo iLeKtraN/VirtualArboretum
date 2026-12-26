@@ -65,6 +65,30 @@ export interface Note {
   editedAt: string | null;
 }
 
+export type GuessKind = 'first_flower' | 'greatest_height' | 'days_lived';
+
+/** `date`, such as "2027-01-08", is for the first flower. `number` is centimetres or days. */
+export interface Guess {
+  kind: GuessKind;
+  date: string | null;
+  number: number | null;
+}
+
+/** What the seed packet said and how the gardener's last few plants did, newest first. */
+export interface GuessHelp {
+  heightCm: number;
+  lifeDays: number;
+  earlier: { name: string | null; plantedAt: string; diedAt: string; firstFlowerAt: string | null; greatestHeightCm: number }[];
+}
+
+/** All that is kept about one plant. `history` and `notes` come newest first. */
+export interface Journal {
+  plant: PastPlant;
+  history: HistoryLine[];
+  notes: Note[];
+  guesses: Guess[];
+}
+
 /** What could be seen of a plant at one hour, by daylight. */
 export interface Moment {
   at: string;
@@ -141,7 +165,7 @@ export const api = {
     read<{ outcome: CareOutcome; plant: Plant }>('POST', 'plant/care', { action, requestId }),
   listSeeds: () => read<Seed[]>('GET', 'seeds'),
   listPastPlants: () => read<PastPlant[]>('GET', 'plants'),
-  getHistory: (id: string) => read<{ plant: PastPlant; history: HistoryLine[]; notes: Note[] }>('GET', `plants/${id}`),
+  getJournal: (id: string) => read<Journal>('GET', `plants/${id}`),
   /** `isExact` is false if the rules have changed since, so that it may differ from what was seen. */
   getReplay: (id: string) => read<{ moments: Moment[]; isExact: boolean }>('GET', `plants/${id}/replay`),
   rename: async (id: string, name: string): Promise<void> => {
@@ -156,6 +180,10 @@ export const api = {
   },
   deleteNote: async (plantId: string, noteId: string): Promise<void> => {
     await send('DELETE', `plants/${plantId}/notes/${noteId}`);
+  },
+  getGuessHelp: (plantId: string) => read<GuessHelp>('GET', `plants/${plantId}/guess-help`),
+  guess: async (plantId: string, guess: Guess): Promise<void> => {
+    await send('POST', `plants/${plantId}/guesses`, guess);
   },
   listNotices: () => read<NoticeList>('GET', 'notices'),
   markRead: async (newestSeen: string): Promise<void> => {
