@@ -67,6 +67,31 @@ With B: iridescent petals in Spring lantern, crystal sap in Summer ember, flower
 | **A. Names as above (recommended)** | Easy to remember and to tell apart. They say what is seen or when, and give nothing hidden away | A name can't be changed later |
 | B. "Second annual" to "Seventh annual" | Matches the first | Says nothing |
 
+## Decision 4: a Latin name under the common name (Colin's idea, 2026-12-25)
+
+All seven belong to one invented genus, ***Horanthus***, from the Greek *hora* (season, hour) and *anthos* (flower): a flower of the seasons. They share the same genes and will be able to cross (Phase 3), which is what one genus suggests. Each is a species of its own, because their looks differ steadily.
+
+| | Common name | Latin name | Meaning |
+| --- | --- | --- | --- |
+| `annual-01` | First annual | *Horanthus primus* | the first |
+| `annual-02` | White button | *Horanthus candidus* | shining white |
+| `annual-03` | Tall amber | *Horanthus electrinus* | of amber |
+| `annual-04` | Spring lantern | *Horanthus vernalis* | of spring |
+| `annual-05` | Summer ember | *Horanthus aestivalis* | of summer |
+| `annual-06` | Autumn lace | *Horanthus autumnalis* | of autumn |
+| `annual-07` | Winter candle | *Horanthus hiemalis* | of winter |
+
+The second words are used for many real plants, as is usual. A web search on 2026-12-25 found no plant or animal called *Horanthus*; the nearest real genus is the Australian *Homoranthus*. The full name registers were not searched one by one.
+
+Where the names are kept:
+
+| Option | For | Against |
+| --- | --- | --- |
+| **A. In the reviewed file that says which seed is on the shelf when (recommended)** | No database change. A name can be corrected later in that file, with an update of the app. Works for First annual too, which is already loaded | The database alone doesn't show the Latin name |
+| B. A column on the `founder` table | Beside the common name | Needs a migration. Founder rows can't be changed, so a name would be fixed for good, and First annual's row would need an exception |
+
+The page shows it in italics under the common name, on the seed packet and with the plant. A name the gardener gives a plant stays the heading. How a cross between two of them is named is left to Phase 3.
+
 ## Small rules
 
 | # | Rule |
@@ -112,12 +137,12 @@ Pass. Six reviewed files in a format the runner already reads. No new gene, rule
 
 ## Recommendation
 
-**1A, 2B, 3A, and N1 to N4.**
+**1A, 2B, 3A, 4A, and N1 to N4.**
 
 ## Consequences
 
 If accepted:
 
 - `founders/annual-02.json` to `annual-07.json` are written from this record. The runner loads them together with migration 0016, after a backup and Colin's go-ahead.
-- Migration 0016 adds the drawer. A reviewed file says which seed is on the shelf when. Both come with the next pull request, and so does the shelf on the page.
+- Migration 0016 adds the drawer. A reviewed file says which seed is on the shelf when, and holds the Latin names. Both come with the next pull request, and so does the shelf on the page.
 - W9 keeps only its second half: the first shrub or tree (Phase 3).
