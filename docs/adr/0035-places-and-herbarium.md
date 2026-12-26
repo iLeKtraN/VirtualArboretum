@@ -1,8 +1,8 @@
 # 0035. Places in the garden, and the herbarium
 
-Date: 2026-12-26 · Status: **Proposed** (built as recommended; merging part 1 accepts it)
+Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1A, 2A with D kept for later, 3A, H1 to H9)
 
-The Phase 3 spec (`docs/spec/phase-3.md`, F1 to F13) says what the garden does. This records how it is built and the small rules the spec left open. It adds migration `0017_garden.sql`. It replaces the settled rule "one living plant at a time" (ADR 0023), as ADR 0034 decided.
+The Phase 3 spec (`docs/spec/phase-3.md`, F1 to F13) says what the garden does. This records how it is built and the small rules the spec left open. It adds migration `0017_garden.sql`, applied to the real database 2026-12-26. It replaces the settled rule "one living plant at a time" (ADR 0023), as ADR 0034 decided.
 
 ## Decision 1. Where a plant's place is kept
 
@@ -18,8 +18,9 @@ The Phase 3 spec (`docs/spec/phase-3.md`, F1 to F13) says what the garden does. 
 | --- | --- | --- |
 | **A. Worked out from the plants' replays when it is opened (recommended)** | Counts from the very first plant (F12) without a table to fill. A finished plant is worked out once and then remembered while the API runs | Takes longer with many plants: 0.15 seconds for 12 plants, and the first opening after a restart is the slowest |
 | B. A table with a row for each find | Always fast | A second record of what the lives already say, which must be filled for old plants and can disagree with them |
+| D. The catch-up records each find as it happens, and replays fill in the past (Colin's idea, 2026-12-26) | Always fast, and a find could send a notice such as "First yellow flower in your herbarium" | Another table, and a refill whenever the rules for finds change. The pictures still come from replays, because a plant's finest day is only known later |
 
-If it ever feels slow, B can be added later and filled from A.
+**Colin chose A for now and keeps D as an option for later.** A's results can fill D's table, so nothing is lost by waiting. Reasons to change: the herbarium feels slow, or notices about finds are wanted.
 
 ## Decision 3. How the same news of several plants becomes one message
 
@@ -57,7 +58,7 @@ If it ever feels slow, B can be added later and filled from A.
 
 ## Tried
 
-- **C1:** a plant 20 days old in a database at migration 0016, then updated: its replay is the same to the last byte. The copy of the real database is still to be done when 0017 is applied.
+- **C1:** a plant 20 days old in a database at migration 0016, then updated: its replay is the same to the last byte. On two copies of the real database, the old and the new version gave the first plant the same replay, byte for byte (2026-12-26).
 - **C2:** twelve plants of the seven kinds in the greenhouse: at most 4 visits a week, and none was ever stressed.
 - **C3:** a test with several plants thirsty at once: one message.
 - **C4:** twelve plants open in about half a second in a browser slowed to a sixth of its speed. Colin's phone is still to be tried.

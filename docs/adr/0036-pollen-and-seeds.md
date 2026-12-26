@@ -1,0 +1,72 @@
+# 0036. Pollen, insects and seeds
+
+Date: 2026-12-26 · Status: **Proposed**, for Colin to decide
+
+The Phase 3 spec (`docs/spec/phase-3.md`, F14 to F29) says what breeding does. This asks how it is worked out and kept, and one thing the spec left open: how busy the insects are. Nothing in Decisions 1 to 3 is built yet. How a seed gets its genes is built (the last section), because the spec had settled it.
+
+## Decision 1. When the insects' visits are worked out
+
+Plants live alone and are caught up when somebody looks, or when something is due. An insect needs two flowers at once, so visits have to be worked out for the garden together.
+
+| Option | For | Against |
+| --- | --- | --- |
+| **A. After the catch-up of the outdoor plants, for every hour that is settled for all of them (recommended)** | Nothing runs when nobody looks. The hour, the weather and the garden's fixed seed decide each visit, so it comes out the same whenever anyone looks (C5). A plant's own life isn't touched | The outdoor plants have to be brought up to date together before pollen is put on by hand |
+| B. A job that runs every hour | Simple to picture | Visits are missed while the program is off, unless it also does what A does |
+| C. Worked out again each time the page asks, and never stored | No table | Seeds that were picked could change if a rule changes later |
+
+## Decision 2. When a seed's genes are settled
+
+| Option | For | Against |
+| --- | --- | --- |
+| **A. At pollination, by a hidden number kept with the pod. The genes are written down when the seed is kept (recommended)** | Nobody can try again for a better seed. Seeds that are left behind take no room | If the way genes are drawn ever changed, pods that aren't opened yet would change too. A test stops that from happening by accident |
+| B. At pollination, all three written down at once | Nothing can change later | Three genomes for every pod, most of them never planted |
+| C. When the seed is planted | Least to keep | Two seeds of a pod wouldn't differ until planted, so choosing between them would mean nothing |
+
+## Decision 3. How busy the insects are
+
+A plant flowers for about three to six days. That is some 35 hours of daylight that are warm and dry enough, fewer in cold or wet weather. A plant bears up to four pods (F16).
+
+| Option | Visits to a plant | For | Against |
+| --- | --- | --- | --- |
+| A. Rare: 1 hour in 100 | About 1 plant in 3 gets one | Nearly every cross is the gardener's own | A garden left alone hardly mixes, which part 4 needs |
+| **B. Now and then: 1 hour in 20 (recommended)** | About 2 pods; 1 plant in 6 gets none | Surprises, with room left for the gardener's own crosses | A gardener who wants all four pods has to start in the first days, or use the greenhouse |
+| C. Busy: 1 hour in 5 | All four pods in under two days | The liveliest garden | Outdoors there is hardly time to cross by hand |
+
+It is a number in the rules file, so it can be changed later for hours that haven't happened yet.
+
+## Small rules
+
+- **B1.** A plant has an open flower from its first flower until its seeding stage begins, while it is alive and in its place.
+- **B2.** An insect brings pollen from any other outdoor plant with an open flower, each with the same chance. If there is no other, it brings the plant's own.
+- **B3.** A mutated branch with a flower counts like a flower of its own, for insects too. The rest of the plant has three times its share.
+- **B4.** Pods are filled in the order the pollen came, by hand or by insect. When there are four, no more pollen is taken.
+- **B5.** The plant's page shows how many pods it has and which plant each pollen came from. The pods in the drawing stay as they are, so that no picture of a past life changes.
+- **B6.** A pod has a parent even if that plant is cleared later. Clearing a plant with ripe pods that weren't opened asks first, because its seeds are lost.
+- **B7.** For F23, a plant that reached its seeding stage before this part gets one pod of its own pollen, straight into the drawer, when the program first starts with it.
+- **B8.** Sowing a bred seed uses it up, as with seasonal seeds.
+
+## Tables (migration 0018, to be written)
+
+| Table | Holds |
+| --- | --- |
+| `pod` | The plant that bears it, and its branch if it is on one; the plant and branch the pollen came from; when; by hand, by insect or by itself; its hidden number |
+| `bred_seed` | One row for each seed kept: its pod, its number in the pod, its genome, its generation, and the plant it became |
+| `gardener` gains | The garden's fixed seed, and until when the insects are worked out |
+
+Varieties (F26) and the family tree (F25) need no more than this and one table for names, which comes with them.
+
+## In what order
+
+1. **Pods and seeds:** migration 0018, pollen by hand, opening pods, the drawer, sowing bred seeds, their names (F14, F16 to F24).
+2. **Insects and families:** visits, the family tree, varieties and frost-patterned leaves (F15, F25 to F29).
+
+## Already built: how a seed gets its genes
+
+`Inheritance.Cross` in the plant core, and version 2 of the gene catalogue with Colin's choices (spec Q1 B and Q2 D).
+
+- Every seed is written under version 2, also when its parents are older. Living plants and the seven kinds keep version 1, where sticky traps ask for hairs of 0.70.
+- A trait that is awake doesn't fall asleep again by mutation. It can still be lost by not being passed on.
+- The growth form and the pace never change.
+- Mimicry has three patterns, which share one sleeping trait's chance.
+
+Tried with 20,000 to 100,000 seeds for each check: the shares match the expected ones, First annual's own seedlings have sticky traps in fewer than 1 in 800, and hidden traits show in about 1 in 100 plants after six generations of random crosses.
