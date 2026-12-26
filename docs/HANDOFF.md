@@ -34,7 +34,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 1. Notices to devices on Colin's PC: store the three `Push` settings (`DEPLOYMENT.md`). The API and page run there since 2026-12-24.
    **The first real plant is alive** (planted 2026-12-24, sprouted 2026-12-25). `core-rules.v0001.json` and `Plants:TimeZone` must not change any more: new rules go in a new version file.
 2. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
-3. Try the page and notices on Colin's phone (W6, W7). Then build the containers, backup and monitoring for the separate PC (ADR 0026) and test a restore (K3).
+3. Try the page and notices on Colin's phone (W6, W7). Then set up the separate PC with `deploy/` (built; see `DEPLOYMENT.md`), move the plant and test a restore of the real database there (U1, K3).
 4. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
 
 ## Decisions since the original handoff
@@ -144,3 +144,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-25 | Claude | Merged PR 24. Checked every view of the page for accessibility and fixed what fell short (criterion W5) |
 | 2026-12-25 | Claude | Merged PR 25. Colin approved §9: Spec v1.0.0. Drafted proposed ADR 0026 (hosting); all 97 database and API tests pass on SQL Server 2025 Express held to 2 GB |
 | 2026-12-25 | Claude | Merged PR 26, which accepted ADR 0026. Wrote the steps for reaching the page from a phone |
+| 2026-12-25 | Claude | Merged PR 27. Built `deploy/`: containers, nightly backup with a restore check, restore, and the API's host settings. Tried start, planting, backup, restore, a damaged backup, an update and a crash on a scratch database |

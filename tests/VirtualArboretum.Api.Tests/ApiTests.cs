@@ -109,6 +109,57 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task BehindAProxyEachVisitorHasTheirOwnTries()
+    {
+        await using var program = Start(PasswordHash).WithWebHostBuilder(host => host.UseSetting("Host:IsBehindProxy", "true"));
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, await TryAsync($"10.0.0.{i}, 100.64.0.1", "guess")); // only the last address counts
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, await TryAsync("100.64.0.1", Password));
+        Assert.Equal(HttpStatusCode.NoContent, await TryAsync("100.64.0.2", Password));
+
+        async Task<HttpStatusCode> TryAsync(string address, string password)
+        {
+            var page = Open(program);
+            page.DefaultRequestHeaders.Add("X-Forwarded-For", address);
+            return (await SignInAsync(page, password)).StatusCode;
+        }
+    }
+
+    [Fact]
+    public async Task AnUpdateSignsNobodyOut()
+    {
+        var folder = Directory.CreateTempSubdirectory("arboretum-keys");
+        try
+        {
+            await using var before = StartWithKeys();
+            var cookie = (await SignInAsync(Open(before), Password)).Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+            Assert.NotEmpty(folder.GetFiles("key-*.xml"));
+
+            await using var after = StartWithKeys();
+            var page = Open(after);
+            page.DefaultRequestHeaders.Add("Cookie", cookie);
+            Assert.Equal(HttpStatusCode.OK, (await page.GetAsync("/api/seeds", Token)).StatusCode);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+
+        WebApplicationFactory<Program> StartWithKeys() =>
+            Start(PasswordHash).WithWebHostBuilder(host => host.UseSetting("Host:KeysFolder", folder.FullName));
+    }
+
+    [Fact]
+    public async Task HealthSaysOneWordToAnyone()
+    {
+        var answer = await _page.GetAsync("/health", Token);
+        Assert.Equal((HttpStatusCode.OK, "Healthy"), (answer.StatusCode, await answer.Content.ReadAsStringAsync(Token)));
+    }
+
+    [Fact]
     public async Task ANewPasswordSignsEveryDeviceOut()
     {
         var cookie = (await SignInAsync(_page, Password)).Headers.GetValues("Set-Cookie").Single().Split(';')[0];

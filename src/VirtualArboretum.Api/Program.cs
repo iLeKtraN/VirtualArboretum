@@ -6,7 +6,8 @@
 //
 // Settings: ConnectionStrings:VirtualArboretum, Gardener:PasswordHash, Plants:CompressionFactor and Plants:TimeZone, whose
 // day the plants follow: set it before the first seed is planted. For web push also Push:PublicKey, Push:PrivateKey and Push:Contact. The connection string, hash and private key are secrets: user
-// secrets locally, environment variables on the host. Never commit them.
+// secrets locally, environment variables on the host. Never commit them. Only on the host: Host:KeysFolder, Host:LogsFolder and
+// Host:IsBehindProxy (HostSettings).
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -67,9 +68,12 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.RespectNullableAnnotations = true;
 });
 SignIn.AddServices(builder.Services, builder.Environment.IsDevelopment());
+HostSettings.AddServices(builder);
+builder.Services.AddHealthChecks().AddCheck<DatabaseCheck>("database");
 
 var app = builder.Build();
 
+HostSettings.UseVisitorAddress(app);
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 PageFiles.Use(app);
@@ -77,6 +81,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
+app.MapHealthChecks("/health"); // to anyone, and says no more than one word
 var api = app.MapGroup("/api").RequireAuthorization();
 SignIn.Map(api);
 PlantRequests.Map(api);
