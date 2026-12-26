@@ -8,7 +8,7 @@ using VirtualArboretum.Plant.Core.State;
 namespace VirtualArboretum.Api;
 
 /// <summary>
-/// The plant as the page shows it (SPEC §7.2). It leaves out what stays a surprise and what is only bookkeeping: what
+/// A plant as the page shows it (SPEC §7.2). It leaves out what stays a surprise and what is only bookkeeping: what
 /// is coming besides thirst and hunger, stress numbers, the genome and the random seed.
 /// </summary>
 internal sealed record PlantView
@@ -44,6 +44,9 @@ internal sealed record PlantView
 
     /// <summary>Where it is.</summary>
     public required Spot Spot { get; init; }
+
+    /// <summary>Which place there, from 1.</summary>
+    public required int Number { get; init; }
 
     /// <summary>When it freezes next, if that is within two days and would harm it, or null.</summary>
     public required DateTimeOffset? FrostAt { get; init; }
@@ -98,6 +101,7 @@ internal sealed record PlantView
                 seen.IsAlive && seen.HasSport && !state.Pruning.RemovedBranches.Contains(SportBranch.OnlyKey)),
             Discoveries = [.. state.DiscoveredTraits.Select(code => new DiscoveryView(code, nameTrait(code)))],
             Spot = visit.Spot.Spot,
+            Number = summary.Place?.Number ?? 0,
             FrostAt = visit.Spot.FrostAt,
             Weather = visit.Spot.Weather is { } weather ? new WeatherView(weather.Temperature, weather.RainMillimetres, visit.Spot.IsRealWeather) : null,
             Rest = visit.Spot.IsResting ? new RestView(visit.Spot.SproutsFrom) : null,
@@ -172,12 +176,16 @@ internal enum Trouble
     TooCold,
 }
 
-/// <summary>A plant in the list of past plants.</summary>
+/// <summary>A plant in the list of past plants, or whose journal is read.</summary>
+/// <param name="TakenOutAt">When the gardener took it out alive, or null.</param>
+/// <param name="IsInGarden">Whether it still stands in its place.</param>
 internal sealed record PastPlantView(
-    Guid Id, string? Name, KindView? Kind, DateTimeOffset PlantedAt, LifeStage Stage, DateTimeOffset? DiedAt, string? CauseOfDeath)
+    Guid Id, string? Name, KindView? Kind, DateTimeOffset PlantedAt, LifeStage Stage, DateTimeOffset? DiedAt, string? CauseOfDeath,
+    DateTimeOffset? TakenOutAt, bool IsInGarden)
 {
-    public static PastPlantView Create(PlantSummary plant, SeedShelf shelf) =>
-        new(plant.PublicId, plant.Name, KindView.Create(plant, shelf), plant.PlantedAt, plant.Stage, plant.DiedAt, plant.CauseOfDeath);
+    public static PastPlantView Create(PlantSummary plant, SeedShelf shelf) => new(
+        plant.PublicId, plant.Name, KindView.Create(plant, shelf), plant.PlantedAt, plant.Stage, plant.DiedAt, plant.CauseOfDeath,
+        plant.TakenOutAt, plant.Place is not null);
 }
 
 /// <summary>A line of history (SPEC §7.5). The page turns it into a sentence.</summary>

@@ -42,10 +42,14 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     public async ValueTask DisposeAsync() => await _program.DisposeAsync();
 
     [Theory]
-    [InlineData("GET", "/api/plant")]
-    [InlineData("POST", "/api/plant")]
-    [InlineData("POST", "/api/plant/care")]
-    [InlineData("POST", "/api/plant/spot")]
+    [InlineData("GET", "/api/garden")]
+    [InlineData("POST", "/api/garden")]
+    [InlineData("POST", "/api/garden/care")]
+    [InlineData("GET", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000")]
+    [InlineData("DELETE", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000")]
+    [InlineData("POST", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000/care")]
+    [InlineData("POST", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000/place")]
+    [InlineData("GET", "/api/herbarium")]
     [InlineData("GET", "/api/place")]
     [InlineData("PUT", "/api/place")]
     [InlineData("GET", "/api/plants")]
@@ -81,10 +85,10 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, answer.StatusCode);
         var cookie = Assert.Single(answer.Headers.GetValues("Set-Cookie"));
         Assert.All(["httponly", "secure", "samesite=strict", "expires="], part => Assert.Contains(part, cookie));
-        Assert.Equal(HttpStatusCode.OK, (await _page.GetAsync("/api/plant", Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _page.GetAsync("/api/garden", Token)).StatusCode);
 
         await _page.DeleteAsync("/api/session", Token);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _page.GetAsync("/api/plant", Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _page.GetAsync("/api/garden", Token)).StatusCode);
     }
 
     [Fact]
@@ -104,7 +108,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             Assert.Contains("default-src 'self'", shell.Headers.GetValues("Content-Security-Policy").Single());
             Assert.Contains("immutable", (await page.GetAsync("/assets/page-1a2b.js", Token)).Headers.CacheControl!.ToString());
 
-            var refused = await page.GetAsync("/api/plant", Token);
+            var refused = await page.GetAsync("/api/garden", Token);
             Assert.Equal((HttpStatusCode.Unauthorized, "no-store"), (refused.StatusCode, refused.Headers.CacheControl!.ToString()));
         }
         finally
@@ -198,35 +202,35 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     public async Task ASeedIsPlantedAndLookedAfter()
     {
         await SignInAsync(_page, Password);
-        Assert.Null((await GetAsync("/api/plant"))["plant"]);
+        Assert.Null(await LookAsync());
         var packet = (await GetAsync("/api/seeds")).AsArray().Single(seed => (string)seed!["code"]! == "annual-01")!["packet"]!;
         Assert.Equal(("red", 65), ((string)packet["looks"]!["plant"]!["flowerColour"]!, (double)packet["looks"]!["heightCm"]!));
 
-        var plant = (await PostAsync("/api/plant", new { seed = "annual-01" }))["plant"]!;
+        var plant = (await PostAsync("/api/garden", new { seed = "annual-01" }))["plant"]!;
         Assert.Equal(("seed", "healthy", "2027-03-14T09:00:00+00:00"), ((string)plant["stage"]!, (string)plant["condition"]!, (string)plant["plantedAt"]!));
-        Assert.Equal(HttpStatusCode.Conflict, (await _page.PostAsJsonAsync("/api/plant", new { seed = "annual-01" }, Token)).StatusCode);
+        Assert.Equal(("greenhouse", 1), ((string)plant["spot"]!, (int)plant["number"]!));
 
         // Three days on it is thirsty, and says so.
         _clock.Now = Morning.AddDays(3);
-        plant = (await GetAsync("/api/plant"))["plant"]!;
+        plant = (await LookAsync())!;
         Assert.Equal(["dry"], Troubles(plant));
         var droop = (double)plant["looks"]!["droop"]!;
         Assert.True((bool)plant["water"]!["isNeededNow"]!);
         Assert.Null(plant["water"]!["neededAt"]);
 
         var request = Guid.NewGuid();
-        var answer = await PostAsync("/api/plant/care", new { action = "water", requestId = request });
+        var answer = await CareAsync(new { action = "water", requestId = request });
         Assert.Equal("recorded", (string)answer["outcome"]!);
         Assert.Empty(Troubles(answer["plant"]!));
         Assert.InRange((double)answer["plant"]!["looks"]!["droop"]!, 0.001, droop - 0.001); // the leaves lift at once
         Assert.InRange((double)answer["plant"]!["water"]!["level"]!, 0.98, 1);
         Assert.InRange((DateTimeOffset)answer["plant"]!["water"]!["neededAt"]!, Morning.AddDays(5), Morning.AddDays(6));
-        Assert.Equal("already_recorded", (string)(await PostAsync("/api/plant/care", new { action = "water", requestId = request }))["outcome"]!);
+        Assert.Equal("already_recorded", (string)(await CareAsync(new { action = "water", requestId = request }))["outcome"]!);
 
         // Twenty minutes later the meter has moved, though nothing more is saved until the hour.
         var before = (double)answer["plant"]!["water"]!["level"]!;
         _clock.Now += TimeSpan.FromMinutes(20);
-        plant = (await GetAsync("/api/plant"))["plant"]!;
+        plant = (await LookAsync())!;
         Assert.True((double)plant["water"]!["level"]! < before);
         Assert.Equal(_clock.Now, (DateTimeOffset)plant["seenAt"]!);
     }
@@ -236,7 +240,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     {
         await SignInAsync(_page, Password);
         Assert.Null((await GetAsync("/api/place"))["place"]);
-        Assert.Equal(HttpStatusCode.Conflict, (await _page.PostAsJsonAsync("/api/plant", new { seed = "annual-01", spot = "outdoors" }, Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _page.PostAsJsonAsync("/api/garden", new { seed = "annual-01", spot = "outdoors" }, Token)).StatusCode);
 
         // Coordinates are no place, and a new hexagon needs the climate service, which is off here.
         foreach (var (hexagon, status) in new[] { ("47.6,-122.3", HttpStatusCode.BadRequest), ("8428d47ffffffff", HttpStatusCode.FailedDependency) })
@@ -255,16 +259,16 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(-5, (double)place["months"]![0]!["nightTemperature"]!);
 
         // A seed out of season rests, until it is moved.
-        var plant = (await PostAsync("/api/plant", new { seed = "annual-01", spot = "outdoors" }))["plant"]!;
+        var plant = (await PostAsync("/api/garden", new { seed = "annual-01", spot = "outdoors" }))["plant"]!;
         Assert.Equal(("outdoors", (string)place["seasonStarts"]!), ((string)plant["spot"]!, (string)plant["rest"]!["until"]!));
-        Assert.Equal("plant_is_resting", (string)(await PostAsync("/api/plant/care", new { action = "water", requestId = Guid.NewGuid() }))["outcome"]!);
-        plant = (await PostAsync("/api/plant/spot", new { spot = "greenhouse" }))["plant"]!;
+        Assert.Equal("plant_is_resting", (string)(await CareAsync(new { action = "water", requestId = Guid.NewGuid() }))["outcome"]!);
+        plant = (await MoveAsync(new { spot = "greenhouse" }))["plant"]!;
         Assert.Equal("greenhouse", (string)plant["spot"]!);
         Assert.Null(plant["rest"]);
 
         // Two days on it has sprouted, and goes out again.
         _clock.Now = new DateTimeOffset(2027, 3, 16, 8, 0, 0, TimeSpan.Zero);
-        plant = (await PostAsync("/api/plant/spot", new { spot = "outdoors" }))["plant"]!;
+        plant = (await MoveAsync(new { spot = "outdoors" }))["plant"]!;
         Assert.Equal("seedling", (string)plant["stage"]!);
         var isCold = Troubles(plant).Contains("too_cold");
         Assert.Equal(Places.Oslo.Outdoors().Sample(_clock.Now).IsFreezing, isCold);
@@ -274,7 +278,49 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         var kinds = (await GetAsync($"/api/plants/{id}"))["history"]!.AsArray().Select(line => (string)line!["kind"]!).ToList();
         Assert.Contains("moved", kinds);
         Assert.True((bool)(await GetAsync($"/api/plants/{id}/replay"))["isExact"]!);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync("/api/plant/spot", new { spot = "windowsill" }, Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync($"/api/garden/{id}/place", new { spot = "windowsill" }, Token)).StatusCode);
+    }
+
+    // F1, F5, F6, F8 and F11 over HTTP. PlantStore's own tests go further.
+    [Fact]
+    public async Task AGardenHasTwelvePlaces()
+    {
+        await SignInAsync(_page, Password);
+        for (var number = 1; number <= 4; number++)
+        {
+            await PostAsync("/api/garden", new { seed = number % 2 == 0 ? "annual-01" : "annual-02", name = $"Plant {number}" });
+        }
+
+        Assert.Equal(HttpStatusCode.Conflict, (await _page.PostAsJsonAsync("/api/garden", new { seed = "annual-01" }, Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _page.PostAsJsonAsync("/api/garden", new { seed = "annual-01", number = 5 }, Token)).StatusCode);
+
+        _clock.Now += TimeSpan.FromDays(3);
+        var request = Guid.NewGuid();
+        Assert.Equal(4, (int)(await PostAsync("/api/garden/care", new { action = "water", requestId = request }))["plants"]!);
+        Assert.Equal(4, (int)(await PostAsync("/api/garden/care", new { action = "water", requestId = request }))["plants"]!);
+        Assert.Equal(0, (int)(await PostAsync("/api/garden/care", new { action = "water", requestId = Guid.NewGuid() }))["plants"]!);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync("/api/garden/care", new { action = "touch", requestId = request }, Token)).StatusCode);
+
+        var garden = await GetAsync("/api/garden");
+        Assert.False((bool)garden["hasPlace"]!);
+        var plants = garden["plants"]!.AsArray();
+        Assert.Equal([1, 2, 3, 4], plants.Select(plant => (int)plant!["number"]!));
+        Assert.All(plants, plant => Assert.InRange((double)plant!["water"]!["level"]!, 0.98, 1));
+
+        await MoveAsync(new { spot = "greenhouse", number = 3 });
+        Assert.Equal(["Plant 3", "Plant 2", "Plant 1", "Plant 4"], (await GetAsync("/api/garden"))["plants"]!.AsArray().Select(plant => (string)plant!["name"]!));
+
+        var taken = (string)(await LookAsync())!["id"]!;
+        Assert.Equal(HttpStatusCode.NoContent, (await _page.DeleteAsync($"/api/garden/{taken}", Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _page.GetAsync($"/api/garden/{taken}", Token)).StatusCode);
+        var journal = await GetAsync($"/api/plants/{taken}");
+        Assert.Equal("taken_out", (string)journal["history"]![0]!["kind"]!);
+        Assert.Equal((false, true), ((bool)journal["plant"]!["isInGarden"]!, journal["plant"]!["takenOutAt"] is not null));
+
+        // The one taken out counts too: White button is only known from Plant 1 and Plant 3.
+        var herbarium = (await GetAsync("/api/herbarium")).AsArray();
+        Assert.Equal(["First annual", "White button"], herbarium.Where(mount => (string)mount!["group"]! == "kind").Select(mount => (string)mount!["name"]!).Order());
+        Assert.DoesNotContain(herbarium, mount => (string)mount!["group"]! == "flower_colour"); // no flower has opened
     }
 
     // R25 to R30. In March, for a gardener without a place, spring is on.
@@ -297,7 +343,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.True((bool)common["isOnShelf"]!);
 
         // Only from the drawer, only in its season, and only one.
-        Assert.Equal(HttpStatusCode.Conflict, await StatusAsync("/api/plant", new { seed = "annual-04" }));
+        Assert.Equal(HttpStatusCode.Conflict, await StatusAsync("/api/garden", new { seed = "annual-04" }));
         Assert.Equal(HttpStatusCode.Conflict, await StatusAsync("/api/seeds/annual-05/take", new { }));
         Assert.Equal(HttpStatusCode.Conflict, await StatusAsync("/api/seeds/annual-01/take", new { }));
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync("/api/seeds/annual-99/take", new { }));
@@ -310,7 +356,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         await SignInAsync(_page, Password);
         spring = await SeedAsync("annual-04");
         Assert.Equal((false, "2028-03-01", 1), ((bool)spring["isOnShelf"]!, (string)spring["comesOn"]!, (int)spring["inDrawer"]!));
-        var plant = (await PostAsync("/api/plant", new { seed = "annual-04" }))["plant"]!;
+        var plant = (await PostAsync("/api/garden", new { seed = "annual-04" }))["plant"]!;
         Assert.Equal(("Spring lantern", "Horanthus vernalis"), ((string)plant["kind"]!["name"]!, (string)plant["kind"]!["latinName"]!));
         Assert.Equal(0, (int)(await SeedAsync("annual-04"))["inDrawer"]!);
 
@@ -330,10 +376,10 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         await new PlaceStore(database.ConnectionString).AddClimateAsync(phoenix, climate, Token);
         _weather.IsDown = false;
         await _page.PutAsJsonAsync("/api/place", new { hexagon = phoenix.Code }, Token);
-        var plant = (await PostAsync("/api/plant", new { seed = "annual-01" }))["plant"]!;
+        var plant = (await PostAsync("/api/garden", new { seed = "annual-01" }))["plant"]!;
         Assert.Null(plant["weather"]);
 
-        plant = (await PostAsync("/api/plant/spot", new { spot = "outdoors" }))["plant"]!;
+        plant = (await MoveAsync(new { spot = "outdoors" }))["plant"]!;
         Assert.Equal((8.4, 0, true), ((double)plant["weather"]!["temperature"]!, (double)plant["weather"]!["rainMillimetres"]!, (bool)plant["weather"]!["isReal"]!));
         Assert.Single(_weather.Asked);
 
@@ -348,31 +394,34 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         _clock.Now += TimeSpan.FromMinutes(5);
         Assert.False(await watch.RefreshAsync(Token));
         Assert.Equal(2, _weather.Asked.Count);
-        Assert.Equal(8.4, (double)(await GetAsync("/api/plant"))["plant"]!["weather"]!["temperature"]!);
+        Assert.Equal(8.4, (double)(await LookAsync())!["weather"]!["temperature"]!);
 
         _weather.IsDown = false;
         _clock.Now += TimeSpan.FromMinutes(5);
         Assert.True(await watch.RefreshAsync(Token));
-        Assert.Equal(12, (double)(await GetAsync("/api/plant"))["plant"]!["weather"]!["temperature"]!);
+        Assert.Equal(12, (double)(await LookAsync())!["weather"]!["temperature"]!);
     }
 
     [Fact]
-    public async Task ADeadPlantStaysUntilTheNextSeed()
+    public async Task ADeadPlantStaysUntilItIsCleared()
     {
         await SignInAsync(_page, Password);
-        var first = (await PostAsync("/api/plant", new { seed = "annual-01" }))["plant"]!["id"]!.GetValue<Guid>();
+        var first = (await PostAsync("/api/garden", new { seed = "annual-01" }))["plant"]!["id"]!.GetValue<Guid>();
         _clock.Now += TimeSpan.FromDays(1);
-        await PostAsync("/api/plant/care", new { action = "prune_damage", requestId = Guid.NewGuid() });
+        await CareAsync(new { action = "prune_damage", requestId = Guid.NewGuid() });
         _clock.Now += TimeSpan.FromDays(20);
 
-        var plant = (await GetAsync("/api/plant"))["plant"]!;
+        var plant = (await LookAsync())!;
         Assert.Equal(("dead", "neglect"), ((string)plant["condition"]!, (string)plant["causeOfDeath"]!));
         Assert.Empty(Troubles(plant));
         Assert.Null(plant["water"]!["neededAt"]);
-        Assert.Equal("plant_is_dead", (string)(await PostAsync("/api/plant/care", new { action = "water", requestId = Guid.NewGuid() }))["outcome"]!);
+        Assert.Equal("plant_is_dead", (string)(await CareAsync(new { action = "water", requestId = Guid.NewGuid() }))["outcome"]!);
 
-        var second = (await PostAsync("/api/plant", new { seed = "annual-01" }))["plant"]!["id"]!.GetValue<Guid>();
-        Assert.NotEqual(first, second);
+        Assert.Empty((await GetAsync("/api/plants")).AsArray());
+        Assert.Equal(HttpStatusCode.Conflict, (await _page.PostAsJsonAsync("/api/garden", new { seed = "annual-01", number = 1 }, Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _page.DeleteAsync($"/api/garden/{first}", Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _page.DeleteAsync($"/api/garden/{first}", Token)).StatusCode);
+        Assert.Equal(1, (int)(await PostAsync("/api/garden", new { seed = "annual-01", number = 1 }))["plant"]!["number"]!);
         var past = Assert.Single((await GetAsync("/api/plants")).AsArray())!;
         Assert.Equal((first, "neglect"), (past["id"]!.GetValue<Guid>(), (string)past["causeOfDeath"]!));
 
@@ -385,7 +434,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     public async Task APlantCanHaveAName()
     {
         await SignInAsync(_page, Password);
-        var plant = (await PostAsync("/api/plant", new { seed = "annual-01", name = "  Zoë 🌱 " }))["plant"]!;
+        var plant = (await PostAsync("/api/garden", new { seed = "annual-01", name = "  Zoë 🌱 " }))["plant"]!;
         Assert.Equal("Zoë 🌱", (string)plant["name"]!);
 
         var path = $"/api/plants/{(string)plant["id"]!}";
@@ -393,9 +442,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal("Rosa", (string)(await GetAsync(path))["plant"]!["name"]!);
         Assert.Equal(HttpStatusCode.BadRequest, await RenameAsync(path, new string('a', 41)));
         Assert.Equal(HttpStatusCode.BadRequest, await RenameAsync(path, "two\nlines"));
-        Assert.Equal("Rosa", (string)(await GetAsync("/api/plant"))["plant"]!["name"]!);
+        Assert.Equal("Rosa", (string)(await LookAsync())!["name"]!);
         Assert.Equal(HttpStatusCode.NoContent, await RenameAsync(path, " "));
-        Assert.Null((await GetAsync("/api/plant"))["plant"]!["name"]);
+        Assert.Null((await LookAsync())!["name"]);
 
         // Somebody else's plant can't be named.
         _program.Services.GetRequiredService<Gardener>().Id = await database.AddGardenerAsync();
@@ -409,7 +458,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     public async Task TheGardenerKeepsNotes()
     {
         await SignInAsync(_page, Password);
-        var plant = $"/api/plants/{(string)(await PostAsync("/api/plant", new { seed = "annual-01" }))["plant"]!["id"]!}";
+        var plant = $"/api/plants/{(string)(await PostAsync("/api/garden", new { seed = "annual-01" }))["plant"]!["id"]!}";
         var (first, second) = ($"{plant}/notes/{Guid.NewGuid()}", $"{plant}/notes/{Guid.NewGuid()}");
         Assert.Empty(await ReadAsync());
 
@@ -488,6 +537,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         _clock.Now += TimeSpan.FromDays(20);
         Assert.Equal(HttpStatusCode.Conflict, await GuessAsync(first, new { kind = "greatest_height", number = 50 }));
 
+        Assert.Equal(HttpStatusCode.NoContent, (await _page.DeleteAsync(first.Replace("plants", "garden", StringComparison.Ordinal), Token)).StatusCode);
         var second = await PlantAsync(null);
         var earlier = Assert.Single((await GetAsync($"{second}/guess-help"))["earlier"]!.AsArray())!;
         Assert.Equal(("Clover", null), ((string)earlier["name"]!, earlier["firstFlowerAt"]));
@@ -498,12 +548,12 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         for (var hour = 0; closedAfter == 0 && hour < 24 * 20; hour += 12)
         {
             _clock.Now += TimeSpan.FromHours(12);
-            var plant = (await GetAsync("/api/plant"))["plant"]!;
+            var plant = (await LookAsync())!;
             foreach (var (meter, action) in new[] { ("water", "water"), ("food", "feed") })
             {
                 if ((double)plant[meter]!["level"]! < 0.5)
                 {
-                    await PostAsync("/api/plant/care", new { action, requestId = Guid.NewGuid() });
+                    await CareAsync(new { action, requestId = Guid.NewGuid() });
                 }
             }
 
@@ -520,7 +570,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, await GuessAsync(second, new { kind = "days_lived", number = 24 }));
 
         async Task<string> PlantAsync(string? name) =>
-            $"/api/plants/{(string)(await PostAsync("/api/plant", new { seed = "annual-01", name }))["plant"]!["id"]!}";
+            $"/api/plants/{(string)(await PostAsync("/api/garden", new { seed = "annual-01", name }))["plant"]!["id"]!}";
 
         async Task<HttpStatusCode> GuessAsync(string plant, object guess) => (await _page.PostAsJsonAsync($"{plant}/guesses", guess, Token)).StatusCode;
     }
@@ -535,14 +585,17 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             _program.Services.GetRequiredService<Gardener>().Id, "api-touch", 0, cancellationToken: Token);
         _clock.Now += TimeSpan.FromDays(1.5);
 
-        var text = (await GetAsync("/api/plant")).ToJsonString();
+        var text = (await GetAsync("/api/garden")).ToJsonString();
         Assert.Contains("\"closingSpeed\":null", text);
         Assert.All(["TCH", "stress\"", "genome", "random", "average", "next_event", "sport"], word => Assert.DoesNotContain(word, text));
+        var herbarium = (await GetAsync("/api/herbarium")).ToJsonString();
+        Assert.Contains("api-touch", herbarium);
+        Assert.All(["TCH", "hidden_trait"], word => Assert.DoesNotContain(word, herbarium));
 
         // Found by touching it, and named from then on.
-        await PostAsync("/api/plant/care", new { action = "touch", requestId = Guid.NewGuid() });
+        await CareAsync(new { action = "touch", requestId = Guid.NewGuid() });
         _clock.Now += TimeSpan.FromHours(1);
-        var plant = (await GetAsync("/api/plant"))["plant"]!;
+        var plant = (await LookAsync())!;
         Assert.Equal("Touch-closing leaves", (string)Assert.Single(plant["discoveries"]!.AsArray())!["name"]!);
         var history = (await GetAsync($"/api/plants/{(string)plant["id"]!}"))["history"]!.AsArray();
         Assert.Contains(history, line => (string?)line!["detail"]!["trait_name"] == "Touch-closing leaves");
@@ -552,7 +605,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     public async Task ThePlantTellsWhatItNeedsWithoutBeingLookedAt()
     {
         await SignInAsync(_page, Password);
-        await PostAsync("/api/plant", new { seed = "annual-01", name = "Rosa" });
+        await PostAsync("/api/garden", new { seed = "annual-01", name = "Rosa" });
         _clock.Now += TimeSpan.FromDays(3);
         Assert.Equal(0, (int)(await GetAsync("/api/notices"))["unread"]!);
 
@@ -596,9 +649,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, await SaveAsync(rules));
         Assert.Equal(2, (await GetAsync("/api/notices/settings"))["rules"]!.AsArray().Count);
 
-        await PostAsync("/api/plant", new { seed = "annual-01" });
+        await PostAsync("/api/garden", new { seed = "annual-01" });
         _clock.Now += TimeSpan.FromDays(20);
-        await GetAsync("/api/plant");
+        await LookAsync();
         var kinds = (await GetAsync("/api/notices"))["notices"]!.AsArray().Select(notice => (string)notice!["kind"]!).ToHashSet();
         Assert.Superset(new HashSet<string> { "stage_changed", "needs_water", "wilting", "dying", "died" }, kinds);
         Assert.DoesNotContain("stressed", kinds);
@@ -633,7 +686,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     public async Task AnIncompleteRequestIsRefused(string body)
     {
         await SignInAsync(_page, Password);
-        var answer = await _page.PostAsync("/api/plant/care", new StringContent(body, System.Text.Encoding.UTF8, "application/json"), Token);
+        var answer = await _page.PostAsync($"/api/garden/{Guid.NewGuid()}/care", new StringContent(body, System.Text.Encoding.UTF8, "application/json"), Token);
         Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
     }
 
@@ -642,9 +695,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     {
         await SignInAsync(_page, Password);
         Assert.Equal(HttpStatusCode.NotFound, (await _page.GetAsync($"/api/plants/{Guid.NewGuid()}", Token)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync("/api/plant", new { seed = "no-such" }, Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync("/api/garden", new { seed = "no-such" }, Token)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,
-            (await _page.PostAsJsonAsync("/api/plant/care", new { action = "water", requestId = Guid.NewGuid() }, Token)).StatusCode);
+            (await _page.PostAsJsonAsync($"/api/garden/{Guid.NewGuid()}/care", new { action = "water", requestId = Guid.NewGuid() }, Token)).StatusCode);
     }
 
     [Fact]
@@ -653,7 +706,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         await SignInAsync(_page, Password);
         Assert.Equal(PushKeys.PublicKey, (string)(await GetAsync("/api/push"))["publicKey"]!);
         var device = (long)(await PostAsync("/api/push/devices", new { subscription = _pushService.Subscription, label = " Pixel " }))["id"]!;
-        await PostAsync("/api/plant", new { seed = "annual-01", name = "Zoë" });
+        await PostAsync("/api/garden", new { seed = "annual-01", name = "Zoë" });
         await NextNoticeAsync();
 
         await Sender.SendDueAsync(Token);
@@ -673,14 +726,14 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
 
         // The next message is signed with the same token (Apple allows a new one once an hour), and none come after removal.
         _clock.Now += TimeSpan.FromHours(6);
-        await PostAsync("/api/plant/care", new { action = "water", requestId = Guid.NewGuid() });
+        await CareAsync(new { action = "water", requestId = Guid.NewGuid() });
         await NextNoticeAsync();
         await Sender.SendDueAsync(Token);
         Assert.Equal(2, _pushService.Messages.Count);
         Assert.Single(_pushService.Messages.Select(message => message.Request.Headers.Authorization!.ToString()).Distinct());
         Assert.Equal(HttpStatusCode.NoContent, (await _page.DeleteAsync($"/api/push/devices/{device}", Token)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _page.DeleteAsync($"/api/push/devices/{device}", Token)).StatusCode);
-        await PostAsync("/api/plant/care", new { action = "water", requestId = Guid.NewGuid() });
+        await CareAsync(new { action = "water", requestId = Guid.NewGuid() });
         await NextNoticeAsync();
         await Sender.SendDueAsync(Token);
         Assert.Equal(2, _pushService.Messages.Count);
@@ -690,9 +743,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     public async Task ALifeCanBeShownAgain()
     {
         await SignInAsync(_page, Password);
-        var plant = (await PostAsync("/api/plant", new { seed = "annual-01" }))["plant"]!;
+        var plant = (await PostAsync("/api/garden", new { seed = "annual-01" }))["plant"]!;
         _clock.Now += TimeSpan.FromDays(3);
-        await PostAsync("/api/plant/care", new { action = "water", requestId = Guid.NewGuid() });
+        await CareAsync(new { action = "water", requestId = Guid.NewGuid() });
 
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/plants/{(string)plant["id"]!}/replay");
         request.Headers.AcceptEncoding.ParseAdd("gzip");
@@ -778,7 +831,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     {
         await SignInAsync(_page, Password);
         await PostAsync("/api/push/devices", new { subscription = _pushService.Subscription });
-        await PostAsync("/api/plant", new { seed = "annual-01" });
+        await PostAsync("/api/garden", new { seed = "annual-01" });
         await Sender.StartAsync(Token);
         try
         {
@@ -808,7 +861,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     {
         await SignInAsync(_page, Password);
         await PostAsync("/api/push/devices", new { subscription = _pushService.Subscription });
-        await PostAsync("/api/plant", new { seed = "annual-01" });
+        await PostAsync("/api/garden", new { seed = "annual-01" });
         await NextNoticeAsync();
 
         _pushService.Answer = answer;
@@ -860,6 +913,13 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
 
     private PushSender Sender => _program.Services.GetRequiredService<PushSender>();
 
+    // The first plant in the garden, or null.
+    private async Task<JsonNode?> LookAsync() => (await GetAsync("/api/garden"))["plants"]!.AsArray().FirstOrDefault();
+
+    private async Task<JsonNode> CareAsync(object body) => await PostAsync($"/api/garden/{(string)(await LookAsync())!["id"]!}/care", body);
+
+    private async Task<JsonNode> MoveAsync(object body) => await PostAsync($"/api/garden/{(string)(await LookAsync())!["id"]!}/place", body);
+
     // Moves on to the hour the plant next needs water.
     private async Task NextNoticeAsync()
     {
@@ -867,7 +927,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         for (var hours = 0; hours < 24 * 7; hours++)
         {
             _clock.Now += TimeSpan.FromHours(1);
-            await GetAsync("/api/plant");
+            await LookAsync();
             var list = await GetAsync("/api/notices");
             if ((int)list["unread"]! > before && list["notices"]!.AsArray().Take((int)list["unread"]! - before).Any(notice => (string)notice!["kind"]! == "needs_water"))
             {

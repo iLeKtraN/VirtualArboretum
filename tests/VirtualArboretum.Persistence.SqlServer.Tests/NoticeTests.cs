@@ -115,10 +115,19 @@ public class NoticeTests(TestDatabase database)
         Assert.All(told, text => Assert.StartsWith("Rosa ", text.Title));
         Assert.Equal(told.Count, told.Select(text => text.Title).Distinct().Count());
         Assert.Contains(told, text => text.Body == "Trait TCH.");
+        Assert.All(told, text =>
+        {
+            var both = NoticeText.Together(text.Kind, [text.Title, text.Title.Replace("Rosa", "What it is", StringComparison.Ordinal)], text.Body);
+            Assert.Matches("^2 plants (need|are|have) [a-z ]+$", both.Title);
+            Assert.Equal("Rosa and What it is.", both.Body);
+        });
         Assert.Equal("Your plant needs water", NoticeText.Create(new PlantEvent(Morning, PlantEventKinds.NeedsWater), null, code => code)!.Title);
         Assert.Equal(
             new NoticeText("frost_coming", "Frost is coming for Rosa", "It is expected from Monday at 3 AM. The greenhouse is safe."),
             NoticeText.Frost("Rosa", new DateTimeOffset(2027, 3, 15, 3, 0, 0, TimeSpan.FromHours(-7))));
+        Assert.Equal(
+            new NoticeText("frost_coming", "Frost is coming for 5 plants", "A, B, C and 2 more. It is expected."),
+            NoticeText.Together("frost_coming", [.. "ABCDE".Select(name => $"Frost is coming for {name}")], "It is expected."));
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

@@ -43,7 +43,10 @@ public enum MoveOutcome
     /// <summary>The gardener has set no place, so there is no outdoors yet.</summary>
     NoPlace,
 
-    /// <summary>There is no such plant.</summary>
+    /// <summary>A dead plant is there, or there is no free place.</summary>
+    PlaceIsTaken,
+
+    /// <summary>There is no such plant in a garden.</summary>
     NoSuchPlant,
 }
 
@@ -63,8 +66,8 @@ public enum PlantingOutcome
     /// <summary>There is a new plant.</summary>
     Planted,
 
-    /// <summary>The gardener already has a living plant (ADR 0023).</summary>
-    PlantIsAlive,
+    /// <summary>Another plant is there, or there is no free place.</summary>
+    PlaceIsTaken,
 
     /// <summary>There is no such founder.</summary>
     UnknownFounder,
@@ -98,4 +101,7 @@ public enum CareOutcome
 
     /// <summary>A seed that waits for its season needs nothing (R10).</summary>
     PlantIsResting,
+
+    /// <summary>The care was for all plants, and this one has no room for it.</summary>
+    NoRoom,
 }

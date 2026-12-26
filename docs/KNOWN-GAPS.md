@@ -68,7 +68,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G14 | Three care details, confirmed by Colin: deadheading after flowering has ended only tidies; a rebloom lasts half as long as the first flowering including any deadheading; `recovered` is recorded at each improvement of a band, with from and to | Colin, on PR 10; `PlantWalk` | 2026-12-24 |
 | G12 | Touch-closing leaves are discovered by the first tap that closes them, recorded as the care action `touch` | ADR 0021, SPEC §3.2 | 2026-12-24 |
 | G13 | Details of a catch-up: care in the hour before life starts counts; care at or after the checkpoint is read; `next_event_at` is the end of the event's step | ADR 0022, SPEC §8 | 2026-12-24 |
-| G15 | One living plant at a time in Phase 1. A new seed can be planted once the plant has died; past plants stay viewable with their history | Colin, SPEC §1; ADR 0023, SPEC §7 | 2026-12-24 |
+| G15 | One living plant at a time in Phase 1. A new seed can be planted once the plant has died; past plants stay viewable with their history. Ended with Phase 3, part 1 (twelve places) | Colin, SPEC §1; ADR 0023, SPEC §7; ADR 0034, 0035 | 2026-12-24 |
 | A2 | ASP.NET Core minimal APIs as the host | ADR 0023 | 2026-12-24 |
 | G16 | A gardener may name their plant, up to 40 characters, optional | Colin, SPEC §7.4, migration 0011 | 2026-12-24 |
 | G5 | How the plant is drawn: by code in the browser, as SVG, in a botanical illustration style | ADR 0024, SPEC §6 | 2026-12-24 |

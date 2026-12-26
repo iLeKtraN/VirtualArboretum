@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { newRequestId, type HistoryLine, type Meter, type PastPlant, type Place, type Plant } from './api';
-import { describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeSeason, describeNeed, describeShelfTime, describeSize, describeStage, describeWeather, partOfDay } from './words';
+import { describeCall, describeCareForAll, describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeSeason, describeNeed, describePast, describeShelfTime, describeSize, describeStage, describeWeather, partOfDay } from './words';
 
 // A Thursday, in the time zone of whoever runs the tests.
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute);
@@ -55,6 +55,24 @@ test.each([
 ] as [string, Record<string, string>, string][])('history of %s', (kind, detail, words) => {
   const line: HistoryLine = { at: now.toISOString(), kind, care: null, detail };
   expect(describeEvent(line)).toBe(words);
+});
+
+test.each([
+  [{}, ''],
+  [{ water: { isNeededNow: true } }, 'Needs water'],
+  [{ water: { isNeededNow: true }, food: { isNeededNow: true }, condition: 'wilting' }, 'Needs water and food'],
+  [{ frostAt: now.toISOString() }, 'Frost is coming'],
+  [{ frostAt: now.toISOString(), troubles: ['too_cold'] }, 'Freezing'],
+  [{ rest: { until: null }, water: { isNeededNow: true } }, 'Resting'],
+  [{ condition: 'dead', causeOfDeath: 'old_age' }, 'Died of old age'],
+])('in the garden, %o', (changes, words) => expect(describeCall({
+  condition: 'healthy', troubles: [], water: { isNeededNow: false }, food: { isNeededNow: false }, frostAt: null, rest: null, ...changes,
+} as unknown as Plant)).toBe(words));
+
+test('care for all says how many', () => {
+  expect(describeCareForAll('water', 1)).toBe('Watered 1 plant.');
+  expect(describeCareForAll('feed', 7)).toBe('Fed 7 plants.');
+  expect(describeCareForAll('water', 0)).toBe('No plant has room for more water yet.');
 });
 
 test('a resting seed says until when', () => {
@@ -122,8 +140,11 @@ test('request ids are UUIDs, each different', () => {
 });
 
 test('the head of a journal tells age and height', () => {
-  const plant: PastPlant = { id: '', name: null, kind: null, plantedAt: at(4, 14).toISOString(), stage: 'flowering', diedAt: null, causeOfDeath: null };
+  const plant: PastPlant = { id: '', name: null, kind: null, plantedAt: at(4, 14).toISOString(), stage: 'flowering', diedAt: null, causeOfDeath: null, takenOutAt: null, isInGarden: true };
   expect(describeSize(plant, 44.6, now)).toBe('It is 20 days old, and 45 cm at its tallest.');
   expect(describeSize({ ...plant, diedAt: at(5, 15).toISOString() }, 0.2, now)).toBe('It lived 1 day.');
   expect(describeSize({ ...plant, diedAt: at(20, 15).toISOString() }, 70, now)).toBe('It lived 16 days and reached 70 cm.');
+  const takenOut = { ...plant, takenOutAt: at(14, 15).toISOString() };
+  expect(describeSize(takenOut, 30, now)).toBe('It lived 10 days and reached 30 cm.');
+  expect(describePast(takenOut)).toMatch(/ to .+\. Flowered, and you took it out\.$/);
 });

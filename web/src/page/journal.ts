@@ -1,13 +1,12 @@
-import { describe } from '../drawing/describe';
-import { drawPressed } from '../drawing/plant';
 import { api, newRequestId, RefusedError, SignedOutError, type GuessHelp, type HistoryLine, type Journal, type Moment, type Note } from './api';
 import { askNote, confirmDelete, longestNote } from './dialogs';
 import { guessesPart } from './guesses';
 import { make, moveTo, once, type View } from './html';
 import { kindOf } from './kind';
 import { back } from './past';
+import { pressed as pressedPicture } from './pressed';
 import { replayOffer, type Life } from './replay';
-import { describeEvent, describePast, describeSize, formatDate, formatTime, pressedStages } from './words';
+import { describeEvent, describePast, describeSize, formatDate, formatTime, labelOf, pressedStages } from './words';
 
 /**
  * A plant's journal: its replay, and by day its pressed drawings, the gardener's notes, and what happened (phase 1b,
@@ -30,7 +29,9 @@ export function journalView(journal: Journal, life: Life | null | undefined, hel
 
   show();
   return {
-    element: make('main', { class: 'reading-page journal' }, back(), make('h1', {}, `Journal of ${plant.name ?? 'your plant'}`),
+    element: make('main', { class: 'reading-page journal' },
+      plant.isInGarden ? back(`#at-${plant.id}`, 'plant') : back('#past', 'past plants'),
+      make('h1', {}, `Journal of ${labelOf(plant)}`),
       make('p', { class: 'kind' }, ...kindOf(plant)),
       make('p', {}, describePast(plant), ...(life ? [make('br'), describeSize(plant, life.timeline.greatestHeightCm, new Date())] : [])),
       life ? replayOffer(plant.id, life) : life === undefined ? make('p', {}, "The replay and drawings didn't load. Open the journal again to retry.") : '',
@@ -122,12 +123,6 @@ export function journalView(journal: Journal, life: Life | null | undefined, hel
   }
 
   function pressedSheet({ at, stage, looks }: Moment): HTMLElement {
-    const { frame, shapes } = drawPressed(looks, plant.id);
-    const picture = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    picture.setAttribute('viewBox', frame);
-    picture.setAttribute('role', 'img');
-    picture.setAttribute('aria-label', describe(looks));
-    picture.innerHTML = shapes; // only shapes made from numbers, never text from outside
-    return make('figure', { class: 'pressed' }, picture, make('figcaption', {}, `${pressedStages[stage]}, ${Math.round(looks.heightCm)} cm, ${formatDate(new Date(at))}`));
+    return pressedPicture(looks, plant.id, `${pressedStages[stage]}, ${Math.round(looks.heightCm)} cm, ${formatDate(new Date(at))}`);
   }
 }

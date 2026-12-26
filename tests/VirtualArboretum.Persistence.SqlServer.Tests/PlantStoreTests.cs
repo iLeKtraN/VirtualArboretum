@@ -60,35 +60,6 @@ public class PlantStoreTests(TestDatabase database)
     }
 
     [Fact]
-    public async Task ANewSeedWaitsUntilThePlantHasDied()
-    {
-        var gardener = await database.AddGardenerAsync();
-        var first = await Store().PlantFounderAsync(gardener, "annual-01", 1, cancellationToken: Token);
-        _clock.Now += TimeSpan.FromDays(3);
-        Assert.Equal(PlantingOutcome.PlantIsAlive, (await Store().PlantFounderAsync(gardener, "annual-01", 2, cancellationToken: Token)).Outcome);
-
-        // It dies unseen, and planting is what finds out.
-        _clock.Now += TimeSpan.FromDays(20);
-        var second = await Store().PlantFounderAsync(gardener, "annual-01", 2, cancellationToken: Token);
-        Assert.Equal(PlantingOutcome.Planted, second.Outcome);
-        await AssertMatchesOneWalkAsync(first.PublicId!.Value);
-
-        var garden = new GardenStore(database.ConnectionString);
-        Assert.Equal(second.PublicId, await garden.FindCurrentPlantAsync(gardener, Token));
-        var past = Assert.Single(await garden.ListPastPlantsAsync(gardener, Token));
-        Assert.Equal((first.PublicId!.Value, "neglect"), (past.PublicId, past.CauseOfDeath));
-        Assert.InRange(past.DiedAt!.Value, Morning.AddDays(6), Morning.AddDays(9));
-    }
-
-    [Fact]
-    public async Task SeedsPlantedAtTheSameMomentGiveOnePlant()
-    {
-        var gardener = await database.AddGardenerAsync();
-        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(seed => Store().PlantFounderAsync(gardener, "annual-01", seed, cancellationToken: Token)));
-        Assert.Single(results, result => result.Outcome == PlantingOutcome.Planted);
-    }
-
-    [Fact]
     public async Task HistoryTellsEventsAndCareInOrder()
     {
         var gardener = await database.AddGardenerAsync();

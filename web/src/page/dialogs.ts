@@ -2,7 +2,13 @@ import { make } from './html';
 
 /** Asks before something final. */
 export function confirmCut(): Promise<boolean> {
-  return ask('Cut off the mutated branch?', make('p', {}, "It won't grow back, and what is special about it is gone for good."), 'Cut it off', 'Keep it', () => true)
+  return ask('Cut off the mutated branch?', make('p', {}, "It won't grow back, and what is special about it is gone for good."), 'Cut it off', 'Keep it', () => true, true)
+    .then((answer) => answer ?? false);
+}
+
+/** Asks before a living plant is taken out (phase 3, F8). */
+export function confirmTakeOut(name: string): Promise<boolean> {
+  return ask(`Take out ${name}?`, make('p', {}, 'This ends its life for good. Its journal stays with your past plants.'), 'Take it out', 'Keep it', () => true, true)
     .then((answer) => answer ?? false);
 }
 
@@ -22,10 +28,11 @@ export function askNote(current: string): Promise<string | null> {
 export const longestNote = 1000;
 
 export function confirmDelete(): Promise<boolean> {
-  return ask('Delete this note?', make('p', {}, "It can't be brought back."), 'Delete it', 'Keep it', () => true).then((answer) => answer ?? false);
+  return ask('Delete this note?', make('p', {}, "It can't be brought back."), 'Delete it', 'Keep it', () => true, true).then((answer) => answer ?? false);
 }
 
-function ask<T>(title: string, content: HTMLElement, yes: string, no: string, answer: () => T): Promise<T | null> {
+/** With `isFinal`, the answer that changes nothing has the focus, so that a second Enter can't do harm. */
+function ask<T>(title: string, content: HTMLElement, yes: string, no: string, answer: () => T, isFinal = false): Promise<T | null> {
   return new Promise((resolve) => {
     const dialog = make('dialog', { 'aria-labelledby': 'dialog-title' },
       make('form', { method: 'dialog' },
@@ -33,7 +40,7 @@ function ask<T>(title: string, content: HTMLElement, yes: string, no: string, an
         content,
         make('div', { class: 'choices' },
           make('button', { class: 'main-action', value: 'yes' }, yes),
-          make('button', { type: 'button', onclick: () => dialog.close() }, no))));
+          make('button', { type: 'button', autofocus: isFinal, onclick: () => dialog.close() }, no))));
     dialog.addEventListener('close', () => {
       dialog.remove();
       resolve(dialog.returnValue === 'yes' ? answer() : null);

@@ -9,7 +9,7 @@ import { variationOf, type Variation } from './variation';
 /** The size of the picture. The plant stands on the soil in the middle, near the bottom. */
 export const width = 360;
 export const height = 520;
-const ground = 450;
+export const ground = 450;
 
 /**
  * Draws a plant as the content of an `<svg>` (SPEC §6). The same plant at the same moment always gives the same text,
@@ -23,9 +23,13 @@ const ground = 450;
  * @param night 0 by day and 1 by night.
  */
 export function drawPlant(looks: Looks, id: string, night = looks.isDaylight ? 0 : 1): string {
+  return drawSoil(new Palette(night)) + drawPlantAlone(looks, id, night);
+}
+
+/** The same without the soil, for a picture that has its own. */
+export function drawPlantAlone(looks: Looks, id: string, night: number): string {
   const palette = new Palette(night);
-  const plant = looks.heightCm > 0 ? new Drawing(looks, variationOf(id), palette).draw() : drawSeed(palette);
-  return drawSoil(palette) + place(width / 2, ground, 0, plant);
+  return place(width / 2, ground, 0, looks.heightCm > 0 ? new Drawing(looks, variationOf(id), palette).draw() : drawSeed(palette));
 }
 
 /** A plant pressed for the journal: without soil, and in a frame that fits its size. */

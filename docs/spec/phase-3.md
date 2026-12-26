@@ -1,12 +1,14 @@
 # Specification: Phase 3, A Garden
 
-Version 0.2 · Status: **Draft**, for Colin to approve · Owner: Colin
+Version 1.0 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B) · Owner: Colin
 
-Choices behind it: `../adr/0034-a-garden.md`. It adds to the approved specs of Phases 1, 1b and 2 and keeps the principles in `engagement.md`. Still one gardener.
+Choices behind it: `../adr/0034-a-garden.md`, and `../adr/0035-places-and-herbarium.md` for how part 1 is built. It adds to the approved specs of Phases 1, 1b and 2 and keeps the principles in `engagement.md`. Still one gardener.
 
 It is built in four parts, each useful alone: **(1)** twelve places and the herbarium; **(2)** pollen, seeds and families; **(3)** a shrub; **(4)** soil, shade and seedlings that come up by themselves.
 
-## 0. Three questions for Colin
+## 0. Three questions, answered
+
+Colin chose the recommended option of each on 2026-12-26: **Q1 B, Q2 D, Q3 B**.
 
 A quick simulation of breeding showed that two of today's rules give hidden traits away much faster than Colin asked for ("slowly", and "rare random surprises", 2026-12-09). The third question comes from having many plants.
 
@@ -188,5 +190,6 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.0 | 2026-12-26 | Approved by Colin with Q1 B, Q2 D and Q3 B |
 | 0.2 | 2026-12-26 | Q2: Colin's idea of rates by the size of the change, tried and recommended |
 | 0.1 | 2026-12-26 | First draft |

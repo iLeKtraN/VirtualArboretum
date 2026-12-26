@@ -34,7 +34,7 @@ public sealed class PlaceStore
             SELECT s.zone_code, MIN(p.state_as_of)
             FROM dbo.plant AS p
             CROSS APPLY (SELECT TOP (1) zone_code FROM dbo.plant_spot WHERE plant_id = p.plant_id ORDER BY since DESC) AS s
-            WHERE p.is_alive = 1 AND s.zone_code IS NOT NULL
+            WHERE p.is_alive = 1 AND p.place_code IS NOT NULL AND s.zone_code IS NOT NULL
             GROUP BY s.zone_code;
             """,
             reader => (Hexagon.Parse(reader.GetString(0)), reader.GetDateTimeOffset(1)),

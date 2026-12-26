@@ -1,9 +1,11 @@
 import type { Looks } from '../drawing/looks';
-import type { CareAction, CauseOfDeath, HistoryLine, Meter, PastPlant, Place, Plant, Seed, Spot, Stage, Trouble, Weather } from './api';
+import type { CareAction, CauseOfDeath, HistoryLine, Kind, Meter, PastPlant, Place, Plant, Seed, Spot, Stage, Trouble, Weather } from './api';
 
 /** Everything the page says about a plant. Times are in the device's own time zone (SPEC §7.2). */
 
-export const nameOf = (plant: { name: string | null }): string => plant.name ?? 'Your plant';
+
+/** For lists and the garden, where several can have no name: then the kind says which it is. */
+export const labelOf = (plant: { name: string | null; kind: Kind | null }): string => plant.name ?? plant.kind?.name ?? 'A plant without a name';
 
 export const stages: Record<Stage, string> = {
   seed: 'A seed in the soil',
@@ -76,6 +78,31 @@ export function describeNeed(meter: Meter, what: string, now: Date): string {
   }
   return meter.neededAt === null ? '' : `Needs ${what} ${partOfDay(new Date(meter.neededAt), now)}`;
 }
+
+/** What a plant in the garden asks for or has come to, in a word or two. Empty if all is well. */
+export function describeCall(plant: Plant): string {
+  if (plant.condition === 'dead') {
+    return plant.causeOfDeath === null ? 'Died' : `Died of ${deaths[plant.causeOfDeath]}`;
+  }
+  if (plant.rest !== null) {
+    return 'Resting';
+  }
+  const needs = [plant.water.isNeededNow ? 'water' : '', plant.food.isNeededNow ? 'food' : ''].filter((need) => need !== '');
+  return plant.troubles.includes('too_cold') ? 'Freezing'
+    : needs.length > 0 ? `Needs ${list(needs)}`
+    : plant.frostAt !== null ? 'Frost is coming'
+    : plant.condition === 'dormant' ? 'Dormant'
+    : plant.condition === 'wilting' ? 'Wilting'
+    : plant.condition === 'dying' ? 'Dying'
+    : '';
+}
+
+/** How many plants got water or food. */
+export const describeCareForAll = (action: 'water' | 'feed', plants: number): string =>
+  plants === 0 ? (action === 'water' ? 'No plant has room for more water yet.' : 'No plant can take more food yet.')
+    : `${action === 'water' ? 'Watered' : 'Fed'} ${count(plants, 'plant')}.`;
+
+export const describePlace = (spot: Spot, number: number): string => `${spots[spot]}, place ${number}`;
 
 export const spots: Record<Spot, string> = { greenhouse: 'In the greenhouse', outdoors: 'Outdoors' };
 
@@ -199,6 +226,9 @@ const flowersOf = ({ plant }: Looks): string => `${plant.flowerColour[0]!.toUppe
 
 export function describePast(plant: PastPlant): string {
   const planted = formatDate(new Date(plant.plantedAt));
+  if (plant.takenOutAt !== null) {
+    return `${planted} to ${formatDate(new Date(plant.takenOutAt))}. ${reached[plant.stage]}, and you took it out.`;
+  }
   if (plant.diedAt === null) {
     return `Planted ${planted}`;
   }
@@ -209,11 +239,12 @@ export function describePast(plant: PastPlant): string {
 
 /** The size and age of a plant, living or dead, for the head of its journal. */
 export function describeSize(plant: PastPlant, greatestHeightCm: number, now: Date): string {
-  const until = plant.diedAt === null ? now.getTime() : Date.parse(plant.diedAt);
+  const end = plant.diedAt ?? plant.takenOutAt;
+  const until = end === null ? now.getTime() : Date.parse(end);
   const days = Math.floor((until - Date.parse(plant.plantedAt)) / 86_400_000);
   const age = days <= 0 ? 'less than a day' : count(days, 'day');
   const height = Math.round(greatestHeightCm);
-  return plant.diedAt === null
+  return end === null
     ? `It is ${age} old${height < 1 ? '' : `, and ${height} cm at its tallest`}.`
     : `It lived ${age}${height < 1 ? '' : ` and reached ${height} cm`}.`;
 }
@@ -292,6 +323,8 @@ export function describeEvent({ kind, care, detail }: HistoryLine): string {
       return `You planted it ${detail.to === 'outdoors' ? 'outdoors' : 'in the greenhouse'}.`;
     case 'moved':
       return `You moved it ${detail.to === 'outdoors' ? 'outdoors' : 'into the greenhouse'}.`;
+    case 'taken_out':
+      return 'You took it out.';
     case 'place_changed':
       return 'You changed your place, and it came along.';
     case 'dormant':

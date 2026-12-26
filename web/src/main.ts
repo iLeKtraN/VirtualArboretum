@@ -1,5 +1,7 @@
-import { api, SignedOutError } from './page/api';
-import { make, moveTo, setTitle, type View } from './page/html';
+import { api, RefusedError, SignedOutError, type Spot } from './page/api';
+import { GardenView, places } from './page/garden';
+import { herbariumView } from './page/herbarium';
+import { make, moveTo, setTitle, takeArrival, type View } from './page/html';
 import { keepDevice } from './page/device';
 import { canGuess } from './page/guesses';
 import { journalView } from './page/journal';
@@ -8,6 +10,7 @@ import { lifeOf } from './page/replay';
 import { noticesView } from './page/notices';
 import { noticeSettingsView } from './page/noticeSettings';
 import { PlantView } from './page/plant';
+import { plantingView } from './page/planting';
 import { shelfView } from './page/shelf';
 import { signInView } from './page/signIn';
 
@@ -19,6 +22,7 @@ function show(view: View): void {
   const isFirst = current === null;
   current?.close?.();
   current = view;
+  document.documentElement.toggleAttribute('data-night', view.isDark === true);
   page.replaceChildren(view.element);
   scrollTo({ top: 0 });
   const heading = view.element.querySelector('h1')!;
@@ -26,11 +30,23 @@ function show(view: View): void {
   if (!isFirst) {
     moveTo(heading);
   }
+  const message = takeArrival();
+  const status = view.element.querySelector('.status');
+  if (message !== '' && status !== null) {
+    // A moment later, because a screen reader only reads out words added to something it already knows.
+    setTimeout(() => {
+      status.textContent = message;
+    }, 100);
+  }
 }
 
 const askToSignIn = (): void => show(signInView(() => void open()));
 
-/** Shows what the address asks for: the plant, `#notices`, `#notice-settings`, `#past`, `#place`, `#seeds`, or `#plant-` and an id for a journal. */
+/**
+ * Shows what the address asks for. Without anything that is the garden, or the plant if there is only one (phase 3, F3).
+ * `#at-` and an id is a plant in the garden, `#plant-` its journal, `#move-` where to move it, and `#new-outdoors-3`
+ * plants a seed in that place. The others are `load`'s first lines.
+ */
 async function open(): Promise<void> {
   const turn = ++latest;
   try {
@@ -50,9 +66,9 @@ async function open(): Promise<void> {
     }
     show({
       element: make('main', { class: 'reading-page' }, make('h1', {}, 'Arboretum'),
-        make('p', { role: 'alert' }, "This didn't load. Check your connection and try again."),
+        make('p', { role: 'alert' }, error instanceof RefusedError ? error.message : "This didn't load. Check your connection and try again."),
         make('button', { type: 'button', class: 'main-action', onclick: () => void open() }, 'Try again'),
-        make('nav', {}, make('a', { href: '#' }, 'Back to the plant'))),
+        make('nav', {}, make('a', { href: '#' }, 'Back to the arboretum'))),
     });
   }
 }
@@ -60,6 +76,9 @@ async function open(): Promise<void> {
 async function load(hash: string): Promise<View> {
   if (hash === '#past') {
     return pastPlantsView(await api.listPastPlants());
+  }
+  if (hash === '#herbarium') {
+    return herbariumView(await api.getHerbarium());
   }
   if (hash === '#notices') {
     return noticesView(await api.listNotices(), askToSignIn);
@@ -84,9 +103,23 @@ async function load(hash: string): Promise<View> {
     const help = canGuess(journal) ? await api.getGuessHelp(id).catch(() => null) : null;
     return journalView(journal, replay === null ? undefined : lifeOf(replay, journal.history), help, askToSignIn);
   }
-  const plant = await api.getPlant();
+  const at = /^#at-([0-9a-f-]{36})$/.exec(hash)?.[1];
+  if (at !== undefined) {
+    return new PlantView(await api.getPlant(at), askToSignIn);
+  }
+  const garden = await api.getGarden();
   void keepDevice();
-  return new PlantView(plant, askToSignIn);
+  const moving = garden.plants.find((plant) => hash === `#move-${plant.id}`);
+  if (moving !== undefined) {
+    return new GardenView(garden, askToSignIn, moving);
+  }
+  const place = /^#new-(greenhouse|outdoors)-(\d)$/.exec(hash);
+  if (place !== null || hash === '#new' || (hash === '' && garden.plants.length === 0)) {
+    const [seeds, home] = await Promise.all([api.listSeeds(), api.getPlace()]);
+    const chosen = place === null ? null : { spot: place[1] as Spot, number: Number(place[2]) };
+    return plantingView(seeds, garden, home, chosen !== null && chosen.number <= places[chosen.spot] ? chosen : null, askToSignIn);
+  }
+  return hash === '' && garden.plants.length === 1 ? new PlantView(garden.plants[0]!, askToSignIn) : new GardenView(garden, askToSignIn);
 }
 
 addEventListener('hashchange', () => void open());
