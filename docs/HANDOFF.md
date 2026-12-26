@@ -15,7 +15,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## In progress
 
-- ADR 0029 (Phase 2: rain, climate, winter, place, scope) **proposed** 2026-12-25, recommended 1B, 2B, 3C, 4B, 5A and S1 to S6. Waits for Colin. Then the Phase 2 spec, and no code before it is approved.
+- ADR 0029 (Phase 2: rain, climate, winter, place, scope) **proposed** 2026-12-25, revised with Colin's ideas: now recommended 1D (real weather kept per zone, made-up weather for gaps), 2D, 3D (a greenhouse), 4C (a hexagon, no coordinates), 5A (accepted) and S1 to S6. Waits for Colin. Then the Phase 2 spec, and no code before it is approved.
 - Phase 1b (`spec/phase-1b.md`, ADR 0028) **approved** 2026-12-25: 1A, 2B, 3A, 4B, 5B, 6B. All three parts are built: growth replay (no migration), journal (0013) and guesses (0014), both applied. The API on the main PC still runs the version of 2026-12-24 until Colin rebuilds the page and restarts it. B4 to B6 wait for the first real plant, a restore and a phone. Phase 1's open criteria (SPEC §9) go on beside it.
 - ADR 0027 (a notice when backups stop) **accepted** 2026-12-25: 1A (the API looks), 2A (a new category); built, Spec v1.1.0. Migration 0012 is applied to the real database.
 - ADR 0026 (hosting) **accepted** 2026-12-25: Colin's main PC while developing (Tailscale in front of what runs now), then a separate PC Colin has (containers, Express, backups). Steps for the phone are in `DEPLOYMENT.md`, "On a phone". That PC has an 11th Gen Intel Core i7-1165G7, 16 GB and Windows 11 Pro, so it will use Docker Desktop, where `deploy/` hasn't been tried yet.
