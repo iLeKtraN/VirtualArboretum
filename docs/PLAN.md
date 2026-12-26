@@ -28,7 +28,7 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 | 1.8 | Fixed environment adapter | Scripted environments for tests and demo | Fixed environment done; conditions that change over time when a test needs them |
 | 1.9 | Persistence and API | Plant saved, restored and caught up; care commands | Done: `PlantStore`, `GardenStore`, the API, in-app notices and web push |
 | 1.10 | Front end | Gardener can view and tend the plant | Done; to be tried on a real phone |
-| 1.11 | Self-hosted deployment | Runs on Colin's own host per `DEPLOYMENT.md` | ADR 0026 proposed |
+| 1.11 | Self-hosted deployment | Runs on Colin's own host per `DEPLOYMENT.md` | In progress (ADR 0026) |
 
 ## Phase notes
 
@@ -42,5 +42,5 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 
 ## Next actions
 
-1. Decide on hosting (ADR 0026), then meet the open acceptance criteria (SPEC §9): hosting with https, backup and restore, a real phone.
+1. Try a real phone through Tailscale, then set up the separate PC (ADR 0026) and test a restore: the open acceptance criteria (SPEC §9).
 2. Confirm the remaining assumptions in `KNOWN-GAPS.md` (stack, hosting).

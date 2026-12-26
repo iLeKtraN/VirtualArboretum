@@ -30,10 +30,8 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 
 | # | Assumption | Made in |
 | --- | --- | --- |
-| A1 | Self-hosted .NET 10 + SQL Server with no cloud-only dependencies is the handoff's proposed stack, still to confirm. The TypeScript/CSS front end is my addition. SQL Server version confirmed as 2025 (Colin, 2026-12-09) | Handoff, ARCHITECTURE |
 | A4 | xUnit, Conventional Commits, forward-only numbered SQL migrations (SQL naming settled by ADR 0005; runner settled by ADR 0006: DbUp) | AGENTS, DEPLOYMENT |
 | A7 | `docs/HANDOFF.md` replaces the handoff's planned `PROJECT-STATUS.md` (a status file uploaded periodically that outranks chat) | HANDOFF |
-| A8 | Hosting target (Windows/IIS vs Linux/Docker vs other). Options in ADR 0026 (proposed) | DEPLOYMENT |
 
 ## Risks
 
@@ -76,3 +74,5 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G18 | The fixed day follows a time zone set on the host (`Plants:TimeZone`, America/Los_Angeles) | ADR 0024, SPEC §6.6 | 2026-12-24 |
 | A3 | Front end: TypeScript and Vite, plain CSS, no framework | ARCHITECTURE | 2026-12-24 |
 | G19 | Plants with the same genes differ a little in height, flowering day and lifespan (5%), from their own seed and not inherited | ADR 0025, SPEC §3.2 | 2026-12-24 |
+| A8 | Hosting: Colin's main PC while developing, then a separate PC Colin has; reached with Tailscale; in containers. Open: what that PC has inside, and Linux or Windows on it | ADR 0026 | 2026-12-25 |
+| A1 | The stack: self-hosted .NET 10 and SQL Server 2025, no cloud-only services | ADR 0026 | 2026-12-25 |

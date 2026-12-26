@@ -11,7 +11,7 @@ Status: **Stub.** Nothing is deployable yet. This records the intended approach 
 
 ## Target environment (Assumption, to confirm)
 
-The choice is laid out in `adr/0026-hosting.md` (proposed).
+Settled in `adr/0026-hosting.md`: Colin's main PC while developing, reached with Tailscale (below); later a separate PC with containers and SQL Server Express. The table is kept until that PC is set up.
 
 | Item | Proposal | Alternatives |
 | --- | --- | --- |
@@ -67,6 +67,27 @@ cd web && npm run dev
 #   (notices on a device only work in the built page. Browsers allow them on https, and on http only for localhost on the
 #    same computer, so a phone needs the page to be hosted with https first)
 ```
+
+## On a phone, from the main PC
+
+Tailscale puts an https address in front of the API that only the gardener's own devices can open (ADR 0026, 2A). The API keeps listening on `localhost` only.
+
+1. Install [Tailscale](https://tailscale.com/download) on the PC and the phone, and sign in to both with the same account.
+2. In Tailscale's [list of machines](https://login.tailscale.com/admin/machines), open the PC's menu, choose "Edit machine name", untick "Auto-generate from OS hostname" and name it `arboretum`. **Do this before the next step:** the name goes into a public list of certificates for good, and the computer's own name may say whose it is.
+3. With the API running, on the PC: `tailscale serve --bg 5000`. The first time it shows a link to allow https certificates. Then it prints the address, `https://arboretum.<your network>.ts.net`. It comes back by itself after a restart.
+4. For notices, stop the API and store the three settings. Keys are made once; with new ones, every device has to be added again:
+
+   ```powershell
+   $api = 'src/VirtualArboretum.Api'
+   dotnet run --project $api -- push-keys | Where-Object { $_ -match '^(Push:\w+)\s+(\S+)$' } |
+     ForEach-Object { dotnet user-secrets set $Matches[1] $Matches[2] --project $api | Out-Null }
+   dotnet user-secrets set Push:Contact 'mailto:<an address>' --project $api
+   ```
+
+   All three have to be there, or the API doesn't start. Start it again.
+5. Open the address on the phone. The browser's menu can add it to the home screen. Under Notices, "Choose your notices", add the phone.
+
+Tailscale has to be on to open the page, but not to get notices. `tailscale serve status` shows what is served and `tailscale serve reset` ends it.
 
 ## Configuration
 
