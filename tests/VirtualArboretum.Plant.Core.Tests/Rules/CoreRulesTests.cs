@@ -12,7 +12,9 @@ public class CoreRulesTests
     {
         var rules = CoreRules.Parse(TestLife.RulesJson);
 
-        Assert.Equal(1, rules.Version);
+        Assert.Equal(2, rules.Version);
+        Assert.Equal(0.065, rules.Needs.Rain!.FillPerMillimetre);
+        Assert.Equal(new OutdoorRules(FrostBelow: 0, GrowthFrom: 5, SeasonFrom: 10, FixedDryingShare: 0.5, UsualDryingMillimetres: 4), rules.Outdoors);
         Assert.Equal(0.36, rules.Needs.Drying.Base);
         Assert.Equal(0.5, rules.Stress.OtherNeedsFactor);
         Assert.Equal(0.75, rules.Traits.Res.ReviveStress);
@@ -22,15 +24,18 @@ public class CoreRulesTests
     }
 
     // Every key in the file, so a new one can't be added without the core reading it.
-    [Fact]
-    public void EveryMissingKeyIsRefused()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void EveryMissingKeyIsRefused(int version)
     {
-        var paths = Paths(JsonNode.Parse(TestLife.RulesJson)!).ToList();
+        var json = TestLife.ReadRules(version);
+        var paths = Paths(JsonNode.Parse(json)!).ToList();
         Assert.True(paths.Count > 70);
 
         foreach (var path in paths)
         {
-            var root = JsonNode.Parse(TestLife.RulesJson)!;
+            var root = JsonNode.Parse(json)!;
             var target = path[..^1].Aggregate(root, (node, key) => node[key]!).AsObject();
             target.Remove(path[^1]);
             Assert.Throws<FormatException>(() => CoreRules.Parse(root.ToJsonString()));
@@ -40,7 +45,10 @@ public class CoreRulesTests
     [Theory]
     [InlineData("\"dry_below\": 0.35", "\"dry_below\": 0.35, \"extra\": 1")]
     [InlineData("\"dry_below\": 0.35", "\"dry_below\": \"0.35\"")]
-    [InlineData("\"format_version\": 1", "\"format_version\": 2")]
+    [InlineData("\"format_version\": 2", "\"format_version\": 1")]
+    [InlineData("\"format_version\": 2", "\"format_version\": 3")]
+    [InlineData("\"frost\": 1.0", "\"frost\": 0")]
+    [InlineData("\"fixed_drying_share\": 0.5", "\"fixed_drying_share\": 1.5")]
     [InlineData("\"wilting\": 0.5, \"dying\": 0.8", "\"wilting\": 0.8, \"dying\": 0.5")]
     [InlineData("\"band_margin\": 0.05", "\"band_margin\": 0.3")]
     [InlineData("\"average_high\": 0.95", "\"average_high\": 0.5")]

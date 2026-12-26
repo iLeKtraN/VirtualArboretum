@@ -18,6 +18,9 @@ public sealed record PlantCheckpoint
     /// <summary>Accumulated biological age in whole seconds (ADR 0017, S1).</summary>
     public required long BiologicalAgeSeconds { get; init; }
 
+    /// <summary>Steps spent as a seed resting out of season, which count for nothing in its life (ADR 0030).</summary>
+    public int RestedSteps { get; init; }
+
     /// <summary>Whether a branch has ever mutated, cut or not.</summary>
     public required bool HasSport { get; init; }
 

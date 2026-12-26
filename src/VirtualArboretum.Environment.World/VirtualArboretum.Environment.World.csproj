@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VirtualArboretum.Environment.World.Tests" />
+    <!-- ADR 0029, 4C: the middle of a hexagon from its number. -->
+    <PackageReference Include="pocketken.H3" Version="4.5.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../VirtualArboretum.Environment.Fixed/VirtualArboretum.Environment.Fixed.csproj" />
+    <ProjectReference Include="../VirtualArboretum.Plant.Core/VirtualArboretum.Plant.Core.csproj" />
+  </ItemGroup>
+
+</Project>

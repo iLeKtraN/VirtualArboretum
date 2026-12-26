@@ -8,6 +8,9 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using VirtualArboretum.Environment.World;
+using VirtualArboretum.Environment.World.Tests;
+using VirtualArboretum.Persistence.SqlServer;
 using VirtualArboretum.Plant.Core.Tests.Genetics;
 using VirtualArboretum.Tests.Shared;
 
@@ -40,6 +43,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("GET", "/api/plant")]
     [InlineData("POST", "/api/plant")]
     [InlineData("POST", "/api/plant/care")]
+    [InlineData("POST", "/api/plant/spot")]
+    [InlineData("GET", "/api/place")]
+    [InlineData("PUT", "/api/place")]
     [InlineData("GET", "/api/plants")]
     [InlineData("GET", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000")]
     [InlineData("GET", "/api/seeds")]
@@ -220,6 +226,52 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         plant = (await GetAsync("/api/plant"))["plant"]!;
         Assert.True((double)plant["water"]!["level"]! < before);
         Assert.Equal(_clock.Now, (DateTimeOffset)plant["seenAt"]!);
+    }
+
+    [Fact]
+    public async Task APlaceOpensTheOutdoors()
+    {
+        await SignInAsync(_page, Password);
+        Assert.Null((await GetAsync("/api/place"))["place"]);
+        Assert.Equal(HttpStatusCode.Conflict, (await _page.PostAsJsonAsync("/api/plant", new { seed = "annual-01", spot = "outdoors" }, Token)).StatusCode);
+
+        // Coordinates are no place, and a new hexagon needs the climate service, which is off here.
+        foreach (var (hexagon, status) in new[] { ("47.6,-122.3", HttpStatusCode.BadRequest), ("8428d47ffffffff", HttpStatusCode.FailedDependency) })
+        {
+            Assert.Equal(status, (await _page.PutAsJsonAsync("/api/place", new { hexagon }, Token)).StatusCode);
+        }
+
+        Assert.Null((await GetAsync("/api/place"))["place"]);
+
+        // One whose climate is known doesn't.
+        var (oslo, climate) = Places.Oslo;
+        await new PlaceStore(database.ConnectionString).AddClimateAsync(oslo, climate, Token);
+        var place = (await ReadAsync(await _page.PutAsJsonAsync("/api/place", new { hexagon = oslo.Code }, Token)))["place"]!;
+        Assert.Equal((oslo.Code, false, 12), ((string)place["hexagon"]!, (bool)place["isGrowingSeason"]!, place["months"]!.AsArray().Count));
+        Assert.StartsWith("2027-05-", (string)place["seasonStarts"]!, StringComparison.Ordinal);
+        Assert.Equal(-5, (double)place["months"]![0]!["nightTemperature"]!);
+
+        // A seed out of season rests, until it is moved.
+        var plant = (await PostAsync("/api/plant", new { seed = "annual-01", spot = "outdoors" }))["plant"]!;
+        Assert.Equal(("outdoors", (string)place["seasonStarts"]!), ((string)plant["spot"]!, (string)plant["rest"]!["until"]!));
+        Assert.Equal("plant_is_resting", (string)(await PostAsync("/api/plant/care", new { action = "water", requestId = Guid.NewGuid() }))["outcome"]!);
+        plant = (await PostAsync("/api/plant/spot", new { spot = "greenhouse" }))["plant"]!;
+        Assert.Equal("greenhouse", (string)plant["spot"]!);
+        Assert.Null(plant["rest"]);
+
+        // Two days on it has sprouted, and goes out again.
+        _clock.Now = new DateTimeOffset(2027, 3, 16, 8, 0, 0, TimeSpan.Zero);
+        plant = (await PostAsync("/api/plant/spot", new { spot = "outdoors" }))["plant"]!;
+        Assert.Equal("seedling", (string)plant["stage"]!);
+        var isCold = Troubles(plant).Contains("too_cold");
+        Assert.Equal(Places.Oslo.Outdoors().Sample(_clock.Now).IsFreezing, isCold);
+        Assert.Equal(isCold, plant["frostAt"] is not null && (DateTimeOffset)plant["frostAt"]! <= _clock.Now);
+
+        var id = (string)plant["id"]!;
+        var kinds = (await GetAsync($"/api/plants/{id}"))["history"]!.AsArray().Select(line => (string)line!["kind"]!).ToList();
+        Assert.Contains("moved", kinds);
+        Assert.True((bool)(await GetAsync($"/api/plants/{id}/replay"))["isExact"]!);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync("/api/plant/spot", new { spot = "windowsill" }, Token)).StatusCode);
     }
 
     [Fact]
@@ -774,6 +826,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             host.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(_clock);
+                services.AddSingleton(_ => new PowerClimate(new NoService()));
 
                 // Every test shares the database, so a test looks for due plants and sends notices only when it means to.
                 foreach (var job in services.Where(service => service.ServiceType == typeof(IHostedService)
@@ -788,6 +841,12 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
                 }
             });
         });
+    }
+
+    private sealed class NoService : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw new HttpRequestException("There is no service in the tests.");
     }
 
     private async Task<JsonNode> GetAsync(string path) => await ReadAsync(await _page.GetAsync(path, Token));

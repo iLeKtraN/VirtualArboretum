@@ -9,9 +9,39 @@ namespace VirtualArboretum.Persistence.SqlServer;
 /// <param name="Seen">The plant at this moment, care included, to show and never to save.</param>
 /// <param name="Needs">When it will next need water and food.</param>
 /// <param name="Looks">What can be seen of it at this moment.</param>
+/// <param name="Spot">Where it is, and what the weather there means for it.</param>
 public sealed record PlantVisit(
     PlantCheckpoint Plant, IReadOnlyList<CareEvent> PendingCare, IReadOnlyList<PlantEvent> NewEvents, PlantCheckpoint Seen, NeedForecast Needs,
-    PlantLooks Looks);
+    PlantLooks Looks, SpotVisit Spot);
+
+/// <summary>Where a plant is at this moment.</summary>
+/// <param name="Spot">Which spot.</param>
+/// <param name="IsFreezing">Whether frost is harming it.</param>
+/// <param name="FrostAt">When it freezes next, if that is within two days and harms it. In a frost, this hour.</param>
+/// <param name="IsResting">Whether it is a seed that waits for its season.</param>
+/// <param name="SproutsFrom">The first day of that season, or null if it isn't resting or never can sprout there.</param>
+public sealed record SpotVisit(Spot Spot, bool IsFreezing, DateTimeOffset? FrostAt, bool IsResting, DateOnly? SproutsFrom);
+
+/// <summary>What came of moving a plant.</summary>
+/// <param name="Outcome">Whether it stands there now.</param>
+/// <param name="Visit">The plant, or null if it wasn't looked at.</param>
+public sealed record MoveResult(MoveOutcome Outcome, PlantVisit? Visit);
+
+/// <summary>Whether a plant was moved, and why not.</summary>
+public enum MoveOutcome
+{
+    /// <summary>It is there now, or was there already.</summary>
+    Moved,
+
+    /// <summary>A dead plant stays where it died (R7).</summary>
+    PlantIsDead,
+
+    /// <summary>The gardener has set no place, so there is no outdoors yet.</summary>
+    NoPlace,
+
+    /// <summary>There is no such plant.</summary>
+    NoSuchPlant,
+}
 
 /// <summary>A plant's life, worked out again.</summary>
 /// <param name="Moments">What could be seen at its start and after each hour, oldest first.</param>
@@ -34,6 +64,9 @@ public enum PlantingOutcome
 
     /// <summary>There is no such founder.</summary>
     UnknownFounder,
+
+    /// <summary>It was to go outdoors, but the gardener has set no place.</summary>
+    NoPlace,
 }
 
 /// <summary>What came of a care request.</summary>
@@ -55,4 +88,7 @@ public enum CareOutcome
 
     /// <summary>The touch closed no leaves for the first time, so there is nothing to record (ADR 0021, Decision 2).</summary>
     TouchNotRecorded,
+
+    /// <summary>A seed that waits for its season needs nothing (R10).</summary>
+    PlantIsResting,
 }

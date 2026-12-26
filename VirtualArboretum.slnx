@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/VirtualArboretum.Api/VirtualArboretum.Api.csproj" />
     <Project Path="src/VirtualArboretum.Environment.Fixed/VirtualArboretum.Environment.Fixed.csproj" />
+    <Project Path="src/VirtualArboretum.Environment.World/VirtualArboretum.Environment.World.csproj" />
     <Project Path="src/VirtualArboretum.Migrations/VirtualArboretum.Migrations.csproj" />
     <Project Path="src/VirtualArboretum.Persistence.SqlServer/VirtualArboretum.Persistence.SqlServer.csproj" />
     <Project Path="src/VirtualArboretum.Plant.Core/VirtualArboretum.Plant.Core.csproj" />
@@ -9,6 +10,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/VirtualArboretum.Api.Tests/VirtualArboretum.Api.Tests.csproj" />
     <Project Path="tests/VirtualArboretum.Environment.Fixed.Tests/VirtualArboretum.Environment.Fixed.Tests.csproj" />
+    <Project Path="tests/VirtualArboretum.Environment.World.Tests/VirtualArboretum.Environment.World.Tests.csproj" />
     <Project Path="tests/VirtualArboretum.Persistence.SqlServer.Tests/VirtualArboretum.Persistence.SqlServer.Tests.csproj" />
     <Project Path="tests/VirtualArboretum.Plant.Core.Tests/VirtualArboretum.Plant.Core.Tests.csproj" />
   </Folder>

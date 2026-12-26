@@ -1,0 +1,98 @@
+using System.Data;
+using VirtualArboretum.Environment.World;
+
+namespace VirtualArboretum.Persistence.SqlServer;
+
+/// <summary>
+/// The hexagons on the map with their climate, and which one is a gardener's (docs/spec/phase-2.md, R1 to R4). Setting a
+/// place moves plants, so that is in <see cref="PlantStore"/>.
+/// </summary>
+public sealed class PlaceStore
+{
+    private readonly string _connectionString;
+
+    /// <param name="connectionString">The project's database.</param>
+    public PlaceStore(string connectionString)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        _connectionString = connectionString;
+    }
+
+    /// <summary>The gardener's place, or null if they haven't set one.</summary>
+    public async Task<Place?> FindAsync(long gardenerId, CancellationToken cancellationToken = default)
+    {
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        return await ReadPlaceOfAsync(work, gardenerId, cancellationToken);
+    }
+
+    /// <summary>Whether a hexagon's climate is known, so that it needn't be asked for again.</summary>
+    public async Task<bool> HasClimateAsync(Hexagon hexagon, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(hexagon);
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        return await ReadClimateAsync(work, hexagon.Code, cancellationToken) is not null;
+    }
+
+    /// <summary>Keeps a hexagon's climate for good. If it is there already, that one stays.</summary>
+    public async Task AddClimateAsync(Hexagon hexagon, Climate climate, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(hexagon);
+        ArgumentNullException.ThrowIfNull(climate);
+
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        await using var insert = work.Command("""
+            INSERT dbo.zone (code)
+            SELECT @zone WHERE NOT EXISTS (SELECT 1 FROM dbo.zone WITH (UPDLOCK, HOLDLOCK) WHERE code = @zone);
+
+            IF @@ROWCOUNT = 1
+                INSERT dbo.zone_climate (zone_code, month, day_temperature, night_temperature, rain_mm, wet_days)
+                SELECT @zone, month, day_temperature, night_temperature, rain_mm, wet_days
+                FROM OPENJSON(@months) WITH (
+                    month tinyint, day_temperature decimal(4,1), night_temperature decimal(4,1), rain_mm decimal(6,1), wet_days decimal(3,1));
+            """);
+        AddZone(insert, hexagon.Code);
+        insert.Parameters.Add("@months", SqlDbType.NVarChar, -1).Value = System.Text.Json.JsonSerializer.Serialize(climate.Months.Select((month, index) => new
+        {
+            month = index + 1,
+            day_temperature = month.DayTemperature,
+            night_temperature = month.NightTemperature,
+            rain_mm = month.RainMillimetres,
+            wet_days = month.WetDays,
+        }));
+        await insert.ExecuteNonQueryAsync(cancellationToken);
+        await work.CommitAsync(cancellationToken);
+    }
+
+    internal static void AddZone(Microsoft.Data.SqlClient.SqlCommand command, string? code) =>
+        command.Parameters.Add("@zone", SqlDbType.Char, 15).Value = (object?)code ?? DBNull.Value;
+
+    internal static async Task<Place?> ReadPlaceOfAsync(Work work, long gardenerId, CancellationToken cancellationToken)
+    {
+        await using var select = work.Command("SELECT zone_code FROM dbo.gardener WHERE gardener_id = @gardener_id;");
+        select.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
+        return await select.ExecuteScalarAsync(cancellationToken) is string code
+            ? new Place(Hexagon.Parse(code), await ReadClimateAsync(work, code, cancellationToken) ?? throw new InvalidOperationException("A place has no climate."))
+            : null;
+    }
+
+    internal static async Task<Climate?> ReadClimateAsync(Work work, string code, CancellationToken cancellationToken)
+    {
+        await using var select = work.Command("""
+            SELECT day_temperature, night_temperature, rain_mm, wet_days FROM dbo.zone_climate WHERE zone_code = @zone ORDER BY month;
+            """);
+        AddZone(select, code);
+        var months = new List<ClimateMonth>();
+        await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            months.Add(new ClimateMonth(reader.GetDecimal(0), reader.GetDecimal(1), reader.GetDecimal(2), reader.GetDecimal(3)));
+        }
+
+        return months.Count > 0 ? new Climate(months) : null;
+    }
+}
+
+/// <summary>A place on the map.</summary>
+/// <param name="Hexagon">Which hexagon.</param>
+/// <param name="Climate">What is usual there.</param>
+public sealed record Place(Hexagon Hexagon, Climate Climate);

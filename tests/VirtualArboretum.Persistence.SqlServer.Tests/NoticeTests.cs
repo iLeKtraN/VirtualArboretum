@@ -111,11 +111,14 @@ public class NoticeTests(TestDatabase database)
         var texts = events.Select(item => NoticeText.Create(item, "Rosa", code => $"Trait {code}")).ToList();
         Assert.Equal(PlantEventKinds.Milestone, Assert.Single(events.Zip(texts), pair => pair.Second is null).First.Kind);
         var told = texts.OfType<NoticeText>().ToList();
-        Assert.Equal(NoticeText.Kinds.Where(kind => kind != NoticeText.BackupFailed).Order(), told.Select(text => text.Kind).Distinct().Order());
+        Assert.Equal(NoticeText.Kinds.Where(kind => kind is not (NoticeText.BackupFailed or NoticeText.FrostComing)).Order(), told.Select(text => text.Kind).Distinct().Order());
         Assert.All(told, text => Assert.StartsWith("Rosa ", text.Title));
         Assert.Equal(told.Count, told.Select(text => text.Title).Distinct().Count());
         Assert.Contains(told, text => text.Body == "Trait TCH.");
         Assert.Equal("Your plant needs water", NoticeText.Create(new PlantEvent(Morning, PlantEventKinds.NeedsWater), null, code => code)!.Title);
+        Assert.Equal(
+            new NoticeText("frost_coming", "Frost is coming for Rosa", "It is expected from Monday at 3 AM. The greenhouse is safe."),
+            NoticeText.Frost("Rosa", new DateTimeOffset(2027, 3, 15, 3, 0, 0, TimeSpan.FromHours(-7))));
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

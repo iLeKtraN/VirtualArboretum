@@ -34,7 +34,7 @@ public class PlantStoreTests(TestDatabase database)
             FROM dbo.plant WHERE public_id = @id;
             """, ("@id", plant)));
         var start = new DateTimeOffset(2027, 3, 14, 9, 0, 0, TimeSpan.Zero);
-        Assert.Equal([start, start, "seed", true, 7L, "R1 C1", 9.0, "stage_changed"], row);
+        Assert.Equal([start, start, "seed", true, 7L, "R2 C1", 9.0, "stage_changed"], row);
         await AssertMatchesOneWalkAsync(plant);
     }
 

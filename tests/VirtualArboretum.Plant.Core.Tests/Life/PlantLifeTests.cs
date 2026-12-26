@@ -238,7 +238,7 @@ public class PlantLifeTests
         Assert.Throws<ArgumentException>(() => life.Advance(
             now, now.AsOf.AddHours(5), new CareEvent(now.AsOf.AddHours(2), CareAction.Water), new CareEvent(now.AsOf.AddHours(1), CareAction.Feed)));
 
-        life.With(state => state with { Development = state.Development with { LifeRulesVersion = 2 } });
+        life.With(state => state with { Development = state.Development with { LifeRulesVersion = 3 } });
         Assert.Throws<ArgumentException>(() => life.Advance(life.Now, now.AsOf.AddHours(1)));
         Assert.Throws<NotSupportedException>(() => new TestLife(TestGenetics.FounderWith("GF=t")));
     }
@@ -248,7 +248,7 @@ public class PlantLifeTests
     public void OnlyStagesAndMilestonesArePinnedForLife()
     {
         var slowSeeds = CoreRules.Parse(RulesJson
-            .Replace("\"version\": 1,", "\"version\": 2,")
+            .Replace("\"version\": 2,", "\"version\": 3,")
             .Replace("\"share\": 0.03", "\"share\": 0.12")
             .Replace("\"of\": \"MAT\", \"share\": 0.12 },\n        \"vegetative\"", "\"of\": \"MAT\", \"share\": 0.03 },\n        \"vegetative\"")
             .Replace("\"base\": 0.36", "\"base\": 0.72"));
@@ -268,7 +268,7 @@ public class PlantLifeTests
         Assert.Equal(StageDay(old), StageDay(retuned));
         Assert.True(StageDay(planted) > StageDay(old));
         Assert.True(retuned.Checkpoint.State.Needs.Hydration < old.Checkpoint.State.Needs.Hydration);
-        Assert.Equal(2, planted.Checkpoint.State.Development.LifeRulesVersion);
+        Assert.Equal(3, planted.Checkpoint.State.Development.LifeRulesVersion);
 
         static DateTimeOffset StageDay(PlantAdvance advance) => advance.Events.First(e => e.Kind == "stage_changed").OccurredAt;
     }

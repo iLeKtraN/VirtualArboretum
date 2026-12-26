@@ -15,25 +15,31 @@ public sealed class PlantWorld
     /// <param name="catalogues">Every version of the gene catalogue, since a genome keeps the one it was made under.</param>
     /// <param name="rules">Every version of the rules, since a plant keeps some from its planting. The newest is in force.</param>
     /// <param name="compressionFactor">Biological time per world time (ADR 0002).</param>
-    /// <param name="environment">The world, already set up for the plants' place.</param>
-    public PlantWorld(IEnumerable<GeneCatalogue> catalogues, IEnumerable<CoreRules> rules, double compressionFactor, IEnvironment environment)
+    /// <param name="greenhouse">The world of every plant that isn't outdoors.</param>
+    /// <param name="timeZone">Whose days and hours notices speak of. UTC if left out.</param>
+    public PlantWorld(
+        IEnumerable<GeneCatalogue> catalogues, IEnumerable<CoreRules> rules, double compressionFactor, IEnvironment greenhouse, TimeZoneInfo? timeZone = null)
     {
         ArgumentNullException.ThrowIfNull(catalogues);
         ArgumentNullException.ThrowIfNull(rules);
-        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(greenhouse);
 
         _catalogues = catalogues.ToDictionary(catalogue => catalogue.Version);
         _rules = rules.ToDictionary(version => version.Version);
         CurrentRules = _rules.Values.MaxBy(version => version.Version) ?? throw new ArgumentException("There are no rules.", nameof(rules));
         CompressionFactor = compressionFactor;
-        Environment = environment;
+        Greenhouse = greenhouse;
+        TimeZone = timeZone ?? TimeZoneInfo.Utc;
     }
 
     /// <summary>Biological time per world time.</summary>
     public double CompressionFactor { get; }
 
-    /// <summary>The world every plant lives in.</summary>
-    public IEnvironment Environment { get; }
+    /// <summary>The world of every plant that isn't outdoors: the same as in Phase 1 (docs/spec/phase-2.md, R6).</summary>
+    public IEnvironment Greenhouse { get; }
+
+    /// <summary>Whose days and hours notices speak of.</summary>
+    public TimeZoneInfo TimeZone { get; }
 
     /// <summary>The newest rules.</summary>
     public CoreRules CurrentRules { get; }
@@ -54,9 +60,9 @@ public sealed class PlantWorld
             ? new PlantLife(genome, randomSeed, plantedAt, CurrentRules, lifeRules, CompressionFactor)
             : throw new InvalidOperationException($"Core rules version {lifeRulesVersion} is not available.");
 
-    // No plant is made, so its seed and when it is planted don't matter.
+    // What it says about days is true for the greenhouse. No plant is made, so its seed and when it is planted don't matter.
     internal SeedPacket DescribeSeed(Genome genome) =>
-        CreateLife(genome, randomSeed: 0, DateTimeOffset.UnixEpoch, CurrentRules.Version).DescribeSeed(Environment);
+        CreateLife(genome, randomSeed: 0, DateTimeOffset.UnixEpoch, CurrentRules.Version).DescribeSeed(Greenhouse);
 
     /// <summary>What <c>plant.rules_version</c> records: the rules, then the genome's catalogue, such as <c>R1 C1</c>.</summary>
     internal string DescribeVersions(Genome genome) =>

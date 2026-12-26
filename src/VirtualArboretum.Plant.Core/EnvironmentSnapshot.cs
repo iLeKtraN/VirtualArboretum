@@ -30,6 +30,15 @@ public sealed record EnvironmentSnapshot
     /// <summary>Whether a mature perennial may start a flowering cycle.</summary>
     public required bool InFloweringSeason { get; init; }
 
+    /// <summary>Millimetres of rain that fall in the hour that starts now, 0 to 500. None indoors.</summary>
+    public double RainMillimetres { get; init => field = RequireUpTo(value, 500); }
+
+    /// <summary>Whether it is cold enough to harm a plant.</summary>
+    public bool IsFreezing { get; init; }
+
+    /// <summary>Whether a planted seed may start its life, or rests until its season comes.</summary>
+    public bool SeedsMaySprout { get; init; } = true;
+
     /// <summary>Day or night, worked out from the sun so the two can't disagree.</summary>
     public bool IsDaylight => SunAzimuthDegrees is not null;
 

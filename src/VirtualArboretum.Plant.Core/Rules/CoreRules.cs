@@ -19,9 +19,11 @@ public sealed record CoreRules(
     TraitRules Traits,
     SportRules Sports,
     IndividualityRules Individuality,
-    IReadOnlyDictionary<string, GrowthFormRules> GrowthForms)
+    IReadOnlyDictionary<string, GrowthFormRules> GrowthForms,
+    OutdoorRules? Outdoors = null)
 {
-    private const int SupportedFormatVersion = 1;
+    // Format 2 adds the lines for a plant outdoors: rain, frost and the weather's part in drying (ADR 0030).
+    private const int NewestFormatVersion = 2;
 
     // Strict, as for the plant state: a misspelt or missing number must never fall back to zero.
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerOptions.Strict)
@@ -59,7 +61,7 @@ public sealed record CoreRules(
     // Only mistakes that would break the engine. Whether the numbers play well is for review.
     private void Check()
     {
-        Require(FormatVersion == SupportedFormatVersion, $"format version {FormatVersion} is not supported");
+        Require(FormatVersion is >= 1 and <= NewestFormatVersion, $"format version {FormatVersion} is not supported");
         Require(Version >= 1, "version must be 1 or more");
         Require(Stress.Bands is { Stressed: > 0, Dying: < 1 } bands && bands.Stressed < bands.Wilting && bands.Wilting < bands.Dying,
             "stress bands must rise from above 0 to below 1");
@@ -67,6 +69,12 @@ public sealed record CoreRules(
         Require(Quality.AverageLow < Quality.AverageHigh, "quality average_low must be below average_high");
         Require(Sports.CompletesTraitShare is >= 0 and <= 1, "sports completes_trait_share must be from 0 to 1");
         Require(Individuality.Spread is >= 0 and <= 0.2, "individuality spread must be from 0 to 0.2");
+        var hasWeather = FormatVersion >= 2;
+        Require(Outdoors is not null == hasWeather && Needs.Rain is not null == hasWeather && Stress.Rise.Frost is not null == hasWeather,
+            "rain, frost and outdoors belong to format version 2, all of them");
+        Require(Needs.Rain is null or { FillPerMillimetre: > 0 }, "rain fill_per_millimetre must be above 0");
+        Require(Stress.Rise.Frost is null or > 0, "the stress rise for frost must be above 0");
+        Require(Outdoors is null or { FixedDryingShare: >= 0 and <= 1, UsualDryingMillimetres: > 0 }, "the drying numbers for outdoors are out of range");
         Require(GrowthForms.Count > 0, "there are no growth forms");
 
         foreach (var (code, form) in GrowthForms)
@@ -99,7 +107,11 @@ public sealed record NeedRules(
     WaterRules Water,
     double HungryBelow,
     FeedRules Feed,
-    double NutrientWashOut);
+    double NutrientWashOut,
+    RainRules? Rain = null);
+
+/// <summary>How much of a full plant one millimetre of rain adds. Never beyond full (ADR 0029, S1).</summary>
+public sealed record RainRules(double FillPerMillimetre);
 
 /// <summary>The meters of a newly planted seed.</summary>
 public sealed record StartRules(double Hydration, double Nutrients);
@@ -128,7 +140,15 @@ public sealed record StressRules(
     double LumVigourCost);
 
 /// <summary>The rise for each unmet need.</summary>
-public sealed record StressRiseRules(double Dry, double Hungry, double Waterlogged, double RootBurn);
+public sealed record StressRiseRules(double Dry, double Hungry, double Waterlogged, double RootBurn, double? Frost = null);
+
+/// <summary>How the weather outdoors becomes what the port reports (docs/spec/phase-2.md, R8 to R11).</summary>
+/// <param name="FrostBelow">Below this many °C it freezes.</param>
+/// <param name="GrowthFrom">The °C from which a plant grows in daylight.</param>
+/// <param name="SeasonFrom">The usual daily mean, in °C, from which seeds sprout.</param>
+/// <param name="FixedDryingShare">The part of drying that doesn't follow the weather.</param>
+/// <param name="UsualDryingMillimetres">The evaporation in a day at which a plant dries as fast as in the greenhouse.</param>
+public sealed record OutdoorRules(double FrostBelow, double GrowthFrom, double SeasonFrom, double FixedDryingShare, double UsualDryingMillimetres);
 
 /// <summary>A factor of <c>Base + VigEffect × VIG</c>.</summary>
 public sealed record VigourRules(double Base, double VigEffect);

@@ -39,13 +39,22 @@ internal sealed record PlantView
     /// <summary>Hidden traits already found, in the order they were.</summary>
     public required IReadOnlyList<DiscoveryView> Discoveries { get; init; }
 
+    /// <summary>Where it is.</summary>
+    public required Spot Spot { get; init; }
+
+    /// <summary>When it freezes next, if that is within two days and would harm it, or null.</summary>
+    public required DateTimeOffset? FrostAt { get; init; }
+
+    /// <summary>What a seed out of season waits for, or null if it isn't one.</summary>
+    public required RestView? Rest { get; init; }
+
     /// <summary>What the picture is drawn from.</summary>
     public required PlantLooks Looks { get; init; }
 
     /// <summary>When it died, or null.</summary>
     public required DateTimeOffset? DiedAt { get; init; }
 
-    /// <summary><c>neglect</c> or <c>old_age</c>, or null.</summary>
+    /// <summary><c>neglect</c>, <c>frost</c> or <c>old_age</c>, or null.</summary>
     public required string? CauseOfDeath { get; init; }
 
     public static PlantView Create(PlantSummary summary, PlantVisit visit, CoreRules rules, Func<string, string> nameTrait)
@@ -53,6 +62,7 @@ internal sealed record PlantView
         var (seen, state) = (visit.Seen, visit.Seen.State);
         var (water, food) = state.Needs;
         List<Trouble> troubles = [];
+        AddIf(visit.Spot.IsFreezing, Trouble.TooCold);
         AddIf(water < rules.Needs.DryBelow, Trouble.Dry);
         AddIf(water > 1, Trouble.TooWet);
         AddIf(food < rules.Needs.HungryBelow, Trouble.Hungry);
@@ -80,6 +90,9 @@ internal sealed record PlantView
                 seen.IsAlive && state.Pruning.DamagedGrowth >= rules.Prune.MinimumTarget,
                 seen.IsAlive && seen.HasSport && !state.Pruning.RemovedBranches.Contains(SportBranch.OnlyKey)),
             Discoveries = [.. state.DiscoveredTraits.Select(code => new DiscoveryView(code, nameTrait(code)))],
+            Spot = visit.Spot.Spot,
+            FrostAt = visit.Spot.FrostAt,
+            Rest = visit.Spot.IsResting ? new RestView(visit.Spot.SproutsFrom) : null,
             Looks = visit.Looks,
             DiedAt = summary.DiedAt,
             CauseOfDeath = summary.CauseOfDeath,
@@ -105,6 +118,10 @@ internal sealed record PlantView
 /// <param name="NeededAt">When it will fall below it if nothing is done, or null if that is not in sight.</param>
 internal sealed record MeterView(double Level, double NeedBelow, bool IsNeededNow, DateTimeOffset? NeededAt);
 
+/// <summary>A seed waiting for its season.</summary>
+/// <param name="Until">The first day of the season, or null if it never comes there.</param>
+internal sealed record RestView(DateOnly? Until);
+
 /// <summary>What there is to prune.</summary>
 internal sealed record PruneView(bool SpentFlowers, bool DamagedGrowth, bool Branch);
 
@@ -129,6 +146,7 @@ internal enum Trouble
     TooWet,
     Hungry,
     TooMuchFood,
+    TooCold,
 }
 
 /// <summary>A plant in the list of past plants.</summary>

@@ -38,7 +38,13 @@ public sealed class GardenStore
             throw new InvalidOperationException("The database has no tables for notes or guesses about plants. Has every migration been applied?");
         }
 
+        if ((await Work.ReadAsync(_connectionString, "SELECT OBJECT_ID('dbo.plant_spot');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database has no table for where plants are. Has every migration been applied?");
+        }
+
         await CheckAsync("SELECT code FROM dbo.guess_kind;", "kinds of guesses", GuessStore.KindCodes);
+        await CheckAsync("SELECT code FROM dbo.spot;", "spots", SpotCodes.All);
 
         async Task CheckAsync(string sql, string what, IEnumerable<string> expected)
         {
@@ -162,8 +168,28 @@ public sealed class GardenStore
             cancellationToken,
             ("@public_id", publicId));
 
+        // Outdoors to outdoors is a change of place. Which hexagon isn't told.
+        var moves = await Work.ReadAsync(
+            _connectionString,
+            """
+            SELECT s.moved_at, s.spot_code, LAG(s.spot_code) OVER (ORDER BY s.since), IIF(s.since = p.planted_at, 1, 0)
+            FROM dbo.plant_spot AS s JOIN dbo.plant AS p ON p.plant_id = s.plant_id
+            WHERE p.public_id = @public_id
+            ORDER BY s.since;
+            """,
+            reader =>
+            {
+                var (at, to) = (reader.GetDateTimeOffset(0), reader.GetString(1));
+                var kind = Work.TextOrNull(reader, 2) == to ? HistoryEntry.PlaceChanged
+                    : reader.GetInt32(3) == 1 ? HistoryEntry.PlantedIn
+                    : HistoryEntry.Moved;
+                return new HistoryEntry(at, new PlantEvent(at, kind, $$"""{"to":"{{to}}"}"""), null);
+            },
+            cancellationToken,
+            ("@public_id", publicId));
+
         // OrderBy keeps the order of equals, so each log stays in its own order.
-        return [.. care.Concat(events).OrderBy(entry => StepGrid.AtOrBefore(entry.OccurredAt)).Reverse()];
+        return [.. moves.Concat(care).Concat(events).OrderBy(entry => StepGrid.AtOrBefore(entry.OccurredAt)).Reverse()];
     }
 
     private Task<List<PlantSummary>> ReadSummariesAsync(string where, CancellationToken cancellationToken, params (string Name, object Value)[] parameters) =>
@@ -197,10 +223,20 @@ public sealed record FounderSeed(string Code, string Name, SeedPacket Packet);
 /// <param name="Stage">How far it is, or got.</param>
 /// <param name="IsAlive">False once dead.</param>
 /// <param name="DiedAt">When it died, if it did.</param>
-/// <param name="CauseOfDeath"><c>neglect</c> or <c>old_age</c>, if it died.</param>
+/// <param name="CauseOfDeath"><c>neglect</c>, <c>frost</c> or <c>old_age</c>, if it died.</param>
 /// <param name="Name">What the gardener calls it, or null.</param>
 public sealed record PlantSummary(
     Guid PublicId, DateTimeOffset PlantedAt, LifeStage Stage, bool IsAlive, DateTimeOffset? DiedAt, string? CauseOfDeath, string? Name);
 
 /// <summary>One line of a plant's history: something that happened, or something the gardener did.</summary>
-public sealed record HistoryEntry(DateTimeOffset OccurredAt, PlantEvent? Event, CareAction? Care);
+public sealed record HistoryEntry(DateTimeOffset OccurredAt, PlantEvent? Event, CareAction? Care)
+{
+    /// <summary>The seed was planted in the spot in the detail. Not in the log of events, like the two below.</summary>
+    public const string PlantedIn = "planted_in";
+
+    /// <summary>The gardener moved the plant; the detail says to which spot.</summary>
+    public const string Moved = "moved";
+
+    /// <summary>The gardener changed their place, and the plant outdoors went with it.</summary>
+    public const string PlaceChanged = "place_changed";
+}

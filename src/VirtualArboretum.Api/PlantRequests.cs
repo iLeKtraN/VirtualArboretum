@@ -15,6 +15,7 @@ internal static class PlantRequests
         api.MapGet("/plant", GetPlantAsync);
         api.MapPost("/plant", PlantAsync);
         api.MapPost("/plant/care", CareAsync);
+        api.MapPost("/plant/spot", MoveAsync);
         api.MapGet("/plants", ListPastAsync);
         api.MapGet("/plants/{id:guid}", GetHistoryAsync);
         api.MapGet("/plants/{id:guid}/replay", GetReplayAsync);
@@ -42,11 +43,12 @@ internal static class PlantRequests
 
         // Never sent out: it settles whether the plant will have a mutated branch.
         var seed = BinaryPrimitives.ReadInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(long)));
-        var result = await plants.PlantFounderAsync(gardener.Id, request.Seed, seed, name, stop);
+        var result = await plants.PlantFounderAsync(gardener.Id, request.Seed, seed, name, request.Spot, stop);
         return result.Outcome switch
         {
             PlantingOutcome.PlantIsAlive => Results.Problem("Your plant is still alive.", statusCode: StatusCodes.Status409Conflict),
             PlantingOutcome.UnknownFounder => Results.Problem("There is no such seed.", statusCode: StatusCodes.Status400BadRequest),
+            PlantingOutcome.NoPlace => NoPlaceProblem(),
             _ => await GetPlantAsync(gardener, garden, plants, world, stop),
         };
     }
@@ -62,6 +64,21 @@ internal static class PlantRequests
 
         return Results.Ok(new CareAnswer(result.Outcome, await ViewAsync(gardener, garden, world, id, result.Visit, stop)));
     }
+
+    private static async Task<IResult> MoveAsync(
+        SpotRequest request, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, CancellationToken stop)
+    {
+        var id = await garden.FindCurrentPlantAsync(gardener.Id, stop);
+        var result = id is { } plant ? await plants.MoveAsync(plant, request.Spot, stop) : new MoveResult(MoveOutcome.NoSuchPlant, null);
+        return result.Outcome switch
+        {
+            MoveOutcome.NoSuchPlant => Results.Problem("There is no plant yet.", statusCode: StatusCodes.Status404NotFound),
+            MoveOutcome.NoPlace => NoPlaceProblem(),
+            _ => Results.Ok(new CurrentPlant(await ViewAsync(gardener, garden, world, id!.Value, result.Visit!, stop))), // a dead one shows that it is
+        };
+    }
+
+    private static IResult NoPlaceProblem() => Results.Problem("Set your place on the map first.", statusCode: StatusCodes.Status409Conflict);
 
     private static async Task<IEnumerable<PastPlantView>> ListPastAsync(Gardener gardener, GardenStore garden, CancellationToken stop) =>
         (await garden.ListPastPlantsAsync(gardener.Id, stop)).Select(PastPlantView.Create);
@@ -119,7 +136,11 @@ internal static class PlantRequests
 /// <summary>What to plant.</summary>
 /// <param name="Seed">Which founder's seed, by its code.</param>
 /// <param name="Name">What to call the plant, or nothing.</param>
-internal sealed record PlantRequest(string Seed, string? Name = null);
+/// <param name="Spot">Where to plant it.</param>
+internal sealed record PlantRequest(string Seed, string? Name = null, Spot Spot = Spot.Greenhouse);
+
+/// <summary>Where to move the plant.</summary>
+internal sealed record SpotRequest(Spot Spot);
 
 /// <summary>A plant's new name, or null for none.</summary>
 internal sealed record NameRequest(string? Name);
