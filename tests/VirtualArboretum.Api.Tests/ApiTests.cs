@@ -624,7 +624,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
 
         var plant = (await GetAsync($"/api/garden/{white}"))["plant"]!;
         var pod = plant["pods"]!.AsArray()[0]!;
-        Assert.Equal((string)made["name"]!, (string)pod["cross"]!);
+        Assert.Equal((string)made["name"]!, (string)pod["seedsAre"]!);
         Assert.Equal(("Bert", false, "by_hand"), ((string)pod["pollen"]!["name"]!, (bool)pod["isOwnPollen"]!, (string)pod["way"]!));
         Assert.False((bool)plant["rejectsOwnPollen"]!);
         var seeds = $"/api/garden/{white}/pods/{(string)pod["id"]!}/seeds";
@@ -662,6 +662,19 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             Assert.All(["\"white\"", "\"yellow\"", "\"red\"", "\"single\"", "\"double\""], word => Assert.DoesNotContain(word, text));
         }
 
+        // Its family shows its parents in flower, and that it hasn't flowered itself. One plant makes no line.
+        var family = await GetAsync($"/api/plants/{child}/family");
+        Assert.Equal([amber, white, child], family["plants"]!.AsArray().Select(relative => (string)relative!["plant"]!["id"]!));
+        Assert.NotNull(family["plants"]![0]!["looks"]);
+        Assert.Null(family["plants"]![2]!["looks"]);
+        Assert.Equal((white, "Bert"), ((string)family["plants"]![2]!["parents"]!["seed"]!["id"]!, (string)family["plants"]![2]!["parents"]!["pollen"]!["name"]!));
+        Assert.All(["genome", "random", "SLF"], word => Assert.DoesNotContain(word, family.ToJsonString()));
+        Assert.Equal(HttpStatusCode.NotFound, (await _page.GetAsync(new Uri($"/api/plants/{Guid.NewGuid()}/family", UriKind.Relative), Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, await NameLineAsync(child, "Too Soon"));
+        Assert.Equal(HttpStatusCode.BadRequest, await NameLineAsync(child, " "));
+        Assert.Equal(HttpStatusCode.NotFound, await NameLineAsync(Guid.NewGuid().ToString(), "Nobody"));
+        Assert.Equal(HttpStatusCode.NotFound, (await _page.PutAsJsonAsync($"/api/varieties/{Guid.NewGuid()}/name", new { name = "Nothing" }, Token)).StatusCode);
+
         var journal = await GetAsync($"/api/plants/{child}");
         Assert.Equal((1, "Bert"), ((int)journal["origin"]!["generation"]!, (string)journal["origin"]!["pollenParent"]!["name"]!));
         Assert.Null((await GetAsync($"/api/plants/{white}"))["origin"]);
@@ -687,6 +700,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.True((bool)identified["plant"]!["kind"]!["cross"]!["isIdentified"]!);
         Assert.Null((await PostAsync($"/api/garden/{child}/identify", new { }))["newCross"]);
         Assert.Equal(HttpStatusCode.NoContent, await NameAsync((string)made["id"]!, "Bee's Choice"));
+
+        async Task<HttpStatusCode> NameLineAsync(string plant, string name) =>
+            (await _page.PostAsJsonAsync($"/api/plants/{plant}/variety", new { name }, Token)).StatusCode;
 
         async Task<HttpStatusCode> IdentifyAsync(string plant) =>
             (await _page.PostAsync(new Uri($"/api/garden/{plant}/identify", UriKind.Relative), null, Token)).StatusCode;

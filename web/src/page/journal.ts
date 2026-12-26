@@ -35,6 +35,7 @@ export function journalView(journal: Journal, life: Life | null | undefined, hel
       make('h1', {}, `Journal of ${labelOf(plant)}`),
       make('p', { class: 'kind' }, ...kindOf(plant)),
       journal.origin === null ? '' : make('p', {}, describeOrigin(journal.origin)),
+      make('p', {}, make('a', { href: `#family-${plant.id}` }, 'Its family')),
       plant.kind === null ? '' : renaming(plant.kind, onSignedOut),
       make('p', {}, describePast(plant), ...(life ? [make('br'), describeSize(plant, life.timeline.greatestHeightCm, new Date())] : [])),
       life ? replayOffer(plant.id, life) : life === undefined ? make('p', {}, "The replay and drawings didn't load. Open the journal again to retry.") : '',

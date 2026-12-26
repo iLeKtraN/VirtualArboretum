@@ -326,6 +326,14 @@ export function bud(palette: Palette, part: Part, size: number, browning: number
     + `<path d="M0 0C${n(s * 1.1)} ${n(-s * 0.2)} ${n(s)} ${n(-s)} ${n(s * 0.5)} ${n(-s * 1.2)}L0 ${n(-s * 0.6)}L${n(-s * 0.5)} ${n(-s * 1.2)}C${n(-s)} ${n(-s)} ${n(-s * 1.1)} ${n(-s * 0.2)} 0 0Z" fill="${light}" ${line}/>`;
 }
 
+/** A bud on its stalk, still shut, so that it tells no colour. It stands at 0,0. */
+export function shutBud(palette: Palette): string {
+  const ink = palette.ink(0);
+  return `<path d="M0 0Q3 -22 0 -44" fill="none" stroke="${palette.stem(0)}" stroke-width="3.4" stroke-linecap="round"/>`
+    + `<path d="M0 -42C15 -46 13 -68 0 -76C-13 -68 -15 -46 0 -42Z" fill="${palette.lit(rgb('#87b25f'))}" stroke="${ink}" stroke-width="1.2" stroke-linejoin="round"/>`
+    + `<path d="M0 -76Q-5 -60 0 -42M0 -76Q7 -60 6 -46M0 -76Q-9 -62 -8 -49" fill="none" stroke="${ink}" stroke-width=".7" opacity=".7"/>`;
+}
+
 /** A seed pod standing on its stalk at 0,0. */
 export function pod(palette: Palette, size: number, browning: number): string {
   const s = size;

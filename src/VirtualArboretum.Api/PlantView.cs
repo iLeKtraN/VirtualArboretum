@@ -144,20 +144,22 @@ internal sealed record PlantView
 /// <param name="Name">Its common name, or its cross's name.</param>
 /// <param name="LatinName">Its Latin name, or null for a cross.</param>
 /// <param name="Cross">The cross that it is, or null.</param>
-internal sealed record KindView(string Name, string? LatinName, CrossView? Cross)
+/// <param name="Variety">The variety within that, whose name stands in quotes in <paramref name="Name"/>, or null (F27).</param>
+internal sealed record KindView(string Name, string? LatinName, CrossView? Cross, VarietyName? Variety)
 {
     public static KindView? Create(PlantKind kind, SeedShelf shelf) => kind.Name is { } name
-        ? new KindView(name, shelf.Find(kind.Pure?.Code)?.LatinName, CrossView.Create(kind.Cross))
+        ? new KindView(name, shelf.Find(kind.Pure?.Code)?.LatinName, CrossView.Create(kind.Cross), kind.Variety)
         : null;
 }
 
 /// <summary>What a cross is of (F24).</summary>
 /// <param name="Id">Names it.</param>
+/// <param name="Name">What it is called, without a variety.</param>
 /// <param name="Parents">Two kinds or crosses, the one that bore its first seeds first.</param>
 /// <param name="IsIdentified">Whether the gardener made or identified it. Until then it can't be named.</param>
-internal sealed record CrossView(Guid Id, IReadOnlyList<string?> Parents, bool IsIdentified)
+internal sealed record CrossView(Guid Id, string Name, IReadOnlyList<string?> Parents, bool IsIdentified)
 {
-    public static CrossView? Create(CrossName? cross) => cross is null ? null : new CrossView(cross.Id, [cross.SeedParent, cross.PollenParent], cross.IsIdentified);
+    public static CrossView? Create(CrossName? cross) => cross is null ? null : new CrossView(cross.Id, cross.Name, [cross.SeedParent, cross.PollenParent], cross.IsIdentified);
 }
 
 /// <summary>What may be told of how a plant looks.</summary>
@@ -192,13 +194,14 @@ internal sealed record OpenFlowersView(bool Plant, bool Branch);
 /// <param name="Way">How it got there.</param>
 /// <param name="PollinatedAt">When.</param>
 /// <param name="Kept">Which of its three seeds were kept, from 1.</param>
-/// <param name="Cross">What cross its seeds are called, or null if they are of a kind from the shelf.</param>
+/// <param name="SeedsAre">What cross or variety its seeds are called, or null if they are simply of a kind from the shelf.</param>
 internal sealed record PodView(
     Guid Id, bool IsOnBranch, PlantLabel? Pollen, bool IsOwnPollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt,
-    IReadOnlyList<int> Kept, string? Cross)
+    IReadOnlyList<int> Kept, string? SeedsAre)
 {
     public static PodView Create(PlantPod pod, Guid plant) =>
-        new(pod.Id, pod.IsOnBranch, pod.Pollen, pod.Pollen?.Id == plant, pod.IsPollenFromBranch, pod.Way, pod.PollinatedAt, pod.Kept, pod.Seeds.Cross?.Name);
+        new(pod.Id, pod.IsOnBranch, pod.Pollen, pod.Pollen?.Id == plant, pod.IsPollenFromBranch, pod.Way, pod.PollinatedAt, pod.Kept,
+            pod.Seeds is { Cross: null, Variety: null } ? null : pod.Seeds.Name);
 }
 
 /// <summary>Where a bred seed or plant comes from (F21).</summary>

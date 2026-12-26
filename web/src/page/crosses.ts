@@ -29,10 +29,11 @@ export async function nameNew({ id, name }: { id: string; name: string }, title 
 }
 
 /** A button to rename a cross, for wherever its name stands. Nothing for a kind from the shelf, or a cross that isn't identified yet. */
-export function renaming({ name, cross }: Kind, onSignedOut: () => void): Node | string {
+export function renaming({ cross }: Kind, onSignedOut: () => void): Node | string {
   if (cross === null || !cross.isIdentified) {
     return '';
   }
+  const { id, name } = cross;
   const status = make('span', { class: 'problem', role: 'status' });
   const button: HTMLButtonElement = make('button', { type: 'button', class: 'quiet', onclick: () => void once(button, rename) }, `Rename ${name}`);
   return make('span', { class: 'renaming' }, button, status);
@@ -44,7 +45,7 @@ export function renaming({ name, cross }: Kind, onSignedOut: () => void): Node |
       return;
     }
     try {
-      await api.nameCross(cross!.id, answer);
+      await api.nameCross(id, answer);
       go(location.hash, 'Name saved.');
     } catch (error) {
       if (error instanceof SignedOutError) {

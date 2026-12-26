@@ -1,7 +1,7 @@
 import { css, mix, rgb } from './colour';
 import type { Flowers, Looks, Part } from './looks';
 import {
-  along, bud, clamp, dot, flower, followStem, glowColour, leaf, n, Palette, place, pod, seedLeaf, stemOutline, thorns,
+  along, bud, clamp, dot, flower, followStem, glowColour, leaf, n, Palette, place, pod, seedLeaf, shutBud, stemOutline, thorns,
   type StemPoint,
 } from './organs';
 import { variationOf, type Variation } from './variation';
@@ -39,6 +39,9 @@ export function drawPressed(looks: Looks, id: string): { frame: string; shapes: 
   const shapes = place(width / 2, ground, 0, new Drawing(looks, variationOf(id), new Palette(0)).draw());
   return { frame: [width / 2 - wide / 2, ground + tall * 0.07 - tall, wide, tall].map((value) => Math.round(value)).join(' '), shapes };
 }
+
+/** A shut bud, for a plant that hasn't flowered yet, in the same sort of frame. */
+export const drawBud = (): { frame: string; shapes: string } => ({ frame: '-42.5 -88 85 100', shapes: shutBud(new Palette(0)) });
 
 /** Tall plants are drawn smaller, so that a seedling can be seen and a giant still fits. */
 const pixels = (cm: number): number => (470 * cm) / (cm + 40);
