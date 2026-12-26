@@ -68,6 +68,8 @@ With C, a flower that nobody pollinates pollinates itself, so every well-kept pl
 
 With B, the gardener stays welcome but not needed: a tended garden flowers more and holds rarer lines, an untended one survives. Seedlings that come up by themselves only take free places.
 
+**Going from B to C later** (Colin's question) mostly adds to B. The large change, working the whole garden out together, is needed for B already. C would add pests and helpers to what the garden remembers, genes for a plant's role in a new catalogue version, and new rules, and the whole balance would have to be simulated again. To keep that door open, part 4 is built so that what a garden remembers has a version number, each influence between plants is a rule of its own, and a new rule counts only from a recorded hour (G21).
+
 ## Decision 6: which new plant
 
 | Option | For | Against |
