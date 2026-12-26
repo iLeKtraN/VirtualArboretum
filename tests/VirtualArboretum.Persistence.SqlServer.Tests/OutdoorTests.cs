@@ -24,15 +24,15 @@ public class OutdoorTests(TestDatabase database)
         Assert.Equal(PlantingOutcome.NoPlace, (await PlantAsync(gardener, Spot.Outdoors)).Outcome);
 
         var plant = (await PlantAsync(gardener, Spot.Greenhouse)).PublicId!.Value;
-        Assert.Equal(new MoveResult(MoveOutcome.NoPlace, null), await Store().MoveAsync(plant, Spot.Outdoors, Token));
-        Assert.Equal(MoveOutcome.NoSuchPlant, (await Store().MoveAsync(Guid.NewGuid(), Spot.Greenhouse, Token)).Outcome);
+        Assert.Equal(new MoveResult(MoveOutcome.NoPlace, null), await Store().MoveAsync(plant, Spot.Outdoors, cancellationToken: Token));
+        Assert.Equal(MoveOutcome.NoSuchPlant, (await Store().MoveAsync(Guid.NewGuid(), Spot.Greenhouse, cancellationToken: Token)).Outcome);
         Assert.Null(await Places().FindAsync(gardener, Token));
 
         await SetPlaceAsync(gardener, Climates.Seattle);
         var place = (await Places().FindAsync(gardener, Token))!;
         Assert.Equal(Climates.Seattle.Place, place.Hexagon);
         Assert.Equal(Climates.Seattle.Climate.Months, place.Climate.Months);
-        Assert.Equal(MoveOutcome.Moved, (await Store().MoveAsync(plant, Spot.Outdoors, Token)).Outcome);
+        Assert.Equal(MoveOutcome.Moved, (await Store().MoveAsync(plant, Spot.Outdoors, cancellationToken: Token)).Outcome);
     }
 
     // D3: seen every few hours or only at the end, with the same care and moves, it is the same life. The weather that
@@ -66,7 +66,7 @@ public class OutdoorTests(TestDatabase database)
 
                 if (_clock.Now >= move)
                 {
-                    await Store().MoveAsync(plant, spot == Spot.Outdoors ? Spot.Greenhouse : Spot.Outdoors, Token);
+                    await Store().MoveAsync(plant, spot == Spot.Outdoors ? Spot.Greenhouse : Spot.Outdoors, cancellationToken: Token);
                 }
             }
 
@@ -159,14 +159,14 @@ public class OutdoorTests(TestDatabase database)
         await SetPlaceAsync(gardener, Climates.Singapore);
         var plant = (await PlantAsync(gardener, Spot.Outdoors)).PublicId!.Value;
         _clock.Now += TimeSpan.FromDays(1);
-        Assert.Equal(Spot.Greenhouse, (await Store().MoveAsync(plant, Spot.Greenhouse, Token)).Visit!.Spot.Spot);
-        await Store().MoveAsync(plant, Spot.Greenhouse, Token); // there already
+        Assert.Equal(Spot.Greenhouse, (await Store().MoveAsync(plant, Spot.Greenhouse, cancellationToken: Token)).Visit!.Spot.Spot);
+        await Store().MoveAsync(plant, Spot.Greenhouse, cancellationToken: Token); // there already
         _clock.Now += TimeSpan.FromDays(1);
-        await Store().MoveAsync(plant, Spot.Outdoors, Token);
+        await Store().MoveAsync(plant, Spot.Outdoors, cancellationToken: Token);
         _clock.Now += TimeSpan.FromMinutes(10);
-        await Store().MoveAsync(plant, Spot.Greenhouse, Token); // a change of mind within the hour
+        await Store().MoveAsync(plant, Spot.Greenhouse, cancellationToken: Token); // a change of mind within the hour
         _clock.Now += TimeSpan.FromHours(3);
-        await Store().MoveAsync(plant, Spot.Outdoors, Token);
+        await Store().MoveAsync(plant, Spot.Outdoors, cancellationToken: Token);
         _clock.Now += TimeSpan.FromDays(1);
         await SetPlaceAsync(gardener, Climates.Phoenix);
 
@@ -220,7 +220,7 @@ public class OutdoorTests(TestDatabase database)
         await SetPlaceAsync(gardener, where);
         var plant = (await PlantAsync(gardener, Spot.Greenhouse)).PublicId!.Value;
         _clock.Now += TimeSpan.FromDays(3);
-        await Store().MoveAsync(plant, Spot.Outdoors, Token); // a seedling by now, late in the year
+        await Store().MoveAsync(plant, Spot.Outdoors, cancellationToken: Token); // a seedling by now, late in the year
 
         List<DateTimeOffset> told = [];
         for (var hour = 0; hour < 24 * 25; hour++)
@@ -236,7 +236,7 @@ public class OutdoorTests(TestDatabase database)
             if (notices.Count > told.Count)
             {
                 told.Add((DateTimeOffset)notices[^1][0]);
-                Assert.Equal("Frost is coming for your plant", notices[^1][1]);
+                Assert.Equal("Frost is coming for First annual", notices[^1][1]);
                 Assert.InRange(visit.Spot.FrostAt!.Value - _clock.Now, TimeSpan.FromHours(-1), TimeSpan.FromHours(48));
             }
 
@@ -271,11 +271,11 @@ public class OutdoorTests(TestDatabase database)
         var plant = (await PlantAsync(gardener, Spot.Greenhouse)).PublicId!.Value;
         _clock.Now += TimeSpan.FromDays(2);
         await Store().RecordCareAsync(plant, CareAction.Water, Guid.NewGuid(), Token);
-        await Store().MoveAsync(plant, Spot.Outdoors, Token);
+        await Store().MoveAsync(plant, Spot.Outdoors, cancellationToken: Token);
         _clock.Now += TimeSpan.FromDays(14);
 
         Assert.False((await Store().CatchUpAsync(plant, Token))!.Plant.IsAlive);
-        Assert.Equal(MoveOutcome.PlantIsDead, (await Store().MoveAsync(plant, Spot.Greenhouse, Token)).Outcome);
+        Assert.Equal(MoveOutcome.PlantIsDead, (await Store().MoveAsync(plant, Spot.Greenhouse, cancellationToken: Token)).Outcome);
         Assert.Equal("frost", (await new GardenStore(database.ConnectionString).FindPlantAsync(gardener, plant, Token))!.CauseOfDeath);
         Assert.Equal("It froze.", await database.ScalarAsync(
             "SELECT body FROM dbo.notice WHERE gardener_id = @gardener AND kind_code = 'died';", ("@gardener", gardener)));

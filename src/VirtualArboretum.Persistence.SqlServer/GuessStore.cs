@@ -70,17 +70,13 @@ public sealed class GuessStore
     public async Task<GuessOutcome> GuessAsync(long gardenerId, Guid plantId, PlantGuess guess, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(guess);
-        if ((await _plants.CatchUpAsync(plantId, cancellationToken)) is null)
-        {
-            return GuessOutcome.NoSuchPlant;
-        }
-
+        await _plants.CatchUpAsync(plantId, cancellationToken);
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
         await using var command = work.Command($"""
             DECLARE @plant bigint, @is_open bit;
 
             SELECT @plant = p.plant_id,
-                   @is_open = IIF(p.is_alive = 1 AND NOT EXISTS (
+                   @is_open = IIF(p.is_alive = 1 AND p.place_code IS NOT NULL AND NOT EXISTS (
                        SELECT 1 FROM dbo.plant_event AS e
                        WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.Milestone}' AND JSON_VALUE(e.detail, '$.code') = 'buds_forming'), 1, 0)
             FROM dbo.plant AS p WITH (UPDLOCK)
@@ -191,7 +187,7 @@ public enum GuessOutcome
     /// <summary>The question already has another answer, which stays.</summary>
     GuessedBefore,
 
-    /// <summary>The first buds have formed, or the plant has died.</summary>
+    /// <summary>The first buds have formed, or the plant has died or was taken out.</summary>
     TooLate,
 
     /// <summary>The gardener has no such plant.</summary>

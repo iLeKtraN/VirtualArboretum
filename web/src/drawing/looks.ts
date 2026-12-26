@@ -1,5 +1,5 @@
 /**
- * What can be seen of a plant, as `GET /api/plant` sends it (`PlantLooks` in the plant core, SPEC §6.1).
+ * What can be seen of a plant, as `GET /api/garden` sends it (`PlantLooks` in the plant core, SPEC §6.1).
  *
  * Counts can have a fraction: 3.4 pairs of leaves are three full pairs and a fourth that is 40% grown.
  */

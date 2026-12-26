@@ -35,6 +35,28 @@ export async function once(button: HTMLButtonElement, work: () => Promise<void>)
   }
 }
 
+/** Leaves the same words alone, so that a screen reader doesn't read them out again. */
+export function setText(element: HTMLElement, text: string): void {
+  if (element.textContent !== text) {
+    element.textContent = text;
+  }
+}
+
+/** Goes to another view, which then says what has just happened. */
+export function go(hash: string, message = ''): void {
+  arrival = message;
+  location.hash = hash;
+}
+
+let arrival = '';
+
+/** What there is to say on arrival, once. */
+export function takeArrival(): string {
+  const message = arrival;
+  arrival = '';
+  return message;
+}
+
 /** Names the browser's tab after what is on show. */
 export function setTitle(heading: string): void {
   document.title = heading === 'Arboretum' ? heading : `${heading} - Arboretum`;
@@ -43,6 +65,8 @@ export function setTitle(heading: string): void {
 /** A part of the page that is on show. */
 export interface View {
   readonly element: HTMLElement;
+  /** Whether it is night in what it shows. Then the page is dark. */
+  readonly isDark?: boolean;
   /** Called when another view takes its place. */
   close?(): void;
 }

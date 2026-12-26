@@ -1,0 +1,169 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using VirtualArboretum.Persistence.SqlServer;
+using VirtualArboretum.Plant.Core.Life;
+
+namespace VirtualArboretum.Api;
+
+/// <summary>Looking at the garden, and planting, caring for, moving and clearing what stands in it (docs/spec/phase-3.md, F1 to F10).</summary>
+internal static class GardenRequests
+{
+    public static void Map(RouteGroupBuilder api)
+    {
+        var garden = api.MapGroup("/garden");
+        garden.MapGet("", GetAllAsync);
+        garden.MapPost("", PlantAsync);
+        garden.MapPost("/care", CareForAllAsync);
+        garden.MapGet("/{id:guid}", GetAsync);
+        garden.MapPost("/{id:guid}/care", CareAsync);
+        garden.MapPost("/{id:guid}/place", MoveAsync);
+        garden.MapDelete("/{id:guid}", ClearAsync);
+    }
+
+    private static async Task<GardenView> GetAllAsync(
+        Gardener gardener, GardenStore garden, PlantStore plants, PlaceStore places, PlantWorld world, SeedShelf shelf, CancellationToken stop)
+    {
+        var visits = new Dictionary<Guid, PlantVisit>();
+        foreach (var plant in await garden.ListGardenAsync(gardener.Id, stop))
+        {
+            if (await plants.CatchUpAsync(plant.PublicId, stop) is { } visit)
+            {
+                visits.Add(plant.PublicId, visit);
+            }
+        }
+
+        // Read again, because a plant can have died on the way here.
+        var standing = (await garden.ListGardenAsync(gardener.Id, stop))
+            .Where(plant => visits.ContainsKey(plant.PublicId))
+            .OrderBy(plant => plant.Place!.Value.Spot)
+            .ThenBy(plant => plant.Place!.Value.Number)
+            .Select(plant => PlantView.Create(plant, visits[plant.PublicId], world.CurrentRules, world.NameTrait, shelf));
+        return new GardenView([.. standing], await places.FindAsync(gardener.Id, stop) is not null);
+    }
+
+    private static async Task<IResult> GetAsync(
+        Guid id, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, SeedShelf shelf, CancellationToken stop) =>
+        await IsInGardenAsync(gardener, garden, id, stop) && await plants.CatchUpAsync(id, stop) is { } visit
+            ? Results.Ok(new StandingPlant(await ViewAsync(gardener, garden, world, shelf, id, visit, stop)))
+            : NoSuchPlant();
+
+    private static async Task<IResult> PlantAsync(
+        PlantRequest request, Gardener gardener, GardenStore garden, PlantStore plants, WeatherWatch weather, PlantWorld world, SeedShelf shelf,
+        CancellationToken stop)
+    {
+        if (!PlantRequests.TryReadName(request.Name, out var name))
+        {
+            return PlantRequests.NameProblem();
+        }
+
+        if (shelf.Find(request.Seed) is not { } seed)
+        {
+            return Results.Problem("There is no such seed.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        if (request.Spot == Spot.Outdoors)
+        {
+            await weather.PrepareAsync(gardener.Id, stop);
+        }
+
+        // Never sent out: it settles whether the plant will have a mutated branch.
+        var randomSeed = BinaryPrimitives.ReadInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(long)));
+        var result = await plants.PlantFounderAsync(
+            gardener.Id, seed.Founder, randomSeed, name, request.Spot, isFromDrawer: seed.Season is not null, request.Number, stop);
+        return result.Outcome switch
+        {
+            PlantingOutcome.PlaceIsTaken => PlaceIsTaken(request.Number),
+            PlantingOutcome.NotInDrawer => Results.Problem("There is no such seed in your drawer.", statusCode: StatusCodes.Status409Conflict),
+            PlantingOutcome.NoPlace => NoPlaceOnMap(),
+            PlantingOutcome.Planted => await GetAsync(result.PublicId!.Value, gardener, garden, plants, world, shelf, stop),
+            _ => throw new InvalidOperationException($"Founder {seed.Founder} is on the shelf but not in the database."),
+        };
+    }
+
+    private static async Task<IResult> CareAsync(
+        Guid id, CareRequest request, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, SeedShelf shelf, CancellationToken stop) =>
+        await IsInGardenAsync(gardener, garden, id, stop) && await plants.RecordCareAsync(id, request.Action, request.RequestId, stop) is { } result
+            ? Results.Ok(new CareAnswer(result.Outcome, await ViewAsync(gardener, garden, world, shelf, id, result.Visit, stop)))
+            : NoSuchPlant();
+
+    private static async Task<IResult> CareForAllAsync(CareRequest request, Gardener gardener, PlantStore plants, CancellationToken stop) =>
+        request.Action is CareAction.Water or CareAction.Feed
+            ? Results.Ok(new CareForAllAnswer(await plants.CareForAllAsync(gardener.Id, request.Action, request.RequestId, stop)))
+            : Results.Problem("Only water and food can be given to all plants at once.", statusCode: StatusCodes.Status400BadRequest);
+
+    private static async Task<IResult> MoveAsync(
+        Guid id, MoveRequest request, Gardener gardener, GardenStore garden, PlantStore plants, WeatherWatch weather, PlantWorld world, SeedShelf shelf,
+        CancellationToken stop)
+    {
+        if (!await IsInGardenAsync(gardener, garden, id, stop))
+        {
+            return NoSuchPlant();
+        }
+
+        // A plant that is in the place asked for may come outdoors in exchange.
+        if (request.Spot == Spot.Outdoors || request.Number is not null)
+        {
+            await weather.PrepareAsync(gardener.Id, stop);
+        }
+
+        var result = await plants.MoveAsync(id, request.Spot, request.Number, stop);
+        return result.Outcome switch
+        {
+            MoveOutcome.NoSuchPlant => NoSuchPlant(),
+            MoveOutcome.NoPlace => NoPlaceOnMap(),
+            MoveOutcome.PlaceIsTaken => PlaceIsTaken(request.Number),
+            _ => Results.Ok(new StandingPlant(await ViewAsync(gardener, garden, world, shelf, id, result.Visit!, stop))), // a dead one shows that it is
+        };
+    }
+
+    private static async Task<IResult> ClearAsync(Guid id, Gardener gardener, GardenStore garden, PlantStore plants, CancellationToken stop) =>
+        await IsInGardenAsync(gardener, garden, id, stop) && await plants.ClearAsync(id, stop) ? Results.NoContent() : NoSuchPlant();
+
+    private static async Task<bool> IsInGardenAsync(Gardener gardener, GardenStore garden, Guid id, CancellationToken stop) =>
+        await garden.FindPlantAsync(gardener.Id, id, stop) is { Place: not null };
+
+    private static IResult NoSuchPlant() => Results.Problem("There is no such plant in your garden.", statusCode: StatusCodes.Status404NotFound);
+
+    private static IResult NoPlaceOnMap() => Results.Problem("Set your place on the map first.", statusCode: StatusCodes.Status409Conflict);
+
+    private static IResult PlaceIsTaken(int? number) => Results.Problem(
+        number is null ? "Every place there is taken." : "That place isn't free.", statusCode: StatusCodes.Status409Conflict);
+
+    private static async Task<PlantView> ViewAsync(
+        Gardener gardener, GardenStore garden, PlantWorld world, SeedShelf shelf, Guid id, PlantVisit visit, CancellationToken stop)
+    {
+        var summary = await garden.FindPlantAsync(gardener.Id, id, stop) ?? throw new InvalidOperationException("The plant has gone.");
+        return PlantView.Create(summary, visit, world.CurrentRules, world.NameTrait, shelf);
+    }
+}
+
+/// <summary>What to plant.</summary>
+/// <param name="Seed">Which founder's seed, by its code. A seasonal one comes from the drawer.</param>
+/// <param name="Name">What to call the plant, or nothing.</param>
+/// <param name="Spot">Where to plant it.</param>
+/// <param name="Number">Which place there, or nothing for the first free one.</param>
+internal sealed record PlantRequest(string Seed, string? Name = null, Spot Spot = Spot.Greenhouse, int? Number = null);
+
+/// <summary>Where to move a plant.</summary>
+/// <param name="Spot">In the greenhouse or outdoors.</param>
+/// <param name="Number">Which place there, or nothing for the first free one. A living plant there comes to where this one was.</param>
+internal sealed record MoveRequest(Spot Spot, int? Number = null);
+
+/// <summary>What the gardener did.</summary>
+/// <param name="Action">The action.</param>
+/// <param name="RequestId">Made up by the page for each tap, so that sending it again doesn't count twice.</param>
+internal sealed record CareRequest(CareAction Action, Guid RequestId);
+
+/// <summary>What stands in the garden, the greenhouse first and then by place.</summary>
+/// <param name="Plants">The plants, dead ones that haven't been cleared included.</param>
+/// <param name="HasPlace">Whether the gardener has set a place on the map, without which nothing can be outdoors.</param>
+internal sealed record GardenView(IReadOnlyList<PlantView> Plants, bool HasPlace);
+
+/// <summary>One plant in the garden.</summary>
+internal sealed record StandingPlant(PlantView Plant);
+
+/// <summary>What came of the care, and the plant after it.</summary>
+internal sealed record CareAnswer(CareOutcome Outcome, PlantView Plant);
+
+/// <summary>How many plants got some.</summary>
+internal sealed record CareForAllAnswer(int Plants);

@@ -38,8 +38,7 @@ public sealed class PlantStore
     }
 
     /// <summary>
-    /// Plants a founder seed, whose life starts at the next step boundary. Refused while the gardener has a living plant
-    /// (ADR 0023): the plant is caught up first, so one that has died since it was last seen doesn't stand in the way.
+    /// Plants a founder seed in a free place, whose life starts at the next step boundary.
     /// </summary>
     /// <param name="gardenerId">Whose plant it is.</param>
     /// <param name="founderCode">Which founder, such as <c>annual-01</c>.</param>
@@ -47,21 +46,23 @@ public sealed class PlantStore
     /// <param name="name">What the gardener calls it, or null.</param>
     /// <param name="spot">Where to plant it. Outdoors needs a place.</param>
     /// <param name="isFromDrawer">Whether it uses up a seed that the gardener has taken (docs/spec/phase-2.md, R28). The oldest goes first.</param>
+    /// <param name="number">Which place in the spot, or null for the first free one.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<PlantingResult> PlantFounderAsync(
         long gardenerId, string founderCode, long randomSeed, string? name = null, Spot spot = Spot.Greenhouse, bool isFromDrawer = false,
-        CancellationToken cancellationToken = default)
+        int? number = null, CancellationToken cancellationToken = default)
     {
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
-        if (await HasLivingPlantAsync(work, gardenerId, cancellationToken))
-        {
-            return new PlantingResult(PlantingOutcome.PlantIsAlive, null);
-        }
-
-        var place = spot == Spot.Outdoors ? await PlaceStore.ReadPlaceOfAsync(work, gardenerId, cancellationToken) : null;
-        if (spot == Spot.Outdoors && place is null)
+        var garden = await LockGardenAsync(work, gardenerId, cancellationToken);
+        var home = spot == Spot.Outdoors ? await PlaceStore.ReadPlaceOfAsync(work, gardenerId, cancellationToken) : null;
+        if (spot == Spot.Outdoors && home is null)
         {
             return new PlantingResult(PlantingOutcome.NoPlace, null);
+        }
+
+        if (FindPlace(garden, spot, number) is not { } place || garden.ContainsKey(place))
+        {
+            return new PlantingResult(PlantingOutcome.PlaceIsTaken, null);
         }
 
         long genomeId;
@@ -92,12 +93,13 @@ public sealed class PlantStore
         await using var insert = work.Command("""
             INSERT dbo.plant
                 (gardener_id, genome_id, name, random_seed, planted_at, stage, is_alive, biological_age_s, state_as_of,
-                 state_format_version, state, next_event_at, next_event_kind, has_sport, rules_version, compression_factor)
+                 state_format_version, state, next_event_at, next_event_kind, has_sport, rules_version, compression_factor, place_code)
             OUTPUT inserted.public_id, inserted.plant_id
             VALUES
                 (@gardener_id, @genome_id, @name, @random_seed, @planted_at, @stage, @is_alive, @biological_age_s, @state_as_of,
-                 @state_format_version, @state, @next_event_at, @next_event_kind, @has_sport, @rules_version, @compression_factor);
+                 @state_format_version, @state, @next_event_at, @next_event_kind, @has_sport, @rules_version, @compression_factor, @place_code);
             """);
+        insert.Parameters.Add("@place_code", SqlDbType.VarChar, 32).Value = place.Code;
         insert.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
         insert.Parameters.Add("@genome_id", SqlDbType.BigInt).Value = genomeId;
         insert.Parameters.Add("@name", SqlDbType.NVarChar, 40).Value = (object?)name ?? DBNull.Value;
@@ -118,9 +120,9 @@ public sealed class PlantStore
             return new PlantingResult(PlantingOutcome.NotInDrawer, null);
         }
 
-        if (place is not null)
+        if (home is not null)
         {
-            await PutAsync(work, plantId, plantedAt, place.Hexagon.Code, now, cancellationToken);
+            await PutAsync(work, plantId, plantedAt, home.Hexagon.Code, now, cancellationToken);
         }
 
         // What happens next depends on the spot, which needs the plant's row first.
@@ -130,11 +132,11 @@ public sealed class PlantStore
         return new PlantingResult(PlantingOutcome.Planted, publicId);
     }
 
-    /// <summary>Brings a plant up to the current step and saves it. Null if there is no such plant.</summary>
+    /// <summary>Brings a plant up to the current step and saves it. Null if there is no such plant in a garden.</summary>
     public async Task<PlantVisit?> CatchUpAsync(Guid publicId, CancellationToken cancellationToken = default)
     {
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
-        if (await LockAsync(work, publicId, cancellationToken) is not { } stored)
+        if (await LockAsync(work, publicId, cancellationToken) is not { Place: not null } stored)
         {
             return null;
         }
@@ -179,7 +181,7 @@ public sealed class PlantStore
         """
         SELECT p.public_id
         FROM dbo.plant AS p
-        WHERE p.is_alive = 1
+        WHERE p.is_alive = 1 AND p.place_code IS NOT NULL
             AND (p.next_event_at <= @now
                 OR (p.state_as_of <= @hour_ago
                     AND (SELECT TOP (1) s.spot_code FROM dbo.plant_spot AS s WHERE s.plant_id = p.plant_id ORDER BY s.since DESC) = 'outdoors'))
@@ -190,15 +192,50 @@ public sealed class PlantStore
         ("@now", Now()),
         ("@hour_ago", Now() - StepGrid.Step));
 
-    /// <summary>Catches a plant up, then records care given now. Null if there is no such plant.</summary>
+    /// <summary>Catches a plant up, then records care given now. Null if there is no such plant in a garden.</summary>
     /// <param name="publicId">The plant.</param>
     /// <param name="action">What the gardener did.</param>
     /// <param name="requestId">Names this request, so that sending it again doesn't count twice.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    public async Task<CareResult?> RecordCareAsync(Guid publicId, CareAction action, Guid requestId, CancellationToken cancellationToken = default)
+    public Task<CareResult?> RecordCareAsync(Guid publicId, CareAction action, Guid requestId, CancellationToken cancellationToken = default) =>
+        RecordCareAsync(publicId, action, requestId, onlyIfRoom: false, cancellationToken);
+
+    /// <summary>
+    /// Waters or feeds every plant in the garden that has room for it, not only the thirsty and hungry ones, so that they
+    /// stay in step (docs/spec/phase-3.md, F5). Returns how many got some.
+    /// </summary>
+    /// <remarks>
+    /// Each plant is a transaction of its own. If it stops halfway, sending the same request again does the rest and
+    /// counts them all.
+    /// </remarks>
+    /// <param name="gardenerId">Whose garden.</param>
+    /// <param name="action">To water or to feed.</param>
+    /// <param name="requestId">Names this request, so that sending it again doesn't count twice.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<int> CareForAllAsync(long gardenerId, CareAction action, Guid requestId, CancellationToken cancellationToken = default)
+    {
+        var plants = await Work.ReadAsync(
+            _connectionString,
+            "SELECT public_id FROM dbo.plant WHERE gardener_id = @gardener_id AND place_code IS NOT NULL AND is_alive = 1 ORDER BY plant_id;",
+            reader => reader.GetGuid(0),
+            cancellationToken,
+            ("@gardener_id", gardenerId));
+
+        var caredFor = 0;
+        foreach (var plant in plants)
+        {
+            var result = await RecordCareAsync(plant, action, requestId, onlyIfRoom: true, cancellationToken);
+            caredFor += result?.Outcome is CareOutcome.Recorded or CareOutcome.AlreadyRecorded ? 1 : 0;
+        }
+
+        return caredFor;
+    }
+
+    private async Task<CareResult?> RecordCareAsync(
+        Guid publicId, CareAction action, Guid requestId, bool onlyIfRoom, CancellationToken cancellationToken)
     {
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
-        if (await LockAsync(work, publicId, cancellationToken) is not { } stored)
+        if (await LockAsync(work, publicId, cancellationToken) is not { Place: not null } stored)
         {
             return null;
         }
@@ -209,6 +246,7 @@ public sealed class PlantStore
             await IsRecordedAsync(work, stored, requestId, cancellationToken) ? CareOutcome.AlreadyRecorded
             : !visit.Plant.IsAlive ? CareOutcome.PlantIsDead
             : visit.Spot.IsResting ? CareOutcome.PlantIsResting
+            : onlyIfRoom && !HasRoom(visit.Seen.State.Needs, action) ? CareOutcome.NoRoom
             : action == CareAction.Touch && !stored.Life.IsFirstTouch(visit.Plant, visit.PendingCare, now, stored.Surroundings.Environment) ? CareOutcome.TouchNotRecorded
             : CareOutcome.Recorded;
 
@@ -229,55 +267,140 @@ public sealed class PlantStore
         return new CareResult(outcome, visit);
     }
 
-    /// <summary>Moves a plant to a spot (R5). It counts from the start of the hour it is made in, as care does.</summary>
-    /// <param name="publicId">The plant.</param>
-    /// <param name="spot">Where to. Outdoors needs a place.</param>
-    /// <param name="cancellationToken">Cancels the request.</param>
-    public async Task<MoveResult> MoveAsync(Guid publicId, Spot spot, CancellationToken cancellationToken = default)
+    // Up to the line where water starts to overflow, and as much food as one feed gives without becoming too much.
+    private bool HasRoom(PlantNeeds needs, CareAction action)
     {
-        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
-        if (await LockAsync(work, publicId, cancellationToken) is not { } stored)
+        var rules = _world.CurrentRules.Needs;
+        return action switch
+        {
+            CareAction.Water => needs.Hydration <= rules.Water.MoistLine,
+            CareAction.Feed => needs.Nutrients + rules.Feed.Amount <= 1,
+            _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Only water and food are for all plants."),
+        };
+    }
+
+    /// <summary>
+    /// Moves a plant to another place (F6). If a living plant is there, the two change places. Between the greenhouse and
+    /// outdoors it counts from the start of the hour it is made in, as care does (R5).
+    /// </summary>
+    /// <param name="publicId">The plant.</param>
+    /// <param name="spot">Where to. Outdoors needs a place on the map.</param>
+    /// <param name="number">Which place there, or null for the first free one, which is its own if it is there already.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<MoveResult> MoveAsync(Guid publicId, Spot spot, int? number = null, CancellationToken cancellationToken = default)
+    {
+        var owner = await Work.ReadAsync(
+            _connectionString,
+            "SELECT gardener_id FROM dbo.plant WHERE public_id = @public_id;",
+            reader => reader.GetInt64(0),
+            cancellationToken,
+            ("@public_id", publicId));
+        if (owner.Count == 0)
         {
             return new MoveResult(MoveOutcome.NoSuchPlant, null);
         }
 
-        var place = spot == Spot.Outdoors ? await PlaceStore.ReadPlaceOfAsync(work, stored.GardenerId, cancellationToken) : null;
-        if (spot == Spot.Outdoors && place is null)
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        var garden = await LockGardenAsync(work, owner[0], cancellationToken);
+        if (await LockAsync(work, publicId, cancellationToken) is not { Place: { } from } stored)
+        {
+            return new MoveResult(MoveOutcome.NoSuchPlant, null);
+        }
+
+        var home = await PlaceStore.ReadPlaceOfAsync(work, stored.GardenerId, cancellationToken);
+        if (spot == Spot.Outdoors && home is null)
         {
             return new MoveResult(MoveOutcome.NoPlace, null);
         }
 
-        var visit = await MoveAsync(work, stored, place?.Hexagon.Code, cancellationToken);
+        if ((number is null && from.Spot == spot ? from : FindPlace(garden, spot, number)) is not { } to)
+        {
+            return new MoveResult(MoveOutcome.PlaceIsTaken, null);
+        }
+
+        // Nothing is saved until both are known to be alive. A plant found dead here is saved the next time it is looked at.
+        var other = to != from && garden.TryGetValue(to, out var otherId) ? await LockAsync(work, otherId, cancellationToken) : null;
+        if (other is not null && !(await MoveAsync(work, other, ZoneOf(from), cancellationToken)).Plant.IsAlive)
+        {
+            return new MoveResult(MoveOutcome.PlaceIsTaken, null);
+        }
+
+        var visit = await MoveAsync(work, stored, ZoneOf(to), cancellationToken);
+        if (!visit.Plant.IsAlive && other is not null)
+        {
+            return new MoveResult(MoveOutcome.PlantIsDead, visit);
+        }
+
+        if (visit.Plant.IsAlive && to != from)
+        {
+            await using var update = work.Command("""
+                UPDATE dbo.plant
+                SET place_code = IIF(plant_id = @plant_id, @to, @from)
+                WHERE plant_id IN (@plant_id, @other_id);
+                """);
+            update.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = stored.PlantId;
+            update.Parameters.Add("@other_id", SqlDbType.BigInt).Value = (object?)other?.PlantId ?? DBNull.Value;
+            update.Parameters.Add("@to", SqlDbType.VarChar, 32).Value = to.Code;
+            update.Parameters.Add("@from", SqlDbType.VarChar, 32).Value = from.Code;
+            await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         await CommitAsync(work, cancellationToken);
         return new MoveResult(visit.Plant.IsAlive ? MoveOutcome.Moved : MoveOutcome.PlantIsDead, visit);
+
+        string? ZoneOf(GardenPlace place) => place.Spot == Spot.Outdoors ? home?.Hexagon.Code : null;
     }
 
     /// <summary>
-    /// Sets a gardener's place. A plant of theirs that is outdoors goes with it from this hour (R4). The hexagon's
+    /// Clears a plant from its place for good, dead or alive (F7, F8). A living one is caught up first and then lives no
+    /// further. False if there is no such plant in a garden.
+    /// </summary>
+    public async Task<bool> ClearAsync(Guid publicId, CancellationToken cancellationToken = default)
+    {
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        if (await LockAsync(work, publicId, cancellationToken) is not { Place: not null } stored)
+        {
+            return false;
+        }
+
+        var now = NoEarlierThanSaved(Now(), stored);
+        await SaveCheckpointAsync(work, stored, await LiveAsync(work, stored, now, cancellationToken), cancellationToken);
+        await using var clear = work.Command("""
+            UPDATE dbo.plant SET place_code = NULL, cleared_at = @now WHERE plant_id = @plant_id;
+
+            UPDATE d
+            SET status_code = 'cancelled', next_attempt_at = NULL
+            FROM dbo.notice_delivery AS d
+            JOIN dbo.notice AS n ON n.notice_id = d.notice_id
+            WHERE d.status_code = 'pending' AND n.plant_id = @plant_id;
+            """);
+        clear.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = stored.PlantId;
+        Work.AddTime(clear, "@now", now);
+        await clear.ExecuteNonQueryAsync(cancellationToken);
+        await CommitAsync(work, cancellationToken);
+        return true;
+    }
+
+    /// <summary>
+    /// Sets a gardener's place. Their plants outdoors go with it from this hour (R4). The hexagon's
     /// climate must be there already.
     /// </summary>
     public async Task SetPlaceAsync(long gardenerId, Hexagon hexagon, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(hexagon);
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
-        var living = await ListLivingAsync(work, gardenerId, cancellationToken);
+        var garden = await LockGardenAsync(work, gardenerId, cancellationToken);
+        foreach (var (_, publicId) in garden.Where(entry => entry.Key.Spot == Spot.Outdoors))
+        {
+            await MoveAsync(work, (await LockAsync(work, publicId, cancellationToken))!, hexagon.Code, cancellationToken);
+        }
 
+        // Last, because a plant that is being caught up elsewhere may have a notice to write for this gardener.
         await using (var update = work.Command("UPDATE dbo.gardener SET zone_code = @zone WHERE gardener_id = @gardener_id;"))
         {
             PlaceStore.AddZone(update, hexagon.Code);
             update.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
             await update.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        foreach (var publicId in living)
-        {
-            var stored = (await LockAsync(work, publicId, cancellationToken))!;
-            var surroundings = await Surroundings.LoadAsync(
-                work, _world, stored.PlantId, stored.Checkpoint.AsOf, stored.Checkpoint.AsOf, cancellationToken);
-            if (surroundings.Spot == Spot.Outdoors)
-            {
-                await MoveAsync(work, stored, hexagon.Code, cancellationToken);
-            }
         }
 
         await CommitAsync(work, cancellationToken);
@@ -371,6 +494,7 @@ public sealed class PlantStore
     {
         long plantId, gardenerId;
         string? name;
+        GardenPlace? place;
         byte[] rowVersion;
         PlantLife life;
         PlantCheckpoint checkpoint;
@@ -379,9 +503,10 @@ public sealed class PlantStore
         await using (var select = work.Command("""
             SELECT p.plant_id, p.row_version, p.random_seed, p.planted_at, p.stage, p.is_alive, p.biological_age_s,
                    p.state_as_of, p.state_format_version, CAST(p.state AS nvarchar(max)), p.has_sport,
-                   g.sequence, g.catalogue_version, p.gardener_id, p.name, p.rested_hours
+                   g.sequence, g.catalogue_version, p.gardener_id, ISNULL(p.name, f.name), p.rested_hours, p.place_code
             FROM dbo.plant AS p WITH (UPDLOCK, ROWLOCK)
             JOIN dbo.genome AS g ON g.genome_id = p.genome_id
+            LEFT JOIN dbo.founder AS f ON f.genome_id = p.genome_id
             WHERE p.public_id = @public_id;
             """))
         {
@@ -395,6 +520,7 @@ public sealed class PlantStore
             plantId = reader.GetInt64(0);
             gardenerId = reader.GetInt64(13);
             name = Work.TextOrNull(reader, 14);
+            place = Work.TextOrNull(reader, 16) is { } code ? GardenPlace.FromCode(code) : null;
             rowVersion = reader.GetFieldValue<byte[]>(1);
             plantedAt = reader.GetDateTimeOffset(3);
             checkpoint = new PlantCheckpoint
@@ -414,7 +540,7 @@ public sealed class PlantStore
         // A separate statement, so that it sees all care saved before this transaction got the lock.
         var isAtStart = checkpoint.AsOf == plantedAt;
         var care = await ReadCareAsync(work, plantId, isAtStart ? DateTimeOffset.MinValue : checkpoint.AsOf, cancellationToken);
-        return new StoredPlant(plantId, gardenerId, name, rowVersion, genome, life, checkpoint, isAtStart, care);
+        return new StoredPlant(plantId, gardenerId, name, place, rowVersion, genome, life, checkpoint, isAtStart, care);
     }
 
     // At or after the checkpoint: care on the boundary itself belongs to the step still to be lived. A plant at its
@@ -512,48 +638,32 @@ public sealed class PlantStore
                 outdoors?.IsForecast(StepGrid.AtOrBefore(now)) == true));
     }
 
-    // Locks the gardener's row, so that two requests can't both find no living plant.
-    private static async Task<List<Guid>> ListLivingAsync(Work work, long gardenerId, CancellationToken cancellationToken)
+    // Reads what stands where. The gardener's row stays locked, so that two requests can't both find the same place free.
+    private static async Task<Dictionary<GardenPlace, Guid>> LockGardenAsync(Work work, long gardenerId, CancellationToken cancellationToken)
     {
         await using var select = work.Command("""
             SELECT gardener_id FROM dbo.gardener WITH (UPDLOCK, ROWLOCK) WHERE gardener_id = @gardener_id;
-            SELECT public_id FROM dbo.plant WHERE gardener_id = @gardener_id AND is_alive = 1;
+            SELECT place_code, public_id FROM dbo.plant WHERE gardener_id = @gardener_id AND place_code IS NOT NULL;
             """);
         select.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
 
-        var living = new List<Guid>();
-        await using (var reader = await select.ExecuteReaderAsync(cancellationToken))
+        var garden = new Dictionary<GardenPlace, Guid>();
+        await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+        await reader.NextResultAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
-            await reader.NextResultAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                living.Add(reader.GetGuid(0));
-            }
+            garden.Add(GardenPlace.FromCode(reader.GetString(0)), reader.GetGuid(1));
         }
 
-        return living;
+        return garden;
     }
 
-    private async Task<bool> HasLivingPlantAsync(Work work, long gardenerId, CancellationToken cancellationToken)
-    {
-        foreach (var publicId in await ListLivingAsync(work, gardenerId, cancellationToken))
-        {
-            var stored = (await LockAsync(work, publicId, cancellationToken))!;
-            var visit = await LiveAsync(work, stored, Now(), cancellationToken);
-            if (visit.Plant.IsAlive)
-            {
-                return true;
-            }
-
-            // Another request may have saved the death between the query and the lock.
-            if (visit.Plant.AsOf != stored.Checkpoint.AsOf)
-            {
-                await SaveCheckpointAsync(work, stored, visit, cancellationToken);
-            }
-        }
-
-        return false;
-    }
+    // The place asked for, whatever is there, or the first free one in the spot. Null if there is none.
+    private static GardenPlace? FindPlace(Dictionary<GardenPlace, Guid> garden, Spot spot, int? number) =>
+        GardenPlace.All
+            .Where(place => place.Spot == spot && (number is null ? !garden.ContainsKey(place) : place.Number == number))
+            .Cast<GardenPlace?>()
+            .FirstOrDefault();
 
     private static async Task<bool> UseTakenSeedAsync(Work work, long gardenerId, string founderCode, long plantId, CancellationToken cancellationToken)
     {
@@ -658,11 +768,12 @@ public sealed class PlantStore
         command.Parameters.Add("@compression_factor", SqlDbType.Float).Value = _world.CompressionFactor;
     }
 
-    /// <summary>A plant as read under the lock.</summary>
+    /// <summary>A plant as read under the lock. Its name is that of its kind if the gardener gave it none. Without a place it was cleared.</summary>
     private sealed record StoredPlant(
         long PlantId,
         long GardenerId,
         string? Name,
+        GardenPlace? Place,
         byte[] RowVersion,
         Genome Genome,
         PlantLife Life,

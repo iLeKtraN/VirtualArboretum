@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.3 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.4 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -9,7 +9,7 @@ Sections marked **TBD** are placeholders. Items marked **(Assumption)** are prop
 ## 1. Scope
 
 ### In scope
-- One living plant at a time, one gardener, one fixed test environment. A new seed can be planted once the plant has died; past plants stay viewable (Colin, 2026-12-24, G15).
+- One living plant at a time, one gardener, one fixed test environment. A new seed can be planted once the plant has died; past plants stay viewable (Colin, 2026-12-24, G15). From Phase 3 a gardener has twelve places (`spec/phase-3.md`).
 - Full life cycle from seed to death (or to seeding).
 - A genome present from the first plant, including fantasy traits.
 - Gardener care actions and the consequences of neglect.
@@ -209,7 +209,7 @@ The plant is drawn by code in the browser, as SVG, in the style of a botanical i
 
 ### 6.1 What the page is told
 
-The server works out what can be seen and sends only that, with `GET /api/plant`. It never sends the genome, the random seed, stress numbers, or a trait before it shows.
+The server works out what can be seen and sends only that, with `GET /api/garden` (`GET /api/plant` before Phase 3). It never sends the genome, the random seed, stress numbers, or a trait before it shows.
 
 | Looks | From |
 | --- | --- |
@@ -318,7 +318,7 @@ A tap that is sent twice counts once. If the plant turns out to have died, the p
 
 - With no living plant, the page offers the founder seeds to choose from. Phase 1 has one.
 - A plant can have a name of up to 40 characters, given when planting or later, and changed or removed at any time. Without one the page says "your plant".
-- A plant that has died stays on the page with its cause of death until a new seed is planted. A living plant can't be thrown away.
+- A plant that has died stays on the page with its cause of death until a new seed is planted. A living plant can't be thrown away. (Phase 3 changed both: a dead plant stays until its place is cleared, and a living one can be taken out; `spec/phase-3.md`, F7 and F8.)
 - Past plants are listed newest first, with their dates, how far they got and what they died of. Each opens its journal.
 
 ### 7.5 Journal
@@ -491,3 +491,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.1 | 2026-12-25 | §1 and §6.4 point to the approved Phase 1b spec; wording only |
 | 1.1.2 | 2026-12-25 | §7.5: the history is now the journal (Phase 1b) |
 | 1.1.3 | 2026-12-25 | §5: the three values Phase 2 adds to the port, which don't change the fixed environment |
+| 1.1.4 | 2026-12-26 | §1, §6.1 and §7.4 say what Phase 3 changed; no change to Phase 1 |

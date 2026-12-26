@@ -14,6 +14,10 @@ namespace VirtualArboretum.Persistence.SqlServer;
 internal sealed record NoticeText(string Kind, string Title, string Body)
 {
     private const string Wilting = "wilting"; // the event is called wilted
+    private const string FrostTitle = "Frost is coming for";
+
+    // Every title about one plant is its name, one of these, and a rest that has none of them.
+    private static readonly (string One, string Many)[] Verbs = [(" needs ", " need "), (" is ", " are "), (" has ", " have ")];
 
     /// <summary>About the arboretum itself (ADR 0027).</summary>
     public const string BackupFailed = "backup_failed";
@@ -53,8 +57,32 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     /// <param name="from">When it starts, by the gardener's clock.</param>
     public static NoticeText Frost(string? plantName, DateTimeOffset from) => new(
         FrostComing,
-        $"Frost is coming for {plantName ?? "your plant"}",
+        $"{FrostTitle} {plantName ?? "your plant"}",
         string.Create(CultureInfo.InvariantCulture, $"It is expected from {from:dddd} at {from:h tt}. The greenhouse is safe."));
+
+    /// <summary>One text for the same news of several plants (docs/spec/phase-3.md, F9).</summary>
+    /// <param name="kind">The code they share.</param>
+    /// <param name="titles">The title of each, one for each plant.</param>
+    /// <param name="body">The body they share.</param>
+    public static NoticeText Together(string kind, IReadOnlyList<string> titles, string body)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(titles.Count, 2);
+        if (kind == FrostComing)
+        {
+            return new NoticeText(kind, $"{FrostTitle} {titles.Count} plants", $"{Names([.. titles.Select(title => title[(FrostTitle.Length + 1)..])])}. {body}");
+        }
+
+        // A plant can be called anything, "Who is it" too, so the verb is the last one in the title.
+        var (verb, plural) = Verbs.MaxBy(pair => titles[0].LastIndexOf(pair.One, StringComparison.Ordinal));
+        var what = titles[0][(titles[0].LastIndexOf(verb, StringComparison.Ordinal) + verb.Length)..];
+        return new NoticeText(
+            kind, $"{titles.Count} plants{plural}{what}", $"{Names([.. titles.Select(title => title[..title.LastIndexOf(verb, StringComparison.Ordinal)])])}.");
+    }
+
+    // At most three by name, or it gets too long for a phone.
+    private static string Names(IReadOnlyList<string> names) => names.Count <= 3
+        ? $"{string.Join(", ", names.SkipLast(1))} and {names[^1]}"
+        : $"{string.Join(", ", names.Take(3))} and {names.Count - 3} more";
 
     /// <summary>The notice for an event, or null for a milestone, which is only told in the history (ADR 0017).</summary>
     /// <param name="item">What happened.</param>

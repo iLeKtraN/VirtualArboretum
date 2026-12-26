@@ -80,14 +80,16 @@ describe('the last look on this device', () => {
     expect(noteLook('a', iso(10), storage)).toBeNull();
     expect(noteLook('a', iso(17), storage)).toEqual({ at: iso(10) });
     expect(noteLook('b', iso(18), storage)).toEqual({ at: null });
+    expect(noteLook('a', iso(24), storage)).toEqual({ at: iso(17) }); // each plant has its own
   });
 
   test('can be missing or spoilt', () => {
     expect(noteLook('a', iso(0), null)).toBeNull();
     const spoilt = keep('nonsense');
-    expect(noteLook('a', iso(0), spoilt)).toBeNull();
+    expect(noteLook('a', iso(0), spoilt)).toEqual({ at: null });
     expect(noteLook('a', iso(7), spoilt)).toEqual({ at: iso(0) });
     expect(noteLook('a', iso(0), keep('{"plantId":"a"}'))).toEqual({ at: null });
+    expect(noteLook('a', iso(7), keep(JSON.stringify({ plantId: 'a', at: iso(0) })))).toEqual({ at: iso(0) }); // as it was kept for one plant
   });
 });
 

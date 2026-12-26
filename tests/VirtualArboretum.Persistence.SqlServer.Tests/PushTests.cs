@@ -101,6 +101,40 @@ public class PushTests(TestDatabase database)
         Assert.Single(await KindsAsync(gardener, "cancelled"));
     }
 
+    // C3. The last one is unnamed, so it goes by its kind.
+    [Fact]
+    public async Task TheSameNewsOfSeveralPlantsIsOneMessage()
+    {
+        var gardener = await database.AddGardenerAsync();
+        await AddDeviceAsync(gardener);
+        await AddDeviceAsync(gardener);
+        var plants = new List<Guid>();
+        foreach (var name in new[] { "Fern", "Who is it", "Moss", null })
+        {
+            plants.Add((await Store().PlantFounderAsync(gardener, "annual-01", 0, name, cancellationToken: Token)).PublicId!.Value);
+        }
+
+        _clock.Now += TimeSpan.FromDays(3);
+        await Task.WhenAll(plants.Select(plant => Store().CatchUpAsync(plant, Token)));
+
+        var messages = new List<PushDelivery>();
+        while (_announced.Reader.TryRead(out var delivery))
+        {
+            if (await Push().TakeAsync(delivery, Token) is { } message)
+            {
+                messages.Add(message);
+                await Push().MarkSentAsync(message, Token);
+            }
+        }
+
+        // Each device hears it once. The list names each plant, and also says that it has sprouted and grows.
+        Assert.Equal(["4 plants need water", "4 plants need water"], messages.Select(message => message.Title));
+        Assert.All(messages, message => Assert.Equal(4, message.Ids.Count));
+        Assert.All(messages, message => Assert.All(["Fern", "Who is it", " and 1 more."], part => Assert.Contains(part, message.Body)));
+        Assert.Empty(await KindsAsync(gardener, "pending"));
+        Assert.Equal(12, (await new NoticeStore(database.ConnectionString).ListAsync(gardener, 100, Token)).Notices.Count);
+    }
+
     [Fact]
     public async Task ADeviceIsKnownByItsEndpoint()
     {

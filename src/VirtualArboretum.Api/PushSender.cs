@@ -17,6 +17,9 @@ internal sealed partial class PushSender(
 
     private static readonly TimeSpan Pause = TimeSpan.FromMinutes(1);
 
+    // Plants are caught up one after another. This lets the same news of several arrive before the first is sent.
+    private static readonly TimeSpan Gathering = TimeSpan.FromSeconds(5);
+
     /// <summary>Sends everything that is due.</summary>
     public async Task SendDueAsync(CancellationToken cancellationToken)
     {
@@ -45,7 +48,13 @@ internal sealed partial class PushSender(
             {
                 while (true)
                 {
-                    await SendAsync(await deliveries.Reader.ReadAsync(either.Token), stoppingToken);
+                    var first = await deliveries.Reader.ReadAsync(either.Token);
+                    await Task.Delay(Gathering, clock, stoppingToken);
+                    await SendAsync(first, stoppingToken);
+                    while (deliveries.Reader.TryRead(out var next))
+                    {
+                        await SendAsync(next, stoppingToken); // does nothing if it went with an earlier one
+                    }
                 }
             }
             catch (OperationCanceledException) when (pause.IsCancellationRequested && !stoppingToken.IsCancellationRequested)
@@ -75,7 +84,7 @@ internal sealed partial class PushSender(
         }
         catch (PushServiceClientException problem) when (problem.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
         {
-            await push.MarkDeviceGoneAsync(id, Describe(problem), cancellationToken);
+            await push.MarkDeviceGoneAsync(delivery, Describe(problem), cancellationToken);
             return;
         }
         catch (Exception problem) when (!cancellationToken.IsCancellationRequested)
@@ -85,11 +94,11 @@ internal sealed partial class PushSender(
             var isGivenUp = isHopeless || delivery.Attempt >= PushStore.MostAttempts;
             var description = Describe(problem);
             LogNotSent(id, delivery.Attempt, isGivenUp, description);
-            await push.MarkProblemAsync(id, description, isGivenUp, cancellationToken);
+            await push.MarkProblemAsync(delivery, description, isGivenUp, cancellationToken);
             return;
         }
 
-        await push.MarkSentAsync(id, cancellationToken);
+        await push.MarkSentAsync(delivery, cancellationToken);
     }
 
     private static PushMessage Write(PushDelivery delivery) => new(JsonSerializer.Serialize(

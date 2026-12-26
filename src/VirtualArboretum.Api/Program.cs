@@ -57,6 +57,8 @@ builder.Services.AddSingleton(services => new PlantStore(connectionString, world
 builder.Services.AddSingleton(services => new NoteStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new GuessStore(
     connectionString, services.GetRequiredService<PlantStore>(), world, services.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton(services => new Herbarium(
+    connectionString, services.GetRequiredService<GardenStore>(), services.GetRequiredService<PlantStore>(), world));
 builder.Services.AddSingleton(services => new PushStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(new NoticeStore(connectionString, hasPush: pushSettings is not null));
 builder.Services.AddSingleton<Gardener>();
@@ -95,8 +97,11 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 PageFiles.Use(app);
 
-// Only what is large. A replay repeats nothing from the request, so compressing it over https gives nothing away.
-app.UseWhen(context => context.Request.Path.Value?.EndsWith("/replay", StringComparison.Ordinal) == true, replay => replay.UseResponseCompression());
+// Only what is large. These repeat nothing from the request, so compressing them over https gives nothing away.
+app.UseWhen(
+    context => context.Request.Path.Value is { } path
+        && (path is "/api/garden" or "/api/herbarium" || path.EndsWith("/replay", StringComparison.Ordinal)),
+    large => large.UseResponseCompression());
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
@@ -104,6 +109,7 @@ app.UseRateLimiter();
 app.MapHealthChecks("/health"); // to anyone, and says no more than one word
 var api = app.MapGroup("/api").RequireAuthorization();
 SignIn.Map(api);
+GardenRequests.Map(api);
 PlantRequests.Map(api);
 PlaceRequests.Map(api);
 SeedRequests.Map(api);

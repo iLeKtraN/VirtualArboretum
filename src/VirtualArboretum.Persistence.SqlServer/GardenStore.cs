@@ -43,6 +43,12 @@ public sealed class GardenStore
             throw new InvalidOperationException("The database has no table for where plants are. Has every migration been applied?");
         }
 
+        if ((await Work.ReadAsync(_connectionString, "SELECT OBJECT_ID('dbo.garden_place');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database has no table for the places in a garden. Has every migration been applied?");
+        }
+
+        await CheckAsync("SELECT code FROM dbo.garden_place;", "places in a garden", GardenPlace.All.Select(place => place.Code));
         await CheckAsync("SELECT code FROM dbo.guess_kind;", "kinds of guesses", GuessStore.KindCodes);
         await CheckAsync("SELECT code FROM dbo.spot;", "spots", SpotCodes.All);
 
@@ -78,21 +84,17 @@ public sealed class GardenStore
     }
 
 
-    /// <summary>The gardener's newest plant, alive or dead, or null if they never planted one.</summary>
-    public async Task<Guid?> FindCurrentPlantAsync(long gardenerId, CancellationToken cancellationToken = default)
-    {
-        var found = await Work.ReadAsync(
-            _connectionString,
-            "SELECT TOP (1) public_id FROM dbo.plant WHERE gardener_id = @gardener_id ORDER BY plant_id DESC;",
-            reader => reader.GetGuid(0),
-            cancellationToken,
-            ("@gardener_id", gardenerId));
-        return found.Count > 0 ? found[0] : null;
-    }
+    /// <summary>The plants in the garden, alive or dead, as last saved.</summary>
+    public Task<List<PlantSummary>> ListGardenAsync(long gardenerId, CancellationToken cancellationToken = default) =>
+        ReadSummariesAsync("p.gardener_id = @gardener_id AND p.place_code IS NOT NULL", cancellationToken, ("@gardener_id", gardenerId));
 
-    /// <summary>The gardener's dead plants, newest first. One that died since it was last seen is not known to be dead yet.</summary>
+    /// <summary>The plants that were cleared from the garden, the last to have lived first.</summary>
     public Task<List<PlantSummary>> ListPastPlantsAsync(long gardenerId, CancellationToken cancellationToken = default) =>
-        ReadSummariesAsync("p.gardener_id = @gardener_id AND p.is_alive = 0", cancellationToken, ("@gardener_id", gardenerId));
+        ReadSummariesAsync("p.gardener_id = @gardener_id AND p.cleared_at IS NOT NULL", cancellationToken, ("@gardener_id", gardenerId));
+
+    /// <summary>Every plant the gardener ever planted, as last saved.</summary>
+    public Task<List<PlantSummary>> ListAllAsync(long gardenerId, CancellationToken cancellationToken = default) =>
+        ReadSummariesAsync("p.gardener_id = @gardener_id", cancellationToken, ("@gardener_id", gardenerId));
 
     /// <summary>One of the gardener's plants as last saved, or null if they have no such plant.</summary>
     public async Task<PlantSummary?> FindPlantAsync(long gardenerId, Guid publicId, CancellationToken cancellationToken = default) =>
@@ -122,7 +124,7 @@ public sealed class GardenStore
     /// </remarks>
     public async Task<IReadOnlyList<HistoryEntry>?> ReadHistoryAsync(long gardenerId, Guid publicId, CancellationToken cancellationToken = default)
     {
-        if (await FindPlantAsync(gardenerId, publicId, cancellationToken) is null)
+        if (await FindPlantAsync(gardenerId, publicId, cancellationToken) is not { } plant)
         {
             return null;
         }
@@ -170,20 +172,23 @@ public sealed class GardenStore
             cancellationToken,
             ("@public_id", publicId));
 
+        HistoryEntry[] end = plant.TakenOutAt is { } takenOutAt ? [new HistoryEntry(takenOutAt, new PlantEvent(takenOutAt, HistoryEntry.TakenOut), null)] : [];
+
         // OrderBy keeps the order of equals, so each log stays in its own order.
-        return [.. moves.Concat(care).Concat(events).OrderBy(entry => StepGrid.AtOrBefore(entry.OccurredAt)).Reverse()];
+        return [.. moves.Concat(care).Concat(events).Concat(end).OrderBy(entry => StepGrid.AtOrBefore(entry.OccurredAt)).Reverse()];
     }
 
     private Task<List<PlantSummary>> ReadSummariesAsync(string where, CancellationToken cancellationToken, params (string Name, object Value)[] parameters) =>
         Work.ReadAsync(
             _connectionString,
             $"""
-            SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause'), p.name, f.code, f.name
+            SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause'), p.name, f.code, f.name,
+                   p.place_code, p.cleared_at
             FROM dbo.plant AS p
             LEFT JOIN dbo.founder AS f ON f.genome_id = p.genome_id
             LEFT JOIN dbo.plant_event AS died ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
             WHERE {where}
-            ORDER BY p.plant_id DESC;
+            ORDER BY ISNULL(died.occurred_at, p.cleared_at) DESC, p.plant_id DESC;
             """,
             reader => new PlantSummary(
                 reader.GetGuid(0),
@@ -194,11 +199,12 @@ public sealed class GardenStore
                 Work.TextOrNull(reader, 5),
                 Work.TextOrNull(reader, 6),
                 Work.TextOrNull(reader, 7),
-                Work.TextOrNull(reader, 8)),
+                Work.TextOrNull(reader, 8),
+                Work.TextOrNull(reader, 9) is { } place ? GardenPlace.FromCode(place) : null,
+                reader.IsDBNull(10) ? null : reader.GetDateTimeOffset(10)),
             cancellationToken,
             parameters);
 }
-
 
 /// <summary>A plant in a list, as last saved.</summary>
 /// <param name="PublicId">Names the plant outside the database.</param>
@@ -210,14 +216,20 @@ public sealed class GardenStore
 /// <param name="Name">What the gardener calls it, or null.</param>
 /// <param name="FounderCode">Which founder it was grown from, or null if from none.</param>
 /// <param name="FounderName">That founder's common name.</param>
+/// <param name="Place">Where it stands, or null once it was cleared.</param>
+/// <param name="ClearedAt">When it was, or null.</param>
 public sealed record PlantSummary(
     Guid PublicId, DateTimeOffset PlantedAt, LifeStage Stage, bool IsAlive, DateTimeOffset? DiedAt, string? CauseOfDeath, string? Name,
-    string? FounderCode, string? FounderName);
+    string? FounderCode, string? FounderName, GardenPlace? Place, DateTimeOffset? ClearedAt)
+{
+    /// <summary>When it was taken out alive, or null.</summary>
+    public DateTimeOffset? TakenOutAt => IsAlive ? ClearedAt : null;
+}
 
 /// <summary>One line of a plant's history: something that happened, or something the gardener did.</summary>
 public sealed record HistoryEntry(DateTimeOffset OccurredAt, PlantEvent? Event, CareAction? Care)
 {
-    /// <summary>The seed was planted in the spot in the detail. Not in the log of events, like the two below.</summary>
+    /// <summary>The seed was planted in the spot in the detail. Not in the log of events, like those below.</summary>
     public const string PlantedIn = "planted_in";
 
     /// <summary>The gardener moved the plant; the detail says to which spot.</summary>
@@ -225,4 +237,7 @@ public sealed record HistoryEntry(DateTimeOffset OccurredAt, PlantEvent? Event, 
 
     /// <summary>The gardener changed their place, and the plant outdoors went with it.</summary>
     public const string PlaceChanged = "place_changed";
+
+    /// <summary>The gardener took the plant out alive.</summary>
+    public const string TakenOut = "taken_out";
 }

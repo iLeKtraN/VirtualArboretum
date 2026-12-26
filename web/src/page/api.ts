@@ -48,6 +48,8 @@ export interface Plant {
   canPrune: { spentFlowers: boolean; damagedGrowth: boolean; branch: boolean };
   discoveries: { code: string; name: string }[];
   spot: Spot;
+  /** Which place there, from 1. */
+  number: number;
   /** When it freezes next, if that is within two days and would harm it. */
   frostAt: string | null;
   /** Null in the greenhouse. */
@@ -57,6 +59,13 @@ export interface Plant {
   looks: Looks;
   diedAt: string | null;
   causeOfDeath: CauseOfDeath | null;
+}
+
+/** What stands in the garden: the greenhouse first, then by place. */
+export interface Garden {
+  plants: Plant[];
+  /** Whether there is a place on the map, without which nothing can be outdoors. */
+  hasPlace: boolean;
 }
 
 /** A place on the map and what is usual there, in °C and millimetres. */
@@ -96,6 +105,23 @@ export interface PastPlant {
   stage: Stage;
   diedAt: string | null;
   causeOfDeath: CauseOfDeath | null;
+  /** When the gardener took it out alive, or null. */
+  takenOutAt: string | null;
+  isInGarden: boolean;
+}
+
+export type SpecimenGroup = 'kind' | 'flower_colour' | 'petal_form' | 'leaf_form' | 'hidden_trait';
+
+/** A pressed plant in the herbarium: the first that showed one thing. */
+export interface Specimen {
+  group: SpecimenGroup;
+  code: string;
+  /** For kinds and traits. */
+  name: string | null;
+  latinName: string | null;
+  seenAt: string;
+  plant: PastPlant;
+  looks: Looks;
 }
 
 export interface HistoryLine {
@@ -207,18 +233,30 @@ export const api = {
   signOut: async (): Promise<void> => {
     await send('DELETE', 'session');
   },
-  getPlant: async (): Promise<Plant | null> => (await read<{ plant: Plant | null }>('GET', 'plant')).plant,
-  plant: async (seed: string, name: string, spot: Spot): Promise<Plant> =>
-    (await read<{ plant: Plant }>('POST', 'plant', { seed, name, spot })).plant,
-  move: async (spot: Spot): Promise<Plant> => (await read<{ plant: Plant }>('POST', 'plant/spot', { spot })).plant,
+  getGarden: () => read<Garden>('GET', 'garden'),
+  getPlant: async (id: string): Promise<Plant> => (await read<{ plant: Plant }>('GET', `garden/${id}`)).plant,
+  /** Without a number it gets the first free place in the spot. */
+  plant: async (seed: string, name: string, spot: Spot, number: number | null): Promise<Plant> =>
+    (await read<{ plant: Plant }>('POST', 'garden', { seed, name, spot, number })).plant,
+  /** Without a number it gets the first free place in the spot. A living plant in that place comes to where this one was. */
+  move: async (id: string, spot: Spot, number: number | null = null): Promise<Plant> =>
+    (await read<{ plant: Plant }>('POST', `garden/${id}/place`, { spot, number })).plant,
+  /** For good, dead or alive. */
+  clear: async (id: string): Promise<void> => {
+    await send('DELETE', `garden/${id}`);
+  },
+  /** Answers how many plants got some. */
+  careForAll: async (action: 'water' | 'feed', requestId: string): Promise<number> =>
+    (await read<{ plants: number }>('POST', 'garden/care', { action, requestId })).plants,
   getPlace: async (): Promise<Place | null> => (await read<{ place: Place | null }>('GET', 'place')).place,
   /** A new hexagon's climate has to be looked up first, which takes a while. */
   setPlace: async (hexagon: string): Promise<Place> => (await read<{ place: Place }>('PUT', 'place', { hexagon }, 60_000)).place,
-  care: (action: CareAction, requestId: string) =>
-    read<{ outcome: CareOutcome; plant: Plant }>('POST', 'plant/care', { action, requestId }),
+  care: (id: string, action: CareAction, requestId: string) =>
+    read<{ outcome: CareOutcome; plant: Plant }>('POST', `garden/${id}/care`, { action, requestId }),
   listSeeds: () => read<Seed[]>('GET', 'seeds'),
   /** Taking it again in the same season changes nothing. */
   takeSeed: (code: string) => read<Seed[]>('POST', `seeds/${code}/take`),
+  getHerbarium: () => read<Specimen[]>('GET', 'herbarium'),
   listPastPlants: () => read<PastPlant[]>('GET', 'plants'),
   getJournal: (id: string) => read<Journal>('GET', `plants/${id}`),
   /** `isExact` is false if the rules have changed since, so that it may differ from what was seen. */

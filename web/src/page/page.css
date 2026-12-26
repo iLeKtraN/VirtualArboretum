@@ -1,6 +1,7 @@
-/* A replay is always by day. */
+/* A replay is always by day. Each picture of the garden has its own time of day. */
 :root,
-.replay {
+.replay,
+.bed {
   color-scheme: light;
   --paper: #f3ecd9;
   --panel: #fbf8ef;
@@ -15,7 +16,7 @@
   --plant-name: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
 }
 
-:root[data-night] {
+[data-night] {
   color-scheme: dark;
   --paper: #1a2440;
   --panel: #111a31;
@@ -727,6 +728,147 @@ textarea {
   align-items: center;
   font-size: 0.9375rem;
   color: var(--soft-ink);
+}
+
+/* The garden: rows of four places. The page is as wide as the plants can use. */
+.garden {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem 0.75rem 3rem;
+}
+
+.garden section,
+.herbarium section {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.garden section > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  align-items: baseline;
+}
+
+.for-all {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.for-all button {
+  flex: 0 1 10rem;
+}
+
+.for-all:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.bed {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 0.75rem;
+  padding: 0.5rem 0;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* Panes of glass. */
+.greenhouse .bed {
+  background:
+    linear-gradient(var(--line) 0 0) 0 38% / 100% 1.5px no-repeat,
+    repeating-linear-gradient(90deg, var(--line) 0 1.5px, transparent 1.5px 12.5%),
+    var(--paper);
+}
+
+.place {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  align-content: start;
+  justify-items: center;
+  min-width: 0;
+  padding: 0 0 0.25rem;
+  border: 0;
+  border-radius: 0;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.place svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.place .name {
+  max-width: 100%;
+  margin-top: 0.35rem;
+  padding: 0 0.2rem;
+  overflow-wrap: anywhere;
+  background: var(--paper);
+}
+
+:is(a, button).place .name {
+  text-decoration: underline;
+}
+
+.place .call {
+  padding: 0 0.2rem;
+  font-weight: 600;
+  color: var(--alarm);
+  background: var(--paper);
+}
+
+/* While choosing where a plant goes, a word such as "Swap" is an offer, not an alarm. */
+:is(.is-free .name, .is-moving .call) {
+  color: var(--action);
+}
+
+.place:focus-visible {
+  outline-offset: -3px;
+}
+
+.rain-over-all {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.herbarium section {
+  gap: 1rem;
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.mounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
+  gap: 1rem;
+  width: 100%;
+}
+
+.mounts svg {
+  height: 11rem;
+}
+
+.mounts figcaption > * {
+  display: block;
+}
+
+.mounts a {
+  color: inherit;
+}
+
+.blank {
+  display: grid;
+  align-content: end;
+  min-height: 12rem;
 }
 
 /* An old sheet of paper, by day and by night. */

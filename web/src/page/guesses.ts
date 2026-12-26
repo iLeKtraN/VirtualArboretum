@@ -18,17 +18,18 @@ const allKinds = Object.keys(kinds) as GuessKind[];
 
 /** Until the first buds form (phase 1b, P12). The server knows best, as the journal can be a little behind. */
 export const canGuess = ({ plant, history }: Journal): boolean =>
-  plant.diedAt === null && plant.stage !== 'flowering' && !history.some(({ kind, detail }) => kind === 'milestone' && detail.code === 'buds_forming');
+  plant.diedAt === null && plant.isInGarden && plant.stage !== 'flowering' && !history.some(({ kind, detail }) => kind === 'milestone' && detail.code === 'buds_forming');
 
 /** A guess, and what came of it once that is known (P15, P17). */
 export function describeGuess(guess: Guess, { plant, history }: Journal, timeline: Timeline | null): string {
   const hasDied = plant.diedAt !== null;
+  const isOver = hasDied || plant.takenOutAt !== null;
   if (guess.kind === 'first_flower') {
     const guessed = localDay(guess.date!);
     const flower = firstFlower(history);
     const words = `You guessed ${formatDate(guessed)}`;
     if (flower === null) {
-      return hasDied ? `${words}. It died before it flowered.` : `${words}.`;
+      return hasDied ? `${words}. It died before it flowered.` : isOver ? `${words}. You took it out before it flowered.` : `${words}.`;
     }
     const off = daysBetween(guessed, flower);
     return off === 0 ? `${words}, and that is the day it opened.` : `${words}. It opened on ${formatDate(flower)}, ${count(Math.abs(off), 'day')} ${off > 0 ? 'later' : 'earlier'}.`;
@@ -36,8 +37,8 @@ export function describeGuess(guess: Guess, { plant, history }: Journal, timelin
 
   const inWords = (value: number): string => (guess.kind === 'greatest_height' ? `${value} cm` : count(value, 'day'));
   const words = `You guessed ${inWords(guess.number!)}`;
-  const result = !hasDied ? null
-    : guess.kind === 'days_lived' ? Math.floor((Date.parse(plant.diedAt!) - Date.parse(plant.plantedAt)) / dayMs)
+  const result = !isOver ? null
+    : guess.kind === 'days_lived' ? !hasDied ? null : Math.floor((Date.parse(plant.diedAt!) - Date.parse(plant.plantedAt)) / dayMs)
     : timeline === null ? null : Math.round(timeline.greatestHeightCm);
   if (result === null) {
     return `${words}.`;
