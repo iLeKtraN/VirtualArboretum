@@ -190,7 +190,7 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
-| 1.2.2 | 2026-12-26 | F25 to F29 built, which completes part 2; no rule changed. How families work is ADR 0036, Decision 6 (6b and 6f chosen by Colin, the rest proposed) and B21 to B27 (proposed) |
+| 1.2.2 | 2026-12-26 | F25 to F29 built, which completes part 2; no rule changed. How families work is ADR 0036, Decision 6 and B21 to B27 |
 | 1.2.1 | 2026-12-26 | F15 and identifying a cross built. Small rules B16 to B20 in ADR 0036; by B19 (Colin) the plant that insects brought the pollen from stays unknown until the cross is identified (F21, F24) |
 | 1.2 | 2026-12-26 | F24: crosses have names of their own, given by the gardener or made up (Colin; ADR 0036, Decision 5). F27 follows it |
 | 1.1.1 | 2026-12-26 | F14 and F16 to F24 built; no rule changed. Small rules B10 to B15 in ADR 0036 |
