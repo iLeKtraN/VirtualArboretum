@@ -2,6 +2,7 @@ import type { Looks, Part } from '../../src/drawing/looks';
 import { variationOf } from '../../src/drawing/variation';
 import { oval } from '../landscape/specimen';
 import { stroke } from '../landscape/ink';
+import { along, architecture, type Axis } from './architecture';
 import { flowerState } from './profiles';
 
 type Pen=CanvasRenderingContext2D;
@@ -12,14 +13,15 @@ const palettes={
   white:['#a88251','#efe1bd','#fffbea','#ffffff'],
 };
 
-function leaf(c:Pen,p:Part,length:number,angle:number,facing:number,age:number,detail:boolean){
+function leaf(c:Pen,p:Part,length:number,angle:number,facing:number,age:number,detail:boolean,curl=0){
   c.save(); c.rotate(angle); c.scale(length,facing*length);
   const cup=p.leafForm==='cupped';
   const w=cup ? .149 : .212;
+  const tip=(cup ? -.24 : .035)+curl;
   const shape=new Path2D();
   shape.moveTo(0,0);
-  shape.bezierCurveTo(.24,-w*1.23,.58,-w*1.59,1,cup ? -.24 : .035);
-  shape.bezierCurveTo(.81,w*.68,.36,w*1.69,0,0);
+  shape.bezierCurveTo(.24,-w*1.23,.58,-w*1.59+curl*.55,1,tip);
+  shape.bezierCurveTo(.81,w*.68+curl*.78,.36,w*1.69,0,0);
   const wash=c.createLinearGradient(.45,-w,.52,w);
   const old=age>.52;
   wash.addColorStop(0,old?'#f1be5b':cup?'#aac066':'#b3cb65');
@@ -30,7 +32,7 @@ function leaf(c:Pen,p:Part,length:number,angle:number,facing:number,age:number,d
   c.clip(shape);
   if(detail){
     for(let i=0;i<14;i++){
-      const x=.05+i*.063, y=cup?-.24*x**4:.035*x*x;
+      const x=.05+i*.063, y=tip*x**3;
       for(const side of [-1,1]){
         stroke(c,'#ebed9744',.009,x,y,x+.108,y+side*w*.37,x+.19,y+side*w*.87);
         for(let j=0;j<p.hairs*6;j++) {
@@ -40,7 +42,7 @@ function leaf(c:Pen,p:Part,length:number,angle:number,facing:number,age:number,d
       }
     }
   }
-  c.beginPath();c.moveTo(0,0);c.bezierCurveTo(.43,0,.69,.017,1,cup?-.24:.035);
+  c.beginPath();c.moveTo(0,0);c.bezierCurveTo(.43,0,.69,.017,1,tip);
   c.strokeStyle='#d9dc8eca';c.lineWidth=.018;c.stroke();
   c.restore();
 }
@@ -93,28 +95,21 @@ function head(c:Pen,l:Looks,i:number,detail:boolean){
 export function drawAnnual(c:Pen,l:Looks,id:string,size:number,time:number,wind:number,wet:number){
   const vary=variationOf(id), detail=size>98;
   const scale=size/320, juvenile=l.leafPairs<2;
-  const lean=vary('lean')*.058, sway=wind*.138;
-  const sag=l.droop+wet*.22;
-  const spine=(u:number)=>({
-    x:320*(lean*u+sway*u*u+.026*sin(5*u+PI*vary('wave'))*u),
-    y:-320*u*(1-sag*.41-sway*sway*.48)
-  });
-  const branch=(x:number,y:number,mx:number,my:number,tx:number,ty:number,width:number)=>{
+  const {stem,nodes,shoots,sag}=architecture(l,id,wind,wet);
+  const branch=([a,b,d,e]:Axis,width:number)=>{
     for(const [shift,r,ink] of [[0,1,'#35452b'],[.07,.7,l.browning>.4?'#976037':'#668039'],[.22,.18,'#e5cf79']] as const){
       const off=shift*width;
-      c.beginPath();c.moveTo(x+off,y);c.quadraticCurveTo(mx+off,my,tx+off,ty);
+      c.beginPath();c.moveTo(a.x+off,a.y);c.bezierCurveTo(b.x+off,b.y,d.x+off,d.y,e.x+off,e.y);
       c.lineWidth=width*r;c.strokeStyle=ink;c.stroke();
     }
   };
   c.save();c.scale(scale,scale);c.lineCap='round';
-  const top=spine(1),middle=spine(.5);
-  middle.x-=sway*84;
-  const root=(u:number)=>({x:2*(1-u)*u*middle.x+u*u*top.x,y:u*top.y});
-  branch(0,0,middle.x,middle.y,top.x,top.y,juvenile?14:7);
+  const top=stem[3];
+  branch(stem,juvenile?14:7);
   const pairCount=Math.ceil(l.leafPairs);
   if(!pairCount){
     for(const side of [-1,1]){
-      c.save();c.translate(top.x,top.y);c.scale(side,1);c.rotate(-.49+vary('cotyledon'+side)*.1);
+      c.save();c.translate(top.x,top.y);c.scale(side,1);c.rotate(-.49+vary('cotyledon'+side)*.24);
       const wash=c.createLinearGradient(0,-56,0,56);
       wash.addColorStop(0,'#bace69');wash.addColorStop(.5,'#89a950');wash.addColorStop(1,'#416c3b');
       c.fillStyle=wash;c.beginPath();c.ellipse(79,0,81,49,0,0,2*PI);c.fill();
@@ -123,45 +118,58 @@ export function drawAnnual(c:Pen,l:Looks,id:string,size:number,time:number,wind:
   }
   for(let i=0;i<pairCount;i++){
     if(i<l.fallenLeafPairs) continue;
-    const u=.115+.68*i/Math.max(1.6,pairCount-1);
-    const start=root(u);
-    for(const side of [-1,1]){
-      const v=vary('leaf '+i+' '+side+' angle');
+    const {u,point,blades}=nodes[i]!;
+    for(const {side,length,angle,facing,curl} of blades){
       const flutter=wind*sin(time*4+i+side)*.11;
-      const len=(juvenile?131:96)*(1+v*.15-u*.26)*(i%2 ? .78:1)*Math.min(1,l.leafPairs-i);
-      c.save();c.translate(start.x,start.y);c.scale(side,1);
-      leaf(c,l.plant,len,-.23-u*.45+v*.23+flutter+sag,1,l.browning*(1.62-u),detail);
+      c.save();c.translate(point.x,point.y);c.scale(side,1);
+      leaf(c,l.plant,length,angle+flutter,facing,l.browning*(1.62-u),detail,curl);
       c.restore();
     }
   }
   if(pairCount && !l.flowers.buds){
     for(const side of [-1,1]){
       c.save();c.translate(top.x,top.y);c.scale(side,1);
-      leaf(c,l.plant,juvenile?51:34,-.88+side*.14,1,0,detail);c.restore();
+      leaf(c,l.plant,(juvenile?51:34)*(1+vary('terminal'+side)*.23),-.88+side*.24+vary('tip')*.21,1,0,detail);c.restore();
     }
   }
-  const points=[top];
-  for(let i=0;i<l.sideShoots;i++){
-    const side=i%2?1:-1;
-    const u=.21+i*.104;
-    const base=root(u), v=vary('shoot'+i);
-    const x=top.x*.75+side*(109-17*Math.floor(i/2)+v*7);
-    const rise=[133,117,59,51,89][i]??65;
-    const y=top.y+rise+v*8+sag*54;
-    branch(base.x,base.y,x,base.y-38,x,y,4.2);
-    points.push({x,y});
+  const axes=[stem];
+  for(const [i,{axis,side}] of shoots.entries()){
+    branch(axis,4.2);
+    axes.push(axis);
     for(const sign of [-1,1]){
-      c.save();c.translate(x+(base.x-x)*.0625,y*.5625+(base.y-38)*.375+base.y*.0625);c.scale(sign,1);
-      leaf(c,l.plant,43+v*6,-.62+v*.16+sag,1,l.browning,detail);c.restore();
+      const key='lateral '+i+' '+sign;
+      const {x,y}=along(axis,.54+.19*vary(key+' node'));
+      c.save();c.translate(x,y);c.scale(sign,1);
+      const length=(sign===side?36:46)+vary(key+' length')*11;
+      leaf(c,l.plant,length,-.68+vary(key+' angle')*.44+sag,.87+.24*vary(key+' roll'),l.browning,detail,.14*vary(key+' curl'));
+      c.restore();
+    }
+    if(!l.flowers.buds){
+      // Unopened shoot tips carry two unequal, still unfolding blades.
+      const tip=axis[3], neck=along(axis,.82);
+      const tilt=Math.atan2(tip.x-neck.x,neck.y-tip.y)*.56;
+      c.save();c.translate(tip.x,tip.y);c.rotate(tilt);
+      for(const sign of [-1,1]){
+        c.save();c.scale(sign,1);
+        leaf(c,l.plant,25+10*vary('tip length '+i+sign),-.87+.26*vary('tip angle '+i+sign),.86,0,detail);
+        c.restore();
+      }
+      c.restore();
     }
   }
   const blooms:{x:number;y:number}[]=[];
   const heads:{x:number;y:number}[]=[];
   for(let i=0;i<l.flowers.buds;i++){
-    let {x,y}=points[i%points.length]!;
-    if(i>=points.length){
-      const tx=x+(x>top.x?-1:1)*(i===points.length?25:54),ty=y+55;
-      branch(x,y+17,tx,y+33,tx,ty,3.5);x=tx;y=ty;
+    const axis=axes[i%axes.length]!;
+    let {x,y}=axis[3];
+    if(i>=axes.length){
+      const leader=i%axes.length===0;
+      const tx=leader ? x-Math.sign(vary('tilt'))*39 : x-(shoots[i%axes.length-1]?.side??1)*54;
+      const ty=y+(leader?56:47);
+      const base=along(axis,leader ? .62 : .24);
+      const lift=Math.min(29,Math.abs(ty-base.y)*.42);
+      branch([base,{x:base.x+(tx-base.x)*.6,y:base.y-lift*.42},{x:tx,y:ty+lift},{x:tx,y:ty}],3.5);
+      x=tx;y=ty;
     }
     heads.push({x,y});
   }
