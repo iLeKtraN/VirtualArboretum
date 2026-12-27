@@ -3,6 +3,7 @@ import { drawPlantAlone } from '../drawing/plant';
 import { drawWeather, showsFrost, showsRain } from '../drawing/weather';
 import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type Garden, type Plant, type Spot } from './api';
 import { go, make, once, setText, type View } from './html';
+import { icon } from './icons';
 import { More, weatherCredits } from './more';
 import { describeCall, describeCareForAll, describeWeather, labelOf, notIdentified, pressedStages, spots, stages } from './words';
 
@@ -36,15 +37,48 @@ export class GardenView implements View {
     this.more = moving === null ? new More(onSignedOut, (error) => this.fail(error)) : null;
     this.element = make('main', { class: moving === null ? 'garden' : 'garden is-moving' },
       make('header', { class: 'garden-head' }, make('h1', {}, moving === null ? 'Garden' : `Where should ${labelOf(moving)} go?`),
-        moving === null ? this.switcher() : ''),
+        moving === null ? this.switcher() : '', this.more?.menu() ?? ''),
       moving === null ? '' : make('p', {}, 'Choose a free place, or another plant to change places with. ', make('a', { href: `#at-${moving.id}` }, 'Leave it where it is')),
       this.status,
-      this.beds.outdoors.element, this.beds.greenhouse.element,
-      moving === null ? make('div', { class: 'for-all' }, this.waterAll, this.feedAll) : '',
-      this.more?.element ?? '');
+      ...this.scenes(),
+      moving === null ? make('div', { class: 'for-all' }, this.waterAll, this.feedAll) : '');
+    this.waterAll.prepend(icon('water'));
+    this.feedAll.prepend(icon('feed'));
     this.element.classList.toggle('natural', moving === null && !collection);
     this.show(garden);
     void this.more?.countUnread();
+  }
+
+  /** Native scrolling handles touch gestures, keyboard focus and cancelled taps.
+   * Only the two scenes scroll. Both care buttons still act on the entire garden. */
+  private scenes(): HTMLElement[] {
+    const { outdoors, greenhouse } = this.beds;
+    if (this.moving) {
+      return [outdoors.element, greenhouse.element];
+    }
+
+    const track = make('div', { class: 'scenes' }, outdoors.element, greenhouse.element);
+    const picker = make('div', { class: 'scene-picker', role: 'group', 'aria-label': 'Garden area' });
+    const choices = (['outdoors', 'greenhouse'] as const).map((spot, index) => {
+      const panel = this.beds[spot].element;
+      panel.id = `scene-${spot}`;
+      const button = make('button', {
+        type: 'button', 'aria-controls': panel.id, 'aria-pressed': String(index === 0),
+        onclick: () => track.scrollTo({ left: index * track.clientWidth }),
+      }, icon(index === 0 ? 'sun' : 'house'), index === 0 ? 'Outdoors' : 'Greenhouse');
+      picker.append(button);
+      return button;
+    });
+    let selected = 0;
+    track.addEventListener('scroll', () => {
+      const active = track.scrollLeft > track.clientWidth / 2 ? 1 : 0;
+      if (selected === active) {
+        return;
+      }
+      selected = active;
+      choices.forEach((button, index) => button.setAttribute('aria-pressed', String(index === active)));
+    });
+    return [picker, outdoors.report, track];
   }
 
   private switcher(): HTMLElement {
@@ -180,23 +214,29 @@ interface Place {
 /** The picture of one spot: rows of four places, in its own weather and time of day. */
 class Bed {
   readonly element: HTMLElement;
-  private readonly weather = make('p', { class: 'weather' });
+  private readonly weather = make('span');
+  readonly report = make('button', { class: 'weather', type: 'button', popovertarget: 'weather-source', hidden: true },
+    icon('weather'), this.weather, icon('info'));
   private readonly picture = make('div', { class: 'bed' });
-  private readonly credits = make('div');
+  private readonly credits = make('div', { id: 'weather-source', popover: 'auto' });
   private shown = '';
 
   constructor(private readonly spot: Spot) {
     this.element = make('section', { class: spot, 'aria-label': spots[spot] },
-      make('header', {}, make('h2', {}, spot === 'outdoors' ? 'Outdoors' : 'Greenhouse'), this.weather), this.picture, this.credits);
+      make('header', {}, make('h2', {}, spot === 'outdoors' ? 'Outdoors' : 'Greenhouse'),
+        ...(spot === 'outdoors' ? [this.report, this.credits] : [])), this.picture);
   }
 
   show({ plants, hasPlace }: Garden, fill: (number: number, plant: Plant | null) => Place): void {
     const here = plants.filter(({ spot }) => spot === this.spot);
     const weather = here.find((plant) => plant.weather !== null)?.weather ?? null;
     setText(this.weather, weather === null ? '' : describeWeather(weather));
+    this.report.setAttribute('aria-label', `Outdoors, ${this.weather.textContent}. Weather source`);
+    this.report.hidden = weather === null;
     this.credits.replaceChildren(weather === null ? '' : weatherCredits(weather.isReal));
     if (this.spot === 'outdoors' && !hasPlace) {
-      this.picture.className = '';
+      this.shown = '';
+      this.picture.className = 'unplaced';
       this.picture.replaceChildren(make('p', {}, 'With the real sun and weather of your place. ', make('a', { href: '#place' }, 'Set your place'), ' to plant outdoors.'));
       return;
     }
@@ -233,8 +273,10 @@ class Bed {
     const shapes = this.spot === 'outdoors' ? `<g class="soil">${ground}</g>` : ground;
     const specimen = plant ? drawPlantAlone(plant.looks, plant.id, night, showsFrost(weather)) : '';
     const frost = showsFrost(weather) ? drawWeather(weather, night) : '';
+    const drawing = svg(placeFrame, shapes + specimen + frost);
+    drawing.setAttribute('preserveAspectRatio', 'xMidYMax meet');
     const inside = [
-      svg(placeFrame, shapes + specimen + frost),
+      drawing,
       make('span', { class: 'name' }, name), ' ',
       plant?.stage === 'seed' && !call ? make('span', { class: 'seed-marker', 'aria-hidden': 'true' }, pressedStages.seed) : '',
       make('span', { class: isOffer ? 'call is-offer' : 'call' }, call), ' ',

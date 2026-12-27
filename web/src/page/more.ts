@@ -1,10 +1,12 @@
 import { api } from './api';
 import { make, setText } from './html';
+import { icon } from './icons';
 
-/** The links at the end of the garden's and the plant's page, with how many notices are new. */
+/** Shared destinations, shown in a popover in the garden and inline elsewhere. */
 export class More {
   readonly element: HTMLElement;
-  private readonly notices = make('a', { href: '#notices' }, 'Notices');
+  private readonly label = make('span', {}, 'Notices');
+  private readonly notices = make('a', { href: '#notices' }, icon('notices'), this.label);
 
   constructor(onSignedOut: () => void, onProblem: (error: unknown) => void, ...first: HTMLElement[]) {
     const signOut = async (): Promise<void> => {
@@ -15,15 +17,30 @@ export class More {
         onProblem(error);
       }
     };
-    this.element = make('nav', { 'aria-label': 'More' }, this.notices, ...first,
-      make('a', { href: '#herbarium' }, 'Herbarium'), make('a', { href: '#seeds' }, 'Seed shelf'), make('a', { href: '#past' }, 'Past plants'),
-      make('a', { href: '#place' }, 'Your place'), make('button', { type: 'button', class: 'quiet', onclick: () => void signOut() }, 'Sign out'));
+    this.element = make('nav', { class: 'destinations', 'aria-label': 'More' }, this.notices, ...first,
+      make('a', { href: '#herbarium' }, icon('herbarium'), 'Herbarium'), make('a', { href: '#seeds' }, icon('seeds'), 'Seed shelf'),
+      make('a', { href: '#past' }, icon('past'), 'Past plants'), make('a', { href: '#place' }, icon('place'), 'Your place'),
+      make('button', { type: 'button', class: 'quiet', onclick: () => void signOut() }, icon('exit'), 'Sign out'));
+  }
+
+  menu(): HTMLElement {
+    this.element.popover = 'auto';
+    this.element.id = 'garden-menu';
+    const trigger = make('button', { type: 'button', class: 'menu-button', 'aria-label': 'More',
+      popovertarget: this.element.id }, icon('menu'));
+    this.element.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('a,button')) {
+        this.element.hidePopover();
+        trigger.focus({ preventScroll: true });
+      }
+    });
+    return make('div', { class: 'menu' }, trigger, this.element);
   }
 
   async countUnread(): Promise<void> {
     try {
       const { unread } = await api.listNotices();
-      setText(this.notices, unread === 0 ? 'Notices' : `Notices (${unread} new)`);
+      setText(this.label, unread === 0 ? 'Notices' : `Notices (${unread} new)`);
       this.notices.toggleAttribute('data-has-new', unread > 0);
     } catch {
       // The count can wait a minute. If something is wrong, asking for the plants says so.
