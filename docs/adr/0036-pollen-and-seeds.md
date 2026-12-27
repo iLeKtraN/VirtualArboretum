@@ -1,6 +1,6 @@
 # 0036. Pollen, insects and seeds
 
-Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1A, 2A, 3B, 4B with the gene of C1, B1 to B9; then 5a A, 5b A, 5c D and B10 to B15; then B16 to B20). Of Decision 6, Colin chose 6b A with a count and 6f C the same day; the rest and B21 to B27 are proposed
+Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1A, 2A, 3B, 4B with the gene of C1, B1 to B9; then 5a A, 5b A, 5c D and B10 to B15; then B16 to B20; then 6a A, 6b A with a count, 6c A, 6d A, 6e A, 6f C and B21 to B27)
 
 The Phase 3 spec (`docs/spec/phase-3.md`, F14 to F29) says what breeding does. This asks how it is worked out and kept, and two things the spec left open: how busy the insects are, and how often a plant pollinates itself. Decisions 1 to 3 weren't built when this was written. How a seed gets its genes is built (the last section), because the spec had settled it.
 
@@ -121,9 +121,9 @@ Colin asked for the names and 5c D came from Colin. 5a A and 5b A were accepted 
 | `plant` gains | The pollination it came from, so that its kind is read without touching other plants' rows |
 | `pollination_way`, `flower_colour` | Lookups. `guess_kind` gains the flower colour |
 
-## Decision 6. How families work (6b and 6f settled, the rest proposed)
+## Decision 6. How families work (accepted 2026-12-26)
 
-Built so that it can be tried: 6b and 6f as Colin chose them on 2026-12-26, the others as recommended. The spec (F25 to F29) says a line can be named once two generations in a row, with at least five flowered plants in each, look the same in colour, petals, leaves and hidden traits. It left these six points open.
+Colin chose 6b A with a count and 6f C, and accepted the others as recommended. The spec (F25 to F29) says a line can be named once two generations in a row, with at least five flowered plants in each, look the same in colour, petals, leaves and hidden traits. It left these six points open.
 
 | Question | Options | For | Against |
 | --- | --- | --- | --- |
