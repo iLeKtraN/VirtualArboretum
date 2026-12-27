@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.34 · Draft · Phases 1 to 3
+Version 0.35 · Draft · Phases 1 to 3
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -108,6 +108,10 @@ public sealed record EnvironmentSnapshot
     public required double Evaporation { get; init; }          // 1.0 = normal
     public required double SoilNutrients { get; init; }        // 0 barren, 1 rich
     public required bool InFloweringSeason { get; init; }
+    public double RainMillimetres { get; init; }               // these from Phase 2 on
+    public bool IsFreezing { get; init; }
+    public bool SeedsMaySprout { get; init; }                  // true unless said otherwise
+    public double? TenDayTemperature { get; init; }            // °C, null where there is no weather (ADR 0037)
 
     public bool IsDaylight => SunAzimuthDegrees is not null;
 }

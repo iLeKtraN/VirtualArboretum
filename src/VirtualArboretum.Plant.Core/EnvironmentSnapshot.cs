@@ -36,6 +36,18 @@ public sealed record EnvironmentSnapshot
     /// <summary>Whether it is cold enough to harm a plant.</summary>
     public bool IsFreezing { get; init; }
 
+    /// <summary>
+    /// The mean temperature in °C of the ten whole days before this one, -100 to 100, by which plants of several years
+    /// rest and wake. Null where there is no weather.
+    /// </summary>
+    public double? TenDayTemperature
+    {
+        get;
+        init => field = value is null or (>= -100 and <= 100)
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(TenDayTemperature), value, "Must be from -100 to 100.");
+    }
+
     /// <summary>Whether a planted seed may start its life, or rests until its season comes.</summary>
     public bool SeedsMaySprout { get; init; } = true;
 

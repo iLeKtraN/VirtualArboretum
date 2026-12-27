@@ -107,6 +107,50 @@ public sealed class InheritanceTests
         Assert.InRange(heights.Min(), 150 - (3 * 6.5m) - 1, 149);
     }
 
+    // A few days more or less would mean nothing to a plant that takes three years to flower (ADR 0037).
+    [Fact]
+    public void ANudgeOfAShrubsTimesIsAShareOfThem()
+    {
+        var shrub = TestShrub.Founder;
+        var catalogue = TestShrub.Catalogue;
+        var changed = Enumerable.Range(0, Many)
+            .Select(number => (int)Phenotype.Express(Inheritance.Cross(shrub, shrub, catalogue, number)).GetValue("MAT"))
+            .Where(days => days is not (1060 or 1080 or 1100)) // what it gets without a change
+            .ToList();
+
+        AssertShare(0.01, changed.Count);
+        Assert.InRange(changed.Max(), 1110, 1160);
+        Assert.InRange(changed.Min(), 1000, 1050);
+    }
+
+    [Fact]
+    public void TheNextCatalogueBreedsAnnualsAsThisOneDoes()
+    {
+        var kinds = Array.ConvertAll(Kinds, TestGenetics.Kind);
+        for (var number = 0; number < 5_000; number++)
+        {
+            var (one, other) = (kinds[number % 7], kinds[number / 7 % 7]);
+            var now = Inheritance.Cross(one, other, Catalogue, number);
+            var next = Inheritance.Cross(one, other, TestShrub.Catalogue, number);
+            Assert.Equal(now.CanonicalText.Replace(" C2", " C3"), next.CanonicalText);
+        }
+    }
+
+    [Fact]
+    public void AShrubPassesOnWhatItHides()
+    {
+        var shrub = Phenotype.Express(TestShrub.Founder);
+        Assert.Empty(shrub.Traits);
+        Assert.Equal(("W", "S", "F", true), (shrub.GetAllele("FLC").Symbol, shrub.GetAllele("FLD").Symbol, shrub.GetAllele("LFC").Symbol, shrub.AcceptsOwnPollen));
+
+        var seeds = Enumerable.Range(0, Many)
+            .Select(number => Phenotype.Express(Inheritance.Cross(TestShrub.Founder, TestShrub.Founder, TestShrub.Catalogue, number))).ToList();
+        AssertShare(0.25, seeds.Count(seed => seed.GetAllele("FLD").Symbol == "d"));
+        AssertShare(0.25, seeds.Count(seed => seed.GetAllele("LFC").Symbol == "c"));
+        AssertShare(0.25, seeds.Count(seed => !seed.AcceptsOwnPollen));
+        Assert.All(seeds, seed => Assert.Equal("s", seed.GetAllele("GF").Symbol));
+    }
+
     [Fact]
     public void StickyTrapsAreRareAmongFirstAnnualsOwnSeedlings()
     {

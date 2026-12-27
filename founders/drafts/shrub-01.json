@@ -1,0 +1,11 @@
+{
+  "code": "shrub-01",
+  "name": "Winterwake",
+  "sort_order": 80,
+  "description": "First shrub: white single flowers, flat leaves, several years old. Hidden: double flowers, cupped leaves and one copy of rejecting its own pollen (ADR 0037).",
+  "catalogue_version": 3,
+  "strands": [
+    "PACE=3.20 GF=s MAT=1060 LONG=20500 HGT=125 VIG=0.55 DRT=0.70 NUT=0.45 FLC=W FLD=S LFC=F GLD=G TRI=0.18 LUM=0 LUMH=0.50 LUMI=0.45 LUMP=s MIM=0 MIMF=0.35 TCH=0 TCHS=0.40 NFR=0 NFRI=0.55 MOOD=0 MOODH=0.30 THN=0 THNL=0.50 IRI=0 IRII=0.45 XSP=0 XSPH=0.40 MNB=0 RES=0 FRS=0 FRSD=0.60 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=S FRM=N STF=S RBL1=B RBL2=B SLF=A",
+    "PACE=3.20 GF=s MAT=1100 LONG=19500 HGT=135 VIG=0.55 DRT=0.70 NUT=0.45 FLC=W FLD=d LFC=c GLD=G TRI=0.22 LUM=0 LUMH=0.70 LUMI=0.55 LUMP=s MIM=0 MIMF=0.45 TCH=0 TCHS=0.50 NFR=0 NFRI=0.65 MOOD=0 MOODH=0.60 THN=0 THNL=0.55 IRI=0 IRII=0.55 XSP=0 XSPH=0.60 MNB=0 RES=0 FRS=0 FRSD=0.45 WRN=0 ANT=0 SUN1=S SUN2=S PODA=N PODD=S FRM=N STF=S RBL1=B RBL2=B SLF=r"
+  ]
+}

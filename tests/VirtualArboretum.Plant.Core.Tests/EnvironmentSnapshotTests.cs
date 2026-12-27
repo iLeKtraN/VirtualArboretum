@@ -54,6 +54,13 @@ public class EnvironmentSnapshotTests
     public void SoilNutrientsOutOfRangeAreRefused(double value) =>
         AssertRefused(nameof(EnvironmentSnapshot.SoilNutrients), () => Valid with { SoilNutrients = value });
 
+    [Theory]
+    [InlineData(-100.1)]
+    [InlineData(100.1)]
+    [InlineData(double.NaN)]
+    public void TenDayTemperatureOutOfRangeIsRefused(double value) =>
+        AssertRefused(nameof(EnvironmentSnapshot.TenDayTemperature), () => Valid with { TenDayTemperature = value });
+
     private static void AssertRefused(string property, Func<EnvironmentSnapshot> create) =>
         Assert.Throws<ArgumentOutOfRangeException>(property, () => { _ = create(); });
 }

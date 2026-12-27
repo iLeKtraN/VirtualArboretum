@@ -22,7 +22,7 @@ internal sealed class TestLife
         Now = _life.Start();
     }
 
-    public static string RulesJson { get; } = ReadRules(2);
+    public static string RulesJson { get; } = ReadRules(3);
 
     /// <summary>The rules as they are, with every plant a little different.</summary>
     public static CoreRules RealRules { get; } = CoreRules.Parse(RulesJson);

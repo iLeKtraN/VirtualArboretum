@@ -22,8 +22,9 @@ public sealed record CoreRules(
     IReadOnlyDictionary<string, GrowthFormRules> GrowthForms,
     OutdoorRules? Outdoors = null)
 {
-    // Format 2 adds the lines for a plant outdoors: rain, frost and the weather's part in drying (ADR 0030).
-    private const int NewestFormatVersion = 2;
+    // Format 2 adds the lines for a plant outdoors: rain, frost and the weather's part in drying (ADR 0030). Format 3 adds
+    // what a growth form can have of its own, which a shrub needs (ADR 0037).
+    private const int NewestFormatVersion = 3;
 
     // Strict, as for the plant state: a misspelt or missing number must never fall back to zero.
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerOptions.Strict)
@@ -83,12 +84,28 @@ public sealed record CoreRules(
             Require(shares.All(share => share.Of is "MAT" or "LONG" && share.Share > 0), $"growth form {code}: a stage share must be a positive share of MAT or LONG");
 
             // Otherwise the plant would not flower at MAT or live for LONG after it.
-            Require(shares.GroupBy(share => share.Of).All(group => Math.Abs(group.Sum(share => share.Share) - 1) < 1e-9),
-                $"growth form {code}: the shares of each gene must add up to 1");
+            if (form.Perennial is { } perennial)
+            {
+                Require(FormatVersion >= 3, $"growth form {code}: perennial belongs to format version 3");
+                Require(shares.SkipLast(1).Append(perennial.LeavesBetween).All(share => share is { Of: "MAT", Share: > 0 }) && AddUp(shares.Take(3)),
+                    $"growth form {code}: every stage but the last must be a share of MAT, and those before the first flower must add up to 1");
+                Require(shares[^1] is { Of: "LONG", Share: < 1 }, $"growth form {code}: its last stage must be a part of LONG");
+                Require(perennial is { DryingFactor: > 0, StressRiseFactor: > 0, SpentFlowersPerBiologicalDay: > 0, FrostStressLimit: > 0 and < 1 },
+                    $"growth form {code}: a number of the perennial is out of range");
+                Require(perennial.Rest.SleepsBelow < perennial.Rest.WakesAbove && perennial.Rest.DryingFactor is >= 0 and <= 1,
+                    $"growth form {code}: it must fall asleep at a lower temperature than it wakes at, and dry no faster asleep");
+            }
+            else
+            {
+                Require(shares.GroupBy(share => share.Of).All(AddUp), $"growth form {code}: the shares of each gene must add up to 1");
+            }
+
             Require(form.Milestones.All(milestone => milestone.Code.Length > 0 && milestone.At is > 0 and < 1), $"growth form {code}: a milestone must have a code and lie inside its stage");
             Require(form.Milestones.DistinctBy(milestone => milestone.Code).Count() == form.Milestones.Count, $"growth form {code}: a milestone is repeated");
         }
     }
+
+    private static bool AddUp(IEnumerable<StageShare> shares) => Math.Abs(shares.Sum(share => share.Share) - 1) < 1e-9;
 
     private static void Require(bool condition, string problem)
     {
@@ -192,11 +209,38 @@ public sealed record SportRules(double CompletesTraitShare);
 public sealed record IndividualityRules(double Spread);
 
 /// <summary>What differs between annuals, shrubs and trees.</summary>
+/// <param name="NutrientUsePerBiologicalDay">How much food growth takes.</param>
+/// <param name="DeadheadCap">The most that cutting spent flowers can lengthen a flowering, as a share of it.</param>
+/// <param name="StageShares">The length of each stage.</param>
+/// <param name="Milestones">Visible steps on the way.</param>
+/// <param name="Perennial">What a plant of several years has of its own. Left out, the plant flowers once and then ages.</param>
 public sealed record GrowthFormRules(
     NutrientUseRules NutrientUsePerBiologicalDay,
     double DeadheadCap,
     StageShareRules StageShares,
-    IReadOnlyList<MilestoneRules> Milestones);
+    IReadOnlyList<MilestoneRules> Milestones,
+    PerennialRules? Perennial = null);
+
+/// <summary>What a plant of several years does unlike an annual (ADR 0037).</summary>
+/// <param name="LeavesBetween">The time with leaves only between the pods of one flowering and the flowers of the next.</param>
+/// <param name="DryingFactor">How fast it dries compared to an annual.</param>
+/// <param name="StressRiseFactor">How fast its stress rises compared to an annual.</param>
+/// <param name="SpentFlowersPerBiologicalDay">How fast its flowers fade, in place of the rule for pruning.</param>
+/// <param name="FrostStressLimit">The stress above which frost adds no more, so that frost alone can't kill.</param>
+/// <param name="Rest">When it sleeps through the cold.</param>
+public sealed record PerennialRules(
+    StageShare LeavesBetween,
+    double DryingFactor,
+    double StressRiseFactor,
+    double SpentFlowersPerBiologicalDay,
+    double FrostStressLimit,
+    RestRules Rest);
+
+/// <summary>Rest in the cold, by the mean temperature of the last ten days (ADR 0037, Decision 3).</summary>
+/// <param name="SleepsBelow">The °C below which it falls asleep.</param>
+/// <param name="WakesAbove">The °C above which it wakes.</param>
+/// <param name="DryingFactor">How fast its soil dries while it sleeps, compared to when it is awake.</param>
+public sealed record RestRules(double SleepsBelow, double WakesAbove, double DryingFactor);
 
 /// <summary>Use of <c>Base × (NutOffset + NUT)</c>.</summary>
 public sealed record NutrientUseRules(double Base, double NutOffset);
