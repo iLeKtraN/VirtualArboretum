@@ -58,7 +58,7 @@ body {
   font: 1rem/1.5 'DM Sans', system-ui, sans-serif;
   color: var(--ink);
   background: var(--panel);
-  transition: background-color 1.2s, color 1.2s;
+  /* Change text and its background together. Only the scenery fades. */
 }
 
 h1,
@@ -658,7 +658,6 @@ dialog form {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body,
   .stage,
   .fill {
     transition: none;
@@ -1273,6 +1272,11 @@ nav a, .tending a, .reading-page a {
 
 .natural .greenhouse .bed[data-night]::before {
   filter: brightness(.83) saturate(.75) hue-rotate(26deg);
+}
+
+/* Outdoor dusk also reaches the glazing, even during the greenhouse's own day. */
+.natural:has(.outdoors .bed[data-night]) .greenhouse .bed::after {
+  background: color-mix(in srgb, var(--atmosphere, transparent) 84%, #16324a);
 }
 
 .natural .place {
