@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.5 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.6 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -220,6 +220,7 @@ The server works out what can be seen and sends only that, with `GET /api/garden
 | Droop and browning, each from 0 to 1 | Condition, damage, and age in the last stage |
 | The mutated branch, if it has grown: what is different about it, and whether it was cut | The branch's genome |
 | Hidden traits that show at this moment | §6.3 |
+| For a shrub (`bush`, empty for an annual): how many stems, how far its leaves are out, how far they have turned, and whether it rests for the winter | Age, waking, and the forecast of its rest (ADR 0037) |
 | Day or night | The plant's environment |
 
 The numbers behind the picture, such as how many leaves a height brings, are not part of the versioned rules: they change nothing about how a plant lives.
@@ -237,6 +238,7 @@ The numbers behind the picture, such as how many leaves a height brings, are not
 | Stressed, wilting, dying | Leaves sink, then the stem tips bend, then all turns brown. Growing stops from wilting on |
 | Dead | Stays as it died, brown |
 | Dormant | Curled up and grey-brown. No plant can do this in Phase 1 |
+| A shrub's year (Phase 3) | Leaves turn red and gold in the two weeks before its rest and drop. Bare twigs with buds in winter, new leaves after it wakes, and more stems each year up to its third (ADR 0037) |
 
 - Growth is smooth. It doesn't wait for the next stage.
 - After poor care a plant can end up a little shorter than it was, because its top dies back.
@@ -494,3 +496,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.3 | 2026-12-25 | §5: the three values Phase 2 adds to the port, which don't change the fixed environment |
 | 1.1.4 | 2026-12-26 | §1, §6.1 and §7.4 say what Phase 3 changed; no change to Phase 1 |
 | 1.1.5 | 2026-12-26 | §5: `TenDayTemperature`, by which the shrub rests; §8: what the rebloom offset holds for a shrub. No change to the annuals (ADR 0037) |
+| 1.1.6 | 2026-12-26 | §6.1 and §6.2: how a shrub looks through the year. No change to the annuals (ADR 0037) |

@@ -39,7 +39,17 @@ public sealed record PlantLooks
 
     /// <summary>The mutated branch, or null if there never was one.</summary>
     public required BranchLooks? Branch { get; init; }
+
+    /// <summary>What a plant with several woody stems shows besides, or null for one with a single green stem.</summary>
+    public required BushLooks? Bush { get; init; }
 }
+
+/// <summary>A bush (ADR 0037, Decision 7).</summary>
+/// <param name="Stems">Woody stems from the ground. There are more each year.</param>
+/// <param name="LeafSize">0 to 1. After a winter its leaves come out again, all at once and small at first.</param>
+/// <param name="Autumn">0 is green and 1 is red and gold all over, just before its rest.</param>
+/// <param name="IsAsleep">Whether it rests, with bare twigs.</param>
+public sealed record BushLooks(double Stems, double LeafSize, double Autumn, bool IsAsleep);
 
 /// <summary>
 /// The flower heads. Each number counts from the oldest head up and is part of the one before it: of the buds formed some

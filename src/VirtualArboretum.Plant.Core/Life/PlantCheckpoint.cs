@@ -21,6 +21,9 @@ public sealed record PlantCheckpoint
     /// <summary>Steps spent resting, as a seed out of season (ADR 0030) or asleep in the cold (ADR 0037). They don't count in its average.</summary>
     public int RestedSteps { get; init; }
 
+    /// <summary>When it last woke from a winter, or null if it never did or is asleep. Its leaves come out from then on (ADR 0037).</summary>
+    public DateTimeOffset? WokeAt { get; init; }
+
     /// <summary>Whether a branch has ever mutated, cut or not.</summary>
     public required bool HasSport { get; init; }
 

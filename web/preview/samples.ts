@@ -8,7 +8,7 @@ const founder: Part = {
 
 const inBloom: Looks = {
   heightCm: 65, leafPairs: 6.5, fallenLeafPairs: 0, sideShoots: 3.9, flowers: { buds: 10, opened: 7.4, spent: 0, pods: 0 },
-  droop: 0, browning: 0, isDaylight: true, plant: founder, branch: null,
+  droop: 0, browning: 0, isDaylight: true, plant: founder, branch: null, bush: null,
 };
 
 const bare: Looks = { ...inBloom, heightCm: 0, leafPairs: 0, sideShoots: 0, flowers: { buds: 0, opened: 0, spent: 0, pods: 0 } };
@@ -16,6 +16,16 @@ const bare: Looks = { ...inBloom, heightCm: 0, leafPairs: 0, sideShoots: 0, flow
 const withBranch = (change: Partial<Part>, looks: Partial<Looks> = {}): Looks => ({
   ...inBloom, ...looks, branch: { size: 1, part: { ...founder, ...change } },
 });
+
+const shrub: Part = { ...founder, leafForm: 'flat', hairs: 0.2, flowerColour: 'white' };
+
+const grown = { stems: 5.6, leafSize: 1, autumn: 0, isAsleep: false };
+
+const shrubInBloom: Looks = {
+  ...inBloom, heightCm: 130, leafPairs: 13, sideShoots: 7.8, flowers: { buds: 22, opened: 22, spent: 0, pods: 0 }, plant: shrub, bush: grown,
+};
+
+const shrubInLeaf: Looks = { ...shrubInBloom, flowers: bare.flowers };
 
 export const samples: Record<string, Looks> = {
   'Seed': bare,
@@ -54,4 +64,18 @@ export const samples: Record<string, Looks> = {
   'Closing leaves': withBranch({ closingSpeed: 0.45 }),
   'Cut branch': { ...inBloom, branch: { size: 1, part: null } },
   'Kept badly': { ...inBloom, heightCm: 33, leafPairs: 3.3, sideShoots: 2, flowers: { buds: 5, opened: 4, spent: 0, pods: 0 } },
+  'Shrub, seedling': { ...bare, heightCm: 5, leafPairs: 0.6, plant: shrub, bush: { ...grown, stems: 1 } },
+  'Shrub, a month old': { ...bare, heightCm: 45, leafPairs: 6, sideShoots: 1.6, plant: shrub, bush: { ...grown, stems: 2.4 } },
+  'Shrub in bloom': shrubInBloom,
+  'Shrub with pods': { ...shrubInBloom, flowers: { buds: 22, opened: 22, spent: 20, pods: 14 } },
+  'Shrub between flowers': shrubInLeaf,
+  'Shrub, third year': { ...shrubInBloom, flowers: { buds: 36, opened: 30, spent: 6, pods: 0 }, bush: { ...grown, stems: 9 } },
+  'Shrub, leaves turning': { ...shrubInLeaf, bush: { ...grown, autumn: 0.5 } },
+  'Shrub, late autumn': { ...shrubInLeaf, fallenLeafPairs: 6.5, bush: { ...grown, autumn: 0.85 } },
+  'Shrub asleep': { ...shrubInLeaf, fallenLeafPairs: 13, bush: { ...grown, leafSize: 0, isAsleep: true } },
+  'Shrub in spring': { ...shrubInLeaf, bush: { ...grown, leafSize: 0.35 } },
+  'Shrub wilting': { ...shrubInBloom, droop: 0.65, browning: 0.15 },
+  'Shrub, dead': { ...shrubInLeaf, droop: 1, browning: 1 },
+  'Shrub with a red branch': { ...shrubInBloom, branch: { size: 1, part: { ...shrub, flowerColour: 'red', petalForm: 'double' } } },
+  'Shrub asleep, cut branch': { ...shrubInLeaf, fallenLeafPairs: 13, bush: { ...grown, leafSize: 0, isAsleep: true }, branch: { size: 1, part: null } },
 };

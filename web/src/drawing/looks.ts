@@ -20,6 +20,19 @@ export interface Looks {
   plant: Part;
   /** The mutated branch, or null if there never was one. */
   branch: Branch | null;
+  /** What a plant with several woody stems shows besides, or null for one with a single green stem. */
+  bush: Bush | null;
+}
+
+export interface Bush {
+  /** Woody stems from the ground, more each year. */
+  stems: number;
+  /** 0 to 1. After a winter all its leaves come out again at once, small at first. */
+  leafSize: number;
+  /** 0 is green and 1 is red and gold all over. */
+  autumn: number;
+  /** It rests, with bare twigs. */
+  isAsleep: boolean;
 }
 
 /** Each number counts from the oldest head up: of the buds formed some have opened, and of those some are spent or are pods. */
