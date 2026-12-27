@@ -1,0 +1,166 @@
+import { drawPressed } from '../../src/drawing/plant';
+import { garden, type Plant } from './garden';
+import { Landscape } from './scene';
+import { specimen } from './specimen';
+
+const get = <T extends HTMLElement=HTMLElement>(selector:string) => document.querySelector<T>(selector)!;
+const canvas=get<HTMLCanvasElement>('canvas');
+const landscape=new Landscape(canvas);
+const outdoors=garden(false), greenhouse=garden(true);
+landscape.plants=outdoors;
+const index=get<HTMLDialogElement>('#index'), plate=get<HTMLDialogElement>('#plate');
+const output=get('output');
+let selected:Plant | undefined;
+let notice=0;
+function say(message:string) {
+  output.textContent=message;
+  output.hidden=false;
+  clearTimeout(notice);
+  notice=window.setTimeout(()=>{output.hidden=true},1800);
+}
+
+function options(selector:string,choose:(i:number)=>void){
+  const buttons=get(selector).querySelectorAll('button');
+  buttons.forEach((b,i)=>b.onclick=()=>{
+    if(b.ariaPressed==='true') return;
+    buttons.forEach(item=>item.ariaPressed=String(item===b));
+    choose(i);
+  });
+}
+
+options('#style',i=>{
+  landscape.solid=i===1;
+  get('#rotate').hidden=!landscape.solid;
+  landscape.rotate(-landscapeAngle);
+  landscapeAngle=0;
+});
+options('#area',i=>{
+  landscape.inside=i===1;
+  landscape.plants=landscape.inside?greenhouse:outdoors;
+  reset();
+});
+options('#weather',i=>{
+  landscape.weather=i;
+  document.body.classList.toggle('night',i===2);
+  landscape.invalidate();
+});
+
+let landscapeAngle=0;
+function rotate(direction:number) {
+  const angle=Math.PI/8*direction;
+  landscapeAngle+=angle;
+  landscape.rotate(angle);
+}
+function reset(){
+  landscapeAngle=0;
+  landscape.reset();
+}
+get('#rotate button').onclick=()=>rotate(-1);
+get('#rotate button:last-child').onclick=()=>rotate(1);
+get('#zoom button').onclick=()=>landscape.magnify(.8);
+get('#zoom button:last-child').onclick=()=>landscape.magnify(1.25);
+get('#reset').onclick=()=>{
+  landscapeAngle=0;
+  landscape.overview();
+};
+
+function openPlate(plant:Plant) {
+  selected=plant;
+  const drawing=get('#drawing');
+  get('#name').textContent=plant.name;
+  get('#details').textContent=[plant.kind,plant.height.toFixed(2)+' m',plant.looks?
+    plant.looks.flowers.opened+' open flowers':'Illustrative canopy'].join(' · ');
+  if(plant.looks){
+    const {frame,shapes}=drawPressed(plant.looks,String(plant.seed));
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox',frame);
+    svg.innerHTML=shapes;
+    drawing.replaceChildren(svg);
+  } else {
+    const art=specimen(plant,false,0,320);
+    art.setAttribute('aria-label',plant.name);
+    drawing.replaceChildren(art);
+  }
+  plate.showModal();
+}
+
+get('#locate').onclick=()=>{
+  if(!selected) return;
+  plate.close();
+  index.close();
+  landscape.locate(selected);
+  say(selected.name);
+};
+get('#collection').onclick=()=>{
+  get('#heading').textContent='Collection · '+landscape.plants.length;
+  get('#entries').replaceChildren(...landscape.plants.map(p=>{
+    const row=document.createElement('button');
+    const kind=document.createElement('small');
+    kind.textContent=p.kind;
+    row.append(p.name,kind);
+    row.onclick=()=>openPlate(p);
+    return row;
+  }));
+  index.showModal();
+  index.scrollTop=0;
+};
+
+type Pointer={x:number;y:number};
+const pointers=new Map<number,Pointer>();
+let start:Pointer|undefined;
+const distance=()=>{
+  const [a,b]=Array.from(pointers.values());
+  return a&&b ? Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)) : 1;
+};
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);
+  const pt={x:e.clientX,y:e.clientY};
+  pointers.set(e.pointerId,pt);
+  start=pointers.size===1?pt:undefined;
+};
+canvas.onpointermove=e=>{
+  const x=e.clientX,y=e.clientY;
+  const prev=pointers.get(e.pointerId);
+  if(!prev){
+    const plant=landscape.hit(x,y);
+    canvas.style.cursor=plant?'pointer':'grab';
+    canvas.title=plant?.name??'';
+    return;
+  }
+  const before=distance();
+  pointers.set(e.pointerId,{x,y});
+  if(start&&Math.hypot(x-start.x,y-start.y)<5) return;
+  start=undefined;
+  canvas.style.cursor='grabbing';
+  if(pointers.size===2) {
+    const [a,b]=Array.from(pointers.values());
+    landscape.magnify(distance()/before,(a!.x+b!.x)/2,(a!.y+b!.y)/2);
+  } else landscape.pan(x-prev.x,y-prev.y);
+};
+canvas.onpointerup=e=>{
+  if(start) {
+    const plant=landscape.hit(e.clientX,e.clientY);
+    if(plant) openPlate(plant);
+  }
+  pointers.delete(e.pointerId);
+  start=undefined;
+};
+canvas.onpointercancel=e=>{pointers.delete(e.pointerId);start=undefined};
+canvas.addEventListener('wheel',e=>{
+  if(e.ctrlKey) return;
+  e.preventDefault();
+  landscape.magnify(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY);
+},{passive:false});
+canvas.onkeydown=e=>{
+  switch(e.key) {
+    case 'ArrowLeft':landscape.pan(60,0);break;
+    case 'ArrowRight':landscape.pan(-60,0);break;
+    case 'ArrowUp':landscape.pan(0,60);break;
+    case 'ArrowDown':landscape.pan(0,-60);break;
+    case '+':case '=':landscape.magnify(1.25);break;
+    case '-':landscape.magnify(.8);break;
+    case 'Home':landscapeAngle=0;landscape.overview();break;
+    default:return;
+  }
+  e.preventDefault();
+};
