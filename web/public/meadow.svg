@@ -26,7 +26,7 @@
     </pattern>
   </defs>
   <path fill="url(#sky)" d="M0 0H900V530H0Z"/>
-  <circle cx="694" cy="72" r="174" fill="url(#halo)"/><circle fill="#fffee4" cx="694" cy="72" r="35"/>
+  <circle cx="694" cy="72" r="174" fill="url(#halo)"/>
   <path fill="#ffffef" opacity=".55" d="M64 73q27-9 61-9q35-47 94-10q35-8 62 10l73 8ZM481 42q14-6 30-6q38-28 68-3l72 9Z"/>
   <path fill="#afc7b4" d="M0 135Q69 108 98 113L213 77Q225 71 241 79L283 98L310 95L417 131L542 94L584 101L628 92L749 131L900 103V261H0Z"/>
   <path fill="#81a99c" d="M0 98Q57 90 132 125T357 154Q440 124 512 136T655 145Q722 112 793 110L900 74V264H0Z"/>

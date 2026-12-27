@@ -1,18 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" preserveAspectRatio="none">
   <defs>
-    <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#afcfca"/><stop offset=".58" stop-color="#eff1ce"/><stop offset="1" stop-color="#9db892"/></linearGradient>
-    <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#a5734e"/><stop offset="1" stop-color="#6d4c38"/></linearGradient>
-    <pattern id="panes" width="112.5" height="300" patternUnits="userSpaceOnUse">
-      <path fill="#fff" opacity=".23" d="M10 68L96 68L0 185V82ZM112 88V114L0 250V224Z"/>
-      <path stroke="#64887b" stroke-width="6" d="M0 50V270M112 50V270"/>
-      <path stroke="#f3f5d9" stroke-width="2" d="M5 58V269"/>
-    </pattern>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#b0d6d3"/><stop offset=".36" stop-color="#fff4d4"/>
+      <stop offset=".7" stop-color="#b9cb97"/><stop offset="1" stop-color="#65876a"/>
+    </linearGradient>
+    <linearGradient id="bench" x2="0" y2="1">
+      <stop stop-color="#a37b55"/><stop offset=".7" stop-color="#906e4b"/><stop offset="1" stop-color="#745338"/>
+    </linearGradient>
+    <linearGradient id="light" x2=".2" y2="1">
+      <stop stop-color="#fffdeb" stop-opacity=".6"/><stop offset="1" stop-color="#fffdeb" stop-opacity="0"/>
+    </linearGradient>
+    <g id="leaf">
+      <path d="M0 0Q-56-106 25-175Q65-102 0 0Z"/>
+      <path d="M0 0Q-4-82 25-175" fill="none" stroke="#d5e5ae" stroke-width="2" opacity=".45"/>
+    </g>
+    <g id="leaves">
+      <use href="#leaf" transform="rotate(-32)"/><use href="#leaf" transform="rotate(12) scale(.78)"/>
+      <use href="#leaf" transform="rotate(48) scale(.65)"/><use href="#leaf" transform="rotate(74) scale(.9)"/>
+    </g>
+    <g id="ledge">
+      <path fill="#364832" opacity=".18" d="M0 16h600v40H0Z"/>
+      <path fill="#d6b17c" d="M0-13h600v31H0Z"/>
+      <path fill="url(#bench)" d="M0 8h600v17H0Z"/>
+      <path d="M0 8H600M0 24h600M0-6h600M70 18h110m154-5h146" stroke="#72553c" opacity=".44"/>
+      <path d="M0 9H600" stroke="#fff4cf" stroke-width="2" opacity=".5"/>
+    </g>
   </defs>
-  <path fill="url(#glass)" d="M0 0H900V300H0Z"/>
-  <path fill="#93b79b" opacity=".46" d="M0 122Q167 211 271 184T478 201T708 173T900 113V270H0Z"/>
-  <path fill="url(#panes)" d="M0 58H900V270H0Z"/>
-  <path fill="none" stroke="#4b7169" stroke-width="7" d="M0 58H900M0 256H900M0 58L115 0M112 58L198 0M225 58L282 0M338 58L367 0M450 58V0M562 58L533 0M675 58L618 0M788 58L702 0M900 58L785 0"/>
-  <path fill="#fff8cf" opacity=".34" d="M200 0H360L105 264H0V199ZM654 0H718L501 264H425Z"/>
-  <path fill="#d8ab79" d="M0 251H900V300H0Z"/><path fill="url(#wood)" d="M0 274H900V300H0Z"/>
-  <path stroke="#754b3a" opacity=".6" stroke-width="2" d="M0 260H900M0 271H900M34 284H220M630 289H818"/>
+  <path fill="url(#sky)" d="M0 0H600V800H0Z"/>
+  <path fill="#82ac9a" opacity=".35" d="M0 244Q55 223 123 263T288 251T456 216T600 235V800H0Z"/>
+  <path fill="#98b88c" opacity=".48" d="M0 230Q164 341 349 299T600 252V800H0Z"/>
+  <g fill="#497e69" opacity=".31">
+    <use href="#leaves" transform="translate(-22 398) scale(1.3)"/>
+    <use href="#leaves" transform="translate(620 417) scale(-1.05 1.24)"/>
+    <use href="#leaves" transform="translate(-32 653) scale(1.4)"/>
+    <use href="#leaves" transform="translate(643 666) scale(-1.54 1.33)"/>
+  </g>
+  <path stroke="#527b72" stroke-width="4" opacity=".12" d="M58 0V800M300 0V800M542 0V800"/>
+  <path fill="url(#light)" d="M398 0H560L0 728V488ZM600 70V132L139 771H90Z"/>
+  <use href="#ledge" y="384"/><use href="#ledge" y="640"/>
+  <g fill="#416f56">
+    <use href="#leaves" transform="translate(10 813) scale(1.15 .85)"/>
+    <use href="#leaves" transform="translate(590 809) scale(-1.5 .78)"/>
+  </g>
 </svg>
