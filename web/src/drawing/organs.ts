@@ -19,7 +19,12 @@ export class Palette {
    * @param night 0 by day and 1 by night.
    * @param isFreezing Whether frost is on the plant, which brings out its frost patterns.
    */
-  constructor(private readonly night: number, readonly isFreezing = false) {}
+  constructor(private readonly night: number, readonly isFreezing = false, private readonly autumn: { colour: Colour; share: number } | null = null) {}
+
+  /** The same light, for a leaf that has turned this far towards red or gold. */
+  turned(colour: Colour, share: number): Palette {
+    return new Palette(this.night, this.isFreezing, { colour, share });
+  }
 
   /** A colour as seen in this light. */
   lit(colour: Colour): string {
@@ -34,6 +39,11 @@ export class Palette {
     return this.lit(mix(rgb('#6d8d45'), rgb('#80623c'), browning));
   }
 
+  /** A stem that was green and turns to wood. */
+  bark(wood: number, browning: number): string {
+    return this.lit(mix(mix(rgb('#6d8d45'), rgb('#80623c'), browning), rgb('#7b5b41'), wood));
+  }
+
   leaf(part: Part, browning: number): { blade: string; light: string } {
     let blade = rgb('#5f8f46');
     let light = rgb('#87b25f');
@@ -42,6 +52,10 @@ export class Palette {
       const hue = 360 - 150 * part.moodHue;
       blade = mix(blade, hsl(hue, 0.45, 0.45), 0.8);
       light = mix(light, hsl(hue, 0.5, 0.65), 0.8);
+    }
+    if (this.autumn !== null) {
+      blade = mix(blade, this.autumn.colour, this.autumn.share);
+      light = mix(light, mix(this.autumn.colour, rgb('#f0c070'), 0.35), this.autumn.share);
     }
     blade = mix(blade, brown, browning);
     light = mix(light, rgb('#b08d57'), browning);
@@ -61,8 +75,11 @@ export class Palette {
 
 export const glowColour = (hue: number): Colour => hsl(130 + 85 * hue, 0.85, 0.62);
 
-/** A leaf pointing right from its stalk at 0,0. `side` is 1 if its lower edge hangs down and -1 if it is mirrored. */
-export function leaf(palette: Palette, part: Part, length: number, side: 1 | -1, browning: number, droop: number): string {
+/**
+ * A leaf pointing right from its stalk at 0,0. `side` is 1 if its lower edge hangs down and -1 if it is mirrored. A plain
+ * one has fewer veins and no hairs, for a plant with hundreds of small leaves.
+ */
+export function leaf(palette: Palette, part: Part, length: number, side: 1 | -1, browning: number, droop: number, isPlain = false): string {
   if (length < 2) {
     return '';
   }
@@ -81,8 +98,9 @@ export function leaf(palette: Palette, part: Part, length: number, side: 1 | -1,
 
   let lines = `M0 0Q${n(length * 0.5)} ${n(bend * 0.2)} ${n(length * 0.95)} ${n(bend)}`;
   if (length > 18) {
-    for (let i = 1; i < 5; i++) {
-      const at = i / 5.5;
+    const veins = isPlain ? 2 : 4;
+    for (let i = 1; i <= veins; i++) {
+      const at = i / (veins + 1.5);
       const start = `M${n(length * at)} ${n(bend * at * at * 0.8)}`;
       lines += `${start}q${n(length * 0.09)} ${n(-width * 0.3)} ${n(length * 0.16)} ${n(-width * 0.42)}`;
       lines += `${start}q${n(length * 0.09)} ${n(width * 0.25)} ${n(length * 0.16)} ${n(width * 0.36)}`;
@@ -98,7 +116,7 @@ export function leaf(palette: Palette, part: Part, length: number, side: 1 | -1,
     cubic(at, 0, length * 0.2, length * 0.7, length),
     cubic(at, 0, -width * high, -width * high + bend * 0.6, bend),
   ];
-  const hairCount = part.hasStickyTraps ? 0 : Math.round((length / 5) * part.hairs);
+  const hairCount = part.hasStickyTraps || isPlain ? 0 : Math.round((length / 5) * part.hairs);
   if (hairCount > 1 && length > 18) {
     let hairs = '';
     for (let i = 1; i < hairCount; i++) {

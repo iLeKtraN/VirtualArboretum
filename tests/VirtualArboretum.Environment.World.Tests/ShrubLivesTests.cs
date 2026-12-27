@@ -73,6 +73,7 @@ public class ShrubLivesTests
         Assert.InRange(asleep.RestedSteps, 149 * 24, 150 * 24);
 
         var bare = shrub.Look();
+        Assert.Equal((true, 0), (bare.Bush!.IsAsleep, bare.Bush.LeafSize));
         Assert.Equal((bare.LeafPairs, 0, 0, 0.0, 0.0), (bare.FallenLeafPairs, bare.Flowers.Opened, bare.Flowers.Buds, bare.Droop, bare.Browning));
 
         shrub.LookAfter(90);
@@ -80,6 +81,42 @@ public class ShrubLivesTests
         Assert.Equal(260, woke, 0.1);
         Assert.InRange(shrub.DaysOf("stage_changed", "\"to\":\"flowering\"")[1] - woke, 27, 29);
         Assert.Contains(woke, shrub.DaysOf("needs_water")); // its soil had dried out, which it says once it is awake
+    }
+
+    [Fact]
+    public void ItsLeavesTurnBeforeItsRestAndComeOutAfterIt()
+    {
+        var shrub = new Shrub(new Weather(day => day is < 80 or >= 200 ? 15 : 2, _ => false)).LookAfter(65);
+        Assert.Equal((0, 1, 0), (shrub.Look().Bush!.Autumn, shrub.Look().Bush!.LeafSize, shrub.Look().FallenLeafPairs));
+
+        var turning = new List<PlantLooks>();
+        for (var day = 66; day < 80; day++)
+        {
+            turning.Add(shrub.LookAfter(1).Look());
+        }
+
+        Assert.All(turning.Zip(turning.Skip(1)), pair => Assert.InRange(pair.Second.Bush!.Autumn - pair.First.Bush!.Autumn, 0.05, 0.1));
+        Assert.InRange(turning[^1].Bush!.Autumn, 0.9, 1);
+        Assert.InRange(turning[^1].FallenLeafPairs / turning[^1].LeafPairs, 0.6, 0.8);
+
+        shrub.LookAfter(127);
+        Assert.InRange(shrub.Look().Bush!.LeafSize, 0.4, 0.6);
+        Assert.Equal((0, 0), (shrub.Look().Bush!.Autumn, shrub.Look().FallenLeafPairs));
+        Assert.Equal(1, shrub.LookAfter(10).Look().Bush!.LeafSize);
+
+        // A replay shows the same.
+        var replayed = shrub.Replay().Moments;
+        Assert.Equal(turning[5], replayed.Single(moment => moment.At == April.AddDays(71)).Looks with { IsDaylight = turning[5].IsDaylight });
+    }
+
+    [Fact]
+    public void ItGetsFullerEachYear()
+    {
+        var shrub = new Shrub(new FixedEnvironment()).LookAfter(12);
+        Assert.Equal(1, shrub.Look().Bush!.Stems);
+        Assert.InRange(shrub.LookAfter(64).Look().Bush!.Stems, 5, 5.1);
+        Assert.InRange(shrub.LookAfter(365).Look().Bush!.Stems, 7, 8.5);
+        Assert.Equal(9, shrub.LookAfter(365).Look().Bush!.Stems);
     }
 
     [Fact]
@@ -216,6 +253,8 @@ public class ShrubLivesTests
         public Shrub Care(params CareAction[] actions) => Live(1, _ => actions);
 
         public PlantLooks Look() => _life.Look(Now, Now.AsOf, environment);
+
+        public PlantReplay Replay() => _life.Replay(Now.AsOf, _care, environment);
 
         public PlantCheckpoint InOneGo(DateTimeOffset to, IEnvironment world) =>
             _life.Advance(_life.Start(), to, [.. _care.Where(item => item.OccurredAt < to)], world).Checkpoint;

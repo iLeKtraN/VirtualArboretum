@@ -13,6 +13,9 @@ internal sealed class Portrait(PlantLife life)
     private const double FewestLeafPairs = 3;
     private const double SideShootsPerLeafPair = 0.6;
     private const double FlowersPerCm = 0.15;
+    private const double StemsAtFirstFlower = 5;
+    private const double MostStems = 9;
+    private const double LeafingOutDays = 12; // real ones
     private const long BranchGrowthSeconds = 10 * 86400; // biological
 
     private readonly long _germinated = life.Plan.EndOf(LifeStage.Seed);
@@ -30,7 +33,7 @@ internal sealed class Portrait(PlantLife life)
 
     private bool FlowersAgain => life.Plan.LeavesBetween is not null;
 
-    public PlantLooks Draw(PlantCheckpoint plant, bool isDaylight)
+    public PlantLooks Draw(PlantCheckpoint plant, bool isDaylight, double autumn)
     {
         var (age, condition) = (plant.BiologicalAgeSeconds, plant.State.Condition);
         var fullHeight = life.FullHeightCm * life.HeightShare(condition);
@@ -42,7 +45,7 @@ internal sealed class Portrait(PlantLife life)
         {
             HeightCm = Math.Round(fullHeight * Along(age, (_germinated, 0), (_secondLeafPair, 0.1), (_halfHeight, 0.5), (_firstFlower, 0.9), (_fullBloom, 1)), 1),
             LeafPairs = Round(leafPairs),
-            FallenLeafPairs = Round(IsAsleep(plant) ? leafPairs : leafPairs * ((FlowersAgain ? 0 : 0.25 * seeding) + (0.35 * ageing))),
+            FallenLeafPairs = Round(leafPairs * (FlowersAgain ? ShareFallenFromBush(plant, autumn, ageing) : (0.25 * seeding) + (0.35 * ageing))),
             SideShoots = Round(Along(age, (_sideShoots, 0), (_budsForming, fullLeafPairs * SideShootsPerLeafPair))),
             Flowers = FlowersAgain ? DrawFlowersOfNow(plant, seeding) : DrawFlowers(plant, seeding),
             Droop = Round(DrawDroop(plant)),
@@ -50,8 +53,27 @@ internal sealed class Portrait(PlantLife life)
             IsDaylight = isDaylight,
             Plant = DrawPart(life.Phenotype, plant, isDaylight),
             Branch = DrawBranch(plant, isDaylight),
+            Bush = FlowersAgain ? DrawBush(plant, autumn) : null,
         };
     }
+
+    private BushLooks DrawBush(PlantCheckpoint plant, double autumn)
+    {
+        var isAsleep = IsAsleep(plant);
+        return new BushLooks(
+            Round(StemsOf(plant)),
+            isAsleep ? 0 : plant.WokeAt is { } woke ? Round(Math.Clamp((plant.AsOf - woke).TotalDays / LeafingOutDays, 0, 1)) : 1,
+            isAsleep ? 0 : Round(autumn),
+            isAsleep);
+    }
+
+    // It has as many as it ever will after 40% of its grown life, which is about its third year.
+    private double StemsOf(PlantCheckpoint plant) => Along(
+        plant.BiologicalAgeSeconds, (_sideShoots, 1), (_firstFlower, StemsAtFirstFlower), (_firstFlower + (0.4 * (life.Plan.AgesFrom - _firstFlower)), MostStems));
+
+    // Most leaves fall in the last days before its rest, and the others when it begins.
+    private static double ShareFallenFromBush(PlantCheckpoint plant, double autumn, double ageing) =>
+        IsAsleep(plant) ? 1 : Math.Max(0.35 * ageing, 0.8 * Along(autumn, (0.6, 0), (1, 1)));
 
     private FlowerLooks DrawFlowers(PlantCheckpoint plant, double seeding)
     {
@@ -74,7 +96,9 @@ internal sealed class Portrait(PlantLife life)
             return new FlowerLooks(0, 0, 0, 0);
         }
 
-        var most = Math.Max(1, Math.Round(life.FullHeightCm * FlowersPerCm * life.FlowerShare(plant.State.Condition)));
+        // More stems bear more flowers.
+        var most = Math.Max(1, Math.Round(
+            life.FullHeightCm * FlowersPerCm * life.FlowerShare(plant.State.Condition) * Math.Max(1, StemsOf(plant) / StemsAtFirstFlower)));
         var start = _firstFlower + development.RebloomOffsetSeconds;
         var opened = plant.Stage < LifeStage.Flowering ? 0
             : plant.Stage > LifeStage.Flowering || development.Flush > 1 ? most

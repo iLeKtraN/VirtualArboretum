@@ -54,6 +54,7 @@ internal sealed class PlantWalk
     private double _spentFlowers;
     private double _damagedGrowth;
     private PlantDormancy? _dormancy;
+    private DateTimeOffset? _wokeAt;
     private ImmutableArray<string> _removedBranches;
     private ImmutableArray<string> _discoveredTraits;
 
@@ -82,6 +83,7 @@ internal sealed class PlantWalk
         _spentFlowers = _original.Pruning.SpentFlowers;
         _damagedGrowth = _original.Pruning.DamagedGrowth;
         _dormancy = _original.Dormancy;
+        _wokeAt = from.WokeAt;
         _removedBranches = _original.Pruning.RemovedBranches;
         _discoveredTraits = _original.DiscoveredTraits;
 
@@ -184,6 +186,7 @@ internal sealed class PlantWalk
         BiologicalAgeSeconds = _age,
         HasSport = HasSport,
         RestedSteps = _restedSteps,
+        WokeAt = _wokeAt,
         State = _original with
         {
             Needs = new PlantNeeds(_hydration, _nutrients),
@@ -285,6 +288,7 @@ internal sealed class PlantWalk
         if (IsAsleep && !(conditions.TenDayTemperature <= rest.WakesAbove))
         {
             _dormancy = null;
+            _wokeAt = AsOf;
             Emit(PlantEventKinds.Revived, new JsonObject { ["reason"] = "winter" });
             if (_hydration < _rules.Needs.DryBelow)
             {
@@ -294,6 +298,7 @@ internal sealed class PlantWalk
         else if (_dormancy is null && _stage > LifeStage.Seed && conditions.TenDayTemperature < rest.SleepsBelow)
         {
             _dormancy = new PlantDormancy(DormancyReason.Winter, AsOf);
+            _wokeAt = null;
             Emit(PlantEventKinds.Dormant, new JsonObject { ["reason"] = "winter" });
 
             // It drops its flowers, and pods are ripe. Whatever it was doing, it wakes with leaves to grow first.

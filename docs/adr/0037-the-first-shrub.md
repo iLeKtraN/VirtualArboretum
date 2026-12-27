@@ -1,6 +1,6 @@
 # 0037. The first shrub
 
-Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1B, 2A, 3B, 4A, 5A, 6B, 7A, 8A, 9C, S1 to S11, with S6 changed and S2 as A). Step 1, its life, is built; its small rules L1 to L4 wait for Colin
+Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1B, 2A, 3B, 4A, 5A, 6B, 7A, 8A, 9C, S1 to S11, with S6 changed and S2 as A). Step 1, its life, is built and its small rules L1 to L4 accepted the same day. Step 2, its drawing, is built; its small rules V1 to V4 wait for Colin
 
 Phase 3, part 3 (`docs/spec/phase-3.md`, F30 to F35) asks for one shrub that is always on the seed shelf, flowers after 2 to 3 months, lives for years, rests in winter outdoors, asks for less than an annual and doesn't cross with the annuals. This proposes its genes, numbers, looks and name. It answers W9 and the shrub half of W10. A founder can never be changed once it is in the database (ADR 0014), so nothing is loaded before its numbers are measured with the real engine.
 
@@ -190,5 +190,22 @@ Its numbers are in `rules/core-rules.v0003.json`, which is in force once the API
 The saved state keeps its format. For a plant that flowers again and again, `rebloom_offset_s` also holds the time from its first flowering to this one, and `cycle` counts a flowering that the cold cut short.
 
 Left for step 3, when the first shrub can be in a database: reading and keeping the weather of the ten days before a plant came outdoors, how pods ripen when the plant goes back to leaves, and the wording for winter in notices, on the page and in the journal.
+
+## Step 2 as built: its drawing (2026-12-26)
+
+![The shrub as it is drawn: a month old, in bloom, with pods, in its third year, leaves turning, late autumn, asleep, and in spring](images/0037-shrub-drawn.png)
+
+A bush of up to nine stems, each with its own place, so that a new stem never moves the others. Leaves turn one by one, some red and some gold, and leave a winter bud behind where they drop. It has a pressed drawing, night colours and a description in words ("A shrub about 130 cm tall, six woody stems, leaves turning red and gold"). The annuals are drawn exactly as before (every sample compared as text). On a computer slowed down four times it still moves at about 60 pictures a second.
+
+Small rules that came up while building it:
+
+| | Built (recommended) | Instead |
+| --- | --- | --- |
+| **V1.** When the leaves turn | They follow the **forecast** of the cold that will send it to sleep, up to 14 days ahead. For: the colours come before the rest, as Decision 7 says. Against: if the cold doesn't come, leaves can turn green again | **Only once the ten days are cool**, a little above the limit for sleep. For: never goes back while it gets colder. Against: a sudden cold gives no autumn, and a cool summer looks like one |
+| **V2.** New leaves in spring | Out in **12 real days** after waking. For: slow enough to watch. Against: it stands nearly bare for a few days while it is already awake and thirsty | **At once.** For: simpler. Against: spring is over in one visit |
+| **V3.** How it fills out | One stem as a seedling, **five at its first flower, nine from about its third year**. For: each year looks fuller. Against: no change after that | **Go on to the end of its life.** For: always something new. Against: slow to notice, and a very dense, heavier drawing |
+| **V4.** Flowers on an older bush | **More stems bear more flowers**, up to about 36. For: an old bush is worth keeping. Against: more to deadhead, though pruning takes them all at once | **As many every year.** For: simpler. Against: a full bush looks sparse in flower |
+
+The saved state has one more moment, when the plant last woke. It gets its column in migration 0021, with step 3.
 
 It would come in three steps, each with its own PR: **(1)** its life, in the plant core, with trials in the four places; **(2)** its drawing; **(3)** the shelf, the sapling, notices and the journal, with the migration.

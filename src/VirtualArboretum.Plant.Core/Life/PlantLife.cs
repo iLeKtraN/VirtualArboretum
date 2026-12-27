@@ -210,12 +210,13 @@ public sealed class PlantLife
         RequireOnGrid(to, nameof(to));
 
         var portrait = new Portrait(this);
+        var cold = new ColdAhead(this, environment);
         var start = Start();
         var moments = new List<PlantMoment> { Show(start) };
         var end = Walk(start, to, care, environment, stopAtEvent: false, afterStep: walk => moments.Add(Show(walk.ToCheckpoint()))).ToCheckpoint();
         return new PlantReplay(moments, end);
 
-        PlantMoment Show(PlantCheckpoint plant) => new(plant.AsOf, plant.Stage, portrait.Draw(plant, isDaylight: true));
+        PlantMoment Show(PlantCheckpoint plant) => new(plant.AsOf, plant.Stage, portrait.Draw(plant, isDaylight: true, cold.AutumnOf(plant)));
     }
 
     /// <summary>What can be seen of the plant (SPEC §6).</summary>
@@ -226,7 +227,7 @@ public sealed class PlantLife
     {
         ArgumentNullException.ThrowIfNull(plant);
         ArgumentNullException.ThrowIfNull(environment);
-        return new Portrait(this).Draw(plant, environment.Sample(StepGrid.AtOrBefore(now)).IsDaylight);
+        return new Portrait(this).Draw(plant, environment.Sample(StepGrid.AtOrBefore(now)).IsDaylight, new ColdAhead(this, environment).AutumnOf(plant));
     }
 
     /// <summary>
@@ -245,7 +246,7 @@ public sealed class PlantLife
         // Start is healthy, with no branch and nothing discovered, which is all the packet may show.
         var portrait = new Portrait(this);
         var inBloom = Start() with { Stage = LifeStage.Flowering, BiologicalAgeSeconds = portrait.FullBloom };
-        var looks = portrait.Draw(inBloom, isDaylight: true);
+        var looks = portrait.Draw(inBloom, isDaylight: true, autumn: 0);
 
         var growthSteps = Enumerable.Range(0, 24).Count(hour => environment.Sample(_plantedAt.AddHours(hour)).GrowthPermitted);
         var lifeDays = (double)Plan.EndOf(LifeStage.Senescent) / (GrowthSecondsPerStep * growthSteps);
