@@ -1,6 +1,6 @@
 # 0036. Pollen, insects and seeds
 
-Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1A, 2A, 3B, 4B with the gene of C1, B1 to B9; then 5a A, 5b A, 5c D and B10 to B15; then B16 to B20). Decision 6 and B21 to B27 are proposed
+Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1A, 2A, 3B, 4B with the gene of C1, B1 to B9; then 5a A, 5b A, 5c D and B10 to B15; then B16 to B20). Of Decision 6, Colin chose 6b A with a count and 6f C the same day; the rest and B21 to B27 are proposed
 
 The Phase 3 spec (`docs/spec/phase-3.md`, F14 to F29) says what breeding does. This asks how it is worked out and kept, and two things the spec left open: how busy the insects are, and how often a plant pollinates itself. Decisions 1 to 3 weren't built when this was written. How a seed gets its genes is built (the last section), because the spec had settled it.
 
@@ -121,26 +121,27 @@ Colin asked for the names and 5c D came from Colin. 5a A and 5b A were accepted 
 | `plant` gains | The pollination it came from, so that its kind is read without touching other plants' rows |
 | `pollination_way`, `flower_colour` | Lookups. `guess_kind` gains the flower colour |
 
-## Decision 6. How families work (proposed, waits for Colin)
+## Decision 6. How families work (6b and 6f settled, the rest proposed)
 
-Built as recommended, so that it can be tried. The spec (F25 to F29) says a line can be named once two generations in a row, with at least five flowered plants in each, look the same in colour, petals, leaves and hidden traits. It left these six points open.
+Built so that it can be tried: 6b and 6f as Colin chose them on 2026-12-26, the others as recommended. The spec (F25 to F29) says a line can be named once two generations in a row, with at least five flowered plants in each, look the same in colour, petals, leaves and hidden traits. It left these six points open.
 
 | Question | Options | For | Against |
 | --- | --- | --- | --- |
 | **6a. What is a line?** | **A. It starts from one plant with its own pollen, or from a pair. All their flowered offspring are the first generation, and offspring bred among those are the second. One that looks different breaks it (recommended, built)** | What plant breeders mean by breeding true. The gardener can't leave out the odd ones | Takes more places and time |
 | | B. Any group of plants that look alike | Easier to reach | Says nothing about their seeds, which could look different |
 | | C. Every plant of one generation in a cross | Simple to count | Mixes unrelated pairs, so one early mix spoils the whole cross |
-| **6b. Which hidden traits must match?** | **A. Those that show by themselves. One that waits for something (frost, touch, a full moon and so on) doesn't break a line, and belongs to the variety only if five plants in each generation showed it (recommended, built)** | A plant that never met frost isn't counted as different | A plant may turn out to have a trait that its variety doesn't list |
+| **6b. Which hidden traits must match?** | **A. Those that show by themselves. One that waits for something (frost, touch, a full moon and so on) doesn't break a line, and belongs to the variety only if five plants in each generation showed it. The family page tells how many have shown it, until the line has a name (Colin, built)** | A plant that never met frost isn't counted as different | A plant may turn out to have a trait that its variety doesn't list |
 | | B. All, strictly | Follows the words of the spec most closely | A line breaks because one plant met frost and its sister didn't |
-| | C. Keep track of whether each plant had the chance to show it | The most exact | Much more to work out and store for a rare case |
+| | C. Keep track of whether each plant had the chance to show it | The most exact | Much more to work out and store for a rare case. It rewards keeping plants away from frost, since only a plant that had the chance can break the line |
 | **6c. Where is a variety's name kept?** | **A. As a label on each plant, set at naming or sowing and taken away once the plant is seen to look different (recommended, built)** | Quick to read. One table and one column | A young plant can carry a name that it loses later |
 | | B. Worked out each time | Can never be out of date | Slow for a large family, and old names could change by themselves |
 | **6d. How does the gardener learn that a line can be named?** | **A. On the family page, which also shows how far the line is (recommended, built)** | No interruption | It has to be looked for |
 | | B. Also as a notice | Can't be missed | One more kind of notice. Can be added later |
 | **6e. How is the family tree laid out?** | **A. In rows by generation, grouped by their parents (recommended, built)** | Fits a phone and works with a screen reader | The links are read, not seen as lines |
 | | B. A drawn tree with lines | Looks like a pedigree | Scrolls sideways on a phone and gets tangled |
-| **6f. When does a frost pattern show?** | **A. From the first frost on, for the rest of the plant's life (recommended, built)** | It can be seen in the morning and in the herbarium | Less true to real frost |
+| **6f. When does a frost pattern show?** | A. From the first frost on, for the rest of the plant's life | It can be seen in the morning and in the herbarium | Less true to real frost |
 | | B. Only while it freezes | Like real frost flowers | Mostly seen by nobody, as it freezes at night |
+| | **C. Faintly from the first frost on, and bright while it freezes (Colin, built)** | There is always something to see, and a cold night is still special | The faint one can be hard to see on a phone |
 
 Small rules:
 
