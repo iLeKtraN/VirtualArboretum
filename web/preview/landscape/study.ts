@@ -1,5 +1,5 @@
 import { drawPressed } from '../../src/drawing/plant';
-import { garden, type Plant } from './garden';
+import { garden, shelter, type Plant } from './garden';
 import { rainfall } from './weather';
 import { Landscape } from './scene';
 import { specimen } from './specimen';
@@ -49,6 +49,10 @@ for(const dialog of [index,plate]) observer.observe(dialog,{attributeFilter:['op
 
 options('#area',i=>{
   landscape.inside=i===1;
+  get('h1').textContent=i?'Greenhouse':'Autumn pond';
+  get('#canopy').hidden=landscape.inside;
+  get('#rotate button').ariaLabel=i?'Rotate left':'Look left';
+  get('#rotate button:last-child').ariaLabel=i?'Rotate right':'Look right';
   landscape.plants=landscape.inside?greenhouse:outdoors;
   gust.disabled=paused||landscape.inside;
   for(const key of ['litter','wildlife']) get<HTMLInputElement>('#'+key).disabled=landscape.inside;
@@ -70,7 +74,7 @@ for(const key of ['wind','clouds'] as const){
     landscape.refresh();
   };
 }
-for(const key of ['wildlife','litter'] as const){
+for(const key of ['wildlife','litter','shelter'] as const){
   const input=get<HTMLInputElement>('#'+key);
   input.onchange=()=>{
     climate[key]=input.checked;
@@ -99,7 +103,19 @@ get('#reset').onclick=()=>{
   landscape.overview();
 };
 
+function protection(plant:Plant){
+  if(landscape.inside) return 'Under glass';
+  if(plant.kind==='Tree') return 'Canopy';
+  if(!climate.shelter) return 'Shelter off';
+  const {wind,rain}=shelter(plant,outdoors,climate.direction);
+  if(rain<.92) return 'Under canopy';
+  return wind<.92?'Windbreak':'Open ground';
+}
+
 function openPlate(plant:Plant) {
+  const {wind,rain}=shelter(plant,landscape.plants,climate.direction);
+  get('#cover').textContent=landscape.inside||plant.kind==='Tree'||!climate.shelter?'':
+    protection(plant)+' · Estimated exposure in this study is '+Math.round(wind*100)+'% of open wind and '+Math.round(rain*100)+'% of open rain.';
   selected=plant;
   const drawing=get('#drawing');
   get('#name').textContent=plant.name;
@@ -128,10 +144,11 @@ get('#locate').onclick=()=>{
 };
 get('#collection').onclick=()=>{
   get('#heading').textContent='Collection · '+landscape.plants.length;
+  get('#hint').textContent=landscape.inside?'':!climate.shelter?'Tree shelter is off in Weather.':'Select a plant to see its estimated exposure to wind and rain in this study.';
   get('#entries').replaceChildren(...landscape.plants.map(p=>{
     const row=document.createElement('button');
     const kind=document.createElement('small');
-    kind.textContent=p.kind;
+    kind.textContent=protection(p);
     row.append(p.name,kind);
     row.onclick=()=>openPlate(p);
     return row;

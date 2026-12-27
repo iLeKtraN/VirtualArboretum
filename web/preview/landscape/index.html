@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Living landscape · Virtual Arboretum</title>
+  <title>The painted garden · Virtual Arboretum</title>
   <link rel="icon" href="/icon.svg">
   <link rel="stylesheet" href="./study.css">
   <script type="module" src="./study.ts"></script>
@@ -12,7 +12,7 @@
 <main>
   <canvas tabindex="0" aria-label="Landscape. Drag or use arrow keys to move, pinch or use plus and minus to zoom. Use Collection to select any specimen."></canvas>
   <header>
-    <div class="title"><h1>Garden</h1><small>Study D · Sample plants</small></div>
+    <div class="title"><h1>Autumn pond</h1><small>Study E · Sample plants</small></div>
     <button id="collection"><svg viewBox="0 0 24 24"><path d="M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10"/></svg>Collection</button>
     <div id="area" class="group" role="group" aria-label="Environment">
       <button aria-pressed="true">Outdoors</button><button aria-pressed="false">Greenhouse</button>
@@ -34,19 +34,20 @@
     </div>
     <label>Wind<input id="wind" type="range" value="44"></label>
     <div class="row"><button id="reverse">Wind →</button><button id="gust">Send gust</button></div>
+    <label id="canopy"><span>Tree shelter</span><input type="checkbox" id="shelter" checked></label>
     <div class="row"><label><input type="checkbox" id="litter" checked>Leaf &amp; petal fall</label><label><input type="checkbox" id="wildlife" checked>Wildlife</label></div>
   </section>
   <div id="rotate" class="group">
-    <button aria-label="Rotate left"><svg viewBox="0 0 24 24"><path d="M3 4v7h7M3 11a9 9 0 1 1 2 7"/></svg></button>
-    <button aria-label="Rotate right"><svg viewBox="0 0 24 24"><path d="M21 4v7h-7M21 11a9 9 0 1 0-2 7"/></svg></button>
+    <button aria-label="Look left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button aria-label="Look right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
   <div id="zoom" class="group"><button aria-label="Zoom out">−</button><button id="reset" aria-label="Return to overview">Overview</button><button aria-label="Zoom in">+</button></div>
   <output hidden></output>
-  <dialog id="index" aria-labelledby="heading"><form method="dialog"><h2 id="heading">Collection</h2><button aria-label="Close">×</button></form><div id="entries"></div></dialog>
+  <dialog id="index" aria-labelledby="heading"><form method="dialog"><h2 id="heading">Collection</h2><button aria-label="Close">×</button></form><p id="hint"></p><div id="entries"></div></dialog>
   <dialog id="plate" aria-labelledby="name">
     <form method="dialog"><small>Journal · Sample study</small><button aria-label="Close">×</button></form>
     <div id="drawing"></div><h2 id="name"></h2><p id="details"></p>
-    <button id="locate">Find in garden</button>
+    <p id="cover"></p><button id="locate">Find in garden</button>
   </dialog>
 </main>
 </body>

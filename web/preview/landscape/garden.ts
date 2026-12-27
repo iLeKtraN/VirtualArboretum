@@ -10,6 +10,7 @@ export type Plant = {
   seed: number;
   looks?: Looks;
   foliage: number;
+  form?: 'pine' | 'maple' | 'fan';
 };
 
 export function random(seed: number): () => number {
@@ -20,8 +21,31 @@ export function random(seed: number): () => number {
   };
 }
 
-export const path = (z: number) => Math.sin(z * .62 + .4) * 1.8;
-const treePositions: Point[] = [[-8, 0, -4.4], [-4.6, 0, -3.5], [3.5, 0, -4.6], [7.7, 0, -2], [-9, 0, 2.3], [9, 0, 4]];
+// The pond is the clearing. Coordinates are measured from its centre in metres.
+// u and v mark the root on the 1800 x 1000 landscape study.
+export const root = (u:number,v:number):Point => [(u-900)/80,0,(v-700)/40];
+export const ground = (p:Plant) => {
+  const [x,,z]=p.position;
+  const y=700+40*z;
+  return {x:900+80*x,y,size:p.height*(50+(y-440)*.205)};
+};
+
+const trees = [
+  [241,785,4.8,0x3f6143,'pine','Black pine'],
+  [1450,715,4.9,0xaf3430,'maple','Japanese maple'],
+  [574,573,3.9,0xd87628,'maple','Autumn maple'],
+  [1122,550,3.2,0x486437,'pine','Garden pine'],
+  [1225,508,5.4,0xd5a429,'fan','Ginkgo'],
+  [325,530,5.5,0x8c302a,'maple','Crimson maple'],
+  [1570,514,5.6,0x39574b,'pine','Mountain pine'],
+  [1055,897,1.6,0x9a3f32,'maple','Laceleaf maple'],
+] as const;
+const beds = [
+  [318,795],[447,831],[588,880],[157,855],[260,888],[712,940],
+  [1048,858],[1436,962],[1529,885],[1690,869],[1520,739],
+  [1282,695],[1217,630],[1100,605],[641,564],[538,588],
+  [455,597],[1620,947],[506,923],[1760,898],
+] as const;
 const swatches = [0x487440, 0x759748, 0x416c56, 0xa05928, 0x56813c, 0x9b8443];
 const colours: FlowerColour[] = ['yellow','white','red'];
 
@@ -29,26 +53,42 @@ const colours: FlowerColour[] = ['yellow','white','red'];
 export function garden(inside: boolean): Plant[] {
   const rand = random(719);
   const plants: Plant[] = [];
-  if (!inside) treePositions.forEach((position, i) => {
-    plants.push({position, kind:'Tree', name:['Copper beech','Field maple','Silver birch','Red maple','Hornbeam','Golden ash'][i]!,
-      height:[4.4,3.8,4.1,4.6,3.7,3.4][i]!, seed:180+i, foliage:swatches[i]!});
+  if(!inside) trees.forEach(([x,y,height,foliage,form,name],i)=>{
+    plants.push({position:root(x,y),kind:'Tree',height,foliage,form,name,seed:180+i});
   });
 
-  const count = inside ? 16 : 52;
-  for (let i=0; plants.length<count && i<3000; i++) {
-    const n = plants.length;
-    const x = inside ? (n%4-1.5)*2.1 : (rand()-.5)*19;
-    const z = inside ? (Math.floor(n/4)-1.5)*2.35 : (rand()-.5)*12;
-    const shrub = inside ? n<4 : n<18;
-    if (!inside && (Math.abs(x-path(z)) < 1.15 ||
-      plants.some(p => Math.hypot(p.position[0]-x,p.position[2]-z)<(shrub ? 2.45 : p.kind==='Annual' ? 1.12 : 1.48)))) continue;
+  const count = inside ? 16 : 68;
+  while(plants.length<count) {
+    const n=plants.length;
+    const k=n-trees.length;
+    const shrub = inside ? n<4 : k<beds.length;
+    const bed=beds[shrub&&!inside ? k : (k+beds.length)%beds.length]!;
+    const position:Point=inside ? [(n%4-1.5)*2.1,0,(Math.floor(n/4)-1.5)*2.35] :
+      shrub ? root(bed[0],bed[1]) : root(Math.min(1780,bed[0]+(k>=2*beds.length?1:-1)*(27+rand()*34)),Math.min(981,bed[1]+10+rand()*21));
     const source = samples[shrub ? 'Shrub in bloom' : 'Full bloom']!;
     const flowerColour = colours[n%3]!;
-    const height = source.heightCm * (.8+rand()*.42) / 100;
+    const height = source.heightCm * (.8+rand()*.42) / 100 * (inside ? 1 : shrub ? .66 : .64);
     const looks = {...source, heightCm:height*100, plant:{...source.plant, flowerColour}};
     const common = {red:'Crimson',yellow:'Amber',white:'Ivory'}[flowerColour];
-    plants.push({position:[x,0,z], height, looks, kind:shrub?'Shrub':'Annual',
+    plants.push({position, height, looks, kind:shrub?'Shrub':'Annual',
       name:common + (shrub ? ' briar' : ' button') + ' · ' + (n+1), seed:n+40, foliage:swatches[n%3]!});
   }
   return plants;
+}
+
+// A visual exposure estimate only. Overhead cover depends on relative height,
+// while a windbreak produces a longer, narrower lee on the downwind side.
+export function shelter(plant:Plant, neighbours:Plant[], direction:number) {
+  let wind=1, rain=1;
+  for(const tree of neighbours){
+    if(tree.kind!=='Tree'||tree.height<=plant.height) continue;
+    const dx=plant.position[0]-tree.position[0], dz=plant.position[2]-tree.position[2];
+    const radius=tree.height*(tree.form==='fan' ? .31 : .6);
+    const cover=Math.max(0,1-(dx*dx+dz*dz)/(radius*radius));
+    rain*=1-.79*cover;
+    const along=direction*dx;
+    const lee=along<0 ? 0 : Math.max(0,1-along/(tree.height*1.65))*Math.max(0,1-(dz/radius)**2);
+    wind*=1-.76*Math.max(cover,lee);
+  }
+  return {wind:Math.max(.14,wind),rain:Math.max(.16,rain)};
 }

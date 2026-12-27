@@ -11,6 +11,7 @@ export class Climate {
   direction = 1;
   litter = true;
   wildlife = true;
+  shelter = true;
   inside = false;
 
   // Keep the atmosphere continuous when sliders change or the wind reverses.

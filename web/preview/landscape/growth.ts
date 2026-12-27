@@ -115,11 +115,11 @@ export class Growth {
 
   // A rooted skeleton in local xyz coordinates. Bend is evaluated at the root,
   // elbow and tip; soft stems lean and lose more height than woody branches.
-  draw(c: Brush, size: number, yaw: number, climate: Climate) {
+  draw(c: Brush, size: number, yaw: number, climate: Climate, exposure:{rain:number;wind:number}) {
     const { p, tree, wood } = this;
     const [u,,v] = p.position;
-    const t = climate.time, wet = climate.wet;
-    const breeze = climate.bend(u, v, p.height, p.seed);
+    const t = climate.time, wet = climate.wet*exposure.rain;
+    const breeze = climate.bend(u, v, p.height, p.seed)*exposure.wind;
     const flexibility = tree ? .047 : wood ? .105 : .255;
     const bend = breeze*flexibility;
     const stem = tree ? .44 : wood ? .21 : .41;

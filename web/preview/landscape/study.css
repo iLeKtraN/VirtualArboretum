@@ -80,3 +80,12 @@ button:disabled,label:has(:disabled) {opacity:.55;cursor:default}
   #collection {grid-area:1/3}
   #area {grid-area:1/2}
 }
+#cover,#hint {font-size:.9rem;margin:0 0 .85rem}
+#cover:empty,#hint:empty {display:none}
+#entries small {flex:0 0 44%}
+.title {text-shadow:0 1px 8px var(--surface)}
+@media(width<46rem) { h1 {font-size:clamp(1.25rem,6vw,1.8rem)} }
+@media(width<22rem) { #collection {padding:.3rem .75rem} }
+#heading {font-size:clamp(1.5rem,7vw,1.92rem)}
+#rotate svg {stroke-linejoin:round}
+#rotate path {fill:none}
