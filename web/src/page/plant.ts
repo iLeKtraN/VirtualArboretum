@@ -140,7 +140,7 @@ export class PlantView implements View {
       this.stage,
       make('div', { class: 'tending' },
         make('header', {}, this.name, make('button', { type: 'button', class: 'quiet', onclick: () => void this.rename() }, 'Rename')),
-        this.kind, this.summary, this.identifying, this.lookingBack, this.condition, this.status, this.clearPlace, this.standing, this.caring, this.pods, this.discoveriesPart, this.takeOut,
+        this.kind, this.summary, this.condition, this.status, this.clearPlace, this.caring, this.standing, this.identifying, this.lookingBack, this.pods, this.discoveriesPart, this.takeOut,
         this.more.element));
   }
 

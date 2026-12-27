@@ -19,17 +19,49 @@ import { signInView } from './page/signIn';
 const page = document.getElementById('page')!;
 let current: View | null = null;
 let latest = 0;
+let garden: GardenView | null = null;
+let opener: HTMLElement | null = null;
+const dismiss = () => { location.hash = '#garden'; };
+const closeButton = make('button', { type: 'button', class: 'dismiss', 'aria-label': 'Close', onclick: dismiss }, '×');
+const sheet = make('dialog', { class: 'sheet', 'aria-labelledby': 'sheet-title', oncancel: (event) => {
+  event.preventDefault();
+  dismiss();
+} });
 
 function show(view: View): void {
   const isFirst = current === null;
-  current?.close?.();
+  if (current !== garden) current?.close?.();
   current = view;
-  document.documentElement.toggleAttribute('data-night', view.isDark === true);
-  page.replaceChildren(view.element);
-  scrollTo({ top: 0 });
   const heading = view.element.querySelector('h1')!;
+  const returning = view === garden;
+  if (garden && !(view instanceof GardenView) && !view.element.matches('.sign-in')) {
+    if (!sheet.open) opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    garden.suspended = true;
+    heading.id = 'sheet-title';
+    sheet.replaceChildren(closeButton, view.element);
+    if (!sheet.open) {
+      page.append(sheet);
+      sheet.showModal();
+    }
+    sheet.scrollTop = 0;
+  } else {
+    sheet.close();
+    sheet.remove();
+    sheet.replaceChildren();
+    if (returning) {
+      garden?.resume();
+    } else {
+      garden?.close();
+      garden = view instanceof GardenView && !view.element.classList.contains('is-moving') ? view : null;
+      page.replaceChildren(view.element);
+      scrollTo({ top: 0 });
+    }
+  }
+  document.documentElement.toggleAttribute('data-night', view.isDark ?? garden?.isDark ?? false);
   setTitle(heading.textContent);
-  if (!isFirst) {
+  if (returning && opener?.isConnected && opener !== document.body) {
+    opener.focus({ preventScroll: true });
+  } else if (!isFirst) {
     moveTo(heading);
   }
   const message = takeArrival();
@@ -52,10 +84,10 @@ const askToSignIn = (): void => show(signInView(() => void open()));
 async function open(): Promise<void> {
   const turn = ++latest;
   try {
-    const view = await load(location.hash);
+    const view = location.hash === '#garden' && garden ? garden : await load(location.hash);
     if (turn === latest) {
       show(view);
-    } else {
+    } else if (view !== garden) {
       view.close?.();
     }
   } catch (error) {

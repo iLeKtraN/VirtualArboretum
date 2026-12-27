@@ -1,11 +1,13 @@
 import { drawPlace, placeFrame } from '../drawing/garden';
-import { drawWeather, showsRain } from '../drawing/weather';
+import { drawPlantAlone } from '../drawing/plant';
+import { drawWeather, showsFrost, showsRain } from '../drawing/weather';
 import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type Garden, type Plant, type Spot } from './api';
 import { go, make, once, setText, type View } from './html';
 import { More, weatherCredits } from './more';
-import { describeCall, describeCareForAll, describeWeather, labelOf, notIdentified, spots, stages } from './words';
+import { describeCall, describeCareForAll, describeWeather, labelOf, notIdentified, pressedStages, spots, stages } from './words';
 
 const refreshMs = 60_000;
+let collection = false;
 
 /** How many places each spot has (phase 3, F1). */
 export const places: Record<Spot, number> = { outdoors: 8, greenhouse: 4 };
@@ -23,6 +25,7 @@ export class GardenView implements View {
   private readonly beds: Record<Spot, Bed> = { outdoors: new Bed('outdoors'), greenhouse: new Bed('greenhouse') };
   private readonly more: More | null;
   private isClosed = false;
+  suspended = false;
   /** Requests that may or may not have arrived. Trying again uses the same id. */
   private readonly unanswered = new Map<'water' | 'feed', string>();
   private readonly timer = window.setInterval(() => void this.refresh(), refreshMs);
@@ -32,13 +35,35 @@ export class GardenView implements View {
     document.addEventListener('visibilitychange', this.onVisible);
     this.more = moving === null ? new More(onSignedOut, (error) => this.fail(error)) : null;
     this.element = make('main', { class: moving === null ? 'garden' : 'garden is-moving' },
-      make('h1', {}, moving === null ? 'Garden' : `Where should ${labelOf(moving)} go?`),
+      make('header', { class: 'garden-head' }, make('h1', {}, moving === null ? 'Garden' : `Where should ${labelOf(moving)} go?`),
+        moving === null ? this.switcher() : ''),
       moving === null ? '' : make('p', {}, 'Choose a free place, or another plant to change places with. ', make('a', { href: `#at-${moving.id}` }, 'Leave it where it is')),
       this.status,
-      moving === null ? make('div', { class: 'for-all' }, this.waterAll, this.feedAll) : '',
       this.beds.outdoors.element, this.beds.greenhouse.element,
+      moving === null ? make('div', { class: 'for-all' }, this.waterAll, this.feedAll) : '',
       this.more?.element ?? '');
+    this.element.classList.toggle('natural', moving === null && !collection);
     this.show(garden);
+    void this.more?.countUnread();
+  }
+
+  private switcher(): HTMLElement {
+    const group = make('div', { class: 'modes', role: 'group', 'aria-label': 'Garden view' });
+    for (const label of ['Natural', 'Collection']) {
+      const list = label === 'Collection';
+      const button = make('button', { type: 'button', 'aria-pressed': String(list === collection), onclick: () => {
+        collection = list;
+        this.element.classList.toggle('natural', !collection);
+        for (const item of group.children) item.setAttribute('aria-pressed', String(item === button));
+      } }, label);
+      group.append(button);
+    }
+    return group;
+  }
+
+  resume(): void {
+    this.suspended = false;
+    void this.refresh();
     void this.more?.countUnread();
   }
 
@@ -49,9 +74,12 @@ export class GardenView implements View {
   }
 
   private show(garden: Garden): void {
-    if (this.isClosed) {
+    if (this.isClosed || this.suspended) {
       return; // an answer that came too late
     }
+    const outside = garden.plants.find(p => p.spot === 'outdoors' && p.weather)?.weather;
+    const rain = outside && showsRain(outside) ? outside.rainMillimetres : 0;
+    this.element.dataset.sky = showsFrost(outside ?? null) ? 'frost' : rain >= 7.6 ? 'storm' : rain ? 'rain' : 'dry';
     for (const spot of ['outdoors', 'greenhouse'] as const) {
       this.beds[spot].show(garden, (number, plant) => this.fill(spot, number, plant));
     }
@@ -99,7 +127,7 @@ export class GardenView implements View {
   }
 
   private async refresh(): Promise<void> {
-    if (document.hidden) {
+    if (document.hidden || this.isClosed || this.suspended) {
       return;
     }
     try {
@@ -200,13 +228,19 @@ class Bed {
   }
 
   private tile(number: number, plant: Plant | null, { href, onTap, name, call, about, isFree, isOffer }: Place, night: number, weather: Plant['weather']): HTMLElement {
+    // Share one drawing between modes. Only the rectangular strip of soil is optional.
+    const ground = drawPlace(this.spot, null, null, night);
+    const shapes = this.spot === 'outdoors' ? `<g class="soil">${ground}</g>` : ground;
+    const specimen = plant ? drawPlantAlone(plant.looks, plant.id, night, showsFrost(weather)) : '';
+    const frost = showsFrost(weather) ? drawWeather(weather, night) : '';
     const inside = [
-      svg(placeFrame, drawPlace(this.spot, plant, weather, night)),
+      svg(placeFrame, shapes + specimen + frost),
       make('span', { class: 'name' }, name), ' ',
+      plant?.stage === 'seed' && !call ? make('span', { class: 'seed-marker', 'aria-hidden': 'true' }, pressedStages.seed) : '',
       make('span', { class: isOffer ? 'call is-offer' : 'call' }, call), ' ',
       make('span', { class: 'only-spoken' }, `${about === undefined || about === '' ? '' : `${about}, `}place ${number}`),
     ];
-    const attributes = { class: isFree ? 'place is-free' : 'place', 'data-number': number };
+    const attributes = { class: isFree ? 'place is-free' : 'place', 'data-number': number, 'data-dead': plant?.condition === 'dead' };
     if (href !== undefined) {
       return make('a', { ...attributes, href }, ...inside);
     }
