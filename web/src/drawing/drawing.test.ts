@@ -96,6 +96,15 @@ group('the weather', () => {
     expect(describe(samples.Seed!, at(-1, 0))).toBe('A seed on the soil. There is frost on the ground.');
     expect(describe(samples.Seed!, at(8, 0))).toBe('A seed on the soil.');
   });
+
+  test('brings out frost patterns while it freezes, and leaves them faint after that', () => {
+    const patterned = samples['Frost patterns all over']!;
+    const frost = (freezing: boolean) => Number(/class="frost"[^>]*opacity="([^"]*)"/.exec(drawPlant(patterned, 'a', 1, freezing))![1]);
+    expect(frost(true)).toBeGreaterThan(frost(false) + 0.3);
+    expect(drawPlant(samples['Full bloom']!, 'a', 1, true)).toBe(drawPlant(samples['Full bloom']!, 'a', 1, false));
+    expect(describe(patterned, at(-1, 0))).toMatch(/frost patterns on its leaves\. There is frost on the ground\. Its frost patterns shine in the cold\.$/);
+    expect(describe(patterned, at(3, 0))).not.toContain('shine');
+  });
 });
 
 test('variation is spread evenly from -1 to 1', () => {

@@ -13,8 +13,10 @@ const likeness: Record<Mimicry['pattern'], string> = {
 /** The picture in words (SPEC §6.7), for those who can't see it. */
 export function describe(looks: Looks, weather: Weather | null = null): string {
   const rain = weather !== null && showsRain(weather) ? ' It is raining.' : '';
-  const frost = weather !== null && showsFrost(weather) ? ' There is frost on the ground.' : '';
-  return describePlant(looks) + rain + frost;
+  const isFreezing = showsFrost(weather);
+  const parts = [looks.plant, looks.branch?.part];
+  const glitter = isFreezing && looks.heightCm > 0 && parts.some((part) => part && part.frostPattern !== null) ? ' Its frost patterns shine in the cold.' : '';
+  return describePlant(looks) + rain + (isFreezing ? ' There is frost on the ground.' : '') + glitter;
 }
 
 function describePlant(looks: Looks): string {

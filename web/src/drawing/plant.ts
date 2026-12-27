@@ -21,14 +21,15 @@ export const ground = 450;
  * @param looks What can be seen.
  * @param id The plant's public id, or a seed's code. It settles the small differences between plants.
  * @param night 0 by day and 1 by night.
+ * @param isFreezing Whether it is freezing around the plant.
  */
-export function drawPlant(looks: Looks, id: string, night = looks.isDaylight ? 0 : 1): string {
-  return drawSoil(new Palette(night)) + drawPlantAlone(looks, id, night);
+export function drawPlant(looks: Looks, id: string, night = looks.isDaylight ? 0 : 1, isFreezing = false): string {
+  return drawSoil(new Palette(night)) + drawPlantAlone(looks, id, night, isFreezing);
 }
 
 /** The same without the soil, for a picture that has its own. */
-export function drawPlantAlone(looks: Looks, id: string, night: number): string {
-  const palette = new Palette(night);
+export function drawPlantAlone(looks: Looks, id: string, night: number, isFreezing: boolean): string {
+  const palette = new Palette(night, isFreezing);
   return place(width / 2, ground, 0, looks.heightCm > 0 ? new Drawing(looks, variationOf(id), palette).draw() : drawSeed(palette));
 }
 

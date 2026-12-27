@@ -9,7 +9,7 @@ export interface Weather {
 
 const vary = variationOf('weather');
 
-export const showsFrost = ({ temperature }: Weather): boolean => temperature < 0;
+export const showsFrost = (weather: Weather | null): boolean => weather !== null && weather.temperature < 0;
 
 export const showsRain = ({ temperature, rainMillimetres }: Weather): boolean => temperature >= 0 && rainMillimetres >= 0.1;
 

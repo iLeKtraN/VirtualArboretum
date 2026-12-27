@@ -205,6 +205,8 @@ export interface Line {
   second: number;
   /** The kind or variety that it looks like. */
   like: string | null;
+  /** Hidden traits that wait for something, such as frost, and how many of these plants have shown each. */
+  waiting: { trait: string; plants: number }[];
 }
 
 export interface Family {

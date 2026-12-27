@@ -15,7 +15,11 @@ const petals: Record<FlowerColour, Colour> = { red: rgb('#c8352f'), yellow: rgb(
 
 /** Colours that fade as the plant browns and darken with the night. */
 export class Palette {
-  constructor(private readonly night: number) {}
+  /**
+   * @param night 0 by day and 1 by night.
+   * @param isFreezing Whether frost is on the plant, which brings out its frost patterns.
+   */
+  constructor(private readonly night: number, readonly isFreezing = false) {}
 
   /** A colour as seen in this light. */
   lit(colour: Colour): string {
@@ -130,7 +134,7 @@ export function leaf(palette: Palette, part: Part, length: number, side: 1 | -1,
   return drawn;
 }
 
-/** Fern-like frost flowers on a leaf, as on a cold window: feathers that grow from the midrib to the edge. */
+/** Fern-like frost flowers on a leaf, as on a cold window: feathers that grow from the midrib to the edge. They are faint unless it freezes. */
 function frostFlowers(palette: Palette, length: number, width: number, bend: number, density: number, browning: number): string {
   const count = Math.round(2 + 4 * density);
   let feathers = '';
@@ -149,8 +153,11 @@ function frostFlowers(palette: Palette, length: number, width: number, bend: num
       }
     }
   }
-  const colour = palette.lit(mix(rgb('#f1f8fb'), brown, 0.5 * browning));
-  return `<path class="frost" d="${feathers}" fill="none" stroke="${colour}" stroke-width="${n(0.7 + length * 0.006)}" stroke-linecap="round" opacity="${n(0.7 + 0.2 * density)}"/>`;
+  const { isFreezing } = palette;
+  const colour = palette.lit(mix(rgb(isFreezing ? '#ffffff' : '#dcebdf'), brown, 0.5 * browning));
+  const thickness = (0.7 + length * 0.006) * (isFreezing ? 1.5 : 1);
+  const opacity = isFreezing ? 0.85 + 0.15 * density : 0.45 + 0.15 * density;
+  return `<path class="frost" d="${feathers}" fill="none" stroke="${colour}" stroke-width="${n(thickness)}" stroke-linecap="round" opacity="${n(opacity)}"/>`;
 }
 
 /** A stem as an outline that narrows towards its tip. */

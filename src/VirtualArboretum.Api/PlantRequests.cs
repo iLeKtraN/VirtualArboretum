@@ -66,8 +66,11 @@ internal static class PlantRequests
         }
 
         return await families.ReadAsync(gardener.Id, id, stop) is { } family
-            ? Results.Ok(new FamilyView([.. family.Plants.Select(relative => RelativeView.Create(relative, world.NameTrait, shelf))], family.Line))
+            ? Results.Ok(new FamilyView([.. family.Plants.Select(relative => RelativeView.Create(relative, world.NameTrait, shelf))], NameTraits(family.Line)))
             : Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound);
+
+        LineProgress? NameTraits(LineProgress? line) =>
+            line is null ? null : line with { Waiting = [.. line.Waiting.Select(count => count with { Trait = world.NameTrait(count.Trait) })] };
     }
 
     private static async Task<IResult> NameLineAsync(Guid id, NameRequest request, Gardener gardener, Families families, CancellationToken stop) =>
