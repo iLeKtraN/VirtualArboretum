@@ -51,6 +51,15 @@ public class PlantStateTests
 
     // Every rounded value must survive a save, or a saved plant would drift from one never saved.
     [Fact]
+    public void AWinterRestIsKept()
+    {
+        var asleep = Sample with { Dormancy = Sample.Dormancy! with { Reason = DormancyReason.Winter } };
+
+        Assert.Contains("\"reason\":\"winter\"", asleep.Write());
+        Assert.Equal(asleep.Dormancy, PlantState.Read(1, asleep.Write()).Dormancy);
+    }
+
+    [Fact]
     public void RoundedNumbersSurviveExactly()
     {
         var random = new RandomSource(1);
@@ -114,7 +123,7 @@ public class PlantStateTests
     [InlineData("development.life_rules_version", "0")]
     [InlineData("pruning.removed_branches", "[\"b1\", \"b1\"]")]
     [InlineData("pruning.removed_branches", "[null]")]
-    [InlineData("dormancy.reason", "\"winter\"")]
+    [InlineData("dormancy.reason", "\"summer\"")]
     [InlineData("dormancy.since", "\"2026-12-20T14:00:00Z\"")]
     [InlineData("dormancy.since", "\"2026-12-20T14:30:00.000Z\"")]
     [InlineData("dormancy.since", "\"2026-12-20T14:00:00.000+00:00\"")]

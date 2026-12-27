@@ -56,6 +56,22 @@ public class OutdoorEnvironmentTests : EnvironmentContractTests
         Assert.Null(new Climate([.. Enumerable.Repeat(new ClimateMonth(5, 0, 10, 3), 12)]).NextGrowingSeason(new DateOnly(2027, 1, 10), 10));
     }
 
+    // ADR 0037: the ten whole days before this one, by the sun there. Oslo's days start less than an hour before UTC's.
+    [Fact]
+    public void TheTemperatureOfTheLastTenDaysIsTheirMean()
+    {
+        var known = Enumerable.Range(-12 * 24, 13 * 24).Select(hour => Noon.AddHours(hour))
+            .ToDictionary(hour => hour, hour => new WeatherHour(hour.Hour < 12 ? 4 : 10, 0, 0));
+        Assert.Equal(7, Places.Oslo.Outdoors(known).Sample(Noon).TenDayTemperature);
+
+        known[Noon.AddHours(-2)] = new WeatherHour(40, 0, 0); // today doesn't count yet
+        known[Noon.AddDays(-11)] = new WeatherHour(40, 0, 0); // and that is too long ago
+        Assert.Equal(7, Places.Oslo.Outdoors(known).Sample(Noon).TenDayTemperature);
+
+        known[Noon.AddDays(-10)] = new WeatherHour(28, 0, 0); // 24 more in one of 240 hours
+        Assert.Equal(7.1, Places.Oslo.Outdoors(known).Sample(Noon).TenDayTemperature);
+    }
+
     [Fact]
     public void AMovedPlantHasTheWorldOfItsSpotThen()
     {

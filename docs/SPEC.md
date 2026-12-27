@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.4 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.5 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -187,6 +187,7 @@ Status: **Approved** 2026-12-24 (Colin)
 | `RainMillimetres` | 0 to 500 | Rain in this hour (Phase 2, `spec/phase-2.md`) | 0 |
 | `IsFreezing` | true/false | Whether it is below 0 °C (Phase 2) | Always false |
 | `SeedsMaySprout` | true/false | Whether it is the growing season; if not, a seed rests (Phase 2) | Always true |
+| `TenDayTemperature` | -100 to 100, or none | Mean temperature in °C of the ten whole days before this one, by which plants of several years rest and wake (Phase 3, ADR 0037) | None |
 
 **What every adapter guarantees**
 
@@ -356,7 +357,7 @@ Status: **Approved** 2026-12-24 (Colin)
 | `condition.size_loss` | number 0 to 1 | Lasting share of `HGT` potential lost |
 | `development.cycle`, `development.flush` | integer | Flowering cycle; flush 1 or 2 (rebloom) |
 | `development.life_rules_version` | integer | Rules file version planted with; its stage shares and milestones apply for life (ADR 0017) |
-| `development.deadhead_offset_s`, `development.rebloom_offset_s` | integer | Biological seconds added; their sum is ADR 0010's development offset |
+| `development.deadhead_offset_s`, `development.rebloom_offset_s` | integer | Biological seconds added; their sum is ADR 0010's development offset. For a plant that flowers again and again the second also holds the time since its first flowering (ADR 0037) |
 | `pruning.spent_flowers`, `pruning.damaged_growth` | number 0 to 1 | What prune can remove |
 | `pruning.removed_branches` | string array | Sport `branch_key`s the gardener cut |
 | `dormancy` | object or null | `{ reason, since }`, reason `drought` (Phase 1) |
@@ -492,3 +493,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.2 | 2026-12-25 | §7.5: the history is now the journal (Phase 1b) |
 | 1.1.3 | 2026-12-25 | §5: the three values Phase 2 adds to the port, which don't change the fixed environment |
 | 1.1.4 | 2026-12-26 | §1, §6.1 and §7.4 say what Phase 3 changed; no change to Phase 1 |
+| 1.1.5 | 2026-12-26 | §5: `TenDayTemperature`, by which the shrub rests; §8: what the rebloom offset holds for a shrub. No change to the annuals (ADR 0037) |

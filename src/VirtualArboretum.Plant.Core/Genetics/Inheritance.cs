@@ -71,7 +71,8 @@ public static class Inheritance
             case ContinuousLocus number:
                 // The sum of three draws from 0 to 1 has a mean of 1.5 and a standard deviation of 0.5.
                 var deviations = ((draw("nudge_1") + draw("nudge_2") + draw("nudge_3")) * 2) - 3;
-                var nudged = decimal.Parse(value, CultureInfo.InvariantCulture) + (number.MutationSpread * (decimal)deviations);
+                var before = decimal.Parse(value, CultureInfo.InvariantCulture);
+                var nudged = before + (Math.Max(number.MutationSpread, number.MutationSpreadShare * before) * (decimal)deviations);
                 return Math.Clamp(Math.Round(nudged, number.Decimals, MidpointRounding.AwayFromZero), number.Minimum, number.Maximum)
                     .ToString($"F{number.Decimals}", CultureInfo.InvariantCulture);
 

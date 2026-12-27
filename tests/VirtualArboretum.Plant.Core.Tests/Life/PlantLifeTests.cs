@@ -238,7 +238,7 @@ public class PlantLifeTests
         Assert.Throws<ArgumentException>(() => life.Advance(
             now, now.AsOf.AddHours(5), new CareEvent(now.AsOf.AddHours(2), CareAction.Water), new CareEvent(now.AsOf.AddHours(1), CareAction.Feed)));
 
-        life.With(state => state with { Development = state.Development with { LifeRulesVersion = 3 } });
+        life.With(state => state with { Development = state.Development with { LifeRulesVersion = 99 } });
         Assert.Throws<ArgumentException>(() => life.Advance(life.Now, now.AsOf.AddHours(1)));
         Assert.Throws<NotSupportedException>(() => new TestLife(TestGenetics.FounderWith("GF=t")));
     }

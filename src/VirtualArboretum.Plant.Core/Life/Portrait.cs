@@ -28,6 +28,8 @@ internal sealed class Portrait(PlantLife life)
     /// <summary>The age at which the plant looks its best.</summary>
     public long FullBloom => _fullBloom;
 
+    private bool FlowersAgain => life.Plan.LeavesBetween is not null;
+
     public PlantLooks Draw(PlantCheckpoint plant, bool isDaylight)
     {
         var (age, condition) = (plant.BiologicalAgeSeconds, plant.State.Condition);
@@ -40,9 +42,9 @@ internal sealed class Portrait(PlantLife life)
         {
             HeightCm = Math.Round(fullHeight * Along(age, (_germinated, 0), (_secondLeafPair, 0.1), (_halfHeight, 0.5), (_firstFlower, 0.9), (_fullBloom, 1)), 1),
             LeafPairs = Round(leafPairs),
-            FallenLeafPairs = Round(leafPairs * ((0.25 * seeding) + (0.35 * ageing))),
+            FallenLeafPairs = Round(IsAsleep(plant) ? leafPairs : leafPairs * ((FlowersAgain ? 0 : 0.25 * seeding) + (0.35 * ageing))),
             SideShoots = Round(Along(age, (_sideShoots, 0), (_budsForming, fullLeafPairs * SideShootsPerLeafPair))),
-            Flowers = DrawFlowers(plant, seeding),
+            Flowers = FlowersAgain ? DrawFlowersOfNow(plant, seeding) : DrawFlowers(plant, seeding),
             Droop = Round(DrawDroop(plant)),
             Browning = Round(DrawBrowning(plant, ageing)),
             IsDaylight = isDaylight,
@@ -63,12 +65,35 @@ internal sealed class Portrait(PlantLife life)
             Round(opened * Math.Min(1, 2 * seeding)));
     }
 
+    // For a plant that flowers again and again, these come and go. Between flowerings there is only the next one's buds.
+    private FlowerLooks DrawFlowersOfNow(PlantCheckpoint plant, double seeding)
+    {
+        var (age, development) = (plant.BiologicalAgeSeconds, plant.State.Development);
+        if (IsAsleep(plant) || plant.Stage == LifeStage.Senescent)
+        {
+            return new FlowerLooks(0, 0, 0, 0);
+        }
+
+        var most = Math.Max(1, Math.Round(life.FullHeightCm * FlowersPerCm * life.FlowerShare(plant.State.Condition)));
+        var start = _firstFlower + development.RebloomOffsetSeconds;
+        var opened = plant.Stage < LifeStage.Flowering ? 0
+            : plant.Stage > LifeStage.Flowering || development.Flush > 1 ? most
+            : Along(age, (start, 1), (start + _fullBloom - _firstFlower, most));
+        return new FlowerLooks(
+            Round(plant.Stage > LifeStage.Vegetative ? most : Along(age, (start - _firstFlower + _budsForming, 0), (start, most))),
+            Round(opened),
+            Round(opened * plant.State.Pruning.SpentFlowers),
+            Round(opened * Math.Min(1, 2 * seeding)));
+    }
+
+    private static bool IsAsleep(PlantCheckpoint plant) => plant.State.Dormancy is { Reason: DormancyReason.Winter };
+
     // Leaves sink with stress. Stress takes days to fall, but water lifts them part of the way at once.
     private double DrawDroop(PlantCheckpoint plant)
     {
         if (plant.State.Dormancy is not null)
         {
-            return 1;
+            return IsAsleep(plant) ? 0 : 1;
         }
 
         var bands = life.Rules.Stress.Bands;
@@ -79,7 +104,7 @@ internal sealed class Portrait(PlantLife life)
 
     private double DrawBrowning(PlantCheckpoint plant, double ageing)
     {
-        if (!plant.IsAlive || plant.State.Dormancy is not null)
+        if (!plant.IsAlive || plant.State.Dormancy is { Reason: DormancyReason.Drought })
         {
             return 1;
         }
@@ -140,6 +165,11 @@ internal sealed class Portrait(PlantLife life)
         if (plant.Stage < stage)
         {
             return 0;
+        }
+
+        if (FlowersAgain && stage == LifeStage.Senescent)
+        {
+            return Along(plant.BiologicalAgeSeconds, (life.Plan.AgesFrom, 0), (life.Plan.EndOf(stage), 1));
         }
 
         var development = plant.State.Development;

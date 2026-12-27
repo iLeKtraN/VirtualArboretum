@@ -36,10 +36,10 @@ public static class PlantEventKinds
     /// <summary>A small visible step inside a stage (ADR 0017, Decision 9).</summary>
     public const string Milestone = "milestone";
 
-    /// <summary>The plant went dormant instead of dying (ADR 0009).</summary>
+    /// <summary>The plant went dormant, instead of dying (ADR 0009) or for the winter (ADR 0037); the detail gives the reason.</summary>
     public const string Dormant = "dormant";
 
-    /// <summary>The plant woke from dormancy.</summary>
+    /// <summary>The plant woke from dormancy; the detail says so if it was from winter.</summary>
     public const string Revived = "revived";
 
     /// <summary>A branch mutated; the detail gives its key and the locus.</summary>
