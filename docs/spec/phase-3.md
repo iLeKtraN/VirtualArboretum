@@ -1,6 +1,6 @@
 # Specification: Phase 3, A Garden
 
-Version 1.2.2 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
+Version 1.2.3 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
 
 Choices behind it: `../adr/0034-a-garden.md`, `../adr/0035-places-and-herbarium.md` for how part 1 is built and `../adr/0036-pollen-and-seeds.md` for part 2. It adds to the approved specs of Phases 1, 1b and 2 and keeps the principles in `engagement.md`. Still one gardener.
 
@@ -130,9 +130,9 @@ Its genes, looks, numbers and Latin name (a genus of its own) are designed in an
 | --- | --- |
 | F30 | One shrub is always on the seed shelf. In spring there is also a sapling, which has its first weeks behind it (ADR 0018) |
 | F31 | It flowers for the first time after 2 to 3 months and lives for years. It asks for less attention than an annual |
-| F32 | Outdoors it rests while it isn't the growing season: it drops its leaves, doesn't grow, hardly drinks, and frost doesn't harm it. In the greenhouse it never rests |
+| F32 | Outdoors it rests after a run of cold days, until a run of warm ones (Colin; ADR 0037, 3B): it drops its leaves, doesn't grow, hardly drinks, and frost doesn't harm it. In the greenhouse it never rests |
 | F33 | Its needs count only while it is awake. A gardener who is away for a winter loses nothing |
-| F34 | It takes one place, and doesn't cross with the annuals |
+| F34 | It takes one place, and doesn't cross with the annuals: their pollen can be tried and gives no pod (Colin; ADR 0037, S6) |
 | F35 | Its journal goes by the year, and its replay takes about as long as an annual's |
 
 ## 4. Part 4: a garden that looks after itself
@@ -190,6 +190,7 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.2.3 | 2026-12-26 | F32: the shrub rests by the weather, not by the season. F34: pollen between genera can be tried (Colin; ADR 0037) |
 | 1.2.2 | 2026-12-26 | F25 to F29 built, which completes part 2; no rule changed. How families work is ADR 0036, Decision 6 and B21 to B27 |
 | 1.2.1 | 2026-12-26 | F15 and identifying a cross built. Small rules B16 to B20 in ADR 0036; by B19 (Colin) the plant that insects brought the pollen from stays unknown until the cross is identified (F21, F24) |
 | 1.2 | 2026-12-26 | F24: crosses have names of their own, given by the gardener or made up (Colin; ADR 0036, Decision 5). F27 follows it |
