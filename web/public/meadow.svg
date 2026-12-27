@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 530" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#a8d5d5"/><stop offset=".32" stop-color="#fff4d6"/><stop offset="1" stop-color="#e9dead"/>
+    </linearGradient>
+    <linearGradient id="grass" x2=".25" y2="1">
+      <stop stop-color="#a6bc84"/><stop offset=".42" stop-color="#d8d897"/><stop offset=".85" stop-color="#a2bb77"/><stop offset="1" stop-color="#749760"/>
+    </linearGradient>
+    <radialGradient id="halo"><stop stop-color="#fffcda"/><stop offset="1" stop-color="#fff4bc" stop-opacity="0"/></radialGradient>
+    <g id="fir">
+      <path d="M0 0L-11 28L-6 26L-16 47L-9 44L-21 68L-12 64L-26 88L-9 85L-29 106Q-6 114 27 106L13 87L23 89L10 65L18 68L8 43L15 46L4 24L10 26Z"/>
+    </g>
+    <g id="copse">
+      <use href="#fir" transform="translate(0 26) scale(.7)"/><use href="#fir" x="20"/><use href="#fir" transform="translate(45 17) scale(.8)"/>
+      <use href="#fir" transform="translate(66 39) scale(.6)"/><use href="#fir" transform="translate(85 9) scale(.9)"/>
+    </g>
+    <g id="spray">
+      <path d="M0 0Q-5-31-36-49Q-5-44 0 0M0 0Q-6-57 12-77Q13-55 0 0M0 0Q6-40 45-45Q14-26 0 0M0 0Q12-19 35-13Z"/>
+      <path stroke="currentColor" fill="none" stroke-width="2" d="M0 0Q-12-43-9-82M0 0Q9-39 31-62"/>
+      <ellipse cx="-9" cy="-81" rx="3" ry="9"/><ellipse cx="32" cy="-63" rx="3" ry="7" transform="rotate(35 32 -63)"/>
+    </g>
+    <pattern id="meadow" width="167" height="92" patternUnits="userSpaceOnUse">
+      <path fill="none" stroke="#658755" stroke-width="2" stroke-linecap="round" d="M15 6l4 8 1-11m4 11 6-5M113 65l4 6 4-10M51 45l-4-3m5 3 4-6M150 21l3 3 5-8"/>
+      <path stroke="#fff7ba" stroke-width="3" stroke-linecap="round" d="M83 16h7m-15 2h2m-54 51h14m60-19h4"/>
+      <g fill="#fff8d3"><circle cx="140" cy="45" r="2.6"/><circle cx="147" cy="48" r="2"/><circle cx="77" cy="72" r="2.4"/></g>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H900V530H0Z"/>
+  <circle cx="694" cy="72" r="174" fill="url(#halo)"/><circle fill="#fffee4" cx="694" cy="72" r="35"/>
+  <path fill="#ffffef" opacity=".55" d="M64 73q27-9 61-9q35-47 94-10q35-8 62 10l73 8ZM481 42q14-6 30-6q38-28 68-3l72 9Z"/>
+  <path fill="#afc7b4" d="M0 135Q69 108 98 113L213 77Q225 71 241 79L283 98L310 95L417 131L542 94L584 101L628 92L749 131L900 103V261H0Z"/>
+  <path fill="#81a99c" d="M0 98Q57 90 132 125T357 154Q440 124 512 136T655 145Q722 112 793 110L900 74V264H0Z"/>
+  <path fill="#679389" d="M0 119Q125 175 270 167T491 180T768 142L900 118V247H0Z"/>
+  <g fill="#487a6e">
+    <use href="#copse" transform="translate(0 37) scale(1.55)"/><use href="#copse" transform="translate(131 95) scale(.96)"/>
+    <use href="#copse" transform="translate(221 142) scale(.53)"/><use href="#copse" transform="translate(732 80) scale(1.13)"/>
+    <use href="#copse" transform="translate(820 14) scale(1.8)"/>
+  </g>
+  <path fill="#d6e0c6" d="M125 181Q388 172 747 181L898 230H0Z"/>
+  <path stroke="#fdf6ca" stroke-width="3" d="M334 187h57m12 0h24m139 5h131m-182 5h83"/>
+  <path fill="#86a674" d="M0 164Q184 187 351 215Q600 219 900 153V530H0Z"/>
+  <path fill="url(#grass)" d="M0 178Q251 256 540 214T900 184V530H0Z"/>
+  <path fill="#e8df9c" opacity=".55" d="M0 243Q178 206 415 250T900 229V280Q565 323 407 286T0 313Z"/>
+  <path fill="#699455" opacity=".3" d="M0 359Q275 289 555 354T900 333V371Q623 412 372 368T0 404Z"/>
+  <path fill="url(#meadow)" opacity=".64" d="M0 204Q262 246 900 195V530H0Z"/>
+  <g color="#527b4b" fill="#527b4b">
+    <use href="#spray" transform="translate(11 269) scale(1.45)"/><use href="#spray" transform="translate(882 229) scale(.85)"/>
+    <use href="#spray" transform="translate(39 529) scale(1.7)"/><use href="#spray" transform="translate(843 536) scale(1.35)"/>
+    <use href="#spray" transform="translate(897 473) scale(1.65)"/>
+  </g>
+  <path fill="#426a48" d="M0 460Q77 502 248 523Q358 507 469 530H0ZM573 530Q813 516 900 459V530Z"/>
+  <g color="#315d49" fill="#315d49">
+    <use href="#spray" transform="translate(0 540) scale(1.35)"/><use href="#spray" transform="translate(105 539) scale(.83)"/>
+    <use href="#spray" transform="translate(182 543) scale(.5)"/><use href="#spray" transform="translate(892 552) scale(1.55)"/>
+    <use href="#spray" transform="translate(771 539) scale(.8)"/>
+  </g>
+</svg>

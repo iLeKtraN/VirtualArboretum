@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#afcfca"/><stop offset=".58" stop-color="#eff1ce"/><stop offset="1" stop-color="#9db892"/></linearGradient>
+    <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#a5734e"/><stop offset="1" stop-color="#6d4c38"/></linearGradient>
+    <pattern id="panes" width="112.5" height="300" patternUnits="userSpaceOnUse">
+      <path fill="#fff" opacity=".23" d="M10 68L96 68L0 185V82ZM112 88V114L0 250V224Z"/>
+      <path stroke="#64887b" stroke-width="6" d="M0 50V270M112 50V270"/>
+      <path stroke="#f3f5d9" stroke-width="2" d="M5 58V269"/>
+    </pattern>
+  </defs>
+  <path fill="url(#glass)" d="M0 0H900V300H0Z"/>
+  <path fill="#93b79b" opacity=".46" d="M0 122Q167 211 271 184T478 201T708 173T900 113V270H0Z"/>
+  <path fill="url(#panes)" d="M0 58H900V270H0Z"/>
+  <path fill="none" stroke="#4b7169" stroke-width="7" d="M0 58H900M0 256H900M0 58L115 0M112 58L198 0M225 58L282 0M338 58L367 0M450 58V0M562 58L533 0M675 58L618 0M788 58L702 0M900 58L785 0"/>
+  <path fill="#fff8cf" opacity=".34" d="M200 0H360L105 264H0V199ZM654 0H718L501 264H425Z"/>
+  <path fill="#d8ab79" d="M0 251H900V300H0Z"/><path fill="url(#wood)" d="M0 274H900V300H0Z"/>
+  <path stroke="#754b3a" opacity=".6" stroke-width="2" d="M0 260H900M0 271H900M34 284H220M630 289H818"/>
+</svg>

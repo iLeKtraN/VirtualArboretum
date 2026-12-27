@@ -1,29 +1,43 @@
+@font-face {
+  font-family: 'DM Sans';
+  src: url('/dmsans.ttf') format('truetype');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Fraunces;
+  src: url('/fraunces.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 /* A replay is always by day. Each picture of the garden has its own time of day. */
 :root,
 .replay,
 .bed {
   color-scheme: light;
-  --paper: #f3ecd9;
-  --panel: #fbf8ef;
-  --ink: #23382b;
-  --soft-ink: #56655a;
-  --line: #cfc9b4;
-  --action: #2f5d40;
+  --paper: #e6ecdc;
+  --panel: #f6f7ed;
+  --ink: #193c34;
+  --soft-ink: #4d6356;
+  --line: #bdcdbd;
+  --action: #165b4b;
   --on-action: #ffffff;
   --water: #2f7597;
   --food: #a8741a;
   --alarm: #a82c26;
-  --plant-name: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --plant-name: Fraunces, Georgia, serif;
 }
 
 [data-night] {
   color-scheme: dark;
-  --paper: #1a2440;
-  --panel: #111a31;
+  --paper: #213d3b;
+  --panel: #102927;
   --ink: #e8ead9;
   --soft-ink: #aeb8c4;
-  --line: #3a4868;
-  --action: #a9c97f;
+  --line: #50716c;
+  --action: #a6dec4;
   --on-action: #14210f;
   --water: #6fb7da;
   --food: #dfb052;
@@ -41,7 +55,7 @@
 
 body {
   margin: 0;
-  font: 1.0625rem/1.5 system-ui, sans-serif;
+  font: 1rem/1.5 'DM Sans', system-ui, sans-serif;
   color: var(--ink);
   background: var(--panel);
   transition: background-color 1.2s, color 1.2s;
@@ -52,7 +66,8 @@ h2,
 h3 {
   margin: 0;
   font-family: var(--plant-name);
-  font-weight: 600;
+  font-weight: 500;
+  letter-spacing: -.025em;
   line-height: 1.15;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -90,7 +105,7 @@ textarea {
 button {
   padding: 0.4rem 1rem;
   border: 1.5px solid var(--action);
-  border-radius: 0.5rem;
+  border-radius: 2rem;
   color: var(--action);
   background: transparent;
   cursor: pointer;
@@ -133,7 +148,7 @@ label {
 }
 
 :focus-visible {
-  outline: 3px solid var(--food);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -1085,4 +1100,407 @@ textarea {
 .credits {
   font-size: 0.9375rem;
   color: var(--soft-ink);
+}
+
+/* The scenery is separate from the specimens. Only the scenery takes the weather tint. */
+.garden {
+  max-width: 64rem;
+  gap: 1rem;
+  padding: 1.25rem clamp(.75rem, 3vw, 2rem) 2rem;
+}
+
+.garden-head, .modes {
+  display: flex;
+  align-items: center;
+}
+
+.garden-head {
+  justify-content: space-between;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+.garden-head h1 {
+  font-size: clamp(2rem, 6vw, 3.25rem);
+}
+
+.modes {
+  border-radius: 2rem;
+  background: var(--paper);
+  padding: .18rem;
+}
+
+.modes button {
+  font-size: .91rem;
+  font-weight: 600;
+  border: none;
+  padding: .45rem .85rem;
+}
+
+.modes [aria-pressed=true] {
+  background: var(--action);
+  color: var(--on-action);
+  text-decoration: underline;
+  text-underline-offset: .24em;
+}
+
+.garden section > header {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.garden section {
+  min-width: 0;
+  gap: .35rem;
+}
+
+.garden h2 {
+  font-size: 1.28rem;
+}
+
+.weather, .credits {
+  color: var(--soft-ink);
+  font-size: .875rem;
+}
+
+.garden .credits a {
+  display: inline-block;
+  align-content: center;
+  min-height: 2.75rem;
+}
+
+.garden .credits {
+  font-size: .8125rem;
+}
+
+.garden nav, .tending nav, .reading-page nav {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: .65rem;
+  gap: .2rem 1.2rem;
+}
+
+nav a, .tending a, .reading-page a {
+  display: inline-block;
+  min-height: 2.75rem;
+  align-content: center;
+  text-underline-offset: .2em;
+}
+
+.for-all {
+  justify-content: center;
+}
+
+.for-all button {
+  flex: 1 1 0;
+  max-width: 15rem;
+  font-weight: 600;
+  padding-block: .75rem;
+}
+
+.for-all button:first-child, .meter.water button {
+  background: var(--water);
+  border-color: var(--water);
+  color: var(--on-action);
+}
+
+.garden .bed {
+  border: none;
+  background: var(--paper);
+  border-radius: 1.35rem;
+  isolation: isolate;
+  align-items: start;
+}
+
+.garden:not(.natural) .bed {
+  overflow: hidden;
+  padding: 1rem .25rem;
+}
+
+.garden:not(.natural) { max-width: 50rem; }
+
+.garden:not(.natural) .place .call {
+  font-size: .8125rem;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.natural .soil {
+  display: none;
+}
+
+.natural .bed {
+  padding: 0;
+  overflow: hidden;
+  display: block;
+  height: clamp(18rem, 50vw, 26rem);
+  background: var(--paper);
+}
+
+.natural .greenhouse .bed {
+  height: clamp(10rem, 26vw, 13rem);
+}
+
+.natural .bed::before, .natural .bed::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: url('/meadow.svg') center / 100% 100%;
+  transition: filter 1.6s, background-color 1.6s;
+}
+
+.natural .greenhouse .bed::before {
+  background-image: url('/glass.svg');
+}
+
+.natural .bed::after {
+  z-index: -1;
+  background: var(--atmosphere, transparent);
+}
+
+[data-sky=rain] .outdoors { --atmosphere: #24476542; }
+[data-sky=storm] .outdoors { --atmosphere: #14294172; }
+[data-sky=frost] .outdoors { --atmosphere: #e4f7ff70; }
+[data-sky=rain] .greenhouse { --atmosphere: #24476515; }
+[data-sky=storm] .greenhouse { --atmosphere: #24476528; }
+[data-sky=frost] .greenhouse { --atmosphere: #e4f7ff23; }
+
+.natural .bed[data-night]::before,
+[data-night] .natural .bed:not([data-night]):not(:has(.place:not(.is-free)))::before {
+  filter: brightness(.45) saturate(.7) hue-rotate(85deg);
+}
+
+.natural .greenhouse .bed[data-night]::before {
+  filter: brightness(.83) saturate(.75) hue-rotate(26deg);
+}
+
+.natural .place {
+  position: absolute;
+  width: 22%;
+  height: 28%;
+  left: var(--x);
+  bottom: var(--y);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  border-radius: 45%;
+}
+
+.natural .place:focus-visible {
+  outline: 3px solid var(--panel);
+  box-shadow: 0 0 0 3px var(--ink);
+  z-index: 3;
+}
+
+.natural .place svg {
+  position: absolute;
+  display: block;
+  bottom: -22%;
+  height: 164%;
+  width: 150%;
+  pointer-events: none;
+}
+
+.natural .place svg .sway { pointer-events: visiblePainted; }
+.natural .greenhouse .place svg { height: 106%; bottom: 0; }
+
+.natural .outdoors .place::before {
+  content: '';
+  position: absolute;
+  bottom: -4%;
+  width: 54%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #51381ea6, #70592d4d 55%, transparent 72%);
+}
+
+/* Keep stems clear of the next row's touch targets. */
+.outdoors [data-number="1"] { --x: 1%; --y: 45%; }
+.outdoors [data-number="2"] { --x: 23%; --y: 53%; }
+.outdoors [data-number="3"] { --x: 49%; --y: 43%; }
+.outdoors [data-number="4"] { --x: 71%; --y: 50%; }
+.outdoors [data-number="5"] { --x: 7%; --y: 15%; }
+.outdoors [data-number="6"] { --x: 29%; --y: 9%; }
+.outdoors [data-number="7"] { --x: 51%; --y: 15%; }
+.outdoors [data-number="8"] { --x: 75%; --y: 12%; }
+
+.natural .greenhouse .place {
+  --y: 12%;
+  height: 82%;
+}
+
+.greenhouse [data-number="1"] { --x: 2%; }
+.greenhouse [data-number="2"] { --x: 26%; }
+.greenhouse [data-number="3"] { --x: 51%; }
+.greenhouse [data-number="4"] { --x: 76%; }
+
+.natural .place .name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.natural .place .call:not(:empty), .natural .place.is-free::after {
+  position: relative;
+  top: 1.25rem;
+  max-width: 100%;
+  text-wrap: balance;
+  border: 1px solid var(--line);
+  z-index: 1;
+  border-radius: .8rem;
+  padding: .2rem .4rem;
+  background: var(--panel);
+  font-size: .78rem;
+  line-height: 1.15;
+  box-shadow: 0 2px 5px #18392e29;
+  overflow-wrap: anywhere;
+}
+
+.natural .place.is-free::after {
+  content: '+';
+  font-size: 1.3rem;
+  line-height: 1.3;
+  border: 1px dashed currentColor;
+  border-radius: 50%;
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
+  top: 1rem;
+  padding: 0;
+}
+
+.natural .place:hover .name, .natural .place:focus-visible .name {
+  clip-path: none;
+  width: max-content;
+  max-width: 110%;
+  height: auto;
+  bottom: 40%;
+  padding: .25rem .4rem;
+  border-radius: .45rem;
+  background: var(--panel);
+  z-index: 2;
+}
+
+.seed-marker { display: none; }
+.natural .seed-marker {
+  display: block;
+  position: relative;
+  font-size: .8rem;
+  font-weight: 600;
+  background: var(--panel);
+  padding: .1rem .45rem;
+  border-radius: .35rem .35rem .35rem 0;
+  margin-bottom: .6rem;
+}
+.natural .seed-marker::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  height: .7rem;
+  border-left: 2px solid var(--ink);
+}
+.natural .greenhouse .place .call:not(:empty) { top: .85rem; }
+.natural .outdoors .place[data-dead] .call:not(:empty) { top: 2rem; }
+.natural .place:is(:hover, :focus-visible) { z-index: 2; }
+.natural .place .name { pointer-events: none; }
+
+/* Route-backed sheets keep the garden in place. */
+html:has(.sheet[open]) { overflow: hidden; }
+dialog { border: 1px solid var(--line); border-radius: 1.35rem; }
+.sheet {
+  inset: auto 0 0;
+  margin: 0 auto;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  max-height: 92dvh;
+  border: 0;
+  border-radius: 1.6rem 1.6rem 0 0;
+  overscroll-behavior: contain;
+}
+
+.sheet::backdrop { background: #071c1a61; }
+.dismiss {
+  float: right;
+  position: sticky;
+  top: .6rem;
+  margin: .6rem .6rem -4rem 0;
+  z-index: 5;
+  width: 2.75rem;
+  padding: 0;
+  font-size: 1.6rem;
+  line-height: 1;
+  background: var(--panel);
+}
+
+.sheet .reading-page h1 { padding-right: 3rem; }
+.sheet .plant:has(.stage) { display: block; min-height: auto; }
+.sheet .plate { position: static; height: clamp(11rem, 32dvh, 22rem); }
+.sheet .plant:has(.stage) .tending { padding: 1.25rem 1.25rem 2rem; margin: auto; }
+.sheet .stage { background: radial-gradient(ellipse at bottom, var(--panel), var(--paper)); }
+.tending { gap: .85rem; }
+.tending .condition { font-size: 1.08rem; font-weight: 600; }
+.care { padding-block: 1rem; border-block: 1px solid var(--line); }
+.bar { height: .625rem; border: none; background: var(--paper); }
+.fill { border-radius: inherit; }
+.standing { font-size: .95rem; }
+.packet-front { border: 1px solid var(--line); border-radius: 5rem 5rem .65rem .65rem; }
+.day { border-left: 2px solid var(--line); padding: 0 0 1rem 1rem; border-top: none; }
+.day h2 { font-size: 1.2rem; }
+.journal .new-note {
+  padding: 1rem;
+  background: var(--paper);
+  border-radius: 1rem;
+}
+.packet {
+  padding-block: 1rem;
+  border-top: 1px solid var(--line);
+}
+.packet-front { box-shadow: inset 0 -.6rem 0 var(--line); }
+.journal .days { gap: .25rem; }
+.journal .day { position: relative; }
+.journal .day::before {
+  content: '';
+  position: absolute;
+  width: .6rem;
+  height: .6rem;
+  border-radius: 50%;
+  left: calc(-.3rem - 1px);
+  top: .35rem;
+  background: var(--action);
+}
+.sign-in { padding-top: 10svh; text-align: center; }
+.sign-in form { text-align: left; }
+.sign-in::before {
+  content: '';
+  height: 12rem;
+  background: url('/meadow.svg') center / cover;
+  border-radius: 12rem 12rem 1rem 1rem;
+}
+[data-night] .sign-in::before { filter: brightness(.6); }
+
+@media (width >= 48rem) {
+  .sheet { inset: 0 0 0 auto; width: min(36rem, 60vw); height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 1.5rem 0 0 1.5rem; }
+  .natural .place .call:not(:empty) { font-size: .875rem; }
+}
+
+@media (width < 26rem) {
+  .packet { grid-template-columns: minmax(0, 1fr); }
+  .sheet .tending h1 { font-size: 1.8rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .natural .bed::before, .natural .bed::after { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .natural .bed::before, .natural .bed::after { display: none; }
+  .modes [aria-pressed=true] { border: 2px solid Highlight; }
+  .bar { outline: 1px solid CanvasText; }
 }
