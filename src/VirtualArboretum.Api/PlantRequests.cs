@@ -36,13 +36,34 @@ internal static class PlantRequests
             await garden.FindOriginAsync(id, stop) is { } origin ? OriginView.Create(origin, shelf) : null,
             history.Select(entry => HistoryView.Create(entry, world.NameTrait)),
             await notes.ListAsync(gardener.Id, id, stop),
-            await guesses.ListAsync(gardener.Id, id, stop)));
+            await guesses.ListAsync(gardener.Id, id, stop),
+            await guesses.ListQuestionsAsync(gardener.Id, id, stop)));
     }
 
     private static async Task<IResult> GetReplayAsync(Guid id, Gardener gardener, GardenStore garden, PlantStore plants, CancellationToken stop) =>
         await garden.FindPlantAsync(gardener.Id, id, stop) is { } plant && await plants.ReplayAsync(id, stop) is { } life
-            ? Results.Ok(life with { Moments = [.. life.Moments.Select(moment => moment with { Looks = ShownLooks.Of(plant, moment.Looks) })] })
+            ? Results.Ok(life with { Moments = [.. Thin(life.Moments).Select(moment => moment with { Looks = ShownLooks.Of(plant, moment.Looks) })] })
             : Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound);
+
+    /// <summary>
+    /// Leaves out hours of a life of years, or its replay would be many megabytes (F35): what stays is about as much as an annual has. Every
+    /// change of stage and the start and end of each sleep stay to the hour, and so do the last days, which the page plays back after an absence.
+    /// </summary>
+    internal static IEnumerable<PlantMoment> Thin(IReadOnlyList<PlantMoment> moments)
+    {
+        const int Enough = 1500, Recent = 10 * 24, Asleep = 7 * 24;
+        var awake = moments.Count(moment => !IsAsleep(moment));
+        var everyHours = Math.Max(1, (int)Math.Ceiling((double)awake / Enough));
+        return moments.Where((moment, index) =>
+            index % (IsAsleep(moment) ? Asleep : everyHours) == 0
+            || index >= moments.Count - Recent
+            || Differ(moment, moments[index - 1])
+            || Differ(moment, moments[index + 1]));
+
+        static bool Differ(PlantMoment one, PlantMoment other) => one.Stage != other.Stage || IsAsleep(one) != IsAsleep(other);
+
+        static bool IsAsleep(PlantMoment moment) => moment.Looks.Bush is { IsAsleep: true };
+    }
 
     private static async Task<IResult> RenameAsync(Guid id, NameRequest request, Gardener gardener, GardenStore garden, CancellationToken stop)
     {
@@ -113,9 +134,13 @@ internal static class PlantRequests
 /// <summary>A plant's new name, or null for none.</summary>
 internal sealed record NameRequest(string? Name);
 
-/// <summary>A plant with its history and the gardener's notes, both newest first, and the gardener's guesses. Its origin is null if it is from the shelf.</summary>
+/// <summary>
+/// A plant with its history and the gardener's notes, both newest first, the gardener's guesses, and what can be guessed about it. Its origin
+/// is null if it is from the shelf.
+/// </summary>
 internal sealed record PlantHistory(
-    PastPlantView Plant, OriginView? Origin, IEnumerable<HistoryView> History, IReadOnlyList<PlantNote> Notes, IReadOnlyList<PlantGuess> Guesses);
+    PastPlantView Plant, OriginView? Origin, IEnumerable<HistoryView> History, IReadOnlyList<PlantNote> Notes, IReadOnlyList<PlantGuess> Guesses,
+    IReadOnlyList<GuessKind> Questions);
 
 /// <summary>A plant with its ancestors and offspring, three generations each way (F25).</summary>
 /// <param name="Plants">All of them, the plant itself included.</param>

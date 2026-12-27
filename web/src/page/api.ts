@@ -69,15 +69,20 @@ export interface Plant {
   frostAt: string | null;
   /** Null in the greenhouse. */
   weather: Weather | null;
+  /**
+   * For a plant that sleeps through the cold: whether it does now, and when it usually falls asleep and wakes where it is, as dates.
+   * `sleepsOn` is null where it usually stays awake, and `wakesOn` also where it usually never gets warm enough.
+   */
+  winter: { isAsleep: boolean; sleepsOn: string | null; wakesOn: string | null } | null;
   /** Only for a seed out of season. `until` is a date such as "2027-05-08", or null if the season never comes. */
   rest: { until: string | null } | null;
   looks: Looks;
   /** Which flowers are open: the plant's own and those on its mutated branch. */
   openFlowers: { plant: boolean; branch: boolean };
-  /** In the order the pollen came. */
+  /** Which of its flowerings it is in, or comes to next, from 1. */
+  flowering: number;
+  /** In the order the pollen came, those of earlier flowerings too. */
   pods: Pod[];
-  /** Whether they can be opened, if there are any. */
-  hasRipePods: boolean;
   /** Only once that was seen. */
   rejectsOwnPollen: boolean;
   diedAt: string | null;
@@ -93,6 +98,10 @@ export interface PlantLabel {
 /** A pod with three seeds. What they will become isn't told. */
 export interface Pod {
   id: string;
+  /** In which of the plant's flowerings the pollen came. */
+  flowering: number;
+  /** Whether it can be opened. */
+  isRipe: boolean;
   isOnBranch: boolean;
   /** Null while a cross that insects made isn't identified. */
   pollen: PlantLabel | null;
@@ -158,6 +167,8 @@ export interface Seed {
   /** Whether this season's was taken. */
   isTaken: boolean;
   inDrawer: number;
+  /** A young plant of it that is there in one season, planted straight from the shelf, or null for never. Dates as above. */
+  sapling: { comesOn: string | null; leavesAfter: string | null } | null;
 }
 
 export interface PastPlant {
@@ -255,6 +266,8 @@ export interface Journal {
   history: HistoryLine[];
   notes: Note[];
   guesses: Guess[];
+  /** What can be guessed about it. */
+  questions: GuessKind[];
 }
 
 /** What could be seen of a plant at one hour, by daylight. */
@@ -330,13 +343,13 @@ export const api = {
   getGarden: () => read<Garden>('GET', 'garden'),
   getPlant: async (id: string): Promise<Plant> => (await read<{ plant: Plant }>('GET', `garden/${id}`)).plant,
   /** Without a number it gets the first free place in the spot. */
-  plant: async (seed: string, name: string, spot: Spot, number: number | null): Promise<Plant> =>
-    (await read<{ plant: Plant }>('POST', 'garden', { seed, name, spot, number })).plant,
+  plant: async (seed: string, name: string, spot: Spot, number: number | null, sapling = false): Promise<Plant> =>
+    (await read<{ plant: Plant }>('POST', 'garden', { seed, name, spot, number, sapling })).plant,
   /** Sows a seed from the drawer, which uses it up. */
   sow: async (pod: string, name: string, spot: Spot, number: number | null): Promise<Plant> =>
     (await read<{ plant: Plant }>('POST', 'garden', { pod, name, spot, number })).plant,
   pollinate: (id: string, pollen: { from: string; fromBranch: boolean; onBranch: boolean; requestId: string }) =>
-    read<{ outcome: 'pollinated' | 'own_pollen_rejected'; newCross: { id: string; name: string } | null; plant: Plant }>('POST', `garden/${id}/pollen`, pollen),
+    read<{ outcome: 'pollinated' | 'own_pollen_rejected' | 'not_related'; newCross: { id: string; name: string } | null; plant: Plant }>('POST', `garden/${id}/pollen`, pollen),
   /** Only while it is in flower. `newCross` is null if it was identified before. */
   identify: (id: string) => read<{ newCross: { id: string; name: string } | null; plant: Plant }>('POST', `garden/${id}/identify`),
   /** Keeping a seed again changes nothing. */
@@ -364,7 +377,7 @@ export const api = {
   getHerbarium: () => read<Specimen[]>('GET', 'herbarium'),
   listPastPlants: () => read<PastPlant[]>('GET', 'plants'),
   getJournal: (id: string) => read<Journal>('GET', `plants/${id}`),
-  /** `isExact` is false if the rules have changed since, so that it may differ from what was seen. */
+  /** By the hour, or less often in a life of years. `isExact` is false if the rules have changed since, so that it may differ from what was seen. */
   getReplay: (id: string) => read<{ moments: Moment[]; isExact: boolean }>('GET', `plants/${id}/replay`),
   rename: async (id: string, name: string): Promise<void> => {
     await send('PUT', `plants/${id}/name`, { name });

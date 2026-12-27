@@ -15,7 +15,7 @@ public class InsectTests(TestDatabase database)
 
     // One comes to every open flower in every hour that suits them, and always from another plant if there is one.
     private static readonly PlantWorld Busy = new(
-        [TestGenetics.Catalogue, TestGenetics.BreedingCatalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment(),
+        [TestGenetics.Catalogue, TestGenetics.BreedingCatalogue, TestShrub.Catalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment(),
         new GardenRules(TestDatabase.GardenRules.Insects with { VisitsPerHour = 1, OwnPollenShare = 0 }));
 
     private readonly TestClock _clock = new(Start);

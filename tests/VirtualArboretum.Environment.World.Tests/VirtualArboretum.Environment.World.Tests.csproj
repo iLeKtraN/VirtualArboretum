@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="../../catalogue/*.json;../../catalogue/drafts/*.json;../../founders/*.json;../../founders/drafts/*.json;../../rules/*.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../catalogue/*.json;../../founders/*.json;../../rules/*.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

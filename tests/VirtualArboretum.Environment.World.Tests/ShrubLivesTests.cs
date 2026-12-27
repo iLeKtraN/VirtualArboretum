@@ -214,6 +214,21 @@ public class ShrubLivesTests
         Assert.True(packet.Looks.Flowers.Opened > 10);
     }
 
+    // F30: planted beside a seed, it is the same plant some days ahead.
+    [Fact]
+    public void ASaplingHasItsFirstWeeksBehindIt()
+    {
+        var (seed, sapling) = (new Shrub(new FixedEnvironment()).LookAfter(100), new Shrub(new FixedEnvironment(), PlantStart.Sapling));
+        Assert.Equal((LifeStage.Vegetative, true), (sapling.Now.Stage, sapling.Look().HeightCm > 0));
+        sapling.LookAfter(100);
+
+        var ahead = seed.DaysOf("stage_changed", "\"to\":\"flowering\"")[0] - sapling.DaysOf("stage_changed", "\"to\":\"flowering\"")[0];
+        Assert.InRange(ahead, 11, 13);
+        Assert.All(sapling.DaysOf("stage_changed", "\"to\":\"vegetative\""), day => Assert.True(day > 60)); // only after its flowers
+        Assert.Contains(sapling.Events, item => item.Detail?.Contains("second_leaf_pair") == true);
+        Assert.Equal(sapling.Now.State.Write(), sapling.Replay().End.State.Write());
+    }
+
     /// <summary>A greenhouse with a temperature of its own for each day since planting.</summary>
     private sealed class Weather(Func<int, double> tenDays, Func<int, bool> freezes) : IEnvironment
     {
@@ -227,9 +242,9 @@ public class ShrubLivesTests
     }
 
     /// <summary>One shrub, looked at once a day.</summary>
-    private sealed class Shrub(IEnvironment environment)
+    private sealed class Shrub(IEnvironment environment, PlantStart start = PlantStart.Seed)
     {
-        private readonly PlantLife _life = new(ReviewedFiles.Founder("shrub-01"), randomSeed: 0, April, Rules, Rules, compressionFactor: 9);
+        private readonly PlantLife _life = new(ReviewedFiles.Founder("shrub-01"), randomSeed: 0, April, Rules, Rules, compressionFactor: 9, start);
         private readonly List<CareEvent> _care = [];
 
         public PlantCheckpoint Now { get => field ?? _life.Start(); private set; }

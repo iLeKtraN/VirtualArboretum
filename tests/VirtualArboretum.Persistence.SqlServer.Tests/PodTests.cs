@@ -58,7 +58,7 @@ public class PodTests(TestDatabase database)
             """, ("@pod", pod.Id));
         Assert.Equal(
             new[] { 1, 3 }.Select(number => Inheritance.Cross(
-                TestGenetics.Kind("annual-02"), TestGenetics.Kind("annual-03"), TestGenetics.BreedingCatalogue, Pods.SeedOf(randomSeed, number)).CanonicalText),
+                TestGenetics.Kind("annual-02"), TestGenetics.Kind("annual-03"), TestShrub.Catalogue, Pods.SeedOf(randomSeed, number)).CanonicalText),
             genomes.Select(row => (string)row[0]));
 
         // Sowing uses one up. The parents are remembered after they are cleared.
@@ -170,8 +170,8 @@ public class PodTests(TestDatabase database)
     [Fact]
     public async Task APlantCanRejectItsOwnPollen()
     {
-        var strands = Inheritance.Cross(TestGenetics.Founder, TestGenetics.Founder, TestGenetics.BreedingCatalogue, 5).CanonicalText;
-        await database.AddFounderAsync("pod-rejects", Genome.Parse(strands.Replace("SLF=A", "SLF=r", StringComparison.Ordinal), TestGenetics.BreedingCatalogue));
+        var strands = Inheritance.Cross(TestGenetics.Founder, TestGenetics.Founder, TestShrub.Catalogue, 5).CanonicalText;
+        await database.AddFounderAsync("pod-rejects", Genome.Parse(strands.Replace("SLF=A", "SLF=r", StringComparison.Ordinal), TestShrub.Catalogue));
         var gardener = await database.AddGardenerAsync();
         var (tried, left) = (await PlantAsync(gardener, "pod-rejects"), await PlantAsync(gardener, "pod-rejects"));
         await LiveUntilAsync(LifeStage.Flowering, gardener, tried, left);
@@ -211,7 +211,7 @@ public class PodTests(TestDatabase database)
             WHERE o.public_id = @pod;
             """, ("@pod", pod.Id)));
         var mutated = Genome.Parse((string)row[1], TestGenetics.Catalogue);
-        Assert.Equal(Inheritance.Cross(mutated, mutated, TestGenetics.BreedingCatalogue, Pods.SeedOf((long)row[2], 1)).CanonicalText, row[0]);
+        Assert.Equal(Inheritance.Cross(mutated, mutated, TestShrub.Catalogue, Pods.SeedOf((long)row[2], 1)).CanonicalText, row[0]);
     }
 
     // F23.

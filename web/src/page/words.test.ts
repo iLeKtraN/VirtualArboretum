@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { newRequestId, type HistoryLine, type Meter, type PastPlant, type Place, type Plant } from './api';
-import { describeCall, describeCareForAll, describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeOrigin, describeSeason, describeNeed, describePast, describeShelfTime, describeSize, describeStage, describeWeather, partOfDay } from './words';
+import { describeCall, describeCareForAll, describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeOrigin, describeSeason, describeNeed, describePast, describeShelfTime, describeSize, describeStage, describeWeather, describeWinter, describeSapling, partOfDay } from './words';
 
 // A Thursday, in the time zone of whoever runs the tests.
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute);
@@ -49,6 +49,15 @@ test.each([
   ['died', { cause: 'old_age' }, 'It died of old age.'],
   ['died', { cause: 'frost' }, 'It died of frost.'],
   ['planted_in', { to: 'outdoors' }, 'You planted it outdoors.'],
+  ['planted_in', { to: 'outdoors', start: 'sapling' }, 'You planted it as a sapling outdoors.'],
+  ['dormant', { reason: 'winter' }, 'It fell asleep for the winter.'],
+  ['dormant', { reason: 'drought' }, 'It dried out and went dormant.'],
+  ['revived', { reason: 'winter' }, 'It woke from its winter sleep.'],
+  ['revived', {}, 'It woke up.'],
+  ['stage_changed', { from: 'seedling', to: 'vegetative' }, 'It started to put on leaves.'],
+  ['stage_changed', { from: 'seeding', to: 'vegetative' }, 'Its flowering was over, and it went back to its leaves.'],
+  ['pollinated', { way: 'by_hand', result: 'not_related', side: 'received', other: 'Rosa' }, "You put pollen from Rosa on it, but the two aren't closely enough related for a pod."],
+  ['pollinated', { way: 'by_hand', result: 'not_related', side: 'gave', other: 'Rosa' }, "You took pollen from it for Rosa, but the two aren't closely enough related for a pod."],
   ['moved', { to: 'greenhouse' }, 'You moved it into the greenhouse.'],
   ['place_changed', { to: 'outdoors' }, 'You changed your place, and it came along.'],
   ['trait_discovered', { trait: 'LUM', trait_name: 'Bioluminescence', branch_key: 'sport-1' }, 'It showed a hidden trait: Bioluminescence, on its mutated branch.'],
@@ -174,4 +183,37 @@ test('a bred seed names its parents', () => {
   expect(describeOrigin(origin)).toBe('A seed of White button, with pollen from Bert. Generation 1, pollinated on December 24.');
   expect(describeOrigin({ ...origin, pollenParent: null })).toBe('A seed of White button, with pollen from an unknown plant. Generation 1, pollinated on December 24.');
   expect(describeOrigin({ ...origin, pollenParent: seed })).toBe('A seed of White button, with its own pollen. Generation 1, pollinated on December 24.');
+});
+
+describe('a shrub in winter', () => {
+  const shrub = (winter: Plant['winter'], spot = 'outdoors') =>
+    ({ winter, spot, condition: winter?.isAsleep ? 'dormant' : 'healthy', troubles: [], diedAt: null, rest: null, stage: 'vegetative', plantedAt: at(1, 12).toISOString() }) as unknown as Plant;
+
+  test('sleeps and needs nothing', () => {
+    const asleep = shrub({ isAsleep: true, sleepsOn: '2027-11-14', wakesOn: '2027-04-19' });
+    expect(describeCondition(asleep)).toMatch(/^Asleep for the winter\. It needs nothing\. Here it usually wakes around .*19.*\.$/);
+    expect(describeCall(asleep)).toBe('Asleep');
+    expect(describeStage(asleep, now)).toBe('Asleep, 23 days old');
+    expect(describeWinter(asleep)).toBe('');
+    expect(describeCondition(shrub({ isAsleep: true, sleepsOn: '2027-11-14', wakesOn: null }))).toContain('never gets warm enough');
+  });
+
+  test('says when it usually sleeps while it is awake', () => {
+    expect(describeWinter(shrub({ isAsleep: false, sleepsOn: '2027-11-14', wakesOn: '2028-04-19' }))).toMatch(/^Here it usually falls asleep around .*14.* and wakes around .*19.*\. The weather decides\.$/);
+    expect(describeWinter(shrub({ isAsleep: false, sleepsOn: null, wakesOn: null }))).toContain('never gets cold enough');
+    expect(describeWinter(shrub({ isAsleep: false, sleepsOn: null, wakesOn: null }, 'greenhouse'))).toContain('stays awake all year');
+    expect(describeWinter(shrub(null))).toBe('');
+  });
+});
+
+test('a life of years is told in years', () => {
+  const past = { plantedAt: new Date(2027, 3, 25).toISOString(), diedAt: new Date(2032, 4, 5).toISOString(), causeOfDeath: 'old_age', takenOutAt: null, stage: 'senescent' } as PastPlant;
+  expect(describePast(past)).toMatch(/2027.* to .*2032/);
+  expect(describeSize(past, 120, now)).toMatch(/^It lived 5 years and 1?\d days and reached 120 cm\.$/);
+});
+
+test('a sapling is there in spring', () => {
+  expect(describeSapling({ sapling: null }, now)).toBe('');
+  expect(describeSapling({ sapling: { comesOn: '2027-03-01', leavesAfter: null } }, now)).toMatch(/^There is a sapling in spring, from .*2027\.$/);
+  expect(describeSapling({ sapling: { comesOn: null, leavesAfter: '2026-12-31' } }, now)).toMatch(/^Until .*31.* there is a sapling too\./);
 });

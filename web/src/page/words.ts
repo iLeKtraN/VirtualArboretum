@@ -35,6 +35,9 @@ export function describeCondition(plant: Plant): string {
       ? "Resting. It never gets warm enough here for it to sprout. In the greenhouse it would."
       : `Resting until about ${formatDate(dayOf(plant.rest.until))}, when it gets warm enough to sprout. It needs nothing until then.`;
   }
+  if (plant.winter?.isAsleep) {
+    return `Asleep for the winter. It needs nothing. ${wakes(plant)}`;
+  }
   const troubles = list(plant.troubles.map((trouble) => troubleWords[trouble]));
   const why = troubles === '' ? '' : ` It is ${troubles}.`;
   switch (plant.condition) {
@@ -53,18 +56,41 @@ export function describeCondition(plant: Plant): string {
   }
 }
 
+const wakes = ({ winter, spot }: Plant): string =>
+  winter!.wakesOn !== null ? `Here it usually wakes around ${formatDate(dayOf(winter!.wakesOn))}.`
+    : spot === 'greenhouse' ? 'It wakes within the hour.' // just moved there
+    : 'Usually it never gets warm enough here for it to wake. In the greenhouse it would.';
+
+/** When a plant that sleeps through the cold usually does so where it is, while it is awake. Empty for any other. */
+export function describeWinter({ winter, spot }: Plant): string {
+  if (winter === null || winter.isAsleep) {
+    return '';
+  }
+  return spot === 'greenhouse' ? 'It stays awake all year in here. Outdoors it sleeps through the cold.'
+    : winter.sleepsOn === null ? 'Usually it never gets cold enough here for it to sleep.'
+    : `Here it usually falls asleep around ${formatDate(dayOf(winter.sleepsOn))}${winter.wakesOn === null ? '' : ` and wakes around ${formatDate(dayOf(winter.wakesOn))}`}. The weather decides.`;
+}
+
 /** The line under the name: the stage and age, or how far a dead plant got. */
 export function describeStage(plant: Plant, now: Date): string {
   if (plant.diedAt === null) {
-    return `${stages[plant.stage]}, ${describeAge(plant, now)}`;
+    return `${plant.winter?.isAsleep ? 'Asleep' : stages[plant.stage]}, ${describeAge(plant, now)}`;
   }
   const days = Math.floor((Date.parse(plant.diedAt) - Date.parse(plant.plantedAt)) / 86_400_000);
-  return `${reached[plant.stage]}. It lived ${days <= 0 ? 'less than a day' : count(days, 'day')}.`;
+  return `${reached[plant.stage]}. It lived ${describeDays(days)}.`;
 }
 
 function describeAge(plant: Plant, now: Date): string {
   const days = Math.floor((now.getTime() - Date.parse(plant.plantedAt)) / 86_400_000);
-  return days <= 0 ? 'planted today' : `${count(days, 'day')} old`;
+  return days <= 0 ? 'planted today' : `${describeDays(days)} old`;
+}
+
+/** How long something took, such as "3 years and 20 days". */
+export function describeDays(days: number): string {
+  const [years, rest] = [Math.floor(days / 365.25), Math.floor(days % 365.25)];
+  return days <= 0 ? 'less than a day'
+    : years === 0 ? count(days, 'day')
+    : `${count(years, 'year')}${rest === 0 ? '' : ` and ${count(rest, 'day')}`}`;
 }
 
 export function describeMeter(meter: Meter, tooMuch: string): string {
@@ -91,6 +117,9 @@ export function describeCall(plant: Plant): string {
   }
   if (plant.rest !== null) {
     return 'Resting';
+  }
+  if (plant.winter?.isAsleep) {
+    return 'Asleep';
   }
   const needs = [plant.water.isNeededNow ? 'water' : '', plant.food.isNeededNow ? 'food' : ''].filter((need) => need !== '');
   return plant.troubles.includes('too_cold') ? 'Freezing'
@@ -155,7 +184,7 @@ const monthName = (month: number): string => new Date(2026, month, 15).toLocaleD
 function dateFrom(date: string, now: Date): string {
   const day = dayOf(date);
   return day.getFullYear() === now.getFullYear() ? formatDate(day)
-    : day.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    : formatDateAndYear(day);
 }
 
 /** A date without a time, as that day where the device is. */
@@ -203,6 +232,8 @@ const weekdayOrDate = (at: Date, days: number): string =>
 
 export const formatDate = (at: Date): string => at.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
 
+export const formatDateAndYear = (at: Date): string => at.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+
 export const formatTime = (at: Date): string => at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
 export const careDone: Record<CareAction, string> = {
@@ -216,7 +247,16 @@ export const careDone: Record<CareAction, string> = {
 
 export function describeSeed({ packet }: Seed): string {
   const { looks, lifeDays } = packet;
-  return `${flowersOf(looks)}, about ${Math.round(looks.heightCm)} cm tall. Well kept, it lives about ${count(Math.round(lifeDays), 'day')}.`;
+  const about = `${flowersOf(looks)}, about ${Math.round(looks.heightCm)} cm tall.`;
+  return looks.bush === null ? `${about} Well kept, it lives about ${count(Math.round(lifeDays), 'day')}.`
+    : `${about} A shrub that flowers again and again. Outdoors it sleeps through the cold. Well kept, it lives about ${count(Math.round(lifeDays / 365), 'year')}.`;
+}
+
+/** When there is a sapling of a seed too, or nothing if there never is. */
+export function describeSapling({ sapling }: Pick<Seed, 'sapling'>, now: Date): string {
+  return sapling === null ? ''
+    : sapling.leavesAfter !== null ? `Until ${dateFrom(sapling.leavesAfter, now)} there is a sapling too. It has its first leaves, and is about 12 days ahead of a seed.`
+    : `There is a sapling in spring, from ${dateFrom(sapling.comesOn!, now)}.`;
 }
 
 /** When a seasonal seed leaves the shelf or comes back, or that this season's was taken. */
@@ -231,16 +271,23 @@ export function describeShelfTime({ comesOn, leavesAfter, isTaken }: Pick<Seed, 
 const flowersOf = ({ plant }: Looks): string => `${plant.flowerColour![0]!.toUpperCase()}${plant.flowerColour!.slice(1)} ${plant.petalForm} flowers`;
 
 export function describePast(plant: PastPlant): string {
-  const planted = formatDate(new Date(plant.plantedAt));
+  const end = plant.takenOutAt ?? plant.diedAt;
+  const planted = dateInLife(plant.plantedAt, end ?? new Date().toISOString());
   if (plant.takenOutAt !== null) {
-    return `${planted} to ${formatDate(new Date(plant.takenOutAt))}. ${reached[plant.stage]}, and you took it out.`;
+    return `${planted} to ${dateInLife(plant.takenOutAt, plant.plantedAt)}. ${reached[plant.stage]}, and you took it out.`;
   }
   if (plant.diedAt === null) {
     return `Planted ${planted}`;
   }
-  const died = formatDate(new Date(plant.diedAt));
+  const died = dateInLife(plant.diedAt, plant.plantedAt);
   const cause = plant.causeOfDeath === null ? '' : ` of ${deaths[plant.causeOfDeath]}`;
   return `${planted} to ${died}. ${reached[plant.stage]}, and died${cause}.`;
+}
+
+/** A date, with its year if the other end of the life is in another one. */
+function dateInLife(at: string, other: string): string {
+  const date = new Date(at);
+  return date.getFullYear() === new Date(other).getFullYear() ? formatDate(date) : formatDateAndYear(date);
 }
 
 /** The size and age of a plant, living or dead, for the head of its journal. */
@@ -248,7 +295,7 @@ export function describeSize(plant: PastPlant, greatestHeightCm: number, now: Da
   const end = plant.diedAt ?? plant.takenOutAt;
   const until = end === null ? now.getTime() : Date.parse(end);
   const days = Math.floor((until - Date.parse(plant.plantedAt)) / 86_400_000);
-  const age = days <= 0 ? 'less than a day' : count(days, 'day');
+  const age = describeDays(days);
   const height = Math.round(greatestHeightCm);
   return end === null
     ? `It is ${age} old${height < 1 ? '' : `, and ${height} cm at its tallest`}.`
@@ -322,13 +369,14 @@ export function describeEvent({ kind, care, detail }: HistoryLine): string {
     case 'died':
       return `It died of ${deaths[detail.cause as CauseOfDeath]}.`;
     case 'stage_changed':
-      return arrivals[detail.to ?? ''] ?? 'It reached a new stage.';
+      return detail.to === 'vegetative' && (detail.from === 'flowering' || detail.from === 'seeding') ? 'Its flowering was over, and it went back to its leaves.'
+        : arrivals[detail.to ?? ''] ?? 'It reached a new stage.';
     case 'milestone':
       return milestones[detail.code ?? ''] ?? 'It grew.';
     case 'pollinated':
       return describePollen(detail);
     case 'planted_in':
-      return `You planted it ${detail.to === 'outdoors' ? 'outdoors' : 'in the greenhouse'}.`;
+      return `You planted ${detail.start === 'sapling' ? 'it as a sapling' : 'it'} ${detail.to === 'outdoors' ? 'outdoors' : 'in the greenhouse'}.`;
     case 'moved':
       return `You moved it ${detail.to === 'outdoors' ? 'outdoors' : 'into the greenhouse'}.`;
     case 'taken_out':
@@ -336,9 +384,9 @@ export function describeEvent({ kind, care, detail }: HistoryLine): string {
     case 'place_changed':
       return 'You changed your place, and it came along.';
     case 'dormant':
-      return 'It dried out and went dormant.';
+      return detail.reason === 'winter' ? 'It fell asleep for the winter.' : 'It dried out and went dormant.';
     case 'revived':
-      return 'It woke up.';
+      return detail.reason === 'winter' ? 'It woke from its winter sleep.' : 'It woke up.';
     case 'sport_arose':
       return 'A branch mutated.';
     case 'trait_discovered':
@@ -361,6 +409,9 @@ function describePollen({ way, result, side, other = 'a plant without a name', f
   }
   if (side === 'own') {
     return result === 'pod' ? `You put its own pollen on it${branch}.` : "You put its own pollen on it, but it doesn't take that.";
+  }
+  if (result === 'not_related') {
+    return `${side === 'received' ? `You put pollen from ${other} on it${branch}` : `You took pollen from it for ${other}`}, but the two aren't closely enough related for a pod.`;
   }
   return side === 'received' ? `You put pollen from ${other} on it${branch}.` : `You took pollen from it${flower === 'branch' ? ', from its mutated branch,' : ''} for ${other}.`;
 }

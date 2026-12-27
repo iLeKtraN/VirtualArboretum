@@ -46,15 +46,18 @@ public sealed partial class PlantStore
         var giving = giver == bearer ? bearing : await CatchUpAsync(giver);
 
         var (seed, pollen) = (new Flower(bearer.PlantId, KeyOf(to)), new Flower(giver.PlantId, KeyOf(from)));
-        var pods = await Pods.CountAsync(work, bearer.PlantId, cancellationToken);
+        var flowering = bearing.Flowering;
+        var pods = await Pods.CountAsync(work, bearer.PlantId, flowering, cancellationToken);
         var outcome = !HasOpen(bearing, to) ? PollinationOutcome.NoOpenFlower
             : !HasOpen(giving, from) ? PollinationOutcome.NoPollen
             : pods >= Pods.Most ? PollinationOutcome.PodsAreFull
+            : !Phenotype.Express(bearer.Genome).CanCrossWith(Phenotype.Express(giver.Genome)) ? PollinationOutcome.NotRelated
             : giver == bearer && !await AcceptsOwnPollenAsync(work, seed, cancellationToken) ? PollinationOutcome.OwnPollenRejected
             : PollinationOutcome.Pollinated;
-        if (outcome is PollinationOutcome.Pollinated or PollinationOutcome.OwnPollenRejected)
+        if (outcome is PollinationOutcome.Pollinated or PollinationOutcome.OwnPollenRejected or PollinationOutcome.NotRelated)
         {
-            await Pods.AddAsync(work, seed, pollen, PollinationWay.ByHand, now, outcome == PollinationOutcome.Pollinated ? pods + 1 : null, NewPodSeed(), requestId, cancellationToken);
+            await Pods.AddAsync(
+                work, seed, flowering, pollen, PollinationWay.ByHand, now, outcome == PollinationOutcome.Pollinated ? pods + 1 : null, NewPodSeed(), requestId, cancellationToken);
         }
 
         await CommitAsync(work, cancellationToken);
@@ -78,12 +81,19 @@ public sealed partial class PlantStore
         async Task<PollinationOutcome?> FindEarlierAsync()
         {
             await using var select = work.Command(
-                "SELECT IIF(pod_number IS NULL, 0, 1) FROM dbo.pollination WITH (FORCESEEK) WHERE plant_id = @plant_id AND client_request_id = @request_id;");
+                """
+                SELECT CASE WHEN pod_number IS NOT NULL THEN 'pod' WHEN pollen_plant_id = plant_id THEN 'own' ELSE 'other' END
+                FROM dbo.pollination WITH (FORCESEEK) WHERE plant_id = @plant_id AND client_request_id = @request_id;
+                """);
             select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = bearer.PlantId;
             select.Parameters.Add("@request_id", SqlDbType.UniqueIdentifier).Value = requestId;
-            return await select.ExecuteScalarAsync(cancellationToken) is int hasPod
-                ? hasPod == 1 ? PollinationOutcome.Pollinated : PollinationOutcome.OwnPollenRejected
-                : null;
+            return await select.ExecuteScalarAsync(cancellationToken) switch
+            {
+                "pod" => PollinationOutcome.Pollinated,
+                "own" => PollinationOutcome.OwnPollenRejected,
+                "other" => PollinationOutcome.NotRelated,
+                _ => null,
+            };
         }
     }
 
@@ -118,14 +128,19 @@ public sealed partial class PlantStore
         }
 
         await using var select = work.Command(
-            "SELECT pollination_id FROM dbo.pollination WHERE plant_id = @plant_id AND public_id = @pod_id AND pod_number IS NOT NULL;");
+            "SELECT pollination_id, flowering FROM dbo.pollination WHERE plant_id = @plant_id AND public_id = @pod_id AND pod_number IS NOT NULL;");
         select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = stored.PlantId;
         select.Parameters.Add("@pod_id", SqlDbType.UniqueIdentifier).Value = podId;
-        var pod = await select.ExecuteScalarAsync(cancellationToken) as long?;
-        var outcome = pod is null ? KeepingOutcome.NoSuchPod : visit.HasRipePods ? KeepingOutcome.Kept : KeepingOutcome.NotRipe;
+        (long Id, int Flowering)? pod;
+        await using (var reader = await select.ExecuteReaderAsync(cancellationToken))
+        {
+            pod = await reader.ReadAsync(cancellationToken) ? (reader.GetInt64(0), reader.GetInt16(1)) : null;
+        }
+
+        var outcome = pod is null ? KeepingOutcome.NoSuchPod : visit.HasRipePods(pod.Value.Flowering) ? KeepingOutcome.Kept : KeepingOutcome.NotRipe;
         if (outcome == KeepingOutcome.Kept)
         {
-            await Pods.KeepAsync(work, pod!.Value, numbers, _world, now, cancellationToken);
+            await Pods.KeepAsync(work, pod!.Value.Id, numbers, _world, now, cancellationToken);
         }
 
         await CommitAsync(work, cancellationToken);
@@ -168,7 +183,7 @@ public sealed partial class PlantStore
                 (plantId, at) = (reader.GetInt64(0), reader.IsDBNull(1) ? Now() : reader.GetDateTimeOffset(1));
             }
 
-            if (await PollinateItselfAsync(work, plantId, at, NewPodSeed(), cancellationToken) is { } pod)
+            if (await PollinateItselfAsync(work, plantId, flowering: 1, at, NewPodSeed(), cancellationToken) is { } pod)
             {
                 await Pods.KeepAsync(work, pod, Enumerable.Range(1, Pods.SeedsInEach), _world, Now(), cancellationToken);
             }
@@ -178,16 +193,18 @@ public sealed partial class PlantStore
     }
 
     // A plant whose flowers end without a pod uses its own pollen, or notes that it rejects it (F16). Null without a new pod.
-    private async Task<long?> PollinateItselfAsync(Work work, long plantId, DateTimeOffset at, long podSeed, CancellationToken cancellationToken)
+    private async Task<long?> PollinateItselfAsync(
+        Work work, long plantId, int flowering, DateTimeOffset at, long podSeed, CancellationToken cancellationToken)
     {
-        if (await Pods.CountAsync(work, plantId, cancellationToken) > 0)
+        if (await Pods.CountAsync(work, plantId, flowering, cancellationToken) > 0)
         {
             return null;
         }
 
         var flower = new Flower(plantId);
         var isAccepted = await AcceptsOwnPollenAsync(work, flower, cancellationToken);
-        var pollination = await Pods.AddAsync(work, flower, flower, PollinationWay.ByItself, at, isAccepted ? 1 : null, podSeed, requestId: null, cancellationToken);
+        var pollination = await Pods.AddAsync(
+            work, flower, flowering, flower, PollinationWay.ByItself, at, isAccepted ? 1 : null, podSeed, requestId: null, cancellationToken);
         return isAccepted ? pollination : null;
     }
 
@@ -210,6 +227,9 @@ public enum PollinationOutcome
 
     /// <summary>It was the plant's own pollen, which it doesn't take (ADR 0036, B9).</summary>
     OwnPollenRejected,
+
+    /// <summary>The two are of different genera, which never cross (ADR 0037, S6).</summary>
+    NotRelated,
 
     /// <summary>The plant, or its branch, has no open flower.</summary>
     NoOpenFlower,

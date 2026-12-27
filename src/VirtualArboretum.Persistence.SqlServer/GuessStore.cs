@@ -70,6 +70,20 @@ public sealed class GuessStore
         ("@plant_id", plantId));
 
     /// <summary>
+    /// What can be guessed about a plant. One from the shelf had its colour on the packet, so that is asked only about a bred one (F22), and
+    /// nobody would wait for the days of one that lives for years (ADR 0037, S9). Empty if the gardener has no such plant.
+    /// </summary>
+    public async Task<IReadOnlyList<GuessKind>> ListQuestionsAsync(long gardenerId, Guid plantId, CancellationToken cancellationToken = default) =>
+        await FindSeedAsync(gardenerId, plantId, cancellationToken) is { } seed
+            ? [.. Enum.GetValues<GuessKind>().Where(kind => kind switch
+                {
+                    GuessKind.FlowerColour => seed.IsBred,
+                    GuessKind.DaysLived => !_world.LivesForYears(seed.Genome),
+                    _ => true,
+                })]
+            : [];
+
+    /// <summary>
     /// Keeps a guess for good. The plant is caught up first, so that buds nobody has seen yet close the question too.
     /// </summary>
     /// <param name="gardenerId">Whose plant it is.</param>
@@ -80,22 +94,24 @@ public sealed class GuessStore
     {
         ArgumentNullException.ThrowIfNull(guess);
         await _plants.CatchUpAsync(plantId, cancellationToken);
+        if (await ListQuestionsAsync(gardenerId, plantId, cancellationToken) is { Count: > 0 } questions && !questions.Contains(guess.Kind))
+        {
+            return GuessOutcome.NotAsked;
+        }
+
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
         await using var command = work.Command($"""
-            DECLARE @plant bigint, @is_open bit, @is_bred bit;
+            DECLARE @plant bigint, @is_open bit;
 
             SELECT @plant = p.plant_id,
                    @is_open = IIF(p.is_alive = 1 AND p.place_code IS NOT NULL AND NOT EXISTS (
                        SELECT 1 FROM dbo.plant_event AS e
-                       WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.Milestone}' AND JSON_VALUE(e.detail, '$.code') = 'buds_forming'), 1, 0),
-                   @is_bred = IIF(p.pollination_id IS NOT NULL, 1, 0)
+                       WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.Milestone}' AND JSON_VALUE(e.detail, '$.code') = 'buds_forming'), 1, 0)
             FROM dbo.plant AS p WITH (UPDLOCK)
             WHERE p.gardener_id = @gardener_id AND p.public_id = @plant_id;
 
             IF @plant IS NULL
                 SELECT 'no_plant';
-            ELSE IF @kind = 'flower_colour' AND @is_bred = 0
-                SELECT 'not_asked';
             ELSE IF EXISTS (SELECT 1 FROM dbo.plant_guess WHERE plant_id = @plant AND kind_code = @kind)
                 SELECT IIF(EXISTS (
                     SELECT guessed_date, guessed_number, guessed_colour FROM dbo.plant_guess WHERE plant_id = @plant AND kind_code = @kind
@@ -122,7 +138,6 @@ public sealed class GuessStore
             "kept" => GuessOutcome.Kept,
             "guessed_before" => GuessOutcome.GuessedBefore,
             "too_late" => GuessOutcome.TooLate,
-            "not_asked" => GuessOutcome.NotAsked,
             _ => GuessOutcome.NoSuchPlant,
         };
     }
@@ -133,23 +148,12 @@ public sealed class GuessStore
     /// </summary>
     public async Task<GuessHelp?> ReadHelpAsync(long gardenerId, Guid plantId, CancellationToken cancellationToken = default)
     {
-        var plants = await Work.ReadAsync(
-            _connectionString,
-            """
-            SELECT g.sequence, g.catalogue_version, ISNULL(p.pollination_id, 0)
-            FROM dbo.plant AS p JOIN dbo.genome AS g ON g.genome_id = p.genome_id
-            WHERE p.gardener_id = @gardener_id AND p.public_id = @plant_id;
-            """,
-            reader => (IsBred: reader.GetInt64(2) > 0, Genome: Genome.Parse(reader.GetString(0), _world.GetCatalogue(reader.GetInt32(1)))),
-            cancellationToken,
-            ("@gardener_id", gardenerId),
-            ("@plant_id", plantId));
-        if (plants.Count == 0)
+        if (await FindSeedAsync(gardenerId, plantId, cancellationToken) is not { } seed)
         {
             return null;
         }
 
-        var packet = plants[0].IsBred ? null : _world.DescribeSeed(plants[0].Genome);
+        var packet = seed.IsBred ? null : _world.DescribeSeed(seed.Genome);
 
         var lives = await Work.ReadAsync(
             _connectionString,
@@ -180,6 +184,22 @@ public sealed class GuessStore
 
         return new GuessHelp(packet?.Looks.HeightCm, packet?.LifeDays, earlier);
     }
+
+    private async Task<(bool IsBred, Genome Genome)?> FindSeedAsync(long gardenerId, Guid plantId, CancellationToken cancellationToken)
+    {
+        var seeds = await Work.ReadAsync(
+            _connectionString,
+            """
+            SELECT g.sequence, g.catalogue_version, ISNULL(p.pollination_id, 0)
+            FROM dbo.plant AS p JOIN dbo.genome AS g ON g.genome_id = p.genome_id
+            WHERE p.gardener_id = @gardener_id AND p.public_id = @plant_id;
+            """,
+            reader => (IsBred: reader.GetInt64(2) > 0, Genome: Genome.Parse(reader.GetString(0), _world.GetCatalogue(reader.GetInt32(1)))),
+            cancellationToken,
+            ("@gardener_id", gardenerId),
+            ("@plant_id", plantId));
+        return seeds.Count == 0 ? null : seeds[0];
+    }
 }
 
 /// <summary>What can be guessed about a plant.</summary>
@@ -191,7 +211,7 @@ public enum GuessKind
     /// <summary>How tall it gets, in centimetres.</summary>
     GreatestHeight,
 
-    /// <summary>How many whole days it lives.</summary>
+    /// <summary>How many whole days it lives. Not for one that lives for years.</summary>
     DaysLived,
 
     /// <summary>The colour of its flowers. Only for a plant that was bred (docs/spec/phase-3.md, F22).</summary>
@@ -210,7 +230,7 @@ public enum GuessOutcome
     /// <summary>The first buds have formed, or the plant has died or was taken out.</summary>
     TooLate,
 
-    /// <summary>The colour of a plant from the seed shelf, which its packet shows.</summary>
+    /// <summary>The colour of a plant from the seed shelf, which its packet shows, or the days of one that lives for years (ADR 0037, S9).</summary>
     NotAsked,
 
     /// <summary>The gardener has no such plant.</summary>

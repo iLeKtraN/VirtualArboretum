@@ -63,6 +63,27 @@ describe('a life played back', () => {
     expect(grown.greatestHeightCm).toBe(7);
   });
 
+  // F35: ten days awake, a hundred asleep and ten awake again.
+  test('passes quickly over a winter', () => {
+    const at = (days: number, isAsleep: boolean) => ({ at: iso(24 * days), stage: 'vegetative', looks: { heightCm: 1, bush: { isAsleep } } }) as unknown as Moment;
+    const winter = new Timeline([at(0, false), at(10, false), at(10.05, true), at(60, true), at(110, true), at(110.05, false), at(120, false)], []);
+    const whole = winter.playedAt(winter.end);
+    expect(whole / 24).toBeCloseTo(25, 0);
+    expect(winter.timeAt(0)).toBe(winter.start);
+    expect(winter.timeAt(whole)).toBe(winter.end);
+    expect(winter.timeAt(winter.playedAt(start + 24 * 77 * hour))).toBeCloseTo(start + 24 * 77 * hour, -1);
+    expect(winter.captionAt(start + 24 * 77 * hour)).toBe('Asleep for the winter.');
+    expect(playingMs(winter, start + 24 * 10 * hour)).toBe(10_000);
+  });
+
+  test('is pressed once a year for a stage that comes back', () => {
+    const at = (days: number, stage: string, opened = 0) =>
+      ({ at: iso(24 * days), stage, looks: { heightCm: days, flowers: { buds: 0, opened, spent: 0, pods: 0 } } }) as unknown as Moment;
+    // Planted on 24 December 2026, so all but the seed's end is in 2027 or 2028.
+    const shrub = new Timeline([at(0, 'seed'), at(20, 'seedling'), at(60, 'vegetative'), at(90, 'flowering', 3), at(120, 'vegetative'), at(150, 'flowering', 9), at(200, 'vegetative'), at(500, 'flowering', 4), at(520, 'seeding')], []);
+    expect(shrub.pressings(false).map((moment) => [moment.stage, moment.looks.heightCm])).toEqual([['seedling', 20], ['flowering', 150], ['vegetative', 200], ['flowering', 500]]);
+  });
+
   test('takes 30 seconds for a life and 5 to 10 for an absence', () => {
     expect(playingMs(life, life.start)).toBe(30_000);
     expect(playingMs(life, life.end - 8 * hour)).toBe(5000);

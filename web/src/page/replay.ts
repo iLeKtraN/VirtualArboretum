@@ -8,12 +8,12 @@ const wholeLifeMs = 30_000;
 const hourMs = 3_600_000;
 const stillness = matchMedia('(prefers-reduced-motion: reduce)');
 
-/** How long a stretch takes to play: a whole life in 30 seconds, a visit's absence in 5 to 10 (phase 1b, P1). */
+/** How long a stretch takes to play: a whole life in 30 seconds, a visit's absence in 5 to 10 (phase 1b, P1). A winter's sleep counts little. */
 export function playingMs(timeline: Timeline, from: number): number {
   if (from <= timeline.start) {
     return wholeLifeMs;
   }
-  return Math.min(10_000, Math.max(5000, (timeline.end - from) / (24 * hourMs) * 1500));
+  return Math.min(10_000, Math.max(5000, (timeline.playedAt(timeline.end) - timeline.playedAt(from)) / 24 * 1500));
 }
 
 /** Plays a life back, with a button to pause and a slider to any hour in it (phase 1b, section 1). */
@@ -25,13 +25,14 @@ export class Replay {
   private readonly caption = make('span');
   private readonly slider: HTMLInputElement;
   private time: number;
+  /** In awake hours for each millisecond, as `Timeline` counts them. */
   private speed: number;
   private frame = 0;
   private isPlaying = false;
 
   constructor(private readonly plantId: string, private readonly timeline: Timeline, isExact: boolean, private readonly from = timeline.start, extra: Node[] = []) {
     this.time = from;
-    this.speed = (timeline.end - from) / playingMs(timeline, from);
+    this.speed = (timeline.playedAt(timeline.end) - timeline.playedAt(from)) / playingMs(timeline, from);
     this.slider = make('input', {
       type: 'range', min: 0, max: Math.round((timeline.end - timeline.start) / hourMs), step: 1, 'aria-label': 'Moment in its life', oninput: () => this.slide(),
     });
@@ -58,7 +59,7 @@ export class Replay {
       if (!this.isPlaying || !this.element.isConnected) {
         return;
       }
-      this.show(this.time + Math.max(0, now - before) * this.speed);
+      this.show(this.timeline.timeAt(this.timeline.playedAt(this.time) + Math.max(0, now - before) * this.speed));
       before = now;
       if (this.time >= this.timeline.end) {
         this.rest();
@@ -88,7 +89,7 @@ export class Replay {
 
   private slide(): void {
     this.rest();
-    this.speed = (this.timeline.end - this.timeline.start) / wholeLifeMs;
+    this.speed = this.timeline.playedAt(this.timeline.end) / wholeLifeMs;
     this.show(this.timeline.start + Number(this.slider.value) * hourMs);
     this.rest();
   }

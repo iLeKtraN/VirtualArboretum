@@ -83,6 +83,44 @@ public sealed class Climate
         return null;
     }
 
+    /// <summary>How much warmer than the limit the averages still are when the first ten cold days come, in °C.</summary>
+    private const double EarlyCold = 1;
+
+    /// <summary>
+    /// When a plant that rests in the cold usually falls asleep and wakes here (ADR 0037, Decision 3): by the average of the ten days
+    /// before, as in the weather. The first cold spell comes before the averages are that low, so falling asleep is reckoned a degree
+    /// early. Null if it usually never gets that cold, and without a day to wake if it then never gets warm enough.
+    /// </summary>
+    /// <param name="after">Both days are the first ones from this date on.</param>
+    /// <param name="sleepsBelow">The ten-day mean below which it falls asleep.</param>
+    /// <param name="wakesAbove">The ten-day mean above which it wakes.</param>
+    public (DateOnly Sleeps, DateOnly? Wakes)? UsualRest(DateOnly after, double sleepsBelow, double wakesAbove)
+    {
+        // Two years from the middle of the warmest month, when it is awake if it ever is.
+        var warmest = 1 + Enumerable.Range(0, 12).MaxBy(month => Months[month].DayTemperature + Months[month].NightTemperature);
+        var start = new DateOnly(after.Year - 1, warmest, 15);
+        var days = Enumerable.Range(0, 730).Select(ahead => start.AddDays(ahead)).ToList();
+        if (days.Find(day => TenDaysBefore(day) < sleepsBelow + EarlyCold) is var sleeps && sleeps == default)
+        {
+            return null;
+        }
+
+        var wakes = days.Find(day => day > sleeps && TenDaysBefore(day) > wakesAbove);
+        return (Next(sleeps), wakes == default ? null : Next(wakes));
+
+        double TenDaysBefore(DateOnly day) => Enumerable.Range(1, 10).Average(back => On(day.AddDays(-back)) is var usual ? (usual.High + usual.Low) / 2 : 0);
+
+        DateOnly Next(DateOnly day)
+        {
+            while (day < after)
+            {
+                day = day.AddYears(1);
+            }
+
+            return day;
+        }
+    }
+
     /// <summary>What is usual on a date. Between the middles of two months it changes evenly.</summary>
     internal (double High, double Low, double RainPerWetDay, double ChanceOfRain) On(DateOnly date)
     {

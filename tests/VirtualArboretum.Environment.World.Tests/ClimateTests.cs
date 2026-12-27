@@ -83,6 +83,23 @@ public class ClimateTests
         Assert.Equal(code, $"{place}"); // nothing prints the middle
     }
 
+    // ADR 0037, Decision 3: the usual days, which the page shows. Within nine days, because the climates here are rough.
+    [Theory]
+    [InlineData("Seattle", "2027-11-14", "2028-04-19")]
+    [InlineData("Oslo", "2027-10-11", "2028-05-21")]
+    public void ItIsUsuallyColdFromAutumnToSpring(string name, string sleeps, string wakes)
+    {
+        var climate = (name == "Oslo" ? Places.Oslo : Places.Seattle).Climate;
+        var usual = climate.UsualRest(new DateOnly(2027, 7, 1), 7, 10)!.Value;
+        Assert.InRange(usual.Sleeps.DayNumber - DateOnly.Parse(sleeps, System.Globalization.CultureInfo.InvariantCulture).DayNumber, -9, 9);
+        Assert.InRange(usual.Wakes!.Value.DayNumber - DateOnly.Parse(wakes, System.Globalization.CultureInfo.InvariantCulture).DayNumber, -9, 9);
+
+        // Always the next of each.
+        Assert.Equal((usual.Sleeps.AddYears(1), usual.Wakes), climate.UsualRest(new DateOnly(2027, 12, 24), 7, 10));
+        Assert.Null(climate.UsualRest(new DateOnly(2027, 7, 1), 7, 40)!.Value.Wakes);
+        Assert.Null(Places.Singapore.Climate.UsualRest(new DateOnly(2027, 7, 1), 7, 10));
+    }
+
     private static IEnumerable<DateOnly> Days(int year, int years) =>
         Enumerable.Range(0, new DateOnly(year + years, 1, 1).DayNumber - new DateOnly(year, 1, 1).DayNumber).Select(new DateOnly(year, 1, 1).AddDays);
 

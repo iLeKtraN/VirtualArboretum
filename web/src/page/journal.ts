@@ -109,14 +109,27 @@ export function journalView(journal: Journal, life: Life | null | undefined, hel
       ...history.map((line) => ({ at: new Date(line.at), line })),
     ];
     const byDay = [...Map.groupBy(entries, ({ at }) => new Date(at).setHours(0, 0, 0, 0))].sort(([one], [other]) => other - one);
-    days.replaceChildren(...(byDay.length === 0 ? [make('p', {}, 'Nothing has happened yet.')] : byDay.map(([day, things]) => {
+    if (byDay.length === 0) {
+      days.replaceChildren(make('p', {}, 'Nothing has happened yet.'));
+      return;
+    }
+
+    // With a heading for each year once there is more than one (F35).
+    const years = [...Map.groupBy(byDay, ([day]) => new Date(day).getFullYear())];
+    const hasYears = years.length > 1;
+    days.replaceChildren(...years.flatMap(([year, its]) => [
+      hasYears ? make('h2', { class: 'year' }, String(year)) : '',
+      ...its.map(([day, things]) => daySection(day, things, hasYears ? 'h3' : 'h2')),
+    ]));
+
+    function daySection(day: number, things: typeof entries, heading: 'h2' | 'h3'): HTMLElement {
       const lines = things.flatMap(({ line }) => line ?? []);
-      return make('section', { class: 'day' }, make('h2', {}, formatDate(new Date(day))),
+      return make('section', { class: 'day' }, make(heading, {}, formatDate(new Date(day))),
         ...things.flatMap(({ pressed }) => (pressed ? pressedSheet(pressed) : [])),
         ...things.flatMap(({ note }) => (note ? noteEntry(note) : [])),
         lines.length === 0 ? '' : make('ul', { class: 'history' }, ...lines.map((line) =>
           make('li', { class: line.care === null ? 'event' : 'care-given' }, make('time', { datetime: line.at }, formatTime(new Date(line.at))), ` ${describeEvent(line)}`))));
-    })));
+    }
   }
 
   function noteEntry(note: Note): HTMLElement {

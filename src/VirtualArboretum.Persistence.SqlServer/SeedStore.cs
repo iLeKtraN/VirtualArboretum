@@ -94,8 +94,16 @@ public sealed class SeedStore
                        isOnShelf ? null : dates!.Start,
                        isOnShelf ? dates?.End.AddDays(-1) : null,
                        dates == now && taken.Any(row => row.TakenIn == now.Start),
-                       taken.Sum(row => row.InDrawer))];
+                       taken.Sum(row => row.InDrawer),
+                       entry.SaplingSeason is { } saplings ? OfferSapling(NextOf(calendar, now, saplings)) : null)];
+
+        SaplingOffer OfferSapling(SeasonDates dates) =>
+            dates == now ? new SaplingOffer(null, dates.End.AddDays(-1)) : new SaplingOffer(dates.Start, null);
     }
+
+    /// <summary>Whether there is a sapling of a founder on this gardener's shelf now (F30). Any number can be planted.</summary>
+    public async Task<bool> HasSaplingAsync(long gardenerId, string founderCode, CancellationToken cancellationToken = default) =>
+        _shelf.Find(founderCode)?.SaplingSeason is { } season && (await FindCalendarAsync(gardenerId, cancellationToken)).On(Today()).Season == season;
 
     /// <summary>The bred seeds in the drawer, by the pod they came from, the newest first (F20, F21).</summary>
     public async Task<IReadOnlyList<BredSeeds>> ListBredAsync(long gardenerId, CancellationToken cancellationToken = default)
@@ -216,8 +224,15 @@ public sealed class SeedStore
 /// <param name="LeavesAfter">The last day it is there, or null if it isn't there or always is.</param>
 /// <param name="IsTaken">Whether the gardener has taken this season's.</param>
 /// <param name="InDrawer">How many the gardener has in the drawer.</param>
+/// <param name="Sapling">When there is a sapling of it too, or null for never.</param>
 public sealed record ShelfSeed(
-    string Code, string Name, string LatinName, SeedPacket Packet, Season? Season, bool IsOnShelf, DateOnly? ComesOn, DateOnly? LeavesAfter, bool IsTaken, int InDrawer);
+    string Code, string Name, string LatinName, SeedPacket Packet, Season? Season, bool IsOnShelf, DateOnly? ComesOn, DateOnly? LeavesAfter, bool IsTaken, int InDrawer,
+    SaplingOffer? Sapling);
+
+/// <summary>A young plant on the shelf for one season, planted straight from there.</summary>
+/// <param name="ComesOn">The day it comes back, or null if it is there now.</param>
+/// <param name="LeavesAfter">The last day it is there, or null if it isn't there.</param>
+public sealed record SaplingOffer(DateOnly? ComesOn, DateOnly? LeavesAfter);
 
 /// <summary>The seeds of one pod that are in the drawer.</summary>
 /// <param name="Origin">Where they come from.</param>

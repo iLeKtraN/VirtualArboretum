@@ -32,10 +32,11 @@ internal sealed record VarietyLooks(FlowerColour FlowerColour, PetalForm PetalFo
     public bool CanBe(Phenotype phenotype, PlantCheckpoint plant)
     {
         var character = Character.Of(phenotype);
+        var hasFlowered = plant.State.Development.Cycle > 1; // a shrub that is back to leaves
         var shown = plant.State.DiscoveredTraits.Where(code => phenotype.HasTrait(code) && Character.ShowsByItself(code)).ToHashSet();
         return (plant.Stage < LifeStage.Vegetative || (character.LeafForm, character.HasGlands) == (LeafForm, HasGlands))
-            && (plant.Stage < LifeStage.Flowering || (character.FlowerColour, character.PetalForm) == (FlowerColour, PetalForm))
+            && ((plant.Stage < LifeStage.Flowering && !hasFlowered) || (character.FlowerColour, character.PetalForm) == (FlowerColour, PetalForm))
             && shown.IsSubsetOf(Traits)
-            && (plant.Stage < LifeStage.Seeding || Traits.Where(Character.ShowsByItself).All(shown.Contains));
+            && ((plant.Stage < LifeStage.Seeding && !hasFlowered) || Traits.Where(Character.ShowsByItself).All(shown.Contains));
     }
 }

@@ -113,12 +113,17 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
             PlantEventKinds.StageChanged => LifeStageCodes.FromCode(Text("to")) switch
             {
                 LifeStage.Seedling => Say("has sprouted", "The first leaves are out."),
+                LifeStage.Vegetative when From() is LifeStage.Flowering or LifeStage.Seeding =>
+                    Say("has finished flowering", "Any pods on it are ripe. It puts on leaves before it flowers again."),
                 LifeStage.Vegetative => Say("is growing", "It is putting on leaves on its way to flowering."),
                 LifeStage.Flowering => Say("is in flower", "The flowers are open."),
                 LifeStage.Seeding => Say("is setting seed", "The flowers have done their work."),
                 LifeStage.Senescent => Say("is growing old", "This is the natural last part of its life."),
                 var stage => throw new InvalidOperationException($"A plant doesn't change into a {stage}."),
             },
+            PlantEventKinds.Dormant when IsWinter() =>
+                Say("has gone to sleep for the winter", "It got cold. It drops its leaves, and needs nothing until it wakes."),
+            PlantEventKinds.Revived when IsWinter() => Say("has woken from its winter sleep", "Its leaves are coming out, and it needs care again."),
             PlantEventKinds.Dormant => Say("has gone dormant", "It dried out, and rests instead of dying. Water wakes it."),
             PlantEventKinds.Revived => Say("has woken up", "It is growing again."),
             PlantEventKinds.TraitDiscovered => Say("has shown a hidden trait", detail.ContainsKey("branch_key")
@@ -129,6 +134,8 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
         };
 
         NoticeText Say(string what, string body) => new(item.Kind, $"{plant} {what}", body);
+        LifeStage? From() => detail.ContainsKey("from") ? LifeStageCodes.FromCode(Text("from")) : null;
+        bool IsWinter() => detail["reason"]?.GetValue<string>() == "winter";
         string Text(string name) => detail[name]!.GetValue<string>();
     }
 }

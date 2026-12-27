@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Cryptography;
 using VirtualArboretum.Environment.World;
 using VirtualArboretum.Plant.Core;
+using VirtualArboretum.Plant.Core.Genetics;
 using VirtualArboretum.Plant.Core.Life;
 
 namespace VirtualArboretum.Persistence.SqlServer;
@@ -87,7 +88,7 @@ public sealed partial class PlantStore
                 {
                     Stays = stays,
                     BranchHours = plant.HasSport ? await FindBranchHoursAsync(work, plant, cancellationToken) : [],
-                    Pods = await Pods.CountAsync(work, plant.PlantId, cancellationToken),
+                    Pods = await CountPodsAsync(work, plant, cancellationToken),
                 });
             }
         }
@@ -96,18 +97,24 @@ public sealed partial class PlantStore
         for (var hour = from; hour < until && plants.Count > 0; hour += StepGrid.Step)
         {
             var open = plants.Where(plant => plant.IsOpen(hour)).ToList();
-            foreach (var plant in open.Where(plant => plant.Pods < Pods.Most))
+            foreach (var plant in open)
             {
+                var flowering = plant.FloweringAt(hour);
+                if (plant.Pods.GetValueOrDefault(flowering) >= Pods.Most)
+                {
+                    continue;
+                }
+
                 // A gardener has one place, but may have moved to another one meanwhile.
                 var zone = plant.ZoneAt(hour)!;
                 if (!zones.TryGetValue(zone, out var outdoors))
                 {
-                    (outdoors, _) = await Surroundings.ReadZoneAsync(work, _world, zone, from, cancellationToken);
+                    (outdoors, _) = await Surroundings.ReadZoneAsync(work, _world, zone, from - Surroundings.FrostAhead, cancellationToken);
                     zones.Add(zone, outdoors);
                 }
 
                 if (!insects.Fly(outdoors, hour)
-                    || insects.VisitTo(hour, plant.At(hour), [.. open.Select(other => other.At(hour))]) is not { } visit)
+                    || insects.VisitTo(hour, plant.At(hour), [.. open.Where(other => other.Phenotype.CanCrossWith(plant.Phenotype)).Select(other => other.At(hour))]) is not { } visit)
                 {
                     continue;
                 }
@@ -121,7 +128,8 @@ public sealed partial class PlantStore
 
                 // Dated at the end of the hour, so that pollen put on by hand in the same hour came first, as it does here.
                 var at = hour + StepGrid.Step;
-                await Pods.AddAsync(work, to, pollen, PollinationWay.ByInsects, at, ++plant.Pods, insects.PodSeed(hour, plant.Number), requestId: null, cancellationToken);
+                var number = plant.Pods[flowering] = plant.Pods.GetValueOrDefault(flowering) + 1;
+                await Pods.AddAsync(work, to, flowering, pollen, PollinationWay.ByInsects, at, number, insects.PodSeed(hour, plant.Number), requestId: null, cancellationToken);
             }
         }
 
@@ -134,18 +142,19 @@ public sealed partial class PlantStore
         var stored = (await LockAsync(work, plant.PublicId, cancellationToken))!;
         var care = await ReadCareAsync(work, plant.PlantId, DateTimeOffset.MinValue, cancellationToken);
         var surroundings = await Surroundings.LoadAsync(
-            work, _world, plant.PlantId, from: stored.Life.Start().AsOf, to: stored.Checkpoint.AsOf, cancellationToken);
+            work, _world, plant.PlantId, from: stored.Life.Start().AsOf, to: stored.Checkpoint.AsOf, rests: stored.Life.Rest is not null, cancellationToken);
         var (moments, _) = stored.Life.Replay(stored.Checkpoint.AsOf, care, surroundings.Environment);
         return [.. moments.Where(moment => PlantVisit.IsBranchLargeEnough(moment.Looks)).Select(moment => moment.At)];
     }
 
     // The plants of a garden that were in flower at some time after an hour, wherever they stood and even if they are gone now.
-    private static async Task<List<FloweringPlant>> ReadFloweringAsync(
+    private async Task<List<FloweringPlant>> ReadFloweringAsync(
         Work work, long gardenerId, DateTimeOffset from, CancellationToken cancellationToken)
     {
         var candidates = new List<FloweringPlant>();
         await using (var select = work.Command($"""
-            SELECT p.plant_id, p.public_id, p.number, p.has_sport, p.cleared_at FROM ({NumberedPlants}) AS p
+            SELECT p.plant_id, p.public_id, p.number, p.has_sport, p.cleared_at, g.sequence, g.catalogue_version FROM ({NumberedPlants}) AS p
+            JOIN dbo.genome AS g ON g.genome_id = p.genome_id
             WHERE p.cleared_at IS NULL OR p.cleared_at > @from
             ORDER BY p.number;
             """))
@@ -156,31 +165,38 @@ public sealed partial class PlantStore
             while (await reader.ReadAsync(cancellationToken))
             {
                 candidates.Add(new FloweringPlant(
-                    reader.GetInt64(0), reader.GetGuid(1), (int)reader.GetInt64(2), reader.GetBoolean(3), default,
-                    reader.IsDBNull(4) ? DateTimeOffset.MaxValue : reader.GetDateTimeOffset(4)));
+                    reader.GetInt64(0), reader.GetGuid(1), (int)reader.GetInt64(2), reader.GetBoolean(3),
+                    reader.IsDBNull(4) ? DateTimeOffset.MaxValue : reader.GetDateTimeOffset(4),
+                    Phenotype.Express(Genome.Parse(reader.GetString(5), _world.GetCatalogue(reader.GetInt32(6))))));
             }
         }
 
         var plants = new List<FloweringPlant>();
         foreach (var plant in candidates)
         {
-            if (await ReadFlowersAsync(work, plant.PlantId, cancellationToken) is not { } flowers)
+            var flowerings = await ReadFloweringsAsync(work, plant.PlantId, cancellationToken);
+            if (flowerings.Any(flowering => (flowering.ClosedAt < plant.GoneAt ? flowering.ClosedAt : plant.GoneAt) > from))
             {
-                continue;
-            }
-
-            var closedAt = flowers.ClosedAt < plant.ClosedAt ? flowers.ClosedAt.Value : plant.ClosedAt;
-            if (closedAt > from)
-            {
-                plants.Add(plant with { OpenedAt = flowers.OpenedAt, ClosedAt = closedAt });
+                plants.Add(plant with { Flowerings = flowerings });
             }
         }
 
         return plants;
     }
 
-    // When a plant's first flower opened, and when the last one was over or it died, if that is so. Null if it never had one.
-    private static async Task<(DateTimeOffset OpenedAt, DateTimeOffset? ClosedAt)?> ReadFlowersAsync(
+    private static async Task<Dictionary<int, int>> CountPodsAsync(Work work, FloweringPlant plant, CancellationToken cancellationToken)
+    {
+        var pods = new Dictionary<int, int>();
+        for (var flowering = 1; flowering <= plant.Flowerings.Count; flowering++)
+        {
+            pods.Add(flowering, await Pods.CountAsync(work, plant.PlantId, flowering, cancellationToken));
+        }
+
+        return pods;
+    }
+
+    // When a plant was in flower, the first time first, which is how its flowerings are numbered.
+    private static async Task<List<Flowering>> ReadFloweringsAsync(
         Work work, long plantId, CancellationToken cancellationToken)
     {
         await using var select = work.Command($"""
@@ -189,16 +205,23 @@ public sealed partial class PlantStore
             ORDER BY occurred_at, plant_event_id;
             """);
         select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
-        var (openedAt, closedAt) = ((DateTimeOffset?)null, (DateTimeOffset?)null);
+        var flowerings = new List<Flowering>();
         await using var reader = await select.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
             var at = reader.GetDateTimeOffset(1);
-            openedAt ??= Work.TextOrNull(reader, 3) == "flowering" ? at : null;
-            closedAt ??= reader.GetString(0) == PlantEventKinds.Died || Work.TextOrNull(reader, 2) == "flowering" ? at : null;
+            var isEnd = Work.TextOrNull(reader, 2) == "flowering";
+            if (Work.TextOrNull(reader, 3) == "flowering")
+            {
+                flowerings.Add(new Flowering(at, null, IsOver: false));
+            }
+            else if (flowerings.Count > 0 && flowerings[^1].ClosedAt is null && (isEnd || reader.GetString(0) == PlantEventKinds.Died))
+            {
+                flowerings[^1] = flowerings[^1] with { ClosedAt = at, IsOver = isEnd };
+            }
         }
 
-        return openedAt is null ? null : (openedAt.Value, closedAt);
+        return flowerings;
     }
 
     // A plant whose flowers ended without a pod uses its own pollen, or notes that it rejects it (F16). Only now, because an insect may have
@@ -218,8 +241,31 @@ public sealed partial class PlantStore
 
         foreach (var (plantId, number) in plants)
         {
-            var endedAt = (await ReadFlowersAsync(work, plantId, cancellationToken))!.Value.ClosedAt!.Value;
-            await PollinateItselfAsync(work, plantId, endedAt, insects.PodSeed(endedAt, number), cancellationToken);
+            var tried = await ReadOwnTriesAsync(plantId);
+            foreach (var (index, flowering) in (await ReadFloweringsAsync(work, plantId, cancellationToken)).Index())
+            {
+                if (flowering.IsOver && !tried.Contains(index + 1))
+                {
+                    var endedAt = flowering.ClosedAt!.Value;
+                    await PollinateItselfAsync(work, plantId, index + 1, endedAt, insects.PodSeed(endedAt, number), cancellationToken);
+                }
+            }
+        }
+
+        // The flowerings after which it noted that it rejects its own pollen.
+        async Task<HashSet<int>> ReadOwnTriesAsync(long plantId)
+        {
+            await using var select = work.Command(
+                "SELECT flowering FROM dbo.pollination WITH (FORCESEEK) WHERE plant_id = @plant_id AND pod_number IS NULL AND way_code = 'by_itself';");
+            select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
+            var tried = new HashSet<int>();
+            await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                tried.Add(reader.GetInt16(0));
+            }
+
+            return tried;
         }
     }
 
@@ -245,24 +291,47 @@ public sealed partial class PlantStore
     private const string NumberedPlants =
         $"SELECT *, ROW_NUMBER() OVER (ORDER BY plant_id) AS number FROM dbo.plant {OfGardener} WHERE gardener_id = @gardener_id";
 
-    private const string NeedsOwnPod = """
-        p.place_code IS NOT NULL AND p.stage IN ('seeding', 'senescent')
-        AND NOT EXISTS (SELECT 1 FROM dbo.pollination AS o WITH (FORCESEEK) WHERE o.plant_id = p.plant_id AND o.pod_number IS NOT NULL)
-        AND NOT EXISTS (
-            SELECT 1 FROM dbo.pollination AS o WITH (FORCESEEK) WHERE o.plant_id = p.plant_id AND o.pod_number IS NULL AND o.way_code = 'by_itself')
+    // How often a plant's flowers have ended, or once more for one that grew old without flowering again. It reads
+    // neither events nor the state: whoever holds no lock on the plant could wait for them in a circle with someone who does.
+    private const string FloweringsOver =
+        "(p.flowering - IIF(p.stage IN ('seeding', 'senescent'), 0, 1))";
+
+    // Not every flowering that is over has a pod, or a note that it got none. Old age can make it look so, which only costs another look.
+    private const string NeedsOwnPod = $"""
+        p.place_code IS NOT NULL
+        AND {FloweringsOver} > (
+            SELECT COUNT(*) FROM (
+                SELECT o.flowering FROM dbo.pollination AS o WITH (FORCESEEK) WHERE o.plant_id = p.plant_id AND o.pod_number IS NOT NULL
+                UNION
+                SELECT o.flowering FROM dbo.pollination AS o WITH (FORCESEEK)
+                WHERE o.plant_id = p.plant_id AND o.pod_number IS NULL AND o.way_code = 'by_itself') AS done
+            WHERE done.flowering <= {FloweringsOver})
         """;
 
+    /// <summary>A time in which a plant was in flower.</summary>
+    /// <param name="OpenedAt">When its first flower opened.</param>
+    /// <param name="ClosedAt">When the last one was over or the plant died, or null.</param>
+    /// <param name="IsOver">Whether the flowers ended while it lived.</param>
+    private sealed record Flowering(DateTimeOffset OpenedAt, DateTimeOffset? ClosedAt, bool IsOver);
+
     // A plant while insects are worked out.
-    private sealed record FloweringPlant(long PlantId, Guid PublicId, int Number, bool HasSport, DateTimeOffset OpenedAt, DateTimeOffset ClosedAt)
+    private sealed record FloweringPlant(long PlantId, Guid PublicId, int Number, bool HasSport, DateTimeOffset GoneAt, Phenotype Phenotype)
     {
+        public List<Flowering> Flowerings { get; init; } = [];
+
         public List<(DateTimeOffset Since, string? Zone)> Stays { get; init; } = [];
 
         public HashSet<DateTimeOffset> BranchHours { get; init; } = [];
 
-        public int Pods { get; set; }
+        /// <summary>How many it bears from each flowering.</summary>
+        public Dictionary<int, int> Pods { get; init; } = [];
 
         /// <summary>Whether it had a flower outdoors for the whole of an hour.</summary>
-        public bool IsOpen(DateTimeOffset hour) => hour >= OpenedAt && hour + StepGrid.Step <= ClosedAt && ZoneAt(hour) is not null;
+        public bool IsOpen(DateTimeOffset hour) => FloweringAt(hour) > 0 && hour + StepGrid.Step <= GoneAt && ZoneAt(hour) is not null;
+
+        /// <summary>Which of its flowerings lasted through an hour, from 1, or 0 for none.</summary>
+        public int FloweringAt(DateTimeOffset hour) =>
+            1 + Flowerings.FindIndex(flowering => hour >= flowering.OpenedAt && !(hour + StepGrid.Step > flowering.ClosedAt));
 
         public string? ZoneAt(DateTimeOffset hour) => Stays.LastOrDefault(stay => stay.Since <= hour).Zone;
 

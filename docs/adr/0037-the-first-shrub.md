@@ -1,6 +1,6 @@
 # 0037. The first shrub
 
-Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1B, 2A, 3B, 4A, 5A, 6B, 7A, 8A, 9C, S1 to S11, with S6 changed and S2 as A). Step 1, its life, is built and its small rules L1 to L4 accepted the same day. Step 2, its drawing, is built; its small rules V1 to V4 wait for Colin
+Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1B, 2A, 3B, 4A, 5A, 6B, 7A, 8A, 9C, S1 to S11, with S6 changed and S2 as A). Step 1, its life (L1 to L4), and step 2, its drawing (V1 to V4), were accepted the same day with Colin's merge of PR 47 and PR 49. Step 3, the rest, is built; its small rules N1 to N8 wait for Colin
 
 Phase 3, part 3 (`docs/spec/phase-3.md`, F30 to F35) asks for one shrub that is always on the seed shelf, flowers after 2 to 3 months, lives for years, rests in winter outdoors, asks for less than an annual and doesn't cross with the annuals. This proposes its genes, numbers, looks and name. It answers W9 and the shrub half of W10. A founder can never be changed once it is in the database (ADR 0014), so nothing is loaded before its numbers are measured with the real engine.
 
@@ -185,7 +185,7 @@ Small rules that came up while building it:
 | **L3.** Sleep before its first flower | It **goes on where it stopped**, so a young plant can flower soon after waking. For: no winter sets it back. Against: buds can come before a full set of leaves | **Four weeks of leaves first**, as after later winters. For: one rule. Against: a young shrub in Oslo waits longer |
 | **L4.** Soil while it sleeps | Dries **half as fast**, because there are no leaves to drink. For: F32 says it hardly drinks. Against: one more number | **As fast as awake.** For: simpler. Against: it nearly always wakes thirsty in dry places |
 
-Its numbers are in `rules/core-rules.v0003.json`, which is in force once the API is rebuilt and changes nothing for the annuals. The gene catalogue and the founder wait in `catalogue/drafts/` and `founders/drafts/`, where neither the API nor the migration runner looks, because the API won't start with a catalogue that the database lacks and a founder can't be changed once it is loaded. Step 3 moves them out and loads them.
+Its numbers are in `rules/core-rules.v0003.json`, which is in force once the API is rebuilt and changes nothing for the annuals. Until step 3 the gene catalogue and the founder waited in `catalogue/drafts/` and `founders/drafts/`, where neither the API nor the migration runner looks, because the API won't start with a catalogue that the database lacks and a founder can't be changed once it is loaded. Step 3 moves them out and loads them.
 
 The saved state keeps its format. For a plant that flowers again and again, `rebloom_offset_s` also holds the time from its first flowering to this one, and `cycle` counts a flowering that the cold cut short.
 
@@ -207,5 +207,30 @@ Small rules that came up while building it:
 | **V4.** Flowers on an older bush | **More stems bear more flowers**, up to about 36. For: an old bush is worth keeping. Against: more to deadhead, though pruning takes them all at once | **As many every year.** For: simpler. Against: a full bush looks sparse in flower |
 
 The saved state has one more moment, when the plant last woke. It gets its column in migration 0021, with step 3.
+
+## Step 3 as built: the shelf, the sapling, winter and the journal (2026-12-26)
+
+Migration `0021_shrub.sql`, with gene catalogue version 3 and the founder `shrub-01`. No value in an existing row changes: tried on a database of 86 plants made by the version before it, where every old value stayed the same and every life replayed to the same end.
+
+- **The shelf** always has Winterwake. From March to May, or September to November in the southern half of the world, the same card also has a sapling. Neither goes into the drawer.
+- **Other genera.** Pollen of an annual can be put on a shrub and the other way round. It uses up the visit and gives no pod, and the page and both journals then say why. The page doesn't warn beforehand. Insects fly only between plants that can cross.
+- **Winter.** The page says when a shrub usually falls asleep and wakes at its place, and that the weather decides. While it sleeps the page says so, and shows no needs. There are notices for falling asleep, waking and the end of each flowering.
+- **Looking back.** A journal that spans more than one year has a heading for each. The guess about how long a plant lives isn't asked for a shrub (S9).
+- **Weather before planting.** The eleven days before a plant came outdoors are now asked for and kept, because its rest depends on the ten before each hour.
+
+Tried with the whole program and a clock that was moved on day by day, with a sapling planted outdoors in Seattle on 25 April and made-up weather: it was still too cold, so it slept until 9 May. It flowered in July, August and October, slept from 18 November to 23 April, and stood 128 cm tall with 20 pods by the next July. In its second winter it slept from 9 November, woke for a week in a warm December and slept again from 25 December: the weather decides. A sapling planted in a cold spring rests first, as a seed does.
+
+Small rules that came up while building it:
+
+| | Built (recommended) | Instead |
+| --- | --- | --- |
+| **N1.** How far ahead a sapling is | It starts **where a seedling's stage ends**, about 12 days ahead. For: one clear point in its life, with its first leaves. Against: a little less than the two to three weeks once spoken of | **Exactly 18 days ahead.** For: more of a head start. Against: a made-up point in the middle of a stage |
+| **N2.** How many saplings | **As many as there are free places**, all spring. For: nothing to keep count of. Against: a sapling isn't special | **One each spring.** For: a small yearly event. Against: a dead sapling means a year's wait, or starting from seed |
+| **N3.** Pods | **Up to four in each flowering**, so about twelve a year. For: every flowering is worth a visit. Against: many seeds from one plant | **Four in its whole life.** For: seeds stay rare. Against: after its first year nothing more would come of it |
+| **N4.** Old pods | Ripe pods **stay until the plant is cleared**, folded away under the new ones. For: nobody loses seeds by being away. Against: the list grows for years | **They fall when it next flowers.** For: tidy, as in nature. Against: seeds are lost in a few weeks |
+| **N5.** Care while it sleeps | **Hidden on its page**, and "Water all" passes over it. For: it needs nothing, so nothing nags. Against: nobody can water it just before spring | **Still possible.** For: freedom. Against: looks like a need |
+| **N6.** The replay of a long life | **Winters pass 20 times faster**, and the page gets about 1,500 pictures instead of one for every hour. For: as long to watch and as quick to load as an annual's. Against: small changes from hour to hour are skipped, except in the last ten days | **Everything, evenly.** For: complete. Against: some 35,000 pictures, and half of it a bare bush |
+| **N7.** The usual dates of its rest | Worked out from the **usual climate** of the place, falling asleep reckoned a degree early because the first cold spell comes before the averages are that low. For: ready at once for any place. Against: can be a week or so off | **From years of real weather.** For: closer. Against: a big download for every place |
+| **N8.** Pressed drawings | **One a year for each stage**, the last. For: each year can be compared with the one before. Against: a year's other flowerings aren't pressed | **One for every flowering.** For: complete. Against: some twenty that look much the same |
 
 It would come in three steps, each with its own PR: **(1)** its life, in the plant core, with trials in the four places; **(2)** its drawing; **(3)** the shelf, the sapling, notices and the journal, with the migration.

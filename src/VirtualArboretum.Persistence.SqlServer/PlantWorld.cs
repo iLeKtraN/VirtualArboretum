@@ -69,14 +69,18 @@ public sealed class PlantWorld
             ? catalogue
             : throw new InvalidOperationException($"Gene catalogue version {version} is not available.");
 
-    internal PlantLife CreateLife(Genome genome, long randomSeed, DateTimeOffset plantedAt, int lifeRulesVersion) =>
+    internal PlantLife CreateLife(
+        Genome genome, long randomSeed, DateTimeOffset plantedAt, int lifeRulesVersion, PlantStart start = PlantStart.Seed) =>
         _rules.TryGetValue(lifeRulesVersion, out var lifeRules)
-            ? new PlantLife(genome, randomSeed, plantedAt, CurrentRules, lifeRules, CompressionFactor)
+            ? new PlantLife(genome, randomSeed, plantedAt, CurrentRules, lifeRules, CompressionFactor, start)
             : throw new InvalidOperationException($"Core rules version {lifeRulesVersion} is not available.");
 
     // What it says about days is true for the greenhouse. No plant is made, so its seed and when it is planted don't matter.
     internal SeedPacket DescribeSeed(Genome genome) =>
         CreateLife(genome, randomSeed: 0, DateTimeOffset.UnixEpoch, CurrentRules.Version).DescribeSeed(Greenhouse);
+
+    /// <summary>Whether such a plant flowers again and again, and rests in winter.</summary>
+    internal bool LivesForYears(Genome genome) => CreateLife(genome, randomSeed: 0, DateTimeOffset.UnixEpoch, CurrentRules.Version).Rest is not null;
 
     /// <summary>What <c>plant.rules_version</c> records: the rules, then the genome's catalogue, such as <c>R1 C1</c>.</summary>
     internal string DescribeVersions(Genome genome) =>

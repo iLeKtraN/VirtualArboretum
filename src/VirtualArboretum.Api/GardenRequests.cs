@@ -52,7 +52,7 @@ internal static class GardenRequests
             : NoSuchPlant();
 
     private static async Task<IResult> PlantAsync(
-        PlantRequest request, Gardener gardener, GardenStore garden, PlantStore plants, WeatherWatch weather, PlantWorld world, SeedShelf shelf,
+        PlantRequest request, Gardener gardener, GardenStore garden, PlantStore plants, SeedStore seeds, WeatherWatch weather, PlantWorld world, SeedShelf shelf,
         CancellationToken stop)
     {
         if (!PlantRequests.TryReadName(request.Name, out var name))
@@ -66,6 +66,16 @@ internal static class GardenRequests
             return Results.Problem("There is no such seed.", statusCode: StatusCodes.Status400BadRequest);
         }
 
+        if (request.Sapling && seed?.SaplingSeason is null)
+        {
+            return Results.Problem("There is no such sapling.", statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        if (request.Sapling && !await seeds.HasSaplingAsync(gardener.Id, seed!.Founder, stop))
+        {
+            return Results.Problem("The sapling isn't on the shelf now.", statusCode: StatusCodes.Status409Conflict);
+        }
+
         if (request.Spot == Spot.Outdoors)
         {
             await weather.PrepareAsync(gardener.Id, stop);
@@ -76,7 +86,8 @@ internal static class GardenRequests
         var result = seed is null
             ? await plants.PlantBredAsync(gardener.Id, request.Pod!.Value, randomSeed, name, request.Spot, request.Number, stop)
             : await plants.PlantFounderAsync(
-                gardener.Id, seed.Founder, randomSeed, name, request.Spot, isFromDrawer: seed.Season is not null, request.Number, stop);
+                gardener.Id, seed.Founder, randomSeed, name, request.Spot, isFromDrawer: seed.Season is not null, request.Number,
+                request.Sapling ? PlantStart.Sapling : PlantStart.Seed, stop);
         return result.Outcome switch
         {
             PlantingOutcome.PlaceIsTaken => PlaceIsTaken(request.Number),
@@ -133,7 +144,7 @@ internal static class GardenRequests
         {
             PollinationOutcome.NoOpenFlower => Refused("It has no open flower there now."),
             PollinationOutcome.NoPollen => Refused("The flower that the pollen should come from isn't open now."),
-            PollinationOutcome.PodsAreFull => Refused("It bears four pods, and more is too much for it."),
+            PollinationOutcome.PodsAreFull => Refused("It bears four pods, and more at once is too much for it."),
             PollinationOutcome.NoSuchPlant => NoSuchPlant(),
             _ => await plants.CatchUpAsync(id, stop) is { } visit
                 ? Results.Ok(new PollenAnswer(
@@ -207,7 +218,9 @@ internal static class GardenRequests
 /// <param name="Spot">Where to plant it.</param>
 /// <param name="Number">Which place there, or nothing for the first free one.</param>
 /// <param name="Pod">Instead of <paramref name="Seed"/>: the pod that a bred seed in the drawer came from.</param>
-internal sealed record PlantRequest(string? Seed = null, string? Name = null, Spot Spot = Spot.Greenhouse, int? Number = null, Guid? Pod = null);
+/// <param name="Sapling">Whether to plant <paramref name="Seed"/> as a sapling, while the shelf has one.</param>
+internal sealed record PlantRequest(
+    string? Seed = null, string? Name = null, Spot Spot = Spot.Greenhouse, int? Number = null, Guid? Pod = null, bool Sapling = false);
 
 /// <summary>Pollen to put on a plant.</summary>
 /// <param name="From">The plant it comes from, which can be the same one.</param>

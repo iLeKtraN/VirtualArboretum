@@ -6,6 +6,7 @@ using VirtualArboretum.Environment.World;
 using VirtualArboretum.Plant.Core;
 using VirtualArboretum.Plant.Core.Genetics;
 using VirtualArboretum.Plant.Core.Life;
+using VirtualArboretum.Plant.Core.Rules;
 using VirtualArboretum.Plant.Core.State;
 
 namespace VirtualArboretum.Persistence.SqlServer;
@@ -48,11 +49,12 @@ public sealed partial class PlantStore
     /// <param name="spot">Where to plant it. Outdoors needs a place.</param>
     /// <param name="isFromDrawer">Whether it uses up a seed that the gardener has taken (docs/spec/phase-2.md, R28). The oldest goes first.</param>
     /// <param name="number">Which place in the spot, or null for the first free one.</param>
+    /// <param name="start">Whether it is a seed or a sapling (F30).</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     public Task<PlantingResult> PlantFounderAsync(
         long gardenerId, string founderCode, long randomSeed, string? name = null, Spot spot = Spot.Greenhouse, bool isFromDrawer = false,
-        int? number = null, CancellationToken cancellationToken = default) =>
-        PlantAsync(gardenerId, new Seed(founderCode, Pod: null, isFromDrawer), randomSeed, name, spot, number, cancellationToken);
+        int? number = null, PlantStart start = PlantStart.Seed, CancellationToken cancellationToken = default) =>
+        PlantAsync(gardenerId, new Seed(founderCode, Pod: null, isFromDrawer, start), randomSeed, name, spot, number, cancellationToken);
 
     /// <summary>Sows a seed that the gardener bred, which uses it up (ADR 0036, B8). The first left of its pod is taken.</summary>
     /// <param name="gardenerId">Whose plant it is.</param>
@@ -65,7 +67,7 @@ public sealed partial class PlantStore
     public Task<PlantingResult> PlantBredAsync(
         long gardenerId, Guid podId, long randomSeed, string? name = null, Spot spot = Spot.Greenhouse, int? number = null,
         CancellationToken cancellationToken = default) =>
-        PlantAsync(gardenerId, new Seed(FounderCode: null, podId, IsFromDrawer: true), randomSeed, name, spot, number, cancellationToken);
+        PlantAsync(gardenerId, new Seed(FounderCode: null, podId, IsFromDrawer: true, PlantStart.Seed), randomSeed, name, spot, number, cancellationToken);
 
     private async Task<PlantingResult> PlantAsync(
         long gardenerId, Seed seed, long randomSeed, string? name, Spot spot, int? number, CancellationToken cancellationToken)
@@ -122,18 +124,21 @@ public sealed partial class PlantStore
         var now = Now();
         await EnsureGardenAsync(work, gardenerId, now, cancellationToken);
         var plantedAt = StepGrid.AtOrAfter(now);
-        var life = _world.CreateLife(genome, randomSeed, plantedAt, _world.CurrentRules.Version);
+        var life = _world.CreateLife(genome, randomSeed, plantedAt, _world.CurrentRules.Version, seed.Start);
         var start = life.Start();
 
         await using var insert = work.Command("""
             INSERT dbo.plant
                 (gardener_id, genome_id, name, random_seed, planted_at, stage, is_alive, biological_age_s, state_as_of,
-                 state_format_version, state, next_event_at, next_event_kind, has_sport, rules_version, compression_factor, place_code, pollination_id, variety_id)
+                 state_format_version, state, next_event_at, next_event_kind, has_sport, rules_version, compression_factor, place_code, pollination_id, variety_id,
+                 start_code, flowering, woke_at)
             OUTPUT inserted.public_id, inserted.plant_id
             VALUES
                 (@gardener_id, @genome_id, @name, @random_seed, @planted_at, @stage, @is_alive, @biological_age_s, @state_as_of,
-                 @state_format_version, @state, @next_event_at, @next_event_kind, @has_sport, @rules_version, @compression_factor, @place_code, @pollination_id, @variety_id);
+                 @state_format_version, @state, @next_event_at, @next_event_kind, @has_sport, @rules_version, @compression_factor, @place_code, @pollination_id, @variety_id,
+                 @start_code, @flowering, @woke_at);
             """);
+        insert.Parameters.Add("@start_code", SqlDbType.VarChar, 32).Value = StartCodes.ToCode(seed.Start);
         insert.Parameters.Add("@place_code", SqlDbType.VarChar, 32).Value = place.Code;
         insert.Parameters.Add("@pollination_id", SqlDbType.BigInt).Value = (object?)pollinationId ?? DBNull.Value;
         insert.Parameters.Add("@variety_id", SqlDbType.BigInt).Value = (object?)varietyId ?? DBNull.Value;
@@ -213,7 +218,7 @@ public sealed partial class PlantStore
         var care = await ReadCareAsync(work, stored.PlantId, DateTimeOffset.MinValue, cancellationToken);
         var saved = stored.Checkpoint;
         var surroundings = await Surroundings.LoadAsync(
-            work, _world, stored.PlantId, from: stored.Life.Start().AsOf, to: saved.AsOf, cancellationToken);
+            work, _world, stored.PlantId, from: stored.Life.Start().AsOf, to: saved.AsOf, rests: stored.Life.Rest is not null, cancellationToken);
         var (moments, end) = stored.Life.Replay(saved.AsOf, care, surroundings.Environment);
         var isExact = end with { State = saved.State } == saved && end.State.Write() == saved.State.Write();
         return new ReplayedLife(moments, isExact);
@@ -293,7 +298,7 @@ public sealed partial class PlantStore
             await IsRecordedAsync(work, stored, requestId, cancellationToken) ? CareOutcome.AlreadyRecorded
             : !visit.Plant.IsAlive ? CareOutcome.PlantIsDead
             : visit.Spot.IsResting ? CareOutcome.PlantIsResting
-            : onlyIfRoom && !HasRoom(visit.Seen.State.Needs, action) ? CareOutcome.NoRoom
+            : onlyIfRoom && (visit.IsAsleep || !HasRoom(visit.Seen.State.Needs, action)) ? CareOutcome.NoRoom
             : action == CareAction.Touch && !stored.Life.IsFirstTouch(visit.Plant, visit.PendingCare, now, stored.Surroundings.Environment) ? CareOutcome.TouchNotRecorded
             : CareOutcome.Recorded;
 
@@ -464,7 +469,7 @@ public sealed partial class PlantStore
         {
             await PutAsync(work, stored.PlantId, visit.Plant.AsOf, zone, now, cancellationToken);
             stored.Surroundings = await Surroundings.LoadAsync(
-                work, _world, stored.PlantId, visit.Plant.AsOf, visit.Plant.AsOf, cancellationToken);
+                work, _world, stored.PlantId, visit.Plant.AsOf, visit.Plant.AsOf, rests: stored.Life.Rest is not null, cancellationToken);
             await NoticeWriter.CancelCareAsync(work, stored.PlantId, isMove: true, cancellationToken);
             visit = Look(stored, visit.Plant, visit.PendingCare, visit.NewEvents, now);
             await TellFrostAsync(work, stored, visit, now, cancellationToken);
@@ -552,7 +557,7 @@ public sealed partial class PlantStore
         await using (var select = work.Command($"""
             SELECT p.plant_id, p.row_version, p.random_seed, p.planted_at, p.stage, p.is_alive, p.biological_age_s,
                    p.state_as_of, p.state_format_version, CAST(p.state AS nvarchar(max)), p.has_sport,
-                   g.sequence, g.catalogue_version, p.gardener_id, p.name, p.rested_hours, p.place_code, p_variety.looks,
+                   g.sequence, g.catalogue_version, p.gardener_id, p.name, p.rested_hours, p.place_code, p_variety.looks, p.woke_at, p.start_code,
                    {PlantKind.ColumnsOf("p")}
             FROM dbo.plant AS p WITH (UPDLOCK, ROWLOCK)
             JOIN dbo.genome AS g ON g.genome_id = p.genome_id
@@ -569,7 +574,7 @@ public sealed partial class PlantStore
 
             plantId = reader.GetInt64(0);
             gardenerId = reader.GetInt64(13);
-            name = Work.TextOrNull(reader, 14) ?? PlantKind.Read(reader, 18).Name;
+            name = Work.TextOrNull(reader, 14) ?? PlantKind.Read(reader, 20).Name;
             variety = Work.TextOrNull(reader, 17) is { } looks ? VarietyLooks.Parse(looks) : null;
             place = Work.TextOrNull(reader, 16) is { } code ? GardenPlace.FromCode(code) : null;
             rowVersion = reader.GetFieldValue<byte[]>(1);
@@ -583,9 +588,10 @@ public sealed partial class PlantStore
                 State = PlantState.Read(reader.GetInt16(8), reader.GetString(9)),
                 HasSport = reader.GetBoolean(10),
                 RestedSteps = reader.GetInt32(15),
+                WokeAt = reader.IsDBNull(18) ? null : reader.GetDateTimeOffset(18),
             };
             genome = Genome.Parse(reader.GetString(11), _world.GetCatalogue(reader.GetInt32(12)));
-            life = _world.CreateLife(genome, reader.GetInt64(2), plantedAt, checkpoint.State.Development.LifeRulesVersion);
+            life = _world.CreateLife(genome, reader.GetInt64(2), plantedAt, checkpoint.State.Development.LifeRulesVersion, StartCodes.FromCode(reader.GetString(19)));
         }
 
         // A separate statement, so that it sees all care saved before this transaction got the lock.
@@ -625,7 +631,7 @@ public sealed partial class PlantStore
         var boundary = StepGrid.AtOrBefore(now);
         var to = boundary > from.AsOf ? boundary : from.AsOf;
         stored.Surroundings = await Surroundings.LoadAsync(
-            work, _world, stored.PlantId, from.AsOf, from.IsAlive ? to : from.AsOf, cancellationToken);
+            work, _world, stored.PlantId, from.AsOf, from.IsAlive ? to : from.AsOf, rests: stored.Life.Rest is not null, cancellationToken);
         var advance = stored.Life.Advance(from, to, stored.Care, stored.Surroundings.Environment);
 
         foreach (var item in advance.Events)
@@ -686,7 +692,13 @@ public sealed partial class PlantStore
                 isResting,
                 isResting ? climate!.NextGrowingSeason(outdoors!.LocalDate(now), _world.CurrentRules.Outdoors!.SeasonFrom) : null,
                 outdoors?.WeatherAt(now),
-                outdoors?.IsForecast(StepGrid.AtOrBefore(now)) == true));
+                outdoors?.IsForecast(StepGrid.AtOrBefore(now)) == true,
+                seen.IsAlive && stored.Life.Rest is { } rest ? FindWinter(rest) : null));
+
+        WinterRest FindWinter(RestRules rest) =>
+            outdoors is not null && climate!.UsualRest(outdoors.LocalDate(now), rest.SleepsBelow, rest.WakesAbove) is var (sleeps, wakes)
+                ? new WinterRest(sleeps, wakes)
+                : new WinterRest(null, null);
     }
 
     // Reads a gardener's plants by an index that no change to a plant touches. Any other way could wait for a plant while holding what the one
@@ -792,7 +804,7 @@ public sealed partial class PlantStore
             UPDATE dbo.plant
             SET stage = @stage, is_alive = @is_alive, biological_age_s = @biological_age_s, state_as_of = @state_as_of,
                 state_format_version = @state_format_version, state = @state, next_event_at = @next_event_at,
-                next_event_kind = @next_event_kind, has_sport = @has_sport, rested_hours = @rested_hours, rules_version = @rules_version,
+                next_event_kind = @next_event_kind, has_sport = @has_sport, rested_hours = @rested_hours, flowering = @flowering, woke_at = @woke_at, rules_version = @rules_version,
                 compression_factor = @compression_factor, variety_id = IIF(@is_true = 1, variety_id, NULL)
             WHERE plant_id = @plant_id AND row_version = @row_version;
             """);
@@ -821,13 +833,15 @@ public sealed partial class PlantStore
         Work.AddTime(command, "@next_event_at", next?.ReadyAt);
         command.Parameters.Add("@next_event_kind", SqlDbType.VarChar, 32).Value = (object?)next?.Event.Kind ?? DBNull.Value;
         command.Parameters.Add("@rested_hours", SqlDbType.Int).Value = plant.RestedSteps;
+        command.Parameters.Add("@flowering", SqlDbType.SmallInt).Value = (short)plant.State.Development.Cycle;
+        Work.AddTime(command, "@woke_at", plant.WokeAt);
         command.Parameters.Add("@has_sport", SqlDbType.Bit).Value = plant.HasSport;
         command.Parameters.Add("@rules_version", SqlDbType.VarChar, 32).Value = _world.DescribeVersions(genome);
         command.Parameters.Add("@compression_factor", SqlDbType.Float).Value = _world.CompressionFactor;
     }
 
-    /// <summary>What to plant: a founder's seed, or one from a pod.</summary>
-    private sealed record Seed(string? FounderCode, Guid? Pod, bool IsFromDrawer);
+    /// <summary>What to plant: a founder's seed or sapling, or a seed from a pod.</summary>
+    private sealed record Seed(string? FounderCode, Guid? Pod, bool IsFromDrawer, PlantStart Start);
 
     /// <summary>
     /// A plant as read under the lock. Its name is that of its kind if the gardener gave it none. Without a place it was cleared. The variety
