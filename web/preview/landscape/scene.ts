@@ -1,3 +1,5 @@
+import { drawAnnual } from '../botany/annual';
+import { profiles } from '../botany/profiles';
 import { type Plant, random, ground, shelter } from './garden';
 import { tone, oval } from './specimen';
 
@@ -163,7 +165,7 @@ export class Landscape {
   hit(x:number,y:number) {
     // Nearby small plants win over the edges of large crowns.
     return this.hits.filter(h=>Math.hypot(x-h.x,y-h.y)<h.r)
-      .sort((a,b)=>a.r-b.r)[0]?.plant;
+      .sort((a,b)=>Number(b.plant===this.focus)-Number(a.plant===this.focus)||a.r-b.r)[0]?.plant;
   }
 
   private unit(){
@@ -341,6 +343,8 @@ export class Landscape {
     }
     const selected=positions.find(p=>p.plant===focus);
     const focusX=selected?.x??0, focusY=selected?.y??0;
+    // Keep the inspected specimen legible when a foreground plant overlaps it.
+    if(selected) visible.sort((a,b)=>Number(a===selected)-Number(b===selected));
     for(const {plant,x,y,size} of visible) {
       const pot=inside?this.scale*.29:0;
       if(pot){
@@ -355,7 +359,7 @@ export class Landscape {
         c.strokeStyle='#fff8cf';c.lineWidth=2;c.beginPath();c.ellipse(x,y,size*.32,size*.074,0,0,tau);c.stroke();
       }
       if(selected && y>focusY && y-size*1.12<focusY && Math.abs(x-focusX)<size*.7+selected.size*.28) {
-        c.globalAlpha=.28;
+        c.globalAlpha=selected.plant.kind==='Annual' ? .10 : .28;
       }
       c.save();
       c.translate(x,y-pot);
@@ -364,9 +368,14 @@ export class Landscape {
         if(!this.trees.has(plant)) this.trees.set(plant,new Tree(plant));
         tips=this.trees.get(plant)!.draw(c,plant,size,climate);
       } else {
-        if(!this.cache.has(plant)) this.cache.set(plant,new Growth(plant));
         const exposure=climate.shelter ? shelter(plant,this.plants,Math.sign(climate.speed)||climate.direction) : {wind:1,rain:1};
-        tips=this.cache.get(plant)!.draw(c,size,this.yaw,climate,exposure);
+        if(!inside && profiles.some(p=>p.id===plant.seed)){
+          const breeze=climate.bend(plant.position[0],plant.position[2],plant.height,plant.seed);
+          tips=drawAnnual(c,plant.looks!,String(plant.seed),size,climate.time,breeze*exposure.wind,climate.wet*exposure.rain);
+        }else{
+          if(!this.cache.has(plant)) this.cache.set(plant,new Growth(plant));
+          tips=this.cache.get(plant)!.draw(c,size,this.yaw,climate,exposure);
+        }
       }
       c.restore();
       const tip=tips.length ? tips[plant.seed%tips.length] : undefined;

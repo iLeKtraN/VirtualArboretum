@@ -1,3 +1,4 @@
+import { profiles, stages } from '../botany/profiles';
 import { drawPressed } from '../../src/drawing/plant';
 import { garden, shelter, type Plant } from './garden';
 import { rainfall } from './weather';
@@ -7,7 +8,11 @@ import { specimen } from './specimen';
 const get = <T extends HTMLElement=HTMLElement>(selector:string) => document.querySelector<T>(selector)!;
 const canvas=get<HTMLCanvasElement>('canvas');
 const landscape=new Landscape(canvas);
-const outdoors=garden(false), greenhouse=garden(true);
+const query=new URLSearchParams(location.search);
+const requested=Number(query.get('stage')??4);
+const stage=stages[requested]?requested:4;
+const outdoors=garden(false,stage), greenhouse=garden(true);
+get<HTMLAnchorElement>('#botany').href='../botany/?stage='+stage;
 landscape.plants=outdoors;
 const index=get<HTMLDialogElement>('#index'), plate=get<HTMLDialogElement>('#plate');
 const output=get('output');
@@ -119,8 +124,10 @@ function openPlate(plant:Plant) {
   selected=plant;
   const drawing=get('#drawing');
   get('#name').textContent=plant.name;
-  get('#details').textContent=[plant.kind,plant.height.toFixed(2)+' m',plant.looks?
-    plant.looks.flowers.opened+' open flowers':'Illustrative canopy'].join(' · ');
+  const individual=!landscape.inside&&profiles.some(p=>p.id===plant.seed);
+  const flowers=plant.looks?.flowers;
+  const phase=individual?stages[stage]:flowers?(flowers.opened-flowers.spent)+' open flowers':'Illustrative canopy';
+  get('#details').textContent=[plant.kind,plant.height.toFixed(2)+' m',phase].join(' · ');
   if(plant.looks){
     const {frame,shapes}=drawPressed(plant.looks,String(plant.seed));
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -216,3 +223,14 @@ canvas.onkeydown=e=>{
   }
   e.preventDefault();
 };
+const individual=outdoors.find(p=>p.seed===Number(query.get('annual'))&&profiles.some(profile=>profile.id===p.seed));
+if(individual){
+  get<HTMLAnchorElement>('#botany').href+='&annual='+individual.seed;
+  const resize=new ResizeObserver(()=>{
+    if(!canvas.clientWidth)return;
+    resize.disconnect();
+    landscape.locate(individual);
+    say(individual.name+' · '+stages[stage]);
+  });
+  resize.observe(canvas);
+}

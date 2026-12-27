@@ -89,3 +89,5 @@ button:disabled,label:has(:disabled) {opacity:.55;cursor:default}
 #heading {font-size:clamp(1.5rem,7vw,1.92rem)}
 #rotate svg {stroke-linejoin:round}
 #rotate path {fill:none}
+#botany{pointer-events:auto;color:inherit;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:3px}
+@media(width<46rem){h1{font-size:1.25rem}header{padding-top:.45rem;row-gap:0}}

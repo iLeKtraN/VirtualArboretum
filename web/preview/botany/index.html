@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Living botany · Virtual Arboretum</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="study.css">
+<script type="module" src="study.ts"></script>
+</head>
+<body>
+<main>
+  <canvas id="pond" aria-hidden="true"></canvas>
+  <header>
+    <div><small>Study F · Sample annuals</small><h1>Living botany</h1></div>
+    <div id="views" class="group" role="group" aria-label="Rendering">
+      <button aria-pressed="true">Garden</button><button aria-pressed="false">Paired</button><button aria-pressed="false">Journal</button>
+    </div>
+    <a href="../landscape/"><svg viewBox="0 0 24 24"><path d="M2 16q4-3 8 0t10 0M2 21q4-3 8 0t10 0M4 12q8-10 16 0M4 13V6m16 7V6M12 9V3"/></svg>Autumn pond</a>
+  </header>
+  <section id="plants" aria-label="Compare individuals"></section>
+  <nav aria-label="Choose an individual"></nav>
+  <footer>
+    <div id="stage" class="group" role="group" aria-label="Growth stage"></div>
+    <button id="wind" aria-label="Pause breeze"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </footer>
+  <dialog aria-labelledby="name">
+    <div class="row"><small>Field notes · Sample annual</small><button id="close" aria-label="Close">×</button></div>
+    <h2 id="name"></h2>
+    <div id="pair"></div>
+    <div class="row"><span>Garden</span><span>Journal</span></div>
+    <p id="traits"></p>
+    <div class="row"><button id="prev" aria-label="Previous stage">←</button><strong aria-live="polite"></strong><button id="next" aria-label="Next stage">→</button></div>
+    <a id="find">Find at the pond ↗</a>
+  </dialog>
+</main>
+</body>
+</html>

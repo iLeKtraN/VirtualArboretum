@@ -1,3 +1,4 @@
+import { profiles, snapshot } from '../botany/profiles';
 import { samples } from '../samples';
 import type { Looks, FlowerColour } from '../../src/drawing/looks';
 
@@ -50,7 +51,7 @@ const swatches = [0x487440, 0x759748, 0x416c56, 0xa05928, 0x56813c, 0x9b8443];
 const colours: FlowerColour[] = ['yellow','white','red'];
 
 // Fixtures, not rules. Both views and the pressed plate refer to one specimen.
-export function garden(inside: boolean): Plant[] {
+export function garden(inside: boolean, stage=4): Plant[] {
   const rand = random(719);
   const plants: Plant[] = [];
   if(!inside) trees.forEach(([x,y,height,foliage,form,name],i)=>{
@@ -72,6 +73,11 @@ export function garden(inside: boolean): Plant[] {
     const common = {red:'Crimson',yellow:'Amber',white:'Ivory'}[flowerColour];
     plants.push({position, height, looks, kind:shrub?'Shrub':'Annual',
       name:common + (shrub ? ' briar' : ' button') + ' · ' + (n+1), seed:n+40, foliage:swatches[n%3]!});
+  }
+  if(!inside) for(const profile of profiles){
+    const plant=plants.find(p=>p.seed===profile.id)!;
+    const looks=snapshot(profile,stage);
+    Object.assign(plant,{name:profile.name,looks,height:looks.heightCm/100});
   }
   return plants;
 }
