@@ -120,9 +120,7 @@ export function illumination(c:Pen,w:number,h:number,climate:Climate) {
   if (dark>.1) {
     c.save();
     c.globalAlpha=dark;
-    if(inside) {
-      for(const a of [.22,.5,.78]) haze(c,w*a,h*.23,.23*h,'#ffe99e65');
-    } else if(climate.wildlife && water<.35) {
+    if(!inside && climate.wildlife && water<.35) {
       for(const s of scatter.slice(0,28)){
         const x=s.u*w+16*cos(t*.56+s.phase);
         const y=h*(.43+.48*s.v)+13*sin(t*.88+s.phase);

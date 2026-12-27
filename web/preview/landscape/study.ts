@@ -1,3 +1,6 @@
+import { Tree,sheet } from './ink';
+import { Growth } from './growth';
+import { Climate } from './weather';
 import { profiles, stages } from '../botany/profiles';
 import { drawPressed } from '../../src/drawing/plant';
 import { garden, shelter, type Plant } from './garden';
@@ -54,10 +57,12 @@ for(const dialog of [index,plate]) observer.observe(dialog,{attributeFilter:['op
 
 options('#area',i=>{
   landscape.inside=i===1;
+  if(landscape.inside)query.set('area','greenhouse');
+  else query.delete('area');
+  const suffix=query.toString();
+  history.replaceState(null,'',location.pathname+(suffix?'?'+suffix:''));
   get('h1').textContent=i?'Greenhouse':'Autumn pond';
   get('#canopy').hidden=landscape.inside;
-  get('#rotate button').ariaLabel=i?'Rotate left':'Look left';
-  get('#rotate button:last-child').ariaLabel=i?'Rotate right':'Look right';
   landscape.plants=landscape.inside?greenhouse:outdoors;
   gust.disabled=paused||landscape.inside;
   for(const key of ['litter','wildlife']) get<HTMLInputElement>('#'+key).disabled=landscape.inside;
@@ -93,15 +98,11 @@ get('#reverse').onclick=()=>{
 };
 gust.onclick=()=>climate.gust();
 
-function rotate(direction:number) {
-  const angle=Math.PI/8*direction;
-  landscape.rotate(angle);
-}
 function reset(){
   landscape.reset();
 }
-get('#rotate button').onclick=()=>rotate(-1);
-get('#rotate button:last-child').onclick=()=>rotate(1);
+get('#rotate button').onclick=()=>landscape.look(-1);
+get('#rotate button:last-child').onclick=()=>landscape.look(1);
 get('#zoom button').onclick=()=>landscape.magnify(.8);
 get('#zoom button:last-child').onclick=()=>landscape.magnify(1.25);
 get('#reset').onclick=()=>{
@@ -109,7 +110,7 @@ get('#reset').onclick=()=>{
 };
 
 function protection(plant:Plant){
-  if(landscape.inside) return 'Under glass';
+  if(landscape.inside) return plant.kind==='Shrub'?'Pot':plant.seed<50?'Rear bed':'Front bed';
   if(plant.kind==='Tree') return 'Canopy';
   if(!climate.shelter) return 'Shelter off';
   const {wind,rain}=shelter(plant,outdoors,climate.direction);
@@ -122,13 +123,32 @@ function openPlate(plant:Plant) {
   get('#cover').textContent=landscape.inside||plant.kind==='Tree'||!climate.shelter?'':
     protection(plant)+' · Estimated exposure in this study is '+Math.round(wind*100)+'% of open wind and '+Math.round(rain*100)+'% of open rain.';
   selected=plant;
-  const drawing=get('#drawing');
   get('#name').textContent=plant.name;
   const individual=!landscape.inside&&profiles.some(p=>p.id===plant.seed);
   const flowers=plant.looks?.flowers;
   const phase=individual?stages[stage]:flowers?(flowers.opened-flowers.spent)+' open flowers':'Illustrative canopy';
   get('#details').textContent=[plant.kind,plant.height.toFixed(2)+' m',phase].join(' · ');
-  if(plant.looks){
+  get('#woody').hidden=plant.kind==='Annual';
+  get('#woody').querySelectorAll('button').forEach((b,i)=>b.ariaPressed=String(i===0));
+  get('#locate').textContent=landscape.inside?'Find in greenhouse':'Find in garden';
+  drawSpecimen(plant,plant.kind==='Annual'?2:0);
+  plate.showModal();
+  plate.scrollTop=0;
+}
+
+options('#woody',view=>{if(selected) drawSpecimen(selected,view);});
+function drawSpecimen(plant:Plant,view:number){
+  const drawing=get('#drawing');
+  if(view!==2){
+    const brush=sheet(840,640);
+    brush.translate(420,586);
+    const still=new Climate();
+    still.wind=0;still.advance(0,true);
+    if(plant.kind==='Tree')new Tree(plant).draw(brush,plant,449,still,view===1);
+    else new Growth(plant).shrub(brush,449,0,0,0,view===1);
+    brush.canvas.setAttribute('aria-label',plant.name+(view===1?' branches':' growth habit'));
+    drawing.replaceChildren(brush.canvas);
+  }else if(plant.looks){
     const {frame,shapes}=drawPressed(plant.looks,String(plant.seed));
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox',frame);
@@ -139,7 +159,6 @@ function openPlate(plant:Plant) {
     art.setAttribute('aria-label',plant.name);
     drawing.replaceChildren(art);
   }
-  plate.showModal();
 }
 
 get('#locate').onclick=()=>{
@@ -163,6 +182,8 @@ get('#collection').onclick=()=>{
   index.showModal();
   index.scrollTop=0;
 };
+
+if(query.get('area')==='greenhouse')get('#area button:last-child').click();
 
 type Pointer={x:number;y:number};
 const pointers=new Map<number,Pointer>();
@@ -224,7 +245,7 @@ canvas.onkeydown=e=>{
   e.preventDefault();
 };
 const individual=outdoors.find(p=>p.seed===Number(query.get('annual'))&&profiles.some(profile=>profile.id===p.seed));
-if(individual){
+if(individual&&!landscape.inside){
   get<HTMLAnchorElement>('#botany').href+='&annual='+individual.seed;
   const resize=new ResizeObserver(()=>{
     if(!canvas.clientWidth)return;

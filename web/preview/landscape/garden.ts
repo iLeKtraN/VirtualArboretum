@@ -47,6 +47,26 @@ const beds = [
   [1282,695],[1217,630],[1100,605],[641,564],[538,588],
   [455,597],[1620,947],[506,923],[1760,898],
 ] as const;
+// Root locations and projected pixels per metre, shared with the structure.
+export const containers=[
+  [252,625,220,93],[407,755,186,81],[1250,586,159,75],[1520,713,238,107],
+] as const;
+export const bedsUnderGlass=[
+  [459,552,658],[730,716,635]
+] as const;
+export function glassRoot(n:number){
+  const pot=containers[n];
+  if(pot)return {x:pot[0],y:pot[1],scale:pot[2]};
+  const index=n-containers.length;
+  const [x,y,w]=bedsUnderGlass[Math.floor(index/6)]!;
+  const col=index%6;
+  return {x:x+71+col*(w-142)/5+8*Math.sin(n*9),y:y+(col%2?7:-15)+4*Math.cos(n),scale:index<6?206:244};
+}
+
+export function underGlass(p:Plant){
+  const {x,y,scale}=glassRoot(p.seed-40);
+  return {x,y,size:p.height*scale};
+}
 const swatches = [0x487440, 0x759748, 0x416c56, 0xa05928, 0x56813c, 0x9b8443];
 const colours: FlowerColour[] = ['yellow','white','red'];
 
@@ -63,11 +83,12 @@ export function garden(inside: boolean, stage=4): Plant[] {
     const n=plants.length;
     const k=n-trees.length;
     const shrub = inside ? n<4 : k<beds.length;
-    const bed=beds[shrub&&!inside ? k : (k+beds.length)%beds.length]!;
-    const position:Point=inside ? [(n%4-1.5)*2.1,0,(Math.floor(n/4)-1.5)*2.35] :
+    const bed=beds[k%beds.length]!;
+    const spot=inside?glassRoot(n):undefined;
+    const position:Point=spot ? root(spot.x,spot.y) :
       shrub ? root(bed[0],bed[1]) : root(Math.min(1780,bed[0]+(k>=2*beds.length?1:-1)*(27+rand()*34)),Math.min(981,bed[1]+10+rand()*21));
     const source = samples[shrub ? 'Shrub in bloom' : 'Full bloom']!;
-    const flowerColour = colours[n%3]!;
+    const flowerColour = colours[inside ? [0,1,2,2,1,1,2,0,2,0,2,0,1,2,0,1][n]! : n%3]!;
     const height = source.heightCm * (.8+rand()*.42) / 100 * (inside ? 1 : shrub ? .66 : .64);
     const looks = {...source, heightCm:height*100, plant:{...source.plant, flowerColour}};
     const common = {red:'Crimson',yellow:'Amber',white:'Ivory'}[flowerColour];

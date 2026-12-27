@@ -1,6 +1,7 @@
+import { Glasshouse } from './glasshouse';
 import { drawAnnual } from '../botany/annual';
 import { profiles } from '../botany/profiles';
-import { type Plant, random, ground, shelter } from './garden';
+import { type Plant, random, ground, shelter, underGlass, containers } from './garden';
 import { tone, oval } from './specimen';
 
 import { Pond } from './pond';
@@ -18,7 +19,7 @@ export class Landscape {
   private readonly c: CanvasRenderingContext2D;
   private readonly cache=new Map<Plant,Growth>();
   readonly climate=new Climate();
-  private readonly backdrop=document.createElement('canvas');
+  private glasshouse?:Glasshouse;
   private readonly pond=new Pond();
   private readonly trees=new Map<Plant,Tree>();
   private drift:(Source & {start:number;phase:number;air:number;landed?:number})[]=[];
@@ -35,8 +36,7 @@ export class Landscape {
   private horizonY=0;
   private frame=0;
   private zoom=1;
-  private fit=false;
-  private yaw=0;
+
   get inside(){return this.climate.inside}
   set inside(v:boolean){
     this.climate.inside=v;
@@ -51,7 +51,6 @@ export class Landscape {
       const ratio=Math.min(devicePixelRatio,1.65);
       canvas.width=this.w*ratio; canvas.height=this.h*ratio;
       this.c.setTransform(ratio,0,0,ratio,0,0);
-      if(this.fit) this.fitOverview();
       this.invalidate();
     }).observe(canvas);
     document.addEventListener('visibilitychange',()=>{
@@ -102,41 +101,22 @@ export class Landscape {
   }
 
   reset() {
-    this.fit=false;
     this.offset=[0,0]; this.zoom=1;
     this.focus=undefined;
-    this.yaw=0;
+
     this.invalidate();
   }
 
   overview() {
     this.reset();
-    this.fit=true;
-    this.fitOverview();
   }
 
-  private fitOverview() {
-    if(!this.w || !this.h) return;
-    this.zoom=this.inside?Math.min(1,this.w/8.5/this.baseScale()):1;
-  }
-
-  private baseScale() {
-    return Math.min(this.w/(this.inside ? 7 : 9),this.h/(this.inside ? 9 : 14));
-  }
-
-  rotate(angle:number) {
-    if(!this.inside && angle){
-      this.zoom=Math.max(this.zoom,1.38);
-      this.pan(-Math.sign(angle)*this.w*.35,0);
-      return;
-    }
-    this.yaw+=angle;
-    if(this.focus) this.locate(this.focus);
-    this.invalidate();
+  look(direction:number) {
+    if(this.w/this.unit()>1450)this.zoom=Math.max(this.zoom,1.38);
+    this.pan(-direction*this.w*.35,0);
   }
 
   pan(x:number,y:number) {
-    this.fit=false;
     this.focus=undefined;
     this.offset[0]+=x;
     this.offset[1]+=y;
@@ -144,20 +124,15 @@ export class Landscape {
   }
 
   magnify(by:number, x=this.w/2, y=this.h/2) {
-    this.fit=false;
-    const next=Math.min(this.inside?5:12,Math.max(this.inside ? .36 : 1,this.zoom*by));
+    const next=Math.min(12,Math.max(1,this.zoom*by));
     const factor=1-next/this.zoom;
-    this.pan((x-this.w/2-this.offset[0])*factor,(y-this.h*(this.inside ? .62 : .5)-this.offset[1])*factor);
+    this.pan((x-this.w/2-this.offset[0])*factor,(y-this.h*.5-this.offset[1])*factor);
     this.zoom=next;
   }
 
   locate(plant:Plant) {
-    this.fit=false;
-    const height=plant.height+(this.inside ? .29 : 0);
-    this.zoom=Math.min(5,Math.min(this.h*.46,this.w*.76)/(this.baseScale()*height));
-    if(!this.inside){
-      this.zoom=Math.max(1,Math.min(12,Math.min(this.h*.56,this.w*.74)/(ground(plant).size*this.unit())));
-    }
+    const {size}=this.inside?underGlass(plant):ground(plant);
+    this.zoom=Math.max(1,Math.min(12,Math.min(this.h*.56,this.w*.74)/(size*this.unit())));
     this.focus=plant;
     this.invalidate();
   }
@@ -174,11 +149,12 @@ export class Landscape {
 
   private gardenView(){
     const {w,h,c,climate,focus}=this;
+    const project=this.inside?underGlass:ground;
     const k=this.unit()*this.zoom;
     this.scale=k*90;
     const tx=w/2-900*k,ty=h/2-500*k;
     if(focus){
-      const {x,y,size}=ground(focus);
+      const {x,y,size}=project(focus);
       this.offset=[(900-x)*k,(500-y+size*.48)*k];
     }
     const x=Math.max(2*tx,Math.min(0,tx+this.offset[0]));
@@ -186,6 +162,19 @@ export class Landscape {
     this.offset=[x-tx,y-ty];
     this.horizonY=Math.min(h,Math.max(0,y+k*540));
     c.save();c.translate(x,y);c.scale(k,k);
+    if(this.inside){
+      this.glasshouse??=new Glasshouse(this.pond);
+      this.glasshouse.draw(c,climate);
+    }else this.outdoors(c,k);
+    c.restore();
+    return this.plants.map(plant=>{
+      const root=project(plant);
+      return {plant,x:x+k*root.x,y:y+k*root.y,size:k*root.size};
+    });
+  }
+
+  private outdoors(c:CanvasRenderingContext2D,k:number){
+    const {climate}=this;
     this.pond.draw(c,-.34*this.offset[0]/k,climate);
     // Reeds share the same wind field as the plants at the shoreline.
     for(const [u,v] of [[519,765],[645,849],[987,825],[1210,774]] as const){
@@ -199,76 +188,6 @@ export class Landscape {
         c.quadraticCurveTo(ax,v-length*.86,ax+cos(i)*12+length*breeze*.5,v-length);c.stroke();
       }
     }
-    c.restore();
-    return this.plants.map(plant=>{
-      const root=ground(plant);
-      return {plant,x:x+k*root.x,y:y+k*root.y,size:k*root.size};
-    });
-  }
-
-  private point(x:number,z:number):Location {
-    return [this.w/2+this.offset[0]+this.scale*(x*cos(this.yaw)-z*sin(this.yaw)),
-      this.h*.62+this.offset[1]+this.scale*.52*(x*sin(this.yaw)+z*cos(this.yaw))];
-  }
-
-  private background() {
-    const {w,h,backdrop}=this;
-    backdrop.width=this.c.canvas.width;
-    backdrop.height=this.c.canvas.height;
-    const c=backdrop.getContext('2d')!;
-    c.scale(backdrop.width/w,backdrop.height/h);
-    const rand=random(88);
-    for(let layer=0;layer<3;layer++){
-      c.fillStyle=['#b6c6b0','#88a999','#658e7b'][layer]!;
-      c.beginPath(); c.moveTo(0,h);
-      for(let x=0;x<w+5;x+=4){
-        const u=x/h+layer*3-this.offset[0]*.00012;
-        const y=h*(.245+.042*layer+.029*cos(9*u)+.019*sin(18*u)+.006*cos(35*u)+rand()*.003);
-        c.lineTo(x,y);
-      }
-      c.lineTo(w,h);c.fill();
-    }
-    for(let i=0;i<Math.floor(w/3);i++){
-      const x=rand()*w,y=h*(.395+.02*sin(x*.035));
-      const size=h*(.025+rand()*.07+.018*sin(x*.045));
-      c.fillStyle=['#4c806d','#608670','#6f9472'][i%3]!;
-      for(let j=0;j<3;j++){
-        c.beginPath();c.moveTo(x,y-size+j*size*.24);c.lineTo(x-size*.19,y-size*.42+j*size*.24);
-        c.lineTo(x+size*.19,y-size*.42+j*size*.24);c.fill();
-      }
-    }
-    if(this.inside){
-      c.fillStyle='#f5f1d6aa';c.fillRect(0,0,w,h);
-      c.strokeStyle='#386e601f';c.lineWidth=4;
-      for(let i=0;i<=8;i++){
-        const x=w*i/8;
-        c.beginPath();c.moveTo(x,0);c.lineTo(x*.7+w*.15,h*.2);c.lineTo(x*.7+w*.15,h*.5);c.stroke();
-      }
-      c.fillStyle='#fffef24a';
-      c.beginPath();c.moveTo(w*.47,0);c.lineTo(w*.65,0);c.lineTo(w*.28,h*.5);c.lineTo(0,h*.5);c.fill();
-    }
-  }
-
-  private terrain() {
-    const {w,h}=this;
-    const c=this.backdrop.getContext('2d')!;
-
-    const edge=this.horizonY;
-    c.save();
-    c.beginPath();c.rect(0,edge,w,h-edge);c.clip();
-    const grass=c.createLinearGradient(0,edge,0,h);
-    grass.addColorStop(0,'#c4ba94');
-    grass.addColorStop(.55,'#e9dcb8');
-    grass.addColorStop(1,'#958466');
-    c.fillStyle=grass;c.fillRect(0,edge,w,h);
-    {
-      c.strokeStyle='#836b502b';c.lineWidth=1;
-      for(let i=-26;i<=26;i++) {
-        c.beginPath();c.moveTo(...this.point(-30,i));c.lineTo(...this.point(30,i));
-        c.moveTo(...this.point(i,-30));c.lineTo(...this.point(i,30));c.stroke();
-      }
-    }
-    c.restore();
   }
 
   private falling(sources:Source[]) {
@@ -299,42 +218,20 @@ export class Landscape {
     c.globalAlpha=1;
   }
 
-  private greenhouseView() {
-    const {w,h,c,inside,climate,focus}=this;
-    this.scale=this.zoom*this.baseScale();
-    if(focus){
-      this.offset=[0,0];
-      const [x,y]=this.point(focus.position[0],focus.position[2]);
-      this.offset=[w/2-x,h*.48-y+(focus.height+(inside ? .29 : 0))*this.scale*.46];
-    } else {
-      const limit=this.scale*(inside?5:11);
-      this.offset=[Math.max(-limit,Math.min(limit,this.offset[0])),Math.max(-limit*.55,Math.min(limit*.55,this.offset[1]))];
-    }
-    const positions=this.plants.map(plant=>{
-      const [x,y]=this.point(plant.position[0],plant.position[2]);
-      return {plant,x,y,size:this.scale*plant.height};
-    });
-    // The ground must extend underneath distant specimens after camera rotation.
-    this.horizonY=Math.max(0,Math.min(h*.36,...positions.map(p=>p.y-this.scale*.3)));
-    if(this.dirty){
-      this.background();
-      this.terrain();
-    }
-    c.drawImage(this.backdrop,0,0,w,h);
-    rain(c,w,h,climate,this.horizonY);
-    return positions;
-  }
-
   private paint() {
     const {w,h,c,inside,climate,focus}=this;
     if(!w||!h) return;
     sky(c,w,h,climate);
-    const positions=inside ? this.greenhouseView() : this.gardenView();
+    const positions=this.gardenView();
     const targets:Perch[]=[], sources:Source[]=[];
     this.hits=[];
     const visible=positions.filter(({x,y,size})=>x+size>0&&x-size<w&&y+size*.24>0&&y-size*1.35<h)
       .sort((a,b)=>a.y-b.y);
     for(const {x,y,size,plant} of visible) {
+      if(inside){
+        oval(c,x,y,size*.18,size*.024,'#120e0666');
+        continue;
+      }
       c.globalAlpha=1-.6*climate.cover;
       const sway=climate.flow(plant.position[0],plant.position[2]);
       oval(c,x+size*(-.25+.09*sway-.22*climate.amber),y+size*.036,size*.55,size*.11,'#243f2b2b',.12);
@@ -346,12 +243,6 @@ export class Landscape {
     // Keep the inspected specimen legible when a foreground plant overlaps it.
     if(selected) visible.sort((a,b)=>Number(a===selected)-Number(b===selected));
     for(const {plant,x,y,size} of visible) {
-      const pot=inside?this.scale*.29:0;
-      if(pot){
-        c.fillStyle='#aa6242';c.beginPath();c.moveTo(x-pot,y-pot);c.lineTo(x-pot*.7,y);c.lineTo(x+pot*.7,y);c.lineTo(x+pot,y-pot);c.fill();
-        c.fillStyle='#d59266';c.fillRect(x-pot,y-pot,2*pot,pot*.21);
-        oval(c,x,y-pot,pot,.17*pot,'#77492f');
-      }
       if(!inside){
         oval(c,x,y,size*.22,size*.033,'#18271662');
       }
@@ -362,25 +253,25 @@ export class Landscape {
         c.globalAlpha=selected.plant.kind==='Annual' ? .10 : .28;
       }
       c.save();
-      c.translate(x,y-pot);
+      c.translate(x,y);
       let tips:{x:number;y:number}[];
       if(plant.kind==='Tree'){
         if(!this.trees.has(plant)) this.trees.set(plant,new Tree(plant));
         tips=this.trees.get(plant)!.draw(c,plant,size,climate);
       } else {
         const exposure=climate.shelter ? shelter(plant,this.plants,Math.sign(climate.speed)||climate.direction) : {wind:1,rain:1};
-        if(!inside && profiles.some(p=>p.id===plant.seed)){
+        if(plant.kind==='Annual' && (inside || profiles.some(p=>p.id===plant.seed))){
           const breeze=climate.bend(plant.position[0],plant.position[2],plant.height,plant.seed);
           tips=drawAnnual(c,plant.looks!,String(plant.seed),size,climate.time,breeze*exposure.wind,climate.wet*exposure.rain);
         }else{
           if(!this.cache.has(plant)) this.cache.set(plant,new Growth(plant));
-          tips=this.cache.get(plant)!.draw(c,size,this.yaw,climate,exposure);
+          tips=this.cache.get(plant)!.draw(c,size,0,climate,exposure);
         }
       }
       c.restore();
       const tip=tips.length ? tips[plant.seed%tips.length] : undefined;
       if(tip && !inside) {
-        const perch={x:x+tip.x,y:y-pot+tip.y,size};
+        const perch={x:x+tip.x,y:y+tip.y,size};
         if(perch.x>0 && perch.x<w && perch.y>0 && perch.y<h) {
           if(plant.kind!=='Tree') targets.push(perch);
           sources.push({...perch,plant,floor:y});
@@ -388,7 +279,11 @@ export class Landscape {
       }
       c.globalAlpha=1;
       const r=Math.max(20,size*(plant.kind==='Tree' ? .41 : .51));
-      this.hits.push({x,y:y-size*.51-pot,r,plant},{x,y:y-pot*.55,r:Math.max(18,r*.52),plant});
+      this.hits.push({x,y:y-size*.51,r,plant},{x,y:y,r:Math.max(18,r*.52),plant});
+      if(inside&&plant.kind==='Shrub'){
+        const radius=containers[plant.seed-40]![3]*this.scale/90;
+        this.hits.push({x,y:y+radius*.65,r:radius*.74,plant});
+      }
       if(plant.kind==='Tree') this.hits.push({x,y:y-size*.82,r:r*.65,plant});
     }
     this.falling(sources);

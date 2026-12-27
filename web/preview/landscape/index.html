@@ -45,7 +45,10 @@
   <output hidden></output>
   <dialog id="index" aria-labelledby="heading"><form method="dialog"><h2 id="heading">Collection</h2><button aria-label="Close">×</button></form><p id="hint"></p><div id="entries"></div></dialog>
   <dialog id="plate" aria-labelledby="name">
-    <form method="dialog"><small>Journal · Sample study</small><button aria-label="Close">×</button></form>
+    <form method="dialog"><small>Specimen · Sample study</small><button aria-label="Close">×</button></form>
+    <div class="group" id="woody" role="group" aria-label="Specimen view" hidden>
+      <button aria-pressed="true">Habit</button><button aria-pressed="false">Branches</button><button aria-pressed="false">Journal</button>
+    </div>
     <div id="drawing"></div><h2 id="name"></h2><p id="details"></p>
     <p id="cover"></p><button id="locate">Find in garden</button>
   </dialog>

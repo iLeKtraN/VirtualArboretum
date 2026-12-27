@@ -1,3 +1,4 @@
+import { habit } from './wood';
 import { random, type Plant } from './garden';
 import { oval } from './specimen';
 import type { Climate } from './weather';
@@ -53,28 +54,31 @@ export function leaves(c:Pen,x:number,y:number,w:number,h:number,colour:number,v
 
 // Asymmetric woody scaffold with separate terminal sprays on bending twigs.
 export class Tree {
+  private readonly habit:ReturnType<typeof habit>;
   private readonly limbs:{x:number;y:number;w:number;h:number;fork:number;phase:number}[]=[];
   constructor(p:Plant) {
+    const h=this.habit=habit(p);
     const rand=random(p.seed*351);
     const pine=p.form==='pine', narrow=p.form==='fan';
     const count=pine?20:49;
     for(let i=0;i<count;i++){
       const u=i/(count-1);
       const extent=(narrow ? .27:pine ? .53:.63)*(1-u**(pine?1.6:3)*.88);
-      const x=extent*(i%2?1:-1)*(.1+rand()*.91)+.085*sin(p.seed+6*u);
-      const y=.29+u*.67+rand()*.065+(pine?0:.1*(1-Math.abs(x)));
+      const x=extent*(i%2?1:-1)*(.1+rand()*.91)*h.width+.083*sin(h.phase+6*u)+h.lean*(.32+u*.68);
+      const y=.29+u*.67+h.lift*x+rand()*.065+(pine?0:.1*(1-Math.abs(x)));
       const w=(pine ? .29:narrow ? .15:.224)*(.6+rand()*.46)*(1-.22*u);
-      this.limbs.push({x,y,w,h:w*(pine ? .38:.72),fork:.16+u*.42,phase:rand()*6});
+      this.limbs.push({x,y,w,h:w*(pine ? .38:.72),fork:.154+u*.42+.058*sin(i+h.phase),phase:rand()*6});
     }
   }
-  draw(c:Pen,p:Plant,size:number,weather:Climate) {
+  draw(c:Pen,p:Plant,size:number,weather:Climate,bare=false) {
     const wind=weather.bend(p.position[0],p.position[2],p.height,p.seed);
-    const trunk=(u:number)=>.09*sin(9*u+p.seed)*Math.min(1,u*4)+wind*u*u*.05;
+    const h=this.habit;
+    const trunk=(u:number)=>h.lean*u+h.bend*sin(u*6.3)*.48+.047*sin(12*u+h.phase)*Math.min(1,u*5)+wind*u*u*.05;
     c.save();c.scale(size,size);c.lineCap='round';c.lineJoin='round';
     const tips=this.limbs.map(l=>{
       const bend=wind*(.056*l.y+.016*sin(weather.time*2.8+l.phase));
       const x=l.x+bend, y=-l.y+wind*.008*cos(weather.time*3+l.phase);
-      return {...l,x,y};
+      return {...l,x,y,side:l.x>=0?1:-1};
     });
     // Shared forks keep neighbouring sprays attached to the same bough.
     const limb=(ax:number,ay:number,bx:number,by:number,w:number,seed:number)=>{
@@ -104,11 +108,11 @@ export class Tree {
     }
     for(let i=0;i<tips.length;i+=8){
       for(const side of [-1,1]){
-        const group=tips.slice(i,i+8).filter(t=>Math.sign(t.x)===side);
+        const group=tips.slice(i,i+8).filter(t=>t.side===side);
         if(!group.length) continue;
         const f=group[0]!.fork;
-        const x=side*Math.max(...group.map(t=>Math.abs(t.x)))*.53;
-        const y=group[0]!.y*.61-f*.39;
+        const x=trunk(f)*.48+group.reduce((sum,t)=>sum+t.x,0)/group.length*.52;
+        const y=Math.max(...group.map(t=>t.y))*.52-f*.48;
         limb(trunk(f),-f,x,y,.017*(1-f),i+side);
         for(const l of group){
           limb(x,y,l.x,l.y,.008,l.phase);
@@ -116,10 +120,14 @@ export class Tree {
         }
       }
     }
+    if(bare){c.restore();return [];}
     for(const [i,l] of tips.entries()){
-      leaves(c,l.x,l.y,l.w,l.h,p.foliage,i%4);
+      c.save();c.translate(l.x,l.y);
+      c.rotate(h.roll*sin(l.phase)+.11*cos(i*3)+wind*.048*sin(weather.time*3+l.phase));
+      leaves(c,0,0,l.w,l.h,p.foliage,i%4);
       const side=sin(i*34);
-      leaves(c,l.x+side*l.w*.78,l.y+l.h*.23,l.w*.49,l.h*.55,p.foliage,(i+2)%4);
+      leaves(c,side*l.w*.78,l.h*.23,l.w*.49,l.h*.55,p.foliage,(i+2)%4);
+      c.restore();
     }
     // Tufts interrupt the silhouette and soften the joins at the branch tips.
     for(const [i,l] of tips.entries()){

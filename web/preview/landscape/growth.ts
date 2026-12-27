@@ -1,9 +1,11 @@
+import { shrubFrame, habit } from './wood';
+import { along,type Axis } from '../botany/architecture';
 import { type Plant, type Point, random } from './garden';
 import { tone, oval } from './specimen';
 import type { Climate } from './weather';
 
 type Brush = CanvasRenderingContext2D;
-type Joint = { angle: number; rise: number; span: number; radius: number; phase: number };
+type Joint = { angle: number; rise: number; span: number; phase: number };
 const { sin, cos } = Math;
 const tau = 2 * Math.PI;
 const petals = { white: 0xfffae7, yellow: 0xffbf22, red: 0xef4437 };
@@ -86,28 +88,22 @@ function branch(c: Brush, x: number, y: number, midX: number, midY: number,
 export class Growth {
   private readonly joints: Joint[];
   private readonly p: Plant;
-  private readonly wood: boolean;
-  private readonly tree: boolean;
   private readonly flowers: number;
   private readonly pigment: HTMLCanvasElement;
 
   constructor(p: Plant) {
     this.p = p;
-    this.tree = p.kind === 'Tree';
-    this.wood = p.kind !== 'Annual';
     const rand = random(p.seed*891);
     const f = p.looks?.flowers;
     this.flowers = f ? Math.round(f.opened-f.spent) : 0;
-    const count = this.tree ? 17 : this.wood ? Math.round(p.looks!.bush!.stems*2) : this.flowers;
+    const count = p.kind==='Annual'?this.flowers:0;
     this.pigment = flower(blossom(p));
     this.joints = Array.from({length: count}, (_, i) => {
       const u = i/Math.max(1,count-1);
-      const width = this.tree ? .21 + rand()*.12 : .39;
       return {
         angle: i*2.4 + p.seed + rand()*.24,
-        rise: this.wood ? .48 + .41*u + .06*rand() : 1 - .47*u,
-        span: this.wood ? width*(1-.82*u) : .35*u,
-        radius: this.tree ? .158 + rand()*.105 : .23 + rand()*.066,
+        rise: 1-.47*u,
+        span:.35*u,
         phase: rand()*tau,
       };
     });
@@ -116,13 +112,14 @@ export class Growth {
   // A rooted skeleton in local xyz coordinates. Bend is evaluated at the root,
   // elbow and tip; soft stems lean and lose more height than woody branches.
   draw(c: Brush, size: number, yaw: number, climate: Climate, exposure:{rain:number;wind:number}) {
-    const { p, tree, wood } = this;
+    const {p}=this;
     const [u,,v] = p.position;
     const t = climate.time, wet = climate.wet*exposure.rain;
     const breeze = climate.bend(u, v, p.height, p.seed)*exposure.wind;
-    const flexibility = tree ? .047 : wood ? .105 : .255;
+    if(p.kind==='Shrub') return this.shrub(c,size,t,breeze,wet);
+    const flexibility=.255;
     const bend = breeze*flexibility;
-    const stem = tree ? .44 : wood ? .21 : .41;
+    const stem=.41;
     const lean = bend*stem*stem;
     const project = ([x,y,z]: Point) => ({
       x: (x*cos(yaw) - z*sin(yaw))*size,
@@ -130,27 +127,27 @@ export class Growth {
       depth: z*cos(yaw) + x*sin(yaw),
     });
     const trunk = project([lean, stem, 0]);
-    branch(c, 0, 0, -.014*size, -.23*size, trunk.x, trunk.y, size*(tree ? .04 : .022), wood);
+    branch(c, 0, 0, -.014*size, -.23*size, trunk.x, trunk.y, size*.022,false);
 
     const tips = this.joints.map(j => {
-      const wave = Math.abs(breeze)*sin(t*(tree ? 2.8 : 5.1) + j.phase);
-      const sag = wet*(tree ? .008 : wood ? .044 : .18)*(j.span+.38);
+      const wave = Math.abs(breeze)*sin(t*5.1 + j.phase);
+      const sag = wet*.18*(j.span+.38);
       const spread = j.span + sag*.68;
       const x = spread*cos(j.angle) + bend*j.rise**2 + wave*flexibility*.16;
       const z = spread*sin(j.angle) + wave*.019;
       const y = j.rise - sag - .5*bend*bend - wave*.012;
       const tip = project([x,y,z]);
-      const elbow = project([x*.5 - bend*.22, (y+stem)*.5 + (wood ? -.046 : .1), z*.54]);
+      const elbow = project([x*.5 - bend*.22, (y+stem)*.5 + .1, z*.54]);
       return { ...tip, elbow, j, wave };
     }).sort((a,b) => a.depth-b.depth);
 
     for (const tip of tips) {
-      const h = tree ? .54+tip.j.rise*.43 : .55;
+      const h=.55;
       branch(c, trunk.x*h, trunk.y*h, tip.elbow.x, tip.elbow.y, tip.x, tip.y,
-        size*(tree ? .015 : wood ? .011 : .009), wood);
+        size*.009,false);
     }
 
-    if (!wood) {
+    {
       const pairs = p.looks!.leafPairs;
       for (let i = 0; i < pairs*2; i++) {
         const height = .13+.52*i/(pairs*2) + .018*sin(i*7+p.seed);
@@ -166,35 +163,63 @@ export class Growth {
     }
 
     const blooms:{x:number;y:number}[]=[];
-    let heads = 0;
-    for (const { x,y,j,wave } of tips) {
-      if (wood) {
-        const r = size*j.radius;
-        const stamp = crown(p.foliage, Math.floor(j.phase));
-        c.drawImage(stamp, x-r, y-r*.94, r*2, r*1.88);
-        if (size > 55) {
-          // Loose leaves around the canopy have a faster flutter than the branch.
-          for (let i = 0; i < 7; i++) {
-            const a = i*2.4+j.phase;
-            oval(c,x+r*.81*cos(a),y+r*.75*sin(a),r*.094,r*.041,
-              tone(p.foliage, 1.19-.34*sin(a)), a + wave*.95);
-          }
+    for(const {x,y,wave} of tips){
+      const r=size*.091,ry=r*(.93-wet*.23+wave*.06);
+      c.drawImage(this.pigment,x-r,y-ry,2*r,2*ry);
+      if(wet>.12 && size>46)oval(c,x+r*.54,y+ry*.8,r*.15,r*.22,'#e4faffb0');
+      blooms.push({x,y});
+    }
+    return blooms;
+  }
+
+  shrub(c:Brush,size:number,time:number,wind:number,wet:number,bare=false){
+    const p=this.p, h=habit(p);
+    const {stems,twigs}=shrubFrame(p,wind,wet,time);
+    const limbs=[...twigs,...stems];
+    c.save();c.scale(size,size);c.lineCap='round';
+    function wood([a,b,d,e]:Axis,width:number){
+      c.beginPath();c.moveTo(a.x,a.y);c.bezierCurveTo(b.x,b.y,d.x,d.y,e.x,e.y);
+      c.lineWidth=width;c.strokeStyle='#493526';c.stroke();
+      c.lineWidth=width*.34;c.strokeStyle='#ae7950';c.stroke();
+    }
+    for(const axis of stems) wood(axis,.021);
+    for(const axis of twigs) wood(axis,.01);
+    if(bare){c.restore();return [];}
+    if(size>60){
+      for(const [i,twig] of twigs.entries()){
+        for(const side of [-1,1]){
+          const a=h.phase+side*i*7;
+          const joint=along(twig,.24+.2*sin(a));
+          const angle=side*(-.66+.45*cos(a)+.16*wind*sin(a+time*3));
+          const x=joint.x+side*.047*cos(angle),y=joint.y+side*.047*sin(angle);
+          oval(c,x,y,.053,.016,tone(p.foliage,.94+.28*cos(a)),angle);
+          oval(c,x,y,.049,.002,tone(p.foliage,1.6),angle);
         }
-      }
-      const count = wood ? Math.min(2, this.flowers-heads) : 1;
-      for (let i = 0; i < count; i++) {
-        const r = size*(wood ? .058 : .091);
-        const fx = x + (wood ? (i-.5)*r*3.1 : 0);
-        const fy = y + (wood ? sin(j.phase+i)*r : 0);
-        const ry = r*(.93 - wet*.23 + wave*.06);
-        c.drawImage(this.pigment, fx-r, fy-ry, 2*r, 2*ry);
-        if (wet>.12 && size>46) {
-          oval(c,fx+r*.54,fy+ry*.8,r*.15,r*.22,'#e4faffb0');
-        }
-        blooms.push({x:fx,y:fy});
-        heads++;
       }
     }
-    return tree ? tips : blooms;
+    for(const [i,axis] of limbs.entries()){
+      const {x,y}=axis[3], phase=h.phase+i*2.4;
+      const r=.182+.054*cos(phase);
+      c.save();c.translate(x,y);c.rotate(h.roll+.34*sin(phase)+wind*.08);
+      c.drawImage(crown(p.foliage,i%5),-r,-r*.83,r*2,r*1.66);
+      if(size>55){
+        for(let j=0;j<12;j++){
+          const a=phase+j*2.4;
+          oval(c,r*.78*cos(a),r*.65*sin(a),.033,.012,tone(p.foliage,1.14-.38*sin(a)),a+.45*sin(phase+j)+.28*wind*sin(time*6+a));
+        }
+      }
+      c.restore();
+    }
+    const blooms=[];
+    for(let i=0;i<this.flowers;i++){
+      const tip=limbs[i%limbs.length]![3];
+      const a=i*2.4+h.phase,r=.043+.012*sin(a*4);
+      const x=tip.x+.083*cos(a),y=tip.y+.066*sin(a);
+      c.save();c.translate(x,y);c.rotate(a*.31);
+      c.drawImage(this.pigment,-r,-r*.86,2*r,r*1.72);c.restore();
+      blooms.push({x:x*size,y:y*size});
+    }
+    c.restore();
+    return blooms;
   }
 }
