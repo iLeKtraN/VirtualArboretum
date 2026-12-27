@@ -1,13 +1,27 @@
 import { type Plant, random, path } from './garden';
-import { specimen, oval } from './specimen';
+import { tone, oval } from './specimen';
 
+import { Growth, blossom } from './growth';
+import { Climate } from './weather';
+import { sky, illumination, rain, visitors, type Perch } from './atmosphere';
+
+type Source = Perch & {plant:Plant;floor:number};
 type Location = [number,number];
 const {sin,cos} = Math;
 const tau=2*Math.PI;
 
 export class Landscape {
   private readonly c: CanvasRenderingContext2D;
-  private readonly cache=new Map<Plant,HTMLCanvasElement>();
+  private readonly cache=new Map<Plant,Growth>();
+  readonly climate=new Climate();
+  private readonly backdrop=document.createElement('canvas');
+  private readonly meadow:{x:number;y:number;u:number;v:number}[]=[];
+  private drift:(Source & {start:number;phase:number;air:number;landed?:number})[]=[];
+  private nextFall=0;
+  private dirty=true;
+  private previous=0;
+  private blocked=false;
+  private paused=false;
   private hits:{x:number;y:number;r:number;plant:Plant}[]=[];
   private w=0;
   private h=0;
@@ -16,10 +30,12 @@ export class Landscape {
   private horizonY=0;
   private frame=0;
   private zoom=1;
+  private fit=false;
   private yaw=0;
-  solid=false;
-  inside=false;
-  weather=0;
+  get inside(){return this.climate.inside}
+  set inside(v:boolean){
+    this.climate.inside=v;
+  }
   plants:Plant[]=[];
   focus?:Plant;
 
@@ -27,19 +43,61 @@ export class Landscape {
     this.c=canvas.getContext('2d')!;
     new ResizeObserver(()=>{
       this.w=canvas.clientWidth; this.h=canvas.clientHeight;
-      const ratio=Math.min(devicePixelRatio,2);
+      const ratio=Math.min(devicePixelRatio,1.65);
       canvas.width=this.w*ratio; canvas.height=this.h*ratio;
       this.c.setTransform(ratio,0,0,ratio,0,0);
+      if(this.fit) this.fitOverview();
       this.invalidate();
     }).observe(canvas);
+    document.addEventListener('visibilitychange',()=>{
+      this.previous=0;
+      if(!document.hidden) this.schedule();
+    });
+  }
+
+  pause(value:boolean) {
+    this.paused=value;
+    this.previous=0;
+    this.schedule();
+  }
+
+  block(value:boolean) {
+    this.blocked=value;
+    this.previous=0;
+    this.schedule();
+  }
+
+  refresh() {
+    if(this.paused) this.climate.advance(0,true);
+    if(!this.climate.litter) this.drift=[];
+    this.previous=0;
+    this.schedule();
   }
 
   invalidate() {
-    if(this.frame) return;
-    this.frame=requestAnimationFrame(()=>{this.frame=0; this.paint()});
+    this.dirty=true;
+    this.drift=[];
+    this.schedule();
+  }
+
+  private schedule() {
+    if(this.frame || this.blocked || document.hidden) return;
+    this.frame=requestAnimationFrame(now=>{
+      this.frame=0;
+      if(this.blocked || document.hidden) return;
+      const elapsed=this.previous?now-this.previous:0;
+      if(this.dirty || !this.previous || elapsed>=32) {
+        this.previous=now;
+        if(!this.paused) this.climate.advance(Math.min(.1,elapsed/1000));
+        this.paint();
+        this.dirty=false;
+      }
+      if(!this.paused) this.schedule();
+    });
   }
 
   reset() {
+    this.fit=false;
     this.offset=[0,0]; this.zoom=1;
     this.focus=undefined;
     this.rotate(-this.yaw);
@@ -47,6 +105,12 @@ export class Landscape {
 
   overview() {
     this.reset();
+    this.fit=true;
+    this.fitOverview();
+  }
+
+  private fitOverview() {
+    if(!this.w || !this.h) return;
     this.zoom=Math.min(1,this.w/(this.inside ? 8.5 : 22)/this.baseScale());
   }
 
@@ -56,7 +120,6 @@ export class Landscape {
 
   rotate(angle:number) {
     this.yaw+=angle;
-    this.cache.clear();
     if(this.focus) this.locate(this.focus);
     this.invalidate();
   }
@@ -69,6 +132,7 @@ export class Landscape {
   }
 
   magnify(by:number, x=this.w/2, y=this.h/2) {
+    this.fit=false;
     const next=Math.min(5,Math.max(.36,this.zoom*by));
     const factor=1-next/this.zoom;
     this.pan((x-this.w/2-this.offset[0])*factor,(y-this.h*.62-this.offset[1])*factor);
@@ -76,6 +140,7 @@ export class Landscape {
   }
 
   locate(plant:Plant) {
+    this.fit=false;
     const height=plant.height+(this.inside ? .29 : 0);
     this.zoom=Math.min(5,Math.min(this.h*.46,this.w*.76)/(this.baseScale()*height));
     this.focus=plant;
@@ -93,15 +158,13 @@ export class Landscape {
       this.h*.62+this.offset[1]+this.scale*.52*(x*sin(this.yaw)+z*cos(this.yaw))];
   }
 
-  private horizon() {
-    const {w,h,c}=this;
+  private background() {
+    const {w,h,backdrop}=this;
+    backdrop.width=this.c.canvas.width;
+    backdrop.height=this.c.canvas.height;
+    const c=backdrop.getContext('2d')!;
+    c.scale(backdrop.width/w,backdrop.height/h);
     const rand=random(88);
-    const sky=c.createLinearGradient(0,0,0,h*.38);
-    sky.addColorStop(0,'#93c9d2');sky.addColorStop(.75,'#f9e7bb');sky.addColorStop(1,'#fcf0ce');
-    c.fillStyle=sky;c.fillRect(0,0,w,h);
-    const sun=c.createRadialGradient(w*.72,h*.19,0,w*.72,h*.19,h*.22);
-    sun.addColorStop(0,'#fff9d9');sun.addColorStop(1,'#fff2ba00');c.fillStyle=sun;c.fillRect(0,0,w,h);
-    oval(c,w*.72,h*.19,h*.034,h*.034,'#ffffea');
     for(let layer=0;layer<3;layer++){
       c.fillStyle=['#b6c6b0','#88a999','#658e7b'][layer]!;
       c.beginPath(); c.moveTo(0,h);
@@ -134,7 +197,9 @@ export class Landscape {
   }
 
   private terrain() {
-    const {c,w,h,scale,inside}=this;
+    const {w,h,scale,inside}=this;
+    const c=this.backdrop.getContext('2d')!;
+    this.meadow.length=0;
     const rand=random(913);
     const edge=this.horizonY;
     c.save();
@@ -167,11 +232,12 @@ export class Landscape {
       for(let i=0;i<6500;i++){
         const u=rand()*30-15,v=rand()*24-12;
         const [x,y]=this.point(u,v);
-        if(x<0||x>w||y<edge||y>h) continue;
         const len=scale*(.02+rand()*.05);
+        if(x<0||x>w||y<edge||y>h) continue;
         if(Math.abs(u-path(v))<.94){
           oval(c,x,y,len,len*.38,i%2?'#fff6d55c':'#8f703938');
         }else{
+          if(i%4===0) this.meadow.push({x,y,u,v});
           c.strokeStyle=i%2?'#56874388':'#f3ee927d';
           c.lineWidth=Math.max(.8,len*.25);
           c.beginPath();c.moveTo(x-len*.7,y-len);c.lineTo(x,y);c.lineTo(x+len*.3,y-len*1.5);c.stroke();
@@ -182,32 +248,50 @@ export class Landscape {
     c.restore();
   }
 
-  private lighting() {
-    const {c,w,h,weather,inside}=this;
-    if(!weather) return;
-    const rand=random(446);
-    c.fillStyle=weather===2?(inside?'#13283780':'#081b3ebd'):(inside?'#546e831d':'#23495a59');
-    c.fillRect(0,0,w,h);
-    if(weather===1){
-      c.strokeStyle='#e5f8ff80';c.lineWidth=1;c.beginPath();
-      for(let i=0;i<w*.55;i++){
-        const x=rand()*w,y=rand()*h*(inside?.35:1);
-        c.moveTo(x,y);c.lineTo(x-2,y+rand()*13+3);
-      }
-      c.stroke();
-    }else{
-      for(let i=0;i<110;i++) oval(c,rand()*w,rand()*h*.23,.8,.8,'#fff8ceac');
-      if(!inside) for(let i=0;i<34;i++){
-        const x=rand()*w,y=h*(.46+.52*rand());
-        const glow=c.createRadialGradient(x,y,0,x,y,9);
-        glow.addColorStop(0,'#fef9a6');glow.addColorStop(.2,'#e5ee7855');glow.addColorStop(1,'#effc9a00');
-        c.fillStyle=glow;c.fillRect(x-9,y-9,18,18);
-      }
+  private grass() {
+    const {c,climate,scale}=this;
+    c.strokeStyle='#47732585';
+    c.lineWidth=Math.max(.9,scale*.016);
+    c.beginPath();
+    for(const {x,y,u,v} of this.meadow){
+      const length=scale*(.102+.04*sin(u*10));
+      const lean=length*(climate.flow(u,v)+.24*sin(v*12));
+      c.moveTo(x,y);
+      c.quadraticCurveTo(x,y-length*.6,x+lean,y-length);
     }
+    c.stroke();
+  }
+
+  private falling(sources:Source[]) {
+    const {c,climate,scale}=this;
+    if(this.inside || !climate.litter) return;
+    const {time,air}=climate;
+    if(sources.length && time>=this.nextFall && !this.paused){
+      const rand=random(1+Math.floor(time*1000));
+      const trees=sources.filter(s=>s.plant.kind==='Tree');
+      const pool=trees.length && rand()<.48 ? trees : sources;
+      const source=pool[Math.floor(rand()*pool.length)]!;
+      this.drift.push({...source,start:time,phase:rand()*tau,air});
+      this.nextFall=time+.45+rand();
+    }
+    this.drift=this.drift.filter(piece=>time-piece.start<5.6);
+    for(const piece of this.drift){
+      const age=time-piece.start;
+      const f=Math.min(1,age/3.6);
+      const a=piece.phase+f*14;
+      const leaf=piece.plant.kind==='Tree';
+      const r=Math.max(2,scale*(leaf ? .105 : .048));
+      if(f===1) piece.landed??=air;
+      const x=piece.x+scale*(((piece.landed??air)-piece.air)*.68+.21*f*sin(a));
+      const y=piece.y+(piece.floor-piece.y)*f**1.17;
+      c.globalAlpha=Math.min(1,(5.6-age)/2);
+      oval(c,x,y,r,r*(.39+.22*cos(a)),leaf?'#ba742e':tone(blossom(piece.plant),1),a*.6);
+    }
+    c.globalAlpha=1;
   }
 
   private paint() {
-    const {w,h,c,inside,solid,focus}=this;
+    const {w,h,c,inside,climate,focus}=this;
     if(!w||!h) return;
     this.scale=this.zoom*this.baseScale();
     if(focus){
@@ -224,19 +308,29 @@ export class Landscape {
     });
     // The ground must extend underneath distant specimens after camera rotation.
     this.horizonY=Math.max(0,Math.min(h*.36,...positions.map(p=>p.y-this.scale*.3)));
-    this.horizon();
-    this.terrain();
+    if(this.dirty){
+      this.background();
+      this.terrain();
+    }
+    sky(c,w,h,climate);
+    c.drawImage(this.backdrop,0,0,w,h);
+    if(inside) rain(c,w,h,climate,this.horizonY);
+    this.grass();
+    const targets:Perch[]=[], sources:Source[]=[];
     this.hits=[];
     const visible=positions.filter(({x,y,size})=>x+size>0&&x-size<w&&y+size*.24>0&&y-size*1.35<h)
       .sort((a,b)=>a.y-b.y);
-    for(const {x,y,size} of visible) {
-      oval(c,x+size*.25,y+size*.036,size*.55,size*.11,'#243f2b2b',.12);
+    for(const {x,y,size,plant} of visible) {
+      c.globalAlpha=1-.6*climate.cover;
+      const sway=climate.flow(plant.position[0],plant.position[2]);
+      oval(c,x+size*(-.25+.09*sway-.22*climate.amber),y+size*.036,size*.55,size*.11,'#243f2b2b',.12);
+      c.globalAlpha=1;
       oval(c,x,y,size*.38,size*.077,'#253d303d');
     }
     for(const {plant,x,y,size} of visible) {
       let image=this.cache.get(plant);
       if(!image) {
-        image=specimen(plant,solid,this.yaw,plant.kind==='Tree'?330:180);
+        image=new Growth(plant);
         this.cache.set(plant,image);
       }
       const pot=inside?this.scale*.29:0;
@@ -248,15 +342,29 @@ export class Landscape {
       if(focus===plant) {
         c.strokeStyle='#fff8cf';c.lineWidth=2;c.beginPath();c.ellipse(x,y,size*.51,size*.135,0,0,tau);c.stroke();
       }
-      if(focus && focus!==plant && y>h*.5 && Math.abs(x-w/2)<size*.65+focus.height*this.scale*.4) {
+      if(focus && focus!==plant && y>h*.5 && y-size*1.12<h*.48+focus.height*this.scale*.46 && Math.abs(x-w/2)<size*.65+focus.height*this.scale*.4) {
         c.globalAlpha=.28;
       }
-      c.drawImage(image,x-size,y-size*1.36-pot,size*2,size*1.65);
+      c.save();
+      c.translate(x,y-pot);
+      const tips=image.draw(c,size,this.yaw,climate);
+      c.restore();
+      const tip=tips.length ? tips[plant.seed%tips.length] : undefined;
+      if(tip && !inside) {
+        const perch={x:x+tip.x,y:y-pot+tip.y,size};
+        if(perch.x>0 && perch.x<w && perch.y>0 && perch.y<h) {
+          if(plant.kind!=='Tree') targets.push(perch);
+          sources.push({...perch,plant,floor:y});
+        }
+      }
       c.globalAlpha=1;
       const r=Math.max(20,size*(plant.kind==='Tree' ? .41 : .51));
       this.hits.push({x,y:y-size*.51-pot,r,plant},{x,y:y-pot*.55,r:Math.max(18,r*.52),plant});
       if(plant.kind==='Tree') this.hits.push({x,y:y-size*.82,r:r*.65,plant});
     }
-    this.lighting();
+    this.falling(sources);
+    visitors(c,targets,climate);
+    illumination(c,w,h,climate);
+    if(!inside) rain(c,w,h,climate,this.horizonY);
   }
 }

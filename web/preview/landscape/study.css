@@ -19,13 +19,12 @@ button svg {width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.
 .group, #collection, output {display:flex; padding:4px; background:color-mix(in srgb,var(--surface) 91%,transparent); backdrop-filter:blur(14px);border-radius:2rem;box-shadow:0 4px 16px #102e321a,inset 0 0 0 1px #ffffff40}
 #collection {justify-self:end;padding:.3rem 1rem;min-height:50px}
 .group [aria-pressed=true],#locate {background:var(--accent); color:var(--surface)}
-#area {grid-column:1/-1; display:flex; gap:1rem; font-weight:600; background:color-mix(in srgb,var(--surface) 64%,transparent);border-radius:2rem;padding-inline:.65rem}
-#area button {font-size:1rem;padding:.45rem .4rem}
-#area [aria-pressed=true] {text-decoration:underline 2px; text-underline-offset:6px}
+#collection {grid-area:1/3}
+#area {grid-area:1/2}
 #weather,#zoom,#rotate,output {position:absolute; bottom:max(1.4rem,env(safe-area-inset-bottom));}
 #weather {left:1.5rem}
 #zoom {right:1.5rem}
-#weather button,#rotate button,#zoom button:not(#reset) {padding:0;font-size:1.5rem}
+#weather #pause,#rotate button,#zoom button:not(#reset) {padding:0;font-size:1.5rem}
 #rotate,output {left:50%;transform:translateX(-50%)}
 output {bottom:5.5rem; padding:.5rem 1rem;pointer-events:none; text-align:center}
 dialog {color:var(--ink);background:var(--surface);width:min(92%,26rem);border:none;border-radius:1.5rem;padding:1.2rem;max-height:86dvh;box-shadow:0 15px 60px #03271f38}
@@ -40,36 +39,44 @@ form button {font-size:1.6rem;padding:.2rem}
 #plate h2 {font-size:1.8rem}
 #details {margin:.6rem 0 1rem}
 #locate {width:100%}
+
+#settings {position:fixed; inset:auto auto max(5.4rem,calc(env(safe-area-inset-bottom) + 4rem)) 1.5rem; margin:0; padding:.6rem 1rem; width:min(21rem,96vw); max-height:calc(100dvh - 6rem); overflow:auto; border:none; border-radius:1.5rem; background:color-mix(in srgb,var(--surface) 94%,transparent); color:var(--ink); backdrop-filter:blur(14px);box-shadow:0 10px 45px #102e3238; font-size:.9rem}
+#settings h2 {font-size:1.55rem}
+#settings button {padding:.3rem .45rem;flex:1;font-size:.9rem}
+#settings button[popovertarget] {flex:none;font-size:1.5rem}
+.row,#settings [role=group],label {display:flex;align-items:center;justify-content:space-between;gap:.35rem;min-height:44px}
+#settings [role=group],#gust,#reverse {background:color-mix(in srgb,var(--accent) 9%,transparent);border-radius:2rem}
+#settings [aria-pressed=true] {background:var(--accent);color:var(--surface)}
+input {accent-color:var(--accent);cursor:pointer}
+input[type=range] {width:62%;height:36px}
+input[type=checkbox] {width:18px;height:18px}
+button:disabled,label:has(:disabled) {opacity:.55;cursor:default}
 @media(width<46rem) {
   header {padding:.8rem .7rem 2rem; grid-template-columns:1fr auto; align-items:center}
   h1 {font-size:1.8rem}
   #collection {grid-area:1/2}
-  #area {grid-row:2;gap:.5rem}
-  #style {position:fixed;bottom:5.1rem;left:50%;transform:translateX(-50%)}
-  #style button {font-size:.85rem}
+  #area {grid-area:2/1/3/-1}
   #weather {left:.6rem}
   #zoom {right:.6rem}
-  #weather,#zoom {bottom:1rem}
+  #weather,#zoom,#rotate {bottom:1rem}
   #reset {font-size:.8rem;padding:.25rem}
-  #rotate {bottom:9rem}
-  output {bottom:12.5rem}
+  #settings {left:2vw;bottom:4.9rem}
 }
-@media(width<22rem) {
-  #weather {left:.2rem}
-  #zoom {right:.2rem}
-  #reset {font-size:.73rem;padding-inline:.1rem}
+@media(width<36rem) {
+  #rotate {bottom:4.8rem;left:auto;right:.6rem;transform:none}
+  output {bottom:9rem}
+  #weather button {padding:.35rem}
+}
+@media(width<23rem) {
+  #weather span {display:none}
+  #weather button {padding:0}
 }
 @media(height<31rem) {
-  #style {position:static;transform:none}
-  header {grid-template-columns:1fr auto 1fr;gap:.1rem;padding:.35rem}
-  #collection {grid-area:1/3}
-  #area {grid-area:2/1/3/-1}
-  #rotate {bottom:1rem}
   .title small {display:none}
+  header {padding:.35rem}
 }
-@media(width<34rem) and (height<31rem) {
-  .title {display:none}
-  header {grid-template-columns:1fr 1fr}
-  #collection {grid-area:1/2}
-  #rotate {bottom:4.6rem}
+@media(height<31rem) and (width>=36rem) {
+  header {grid-template-columns:1fr auto 1fr}
+  #collection {grid-area:1/3}
+  #area {grid-area:1/2}
 }

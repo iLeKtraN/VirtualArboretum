@@ -1,5 +1,6 @@
 import { drawPressed } from '../../src/drawing/plant';
 import { garden, type Plant } from './garden';
+import { rainfall } from './weather';
 import { Landscape } from './scene';
 import { specimen } from './specimen';
 
@@ -28,31 +29,66 @@ function options(selector:string,choose:(i:number)=>void){
   });
 }
 
-options('#style',i=>{
-  landscape.solid=i===1;
-  get('#rotate').hidden=!landscape.solid;
-  landscape.rotate(-landscapeAngle);
-  landscapeAngle=0;
-});
+const climate=landscape.climate;
+const pause=get('#pause');
+const gust=get<HTMLButtonElement>('#gust');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let paused=reduced.matches;
+function setMotion(value:boolean){
+  paused=value;
+  landscape.pause(value);
+  pause.ariaLabel=pause.title=value?'Play motion':'Pause motion';
+  pause.querySelector('path')!.setAttribute('d',value?'M6 4L20 12L6 20Z':'M8 5v14M16 5v14');
+  gust.disabled=value || landscape.inside;
+}
+setMotion(paused);
+pause.onclick=()=>setMotion(!paused);
+reduced.onchange=()=>setMotion(reduced.matches);
+const observer=new MutationObserver(()=>landscape.block(index.open||plate.open));
+for(const dialog of [index,plate]) observer.observe(dialog,{attributeFilter:['open']});
+
 options('#area',i=>{
   landscape.inside=i===1;
   landscape.plants=landscape.inside?greenhouse:outdoors;
+  gust.disabled=paused||landscape.inside;
+  for(const key of ['litter','wildlife']) get<HTMLInputElement>('#'+key).disabled=landscape.inside;
   reset();
 });
-options('#weather',i=>{
-  landscape.weather=i;
+options('#light',i=>{
+  climate.light=(['Day','Dusk','Night'] as const)[i]!;
   document.body.classList.toggle('night',i===2);
-  landscape.invalidate();
+  landscape.refresh();
 });
+options('#rain',i=>{
+  climate.rain=rainfall[i]!;
+  landscape.refresh();
+});
+for(const key of ['wind','clouds'] as const){
+  const input=get<HTMLInputElement>('#'+key);
+  input.oninput=()=>{
+    climate[key]=input.valueAsNumber/100;
+    landscape.refresh();
+  };
+}
+for(const key of ['wildlife','litter'] as const){
+  const input=get<HTMLInputElement>('#'+key);
+  input.onchange=()=>{
+    climate[key]=input.checked;
+    landscape.refresh();
+  };
+}
+get('#reverse').onclick=()=>{
+  climate.direction*=-1;
+  get('#reverse').textContent=climate.direction===1?'Wind →':'Wind ←';
+  landscape.refresh();
+};
+gust.onclick=()=>climate.gust();
 
-let landscapeAngle=0;
 function rotate(direction:number) {
   const angle=Math.PI/8*direction;
-  landscapeAngle+=angle;
   landscape.rotate(angle);
 }
 function reset(){
-  landscapeAngle=0;
   landscape.reset();
 }
 get('#rotate button').onclick=()=>rotate(-1);
@@ -60,7 +96,6 @@ get('#rotate button:last-child').onclick=()=>rotate(1);
 get('#zoom button').onclick=()=>landscape.magnify(.8);
 get('#zoom button:last-child').onclick=()=>landscape.magnify(1.25);
 get('#reset').onclick=()=>{
-  landscapeAngle=0;
   landscape.overview();
 };
 
@@ -159,7 +194,7 @@ canvas.onkeydown=e=>{
     case 'ArrowDown':landscape.pan(0,-60);break;
     case '+':case '=':landscape.magnify(1.25);break;
     case '-':landscape.magnify(.8);break;
-    case 'Home':landscapeAngle=0;landscape.overview();break;
+    case 'Home':landscape.overview();break;
     default:return;
   }
   e.preventDefault();

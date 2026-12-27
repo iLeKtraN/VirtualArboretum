@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Landscape study · Virtual Arboretum</title>
+  <title>Living landscape · Virtual Arboretum</title>
   <link rel="icon" href="/icon.svg">
   <link rel="stylesheet" href="./study.css">
   <script type="module" src="./study.ts"></script>
@@ -12,21 +12,31 @@
 <main>
   <canvas tabindex="0" aria-label="Landscape. Drag or use arrow keys to move, pinch or use plus and minus to zoom. Use Collection to select any specimen."></canvas>
   <header>
-    <div class="title"><h1>Garden</h1><small>Study C · Sample plants</small></div>
-    <div id="style" class="group" role="group" aria-label="Rendering">
-      <button aria-pressed="true">Painterly</button><button aria-pressed="false">3D</button>
-    </div>
+    <div class="title"><h1>Garden</h1><small>Study D · Sample plants</small></div>
     <button id="collection"><svg viewBox="0 0 24 24"><path d="M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10"/></svg>Collection</button>
-    <div id="area" role="group" aria-label="Environment">
+    <div id="area" class="group" role="group" aria-label="Environment">
       <button aria-pressed="true">Outdoors</button><button aria-pressed="false">Greenhouse</button>
     </div>
   </header>
-  <div id="weather" class="group" role="group" aria-label="Light and weather">
-    <button aria-label="Day" title="Day" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
-    <button aria-label="Rain" title="Rain" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 15a4 4 0 0 1 1-8 6 6 0 0 1 12 1 4 4 0 0 1 1 7M9 14l-2 5m7-5-3 8m8-4-1 3"/></svg></button>
-    <button aria-label="Night" title="Night" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg></button>
+  <div id="weather" class="group">
+    <button popovertarget="settings" aria-label="Weather"><svg viewBox="0 0 24 24"><path d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13 1 4.5 4.5 0 0 1 0 9Z"/></svg><span>Weather</span></button>
+    <button id="pause" aria-label="Pause motion"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   </div>
-  <div id="rotate" class="group" hidden>
+  <section id="settings" popover aria-label="Weather settings">
+    <div class="row"><h2>Weather</h2><button aria-label="Close weather" popovertarget="settings" popovertargetaction="hide">×</button></div>
+    <div id="light" role="group" aria-label="Light">
+      <button aria-pressed="true">Day</button><button aria-pressed="false">Dusk</button><button aria-pressed="false">Night</button>
+    </div>
+    <label>Cloud cover<input id="clouds" type="range" value="36"></label>
+    <strong>Rain</strong>
+    <div id="rain" role="group" aria-label="Rain">
+      <button aria-pressed="true">Off</button><button aria-pressed="false">Light</button><button aria-pressed="false">Steady</button><button aria-pressed="false">Heavy</button>
+    </div>
+    <label>Wind<input id="wind" type="range" value="44"></label>
+    <div class="row"><button id="reverse">Wind →</button><button id="gust">Send gust</button></div>
+    <div class="row"><label><input type="checkbox" id="litter" checked>Leaf &amp; petal fall</label><label><input type="checkbox" id="wildlife" checked>Wildlife</label></div>
+  </section>
+  <div id="rotate" class="group">
     <button aria-label="Rotate left"><svg viewBox="0 0 24 24"><path d="M3 4v7h7M3 11a9 9 0 1 1 2 7"/></svg></button>
     <button aria-label="Rotate right"><svg viewBox="0 0 24 24"><path d="M21 4v7h-7M21 11a9 9 0 1 0-2 7"/></svg></button>
   </div>
