@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- `docs/UI-TRIAL-BRIEF.md`: a brief for another agent to try a second design of the page on a branch of its own, with a scratch garden to compare both in. New: `scripts/plant-trial-garden.mjs`, and `ARBORETUM_API` to point `npm run dev` at another API.
 - The shrub's drawing (Phase 3, part 3, step 2; ADR 0037): a bush of woody stems that turns red and gold before its rest, stands bare with buds in winter and leafs out in spring, also in words and pressed. The looks have a new field `bush`, empty for annuals, which are drawn as before. No migration. Spec v1.1.6, Phase 3 spec v1.2.5.
 - The shrub's life (Phase 3, part 3, step 1; ADR 0037): plants can flower again and again, rest when the last ten days were cold and wake when they were warm, and can't die of frost alone. `rules/core-rules.v0003.json` (format 3), drafts of `gene-catalogue.v0003.json` and `shrub-01.json` that nothing loads yet, and the port's new `TenDayTemperature`. The annuals live exactly as before, which a test now keeps. No migration. Spec v1.1.5, Phase 3 spec v1.2.4, Architecture v0.35.
 - ADR `docs/adr/0037-the-first-shrub.md`, accepted 2026-12-26: how the first shrub (Winterwake) lives, rests by the weather, looks and is called. Raises W17. Phase 3 spec v1.2.3.
