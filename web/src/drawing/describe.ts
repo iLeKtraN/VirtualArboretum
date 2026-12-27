@@ -1,4 +1,4 @@
-import type { Looks, Mimicry, Part } from './looks';
+import type { Bush, Looks, Mimicry, Part } from './looks';
 import { showsFrost, showsRain, type Weather } from './weather';
 
 const numbers = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -15,7 +15,7 @@ export function describe(looks: Looks, weather: Weather | null = null): string {
   const rain = weather !== null && showsRain(weather) ? ' It is raining.' : '';
   const isFreezing = showsFrost(weather);
   const parts = [looks.plant, looks.branch?.part];
-  const glitter = isFreezing && looks.heightCm > 0 && parts.some((part) => part && part.frostPattern !== null) ? ' Its frost patterns shine in the cold.' : '';
+  const glitter = isFreezing && looks.heightCm > 0 && hasLeaves(looks) && parts.some((part) => part && part.frostPattern !== null) ? ' Its frost patterns shine in the cold.' : '';
   return describePlant(looks) + rain + (isFreezing ? ' There is frost on the ground.' : '') + glitter;
 }
 
@@ -30,20 +30,24 @@ function describePlant(looks: Looks): string {
   const open = Math.max(0, Math.floor(flowers.opened) - pods - spent);
   const buds = Math.max(0, Math.floor(flowers.buds) - Math.floor(flowers.opened));
   const pairs = Math.max(0, Math.ceil(looks.leafPairs) - Math.round(looks.fallenLeafPairs));
+  const isBushy = looks.bush !== null && looks.bush.stems > 1;
+  const kind = isBushy ? 'A shrub' : 'A plant';
 
   const parts = [
-    looks.heightCm < 1 ? 'A plant less than 1 cm tall' : `A plant about ${Math.round(looks.heightCm)} cm tall`,
-    looks.leafPairs === 0 ? 'two seed leaves' : count(pairs, 'pair of leaves', 'pairs of leaves'),
+    looks.heightCm < 1 ? `${kind} less than 1 cm tall` : `${kind} about ${Math.round(looks.heightCm)} cm tall`,
+    ...(isBushy ? [count(Math.ceil(looks.bush!.stems), 'woody stem'), foliage(looks, looks.bush!)]
+      : looks.bush?.isAsleep ? ['bare, with winter buds']
+      : [looks.leafPairs === 0 ? 'two seed leaves' : count(pairs, 'pair of leaves', 'pairs of leaves')]),
   ];
   const add = (value: number, one: string, many?: string) => value > 0 && parts.push(count(value, one, many));
   add(buds, 'bud');
   add(open, `${flowerWords(plant)} flower`);
   add(spent, 'spent flower');
   add(pods, 'seed pod');
-  if (plant.hasGlands && !plant.hasStickyTraps && pairs > 0) {
+  if (plant.hasGlands && !plant.hasStickyTraps && pairs > 0 && hasLeaves(looks)) {
     parts.push('glands on its leaves');
   }
-  parts.push(...hiddenTraits(plant, open > 0));
+  parts.push(...hiddenTraits(plant, open > 0, hasLeaves(looks)));
 
   if (looks.droop >= 0.75) {
     parts.push('hanging down');
@@ -58,7 +62,25 @@ function describePlant(looks: Looks): string {
   return `${parts.join(', ')}.${describeBranch(looks)}`;
 }
 
-function describeBranch({ branch, plant, flowers }: Looks): string {
+const hasLeaves = ({ bush }: Looks): boolean => bush === null || bush.leafSize > 0;
+
+/** The leaves of a bush, which are too many to count. */
+function foliage({ leafPairs, fallenLeafPairs, browning }: Looks, { leafSize, autumn, isAsleep }: Bush): string {
+  if (isAsleep) {
+    return 'bare twigs with winter buds';
+  }
+  if (leafSize < 0.9) {
+    return 'new leaves coming out';
+  }
+  const isThin = fallenLeafPairs >= 0.2 * leafPairs;
+  if (autumn < 0.25 || browning >= 0.95) {
+    return isThin ? 'some leaves fallen' : 'full of leaves';
+  }
+  return isThin ? 'red and gold leaves, many of them fallen' : 'leaves turning red and gold';
+}
+
+function describeBranch(looks: Looks): string {
+  const { branch, plant, flowers } = looks;
   if (branch === null) {
     return '';
   }
@@ -68,24 +90,25 @@ function describeBranch({ branch, plant, flowers }: Looks): string {
 
   const { part } = branch;
   const inFlower = flowers.opened > 0;
-  const common = hiddenTraits(plant, inFlower);
+  const inLeaf = hasLeaves(looks);
+  const common = hiddenTraits(plant, inFlower, inLeaf);
   const differences = [
     inFlower && flowerWords(part) !== flowerWords(plant) && `${flowerWords(part)} flowers`,
-    part.leafForm !== plant.leafForm && `${part.leafForm} leaves`,
-    !part.hasStickyTraps && part.hasGlands && !plant.hasGlands && 'glands on its leaves',
-    ...hiddenTraits(part, inFlower).filter((words) => !common.includes(words)),
+    inLeaf && part.leafForm !== plant.leafForm && `${part.leafForm} leaves`,
+    inLeaf && !part.hasStickyTraps && part.hasGlands && !plant.hasGlands && 'glands on its leaves',
+    ...hiddenTraits(part, inFlower, inLeaf).filter((words) => !common.includes(words)),
   ].filter((words) => typeof words === 'string');
   return ` One branch is different${differences.length > 0 ? `: ${differences.join(', ')}` : ''}.`;
 }
 
 /** What a plant or a branch has shown of its hidden traits. */
-const hiddenTraits = (part: Part, inFlower: boolean): string[] => [
-  part.hasStickyTraps && 'sticky traps on its leaves',
+const hiddenTraits = (part: Part, inFlower: boolean, inLeaf: boolean): string[] => [
+  inLeaf && part.hasStickyTraps && 'sticky traps on its leaves',
   part.glow && 'glowing leaves',
   inFlower && part.mimicry && likeness[part.mimicry.pattern],
   part.scent !== null && 'scented flowers',
   part.moodHue !== null && 'leaves in another colour',
-  part.frostPattern !== null && 'frost patterns on its leaves',
+  inLeaf && part.frostPattern !== null && 'frost patterns on its leaves',
   part.thornLength !== null && 'thorns',
   part.closingSpeed !== null && 'leaves that close when touched',
 ].filter((words) => typeof words === 'string');

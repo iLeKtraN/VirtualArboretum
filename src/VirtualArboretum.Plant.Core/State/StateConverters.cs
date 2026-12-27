@@ -69,7 +69,9 @@ internal sealed class ConditionBandConverter() : CodeConverter<ConditionBand>(
     (ConditionBand.Wilting, "wilting"),
     (ConditionBand.Dying, "dying"));
 
-internal sealed class DormancyReasonConverter() : CodeConverter<DormancyReason>((DormancyReason.Drought, "drought"));
+internal sealed class DormancyReasonConverter() : CodeConverter<DormancyReason>(
+    (DormancyReason.Drought, "drought"),
+    (DormancyReason.Winter, "winter"));
 
 internal sealed class LifeStageConverter() : CodeConverter<LifeStage>(
     (LifeStage.Seed, "seed"),

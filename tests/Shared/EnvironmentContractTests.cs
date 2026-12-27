@@ -49,6 +49,7 @@ public abstract class EnvironmentContractTests
             AssertRounded(snapshot.MoonPhase);
             AssertRounded(snapshot.Evaporation);
             AssertRounded(snapshot.SoilNutrients);
+            AssertRounded(snapshot.TenDayTemperature ?? 0);
         });
     }
 

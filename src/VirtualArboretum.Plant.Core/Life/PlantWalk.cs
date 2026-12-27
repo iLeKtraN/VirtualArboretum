@@ -31,6 +31,7 @@ internal sealed class PlantWalk
     private readonly double? _trapsFeedBelow;
     private readonly double _trapGain;
     private readonly double _sportTrapGain;
+    private readonly double _spentFlowersPerBiologicalDay;
 
     // How long the current step is: the whole hour, except in a projection.
     private double _days;
@@ -46,12 +47,14 @@ internal sealed class PlantWalk
     private double _stress;
     private double _average;
     private double _sizeLoss;
+    private int _cycle;
     private int _flush;
     private long _deadheadOffset;
     private long _rebloomOffset;
     private double _spentFlowers;
     private double _damagedGrowth;
     private PlantDormancy? _dormancy;
+    private DateTimeOffset? _wokeAt;
     private ImmutableArray<string> _removedBranches;
     private ImmutableArray<string> _discoveredTraits;
 
@@ -73,18 +76,20 @@ internal sealed class PlantWalk
         _age = from.BiologicalAgeSeconds;
         (_hydration, _nutrients) = _original.Needs;
         (_band, _stress, _average, _sizeLoss) = _original.Condition;
+        _cycle = _original.Development.Cycle;
         _flush = _original.Development.Flush;
         _deadheadOffset = _original.Development.DeadheadOffsetSeconds;
         _rebloomOffset = _original.Development.RebloomOffsetSeconds;
         _spentFlowers = _original.Pruning.SpentFlowers;
         _damagedGrowth = _original.Pruning.DamagedGrowth;
         _dormancy = _original.Dormancy;
+        _wokeAt = from.WokeAt;
         _removedBranches = _original.Pruning.RemovedBranches;
         _discoveredTraits = _original.DiscoveredTraits;
 
         var hairs = Gene("TRI");
         var drying = _rules.Needs.Drying;
-        _drying = drying.Base * (1 - (drying.DrtEffect * Gene("DRT")) - (drying.TriEffect * hairs));
+        _drying = drying.Base * (1 - (drying.DrtEffect * Gene("DRT")) - (drying.TriEffect * hairs)) * (life.Form.Perennial?.DryingFactor ?? 1);
 
         var use = life.Form.NutrientUsePerBiologicalDay;
         _nutrientsPerBiologicalDay = use.Base * (use.NutOffset + Gene("NUT"));
@@ -93,6 +98,7 @@ internal sealed class PlantWalk
         var glowCost = life.Phenotype.HasTrait("LUM") ? stress.LumVigourCost * Gene("LUMI") : 0;
         var vigour = Math.Max(0, Gene("VIG") - glowCost);
         _riseFactor = stress.RiseVigour.Base + (stress.RiseVigour.VigEffect * vigour);
+        _riseFactor *= life.Form.Perennial?.StressRiseFactor ?? 1;
         _fall = stress.Fall * (stress.FallVigour.Base + (stress.FallVigour.VigEffect * vigour));
 
         var traps = life.Phenotype.HasTrait("CARN");
@@ -100,6 +106,7 @@ internal sealed class PlantWalk
         _trapsFeedBelow = (double?)life.Catalogue.Traits.FirstOrDefault(trait => trait.Code == "CARN")?.SelfFeedsBelow;
         _trapGain = traps ? _rules.Traits.Carn.Gain * hairs : 0;
         _sportTrapGain = sportTraps ? _rules.Traits.Carn.Gain * _rules.Traits.Carn.SportShare * (double)life.Sport!.Phenotype.GetValue("TRI") : 0;
+        _spentFlowersPerBiologicalDay = life.Form.Perennial?.SpentFlowersPerBiologicalDay ?? _rules.Prune.SpentFlowersPerBiologicalDay;
     }
 
     public DateTimeOffset AsOf { get; private set; }
@@ -114,6 +121,8 @@ internal sealed class PlantWalk
     public SportBranch? NewSport { get; private set; }
 
     private LifePlan Plan => _life.Plan;
+
+    private bool IsAsleep => _dormancy is { Reason: DormancyReason.Winter };
 
     private bool HasSport => _life.Sport is { } sport && _age >= sport.AgeSeconds;
 
@@ -136,6 +145,7 @@ internal sealed class PlantWalk
         _days = StepGrid.Step.TotalDays * share;
         _growth = (long)(_life.GrowthSecondsPerStep * share);
         (_wasPruned, _wasTouched) = (false, false);
+        SleepOrWake(conditions);
         foreach (var item in care)
         {
             Apply(item.Action);
@@ -155,8 +165,16 @@ internal sealed class PlantWalk
 
         DiscoverTraits(conditions);
 
-        _average = PlantState.Round(((_average * _stepsLived) + 1 - _stress) / (_stepsLived + 1));
-        _stepsLived++;
+        if (IsAsleep)
+        {
+            _restedSteps++; // nobody is judged by a winter
+        }
+        else
+        {
+            _average = PlantState.Round(((_average * _stepsLived) + 1 - _stress) / (_stepsLived + 1));
+            _stepsLived++;
+        }
+
         AsOf += StepGrid.Step;
     }
 
@@ -168,11 +186,12 @@ internal sealed class PlantWalk
         BiologicalAgeSeconds = _age,
         HasSport = HasSport,
         RestedSteps = _restedSteps,
+        WokeAt = _wokeAt,
         State = _original with
         {
             Needs = new PlantNeeds(_hydration, _nutrients),
             Condition = new PlantCondition(_band, _stress, _average, _sizeLoss),
-            Development = _original.Development with { Flush = _flush, DeadheadOffsetSeconds = _deadheadOffset, RebloomOffsetSeconds = _rebloomOffset },
+            Development = _original.Development with { Cycle = _cycle, Flush = _flush, DeadheadOffsetSeconds = _deadheadOffset, RebloomOffsetSeconds = _rebloomOffset },
             Pruning = _original.Pruning with { SpentFlowers = _spentFlowers, DamagedGrowth = _damagedGrowth, RemovedBranches = _removedBranches },
             Dormancy = _dormancy,
             DiscoveredTraits = _discoveredTraits,
@@ -190,7 +209,7 @@ internal sealed class PlantWalk
             case CareAction.Water:
                 var water = _rules.Needs.Water;
                 _hydration = PlantState.Round(Math.Min(water.Max, 1 + Math.Max(0, _hydration - water.MoistLine)));
-                if (_dormancy is not null)
+                if (_dormancy is { Reason: DormancyReason.Drought })
                 {
                     Revive();
                 }
@@ -258,10 +277,63 @@ internal sealed class PlantWalk
         Emit(PlantEventKinds.Revived);
     }
 
+    /// <summary>Falls asleep after a run of cold days and wakes after a run of warm ones, or indoors (ADR 0037).</summary>
+    private void SleepOrWake(EnvironmentSnapshot conditions)
+    {
+        if (_life.Form.Perennial?.Rest is not { } rest)
+        {
+            return;
+        }
+
+        if (IsAsleep && !(conditions.TenDayTemperature <= rest.WakesAbove))
+        {
+            _dormancy = null;
+            _wokeAt = AsOf;
+            Emit(PlantEventKinds.Revived, new JsonObject { ["reason"] = "winter" });
+            if (_hydration < _rules.Needs.DryBelow)
+            {
+                Emit(PlantEventKinds.NeedsWater); // its soil dried out meanwhile, which only matters from now on
+            }
+        }
+        else if (_dormancy is null && _stage > LifeStage.Seed && conditions.TenDayTemperature < rest.SleepsBelow)
+        {
+            _dormancy = new PlantDormancy(DormancyReason.Winter, AsOf);
+            _wokeAt = null;
+            Emit(PlantEventKinds.Dormant, new JsonObject { ["reason"] = "winter" });
+
+            // It drops its flowers, and pods are ripe. Whatever it was doing, it wakes with leaves to grow first.
+            if (Plan.LeavesBetween is { } leaves)
+            {
+                if (_stage is LifeStage.Flowering or LifeStage.Seeding)
+                {
+                    var from = _stage;
+                    StartLeaves(_age, leaves);
+                    EmitStageChange(from);
+                }
+                else if (_stage == LifeStage.Vegetative && _cycle > 1)
+                {
+                    _rebloomOffset = _age + leaves - Plan.EndOf(LifeStage.Vegetative);
+                }
+            }
+        }
+    }
+
+    // The next flowering comes after a time with leaves only, counted from this age.
+    private void StartLeaves(long age, long leaves)
+    {
+        _stage = LifeStage.Vegetative;
+        _cycle++;
+        _flush = 1;
+        _spentFlowers = 0;
+        _deadheadOffset = 0;
+        _rebloomOffset = age + leaves - Plan.EndOf(LifeStage.Vegetative);
+    }
+
     private void Dry(EnvironmentSnapshot conditions)
     {
         var before = _hydration;
-        var level = Math.Max(0, before - (_drying * conditions.Evaporation * _days));
+        var drying = IsAsleep ? _drying * _life.Form.Perennial!.Rest.DryingFactor : _drying;
+        var level = Math.Max(0, before - (drying * conditions.Evaporation * _days));
         if (conditions.RainMillimetres > 0 && _rules.Needs.Rain is { } rain && level < 1)
         {
             // A step's share of the hour, for a projection.
@@ -269,12 +341,12 @@ internal sealed class PlantWalk
         }
 
         _hydration = PlantState.Round(level);
-        if (_dormancy is not null && _hydration > before && _hydration >= _rules.Needs.DryBelow)
+        if (_dormancy is { Reason: DormancyReason.Drought } && _hydration > before && _hydration >= _rules.Needs.DryBelow)
         {
             Revive();
         }
 
-        if (before >= _rules.Needs.DryBelow && _hydration < _rules.Needs.DryBelow)
+        if (before >= _rules.Needs.DryBelow && _hydration < _rules.Needs.DryBelow && !IsAsleep)
         {
             Emit(PlantEventKinds.NeedsWater);
         }
@@ -327,11 +399,19 @@ internal sealed class PlantWalk
         var rootBurn = _nutrients > 1 ? rules.Rise.RootBurn : 0;
 
         var frost = conditions.IsFreezing ? rules.Rise.Frost ?? 0 : 0;
+        hasUnmetNeed = dry + waterlogged + hungry + rootBurn + frost > 0;
+
+        if (_stress >= _life.Form.Perennial?.FrostStressLimit)
+        {
+            frost = 0; // it has done what it can, but nothing gets better while it freezes
+        }
 
         var total = dry + waterlogged + hungry + rootBurn + frost;
-        hasUnmetNeed = total > 0;
-
-        if (_dormancy is not null)
+        if (IsAsleep)
+        {
+            hasUnmetNeed = false;
+        }
+        else if (_dormancy is not null)
         {
             return;
         }
@@ -432,7 +512,7 @@ internal sealed class PlantWalk
             if (_stage == LifeStage.Flowering && Reblooms())
             {
                 _flush = 2;
-                _rebloomOffset = (long)Math.Round(_rules.Traits.Rebloom.FlushShare * (Plan.FloweringSeconds + _deadheadOffset));
+                _rebloomOffset += (long)Math.Round(_rules.Traits.Rebloom.FlushShare * (Plan.FloweringSeconds + _deadheadOffset));
                 continue;
             }
 
@@ -442,24 +522,59 @@ internal sealed class PlantWalk
                 return;
             }
 
-            var from = _stage++;
-            var detail = new JsonObject { ["from"] = StageCodes.ToCode(from), ["to"] = StageCodes.ToCode(_stage) };
-            if (from == LifeStage.Seed)
+            var from = _stage;
+            if (Plan.LeavesBetween is { } leaves && HasFlowered && from != LifeStage.Flowering)
             {
-                detail["germinated"] = true;
+                // Round again, or into old age if it has had its time.
+                if (_age >= Plan.AgesFrom)
+                {
+                    _stage = LifeStage.Senescent;
+                }
+                else if (from == LifeStage.Seeding)
+                {
+                    StartLeaves(EndOfStage(), leaves);
+                }
+                else
+                {
+                    _stage = LifeStage.Flowering;
+                }
+            }
+            else
+            {
+                _stage++;
             }
 
-            Emit(PlantEventKinds.StageChanged, detail);
+            EmitStageChange(from);
             EmitMilestones(grown);
         }
 
         if (_stage == LifeStage.Flowering)
         {
-            _spentFlowers = PlantState.Round(Math.Min(1, _spentFlowers + (_rules.Prune.SpentFlowersPerBiologicalDay * grown / SecondsPerDay)));
+            _spentFlowers = PlantState.Round(Math.Min(1, _spentFlowers + (_spentFlowersPerBiologicalDay * grown / SecondsPerDay)));
         }
     }
 
-    private long EndOfStage() => Plan.EndOf(_stage) + (_stage >= LifeStage.Flowering ? _deadheadOffset + _rebloomOffset : 0);
+    private bool HasFlowered => _cycle > 1 || _stage >= LifeStage.Flowering;
+
+    private long EndOfStage()
+    {
+        var end = Plan.EndOf(_stage) + (HasFlowered ? _deadheadOffset + _rebloomOffset : 0);
+        return Plan.LeavesBetween is null ? end
+            : _stage == LifeStage.Senescent ? Plan.EndOf(_stage) // however often it flowered
+            : _stage == LifeStage.Vegetative && HasFlowered ? Math.Min(end, Plan.AgesFrom)
+            : end;
+    }
+
+    private void EmitStageChange(LifeStage from)
+    {
+        var detail = new JsonObject { ["from"] = StageCodes.ToCode(from), ["to"] = StageCodes.ToCode(_stage) };
+        if (from == LifeStage.Seed)
+        {
+            detail["germinated"] = true;
+        }
+
+        Emit(PlantEventKinds.StageChanged, detail);
+    }
 
     private bool Reblooms() =>
         _flush == 1 && _life.Phenotype.HasTrait("RBL") && _average >= _rules.Traits.Rebloom.AverageAtLeast;
@@ -527,7 +642,7 @@ internal sealed class PlantWalk
     {
         if (_dormancy is not null)
         {
-            return traitCode == "RES";
+            return traitCode == "RES" && !IsAsleep;
         }
 
         var hasLeaves = _stage >= LifeStage.Seedling;

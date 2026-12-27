@@ -41,11 +41,11 @@ internal static class TestGenetics
         return string.Join(' ', pairs);
     }
 
-    private static string[] ReadFounderStrands(string code)
+    internal static string[] ReadFounderStrands(string code)
     {
         using var json = JsonDocument.Parse(Read($"{code}.json"));
         return [.. json.RootElement.GetProperty("strands").EnumerateArray().Select(strand => strand.GetString()!)];
     }
 
-    private static string Read(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", file));
+    internal static string Read(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", file));
 }

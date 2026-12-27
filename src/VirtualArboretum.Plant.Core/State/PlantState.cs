@@ -129,10 +129,13 @@ public sealed record PlantNeeds(double Hydration, double Nutrients);
 public sealed record PlantCondition(ConditionBand Band, double Stress, double Average, double SizeLoss);
 
 /// <summary>Flowering progress and the rules the plant lives by.</summary>
-/// <param name="Cycle">Which flowering cycle; annuals stay at 1.</param>
+/// <param name="Cycle">Which flowering this is, or which one comes next; annuals stay at 1.</param>
 /// <param name="Flush">1, or 2 after a rebloom.</param>
-/// <param name="DeadheadOffsetSeconds">Biological seconds added by deadheading.</param>
-/// <param name="RebloomOffsetSeconds">Biological seconds added by a rebloom.</param>
+/// <param name="DeadheadOffsetSeconds">Biological seconds added to this flowering by deadheading.</param>
+/// <param name="RebloomOffsetSeconds">
+/// Biological seconds added by a rebloom. For a plant that flowers again and again also the time from its first flowering
+/// to this one, so that every stage is still told from the age and the two offsets (ADR 0037).
+/// </param>
 /// <param name="LifeRulesVersion">The rules file the plant was planted with; its stage shares and milestones hold for life.</param>
 public sealed record PlantDevelopment(
     int Cycle,
@@ -168,9 +171,12 @@ public enum ConditionBand
     Dying,
 }
 
-/// <summary>Why a plant is dormant. Phase 2 adds winter.</summary>
+/// <summary>Why a plant is dormant.</summary>
 public enum DormancyReason
 {
     /// <summary>A resurrection plant that dried out (ADR 0009).</summary>
     Drought,
+
+    /// <summary>A plant of several years that sleeps through the cold (ADR 0037).</summary>
+    Winter,
 }

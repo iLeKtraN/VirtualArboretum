@@ -59,6 +59,9 @@ public sealed record ContinuousLocus(string Code, string Name, decimal Minimum, 
     /// <summary>The standard deviation of a nudge.</summary>
     public required decimal MutationSpread { get; init; }
 
+    /// <summary>The same as a share of the value, for a gene whose values lie far apart. The larger of the two counts.</summary>
+    public decimal MutationSpreadShare { get; init; }
+
     internal override string? FindProblem(string value)
     {
         if (!decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number)

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using VirtualArboretum.Environment.Fixed;
 using VirtualArboretum.Plant.Core;
 using VirtualArboretum.Plant.Core.Rules;
@@ -18,6 +19,8 @@ public sealed class OutdoorEnvironment : IEnvironment
     private readonly IReadOnlyDictionary<DateTimeOffset, WeatherHour> _known;
     private readonly IReadOnlyDictionary<DateTimeOffset, WeatherHour>? _forecast;
     private readonly MadeUpWeather _madeUp;
+    private readonly ConcurrentDictionary<DateOnly, decimal> _dayMeans = [];
+    private readonly ConcurrentDictionary<DateOnly, double> _tenDays = [];
 
     /// <param name="place">The hexagon.</param>
     /// <param name="climate">What is usual there.</param>
@@ -74,11 +77,23 @@ public sealed class OutdoorEnvironment : IEnvironment
             MoonPhase = FixedEnvironment.MoonPhase(worldTime),
             Evaporation = Round(Math.Min(MostEvaporation, _rules.FixedDryingShare + ((1 - _rules.FixedDryingShare) * weatherShare))),
             SoilNutrients = Round(new FixedEnvironmentSettings().SoilNutrients), // the same earth in both spots
-            InFloweringSeason = true, // only perennials ask, which come in Phase 3
+            InFloweringSeason = true, // the shrub flowers whenever it is awake (ADR 0037)
             RainMillimetres = isFreezing ? 0 : (double)weather.RainMillimetres, // snow waters nothing
             IsFreezing = isFreezing,
+            TenDayTemperature = _tenDays.GetOrAdd(LocalDate(worldTime), MeanOfTenDaysBefore),
             SeedsMaySprout = _climate.IsGrowingSeason(LocalDate(worldTime), _rules.SeasonFrom),
         };
+    }
+
+    private double MeanOfTenDaysBefore(DateOnly date) =>
+        Round((double)Enumerable.Range(1, 10).Average(back => _dayMeans.GetOrAdd(date.AddDays(-back), MeanOfDay)));
+
+    private decimal MeanOfDay(DateOnly date)
+    {
+        // The hours whose start falls on that date by the sun there, as LocalDate has it.
+        var hour = StepGrid.AtOrBefore(new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddHours(-_place.Longitude / 15));
+        hour = LocalDate(hour) < date ? hour + StepGrid.Step : hour;
+        return Enumerable.Range(0, 24).Average(later => WeatherAt(hour + (later * StepGrid.Step)).Temperature);
     }
 
     private static double Round(double value) => Math.Round(value, EnvironmentPort.Decimals);

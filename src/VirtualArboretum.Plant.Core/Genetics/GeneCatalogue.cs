@@ -144,6 +144,7 @@ public sealed class GeneCatalogue
                     MutatesInSeeds = !isSteady,
                     FromOlderParents = fromOlderParents,
                     MutationSpread = element.GetProperty("mutation_spread").GetDecimal(),
+                    MutationSpreadShare = element.TryGetProperty("mutation_spread_share", out var spread) ? spread.GetDecimal() : 0,
                 };
 
             default:
