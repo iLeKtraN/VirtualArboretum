@@ -2,7 +2,7 @@ import './picture.css';
 import { describe } from './describe';
 import type { Looks } from './looks';
 import { drawPlant, height, width } from './plant';
-import { drawWeather, type Weather } from './weather';
+import { drawWeather, showsFrost, type Weather } from './weather';
 
 const changeMs = 1200;
 const staysClosedMs = 6000;
@@ -87,7 +87,7 @@ export class PlantPicture {
     this.shown = { id, looks, night };
     this.element.style.setProperty('--moving-since', `${-performance.now() / 1000}s`);
     const falling = this.element.querySelector('.falling');
-    this.element.innerHTML = drawPlant(looks, id, night) + drawWeather(this.weather, night); // only shapes made from numbers, never text from outside
+    this.element.innerHTML = drawPlant(looks, id, night, showsFrost(this.weather)) + drawWeather(this.weather, night); // only shapes made from numbers, never text from outside
     if (falling !== null) {
       this.element.append(falling);
     }

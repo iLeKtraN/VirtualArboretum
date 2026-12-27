@@ -269,7 +269,7 @@ public sealed class Families
             state = like is not null ? LineState.LooksLikeAnother : kind.Cross is { IsIdentified: false } ? LineState.NotIdentified : LineState.Ready;
         }
 
-        return new LineProgress(state, line.First.Count, line.Second.Count, like);
+        return new LineProgress(state, line.First.Count, line.Second.Count, like, line.CountWaiting());
     }
 
     private async Task<Dictionary<long, Member>> ReadMembersAsync(long gardenerId, CancellationToken cancellationToken)
@@ -378,6 +378,15 @@ public sealed class Families
 
         public bool IsTrue => IsAlike && First.Count >= Enough && Second.Count >= Enough;
 
+        /// <summary>How many have shown each trait that waits for something, those that most have shown first.</summary>
+        public IReadOnlyList<TraitCount> CountWaiting() =>
+        [
+            .. First.Concat(Second).SelectMany(plant => plant.ShownTraits.Distinct()).Where(trait => !Character.ShowsByItself(trait))
+                .CountBy(trait => trait)
+                .Select(trait => new TraitCount(trait.Key, trait.Value))
+                .OrderByDescending(trait => trait.Plants).ThenBy(trait => trait.Trait, StringComparer.Ordinal),
+        ];
+
         public static Line Create(Start start, List<Member> first, List<Member> second)
         {
             var (one, two) = (first.Where(plant => plant.IsCounted).ToList(), second.Where(plant => plant.IsCounted).ToList());
@@ -421,7 +430,13 @@ public sealed record Parents(PlantLabel Seed, PlantLabel? Pollen, bool IsPollenU
 /// <param name="First">How many plants of its first generation were seen in flower.</param>
 /// <param name="Second">How many of the second.</param>
 /// <param name="Like">The kind or variety that it looks like, if that is in the way.</param>
-public sealed record LineProgress(LineState State, int First, int Second, string? Like);
+/// <param name="Waiting">Hidden traits that only show when something happens to a plant, and how many of both generations have shown each (ADR 0036, 6b).</param>
+public sealed record LineProgress(LineState State, int First, int Second, string? Like, IReadOnlyList<TraitCount> Waiting);
+
+/// <summary>How many plants have shown a hidden trait.</summary>
+/// <param name="Trait">Its code.</param>
+/// <param name="Plants">How many plants.</param>
+public sealed record TraitCount(string Trait, int Plants);
 
 /// <summary>Whether a line can be named, and why not.</summary>
 public enum LineState

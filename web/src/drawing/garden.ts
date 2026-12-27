@@ -13,8 +13,8 @@ export const placeFrame = `30 0 ${width - 60} ${height}`;
  */
 export function drawPlace(spot: 'greenhouse' | 'outdoors', plant: { id: string; looks: Looks } | null, weather: Weather | null, night: number): string {
   return (spot === 'greenhouse' ? drawPot(night) : drawBed(night))
-    + (plant === null ? '' : drawPlantAlone(plant.looks, plant.id, night))
-    + (weather !== null && showsFrost(weather) ? drawWeather(weather, night) : '');
+    + (plant === null ? '' : drawPlantAlone(plant.looks, plant.id, night, showsFrost(weather)))
+    + (showsFrost(weather) ? drawWeather(weather, night) : '');
 }
 
 const ink = (night: number): string => css(mix(rgb('#3b4a3c'), rgb('#aab6b0'), night));

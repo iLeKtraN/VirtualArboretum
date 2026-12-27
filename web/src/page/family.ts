@@ -37,10 +37,13 @@ export function familyView(id: string, { plants, line }: Family, onSignedOut: ()
     if (line === null) {
       return '';
     }
-    return line.state === 'ready'
+    const shown = describeWaiting(line);
+    const element = line.state === 'ready'
       ? offer(describeLine(line), 'Name the variety', () => name('Name your variety',
         'All plants of this line will carry the name, and so will their seeds. You can change it at any time.', '', (given) => api.nameLine(id, given)))
-      : make('p', { class: 'its-line' }, describeLine(line));
+      : make('div', { class: 'its-line' }, make('p', {}, describeLine(line)));
+    element.firstElementChild!.after(...(shown === '' ? [] : [make('p', {}, shown)]));
+    return element;
   }
 
   function offer(words: string, action: string, act: () => Promise<void>): HTMLElement {
@@ -89,6 +92,16 @@ export function describeLine({ state, first, second, like }: Line): string {
     case 'ready':
       return `This line has come true: ${first} plants in one generation and ${second} in the next all look alike, and like nothing you have a name for.`;
   }
+}
+
+/** How many plants of a line have shown the traits that only come out when something happens to them (ADR 0036, 6b). */
+export function describeWaiting({ first, second, waiting }: Line): string {
+  if (waiting.length === 0) {
+    return '';
+  }
+  const all = first + second;
+  const counts = waiting.map(({ trait, plants }) => `${trait} on ${plants} of ${all}`).join(', ');
+  return `Seen so far: ${counts}.${waiting.some(({ plants }) => plants < all) ? " The others may not have had the chance to show it, or they don't carry it." : ''}`;
 }
 
 function coupleGroup({ child, seed, pollen, isOwnPollen }: Couple, index: number): HTMLElement {

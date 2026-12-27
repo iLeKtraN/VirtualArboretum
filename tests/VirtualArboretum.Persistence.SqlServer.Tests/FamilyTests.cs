@@ -25,7 +25,8 @@ public class FamilyTests(TestDatabase database)
         // Four in the greenhouse at a time.
         List<Guid> first = [.. await GrowAsync(gardener, seeds[..4]), .. await GrowAsync(gardener, seeds[4..5])];
         var line = (await Families.ReadAsync(gardener, first[0], Token))!.Line;
-        Assert.Equal(new LineProgress(LineState.Growing, 5, 0, null), line);
+        Assert.Equal((LineState.Growing, 5, 0, null), (line!.State, line.First, line.Second, line.Like));
+        Assert.Empty(line.Waiting);
         Assert.Equal(VarietyOutcome.NotReady, await Families.NameLineAsync(gardener, first[0], "Too Early", Token));
         var next = _harvest.Values.SelectMany(pods => pods).ToList();
         List<Guid> second = [.. await GrowAsync(gardener, next[..4]), .. await GrowAsync(gardener, next[4..5])];
@@ -82,21 +83,23 @@ public class FamilyTests(TestDatabase database)
         Assert.Null(await Families.ReadAsync(other, start, Token));
     }
 
-    // F26: the kinds from the shelf come true too, and have a name.
+    // F26: the kinds from the shelf come true too, and have a name. A trait that only some have shown is told, but changes nothing (ADR 0036, 6b).
     [Fact]
     public async Task ALineThatLooksLikeAKindIsNoVariety()
     {
-        await database.AddFounderAsync("line-plain", PureWith());
+        await database.AddFounderAsync("line-plain", PureWith("TCH=T"));
         var gardener = await database.AddGardenerAsync();
         var start = (await Store().PlantFounderAsync(gardener, "line-plain", 1, cancellationToken: Token)).PublicId!.Value;
         await LiveUntilAsync(gardener, LifeStage.Flowering, start);
         await PollinateItselfAsync(gardener, start, 2);
         var seeds = await HarvestAsync(gardener, start);
-        List<Guid> first = [.. await GrowAsync(gardener, seeds[..4]), .. await GrowAsync(gardener, seeds[4..5])];
+        await GrowAsync(gardener, seeds[..4], touched: 2);
+        await GrowAsync(gardener, seeds[4..5]);
         var next = _harvest.Values.SelectMany(pods => pods).ToList();
-        List<Guid> second = [.. await GrowAsync(gardener, next[..4]), .. await GrowAsync(gardener, next[4..5])];
+        List<Guid> second = [.. await GrowAsync(gardener, next[..4], touched: 1), .. await GrowAsync(gardener, next[4..5])];
 
         var line = (await Families.ReadAsync(gardener, second[4], Token))!.Line!;
+        Assert.Equal([new TraitCount("TCH", 3)], line.Waiting);
         Assert.Equal((LineState.LooksLikeAnother, 5, 5), (line.State, line.First, line.Second));
         Assert.NotNull(line.Like);
         Assert.Equal(VarietyOutcome.NotReady, await Families.NameLineAsync(gardener, second[4], "Copy", Token));
@@ -172,12 +175,21 @@ public class FamilyTests(TestDatabase database)
     }
 
     // Until they have pods, whose seeds are kept. Then their places are free again.
-    private async Task<List<Guid>> GrowAsync(long gardener, IEnumerable<Guid> pods)
+    private async Task<List<Guid>> GrowAsync(long gardener, IEnumerable<Guid> pods, int touched = 0)
     {
         var plants = new List<Guid>();
         foreach (var pod in pods)
         {
             plants.Add(await SowAsync(gardener, pod));
+        }
+
+        if (touched > 0)
+        {
+            await LiveUntilAsync(gardener, LifeStage.Vegetative, [.. plants]);
+            foreach (var plant in plants[..touched])
+            {
+                await Store().RecordCareAsync(plant, CareAction.Touch, Guid.NewGuid(), Token);
+            }
         }
 
         await LiveUntilAsync(gardener, LifeStage.Seeding, [.. plants]);

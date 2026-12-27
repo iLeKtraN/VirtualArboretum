@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Relative } from './api';
-import { describeLine } from './family';
+import { describeLine, describeWaiting } from './family';
 import { ancestorsOf, offspringOf } from './relations';
 
 const relative = (id: string, seed?: string, pollen: string | null = seed ?? null): Relative => ({
@@ -37,5 +37,13 @@ test.each([
   ['ready', 5, 6, 'This line has come true: 5 plants in one generation and 6 in the next all look alike'],
   ['looks_like_another', 5, 6, 'it looks just like White button'],
 ] as const)('a line that is %s', (state, first, second, words) => {
-  expect(describeLine({ state, first, second, like: 'White button' })).toContain(words);
+  expect(describeLine({ state, first, second, like: 'White button', waiting: [] })).toContain(words);
+});
+
+test('a line tells how many of its plants have shown the traits that wait for something', () => {
+  const line = { state: 'growing', first: 6, second: 4, like: null } as const;
+  expect(describeWaiting({ ...line, waiting: [] })).toBe('');
+  expect(describeWaiting({ ...line, waiting: [{ trait: 'Touch-closing leaves', plants: 10 }] })).toBe('Seen so far: Touch-closing leaves on 10 of 10.');
+  expect(describeWaiting({ ...line, waiting: [{ trait: 'Frost-patterned leaves', plants: 6 }] }))
+    .toBe("Seen so far: Frost-patterned leaves on 6 of 10. The others may not have had the chance to show it, or they don't carry it.");
 });
