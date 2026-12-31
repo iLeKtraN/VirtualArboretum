@@ -11,10 +11,11 @@ namespace VirtualArboretum.Persistence.SqlServer;
 /// <param name="Seen">The plant at this moment, care included, to show and never to save.</param>
 /// <param name="Needs">When it will next need water and food.</param>
 /// <param name="Looks">What can be seen of it at this moment.</param>
+/// <param name="Dna">The same in the plant language: its genes that show, and how far it has grown.</param>
 /// <param name="Spot">Where it is, and what the weather there means for it.</param>
 public sealed record PlantVisit(
     PlantCheckpoint Plant, IReadOnlyList<CareEvent> PendingCare, IReadOnlyList<PlantEvent> NewEvents, PlantCheckpoint Seen, NeedForecast Needs,
-    PlantLooks Looks, SpotVisit Spot)
+    PlantLooks Looks, PlantDna Dna, SpotVisit Spot)
 {
     /// <summary>Whether it has an open flower: from its first one until its seeding stage begins (ADR 0036, B1), or in that time only near the full moon (B28).</summary>
     public bool HasOpenFlower => IsInFlower && !IsWaitingForMoon(Looks.Plant);

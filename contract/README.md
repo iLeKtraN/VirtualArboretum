@@ -15,7 +15,7 @@ What the back end promises and the page can count on (ADR 0038). `main` holds th
 | `README.md` | What holds for every answer, and how to ask for a change |
 | `CHANGES.md` | Every change to what the API sends, newest first |
 | `samples/` | Real answers of the API, as TypeScript |
-| `plant-language.md` | What a plant's genes mean and how it is built from them, version 1. `plant-language-examples.json` has what both teams' tests must reproduce. The API doesn't send it yet |
+| `plant-language.md` | What a plant's genes mean and how it is built from them, version 1. `plant-language-examples.json` has what both teams' tests must reproduce. The API sends it as `dna` |
 | `requests/` | What one team asks of the other |
 | `drafts/` | Proposals that aren't agreed yet. Build nothing on them |
 

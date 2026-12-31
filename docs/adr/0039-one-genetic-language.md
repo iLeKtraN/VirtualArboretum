@@ -159,3 +159,11 @@ Small rules that came up while building it. Colin accepted K2, K4 and K5 as buil
 | **K3.** Waking | A gene, `WKE`: how many °C warmer than `RST` it has to be, 0.5 to 12. Winterwake has 3: asleep below 7, awake above 10, as before | 3 °C for every plant |
 | **K4.** Today's colours as hues | Leaves 99°, bark 27°, read off the Journal's drawing. The front end can still name others | |
 | **K5.** What `looks.bush` is sent for | A plant that is at least half woody, has several stems or rests. Until the front end draws from the genes (P4) | |
+
+## As built in the API (2026-12-31)
+
+- `dna` goes with every plant of the garden: `language`, `genes`, `state` and `branch`, as section 1 of `contract/plant-language.md` says. Replays, the herbarium, the family tree and seed packets have `looks` only, until the front end asks for more.
+- A hidden trait that wasn't seen yet is `null`, and so is all that belongs to it. A trait that needs several genes has one key of its own, because a single piece would tell what is hidden.
+- Hidden traits with nothing to draw are left out (`RES`, `RBL`, `WRN` and `ANT`): once found they are in the plant's `discoveries`.
+- The flower genes of a bred plant are `null` until its first bud. After that they aren't held back again, in `looks` neither.
+- The 19 shared examples are a test in the plant core too, with the language's formulas written down once more for that test alone. The server doesn't draw.

@@ -64,6 +64,9 @@ internal sealed record PlantView
     /// <summary>What the picture is drawn from.</summary>
     public required PlantLooks Looks { get; init; }
 
+    /// <summary>The same in the plant language, version 1: its genes that show, and how far it has grown.</summary>
+    public required PlantDna Dna { get; init; }
+
     /// <summary>Which flowers are open, to put pollen on or take it from.</summary>
     public required OpenFlowersView OpenFlowers { get; init; }
 
@@ -124,7 +127,8 @@ internal sealed record PlantView
             Weather = visit.Spot.Weather is { } weather ? WeatherView.Create(weather, visit.Spot.IsRealWeather) : null,
             Winter = visit.Spot.Winter is { } winter ? new WinterView(visit.IsAsleep, winter.SleepsOn, winter.WakesOn) : null,
             Rest = visit.Spot.IsResting ? new RestView(visit.Spot.SproutsFrom) : null,
-            Looks = ShownLooks.Of(summary, visit.Looks),
+            Looks = ShownLooks.Of(summary, visit.Looks, visit.Dna.HasBudded),
+            Dna = summary.Kind.Generation == 0 || visit.Dna.HasBudded ? visit.Dna : visit.Dna.WithoutFlowers(),
             OpenFlowers = new OpenFlowersView(visit.HasOpenFlower, visit.HasOpenFlowerOnBranch),
             Flowering = visit.Flowering,
             Pods = [.. pollinations.Where(item => item.Number is not null)
@@ -176,13 +180,19 @@ internal static class ShownLooks
     /// Holds the flowers of a bred plant back until it has buds: they are a surprise, and something to guess (F21, F22). Those of a plant
     /// from the shelf are on its packet.
     /// </summary>
-    public static PlantLooks Of(PlantSummary plant, PlantLooks looks) => plant.Kind.Generation == 0 || looks.Flowers.Buds + looks.Flowers.Pruned > 0
+    public static PlantLooks Of(PlantSummary plant, PlantLooks looks) => Of(plant, looks, HasHeads(looks));
+
+    /// <summary>The same for a plant that may have had buds before. What was seen once isn't held back between two flowerings.</summary>
+    public static PlantLooks Of(PlantSummary plant, PlantLooks looks, bool hasBudded) => plant.Kind.Generation == 0 || hasBudded
         ? looks
         : looks with
         {
             Plant = WithoutFlowers(looks.Plant),
             Branch = looks.Branch is { Part: { } part } branch ? branch with { Part = WithoutFlowers(part) } : looks.Branch,
         };
+
+    /// <summary>Whether it has a bud or a flower, or had one cut in this flowering.</summary>
+    public static bool HasHeads(PlantLooks looks) => looks.Flowers.Buds + looks.Flowers.Pruned > 0;
 
     private static PartLooks WithoutFlowers(PartLooks part) => part with { FlowerColour = null, PetalForm = null, Iridescence = null, MoonBloom = null };
 }

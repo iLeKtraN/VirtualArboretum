@@ -697,13 +697,15 @@ public sealed partial class PlantStore
         var weather = environment.Sample(now > plant.AsOf ? now : plant.AsOf);
         var isResting = seen is { IsAlive: true, Stage: LifeStage.Seed } && !weather.SeedsMaySprout;
         var canFreeze = seen.IsAlive && !isResting && seen.State.Dormancy is null;
+        var looks = stored.Life.Look(seen, now, environment);
         return new PlantVisit(
             plant,
             pending,
             newEvents,
             seen,
             stored.Life.PredictNeeds(plant, pending, environment),
-            stored.Life.Look(seen, now, environment),
+            looks,
+            stored.Life.ReadDna(seen, looks, environment),
             new SpotVisit(
                 spot,
                 canFreeze && weather.IsFreezing,

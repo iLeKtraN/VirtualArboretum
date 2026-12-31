@@ -80,6 +80,8 @@ internal sealed class TestLife
 
     public NeedForecast PredictNeeds(params CareEvent[] care) => _life.PredictNeeds(Now, care, _environment);
 
+    public PlantDna ReadDna() => _life.ReadDna(Now, Look(), _environment);
+
     public PlantLooks Look() => _life.Look(Now, Now.AsOf, _environment);
 
     public PlantReplay Replay(DateTimeOffset to, params CareEvent[] care) => _life.Replay(to, care, _environment);

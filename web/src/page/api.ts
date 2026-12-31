@@ -49,6 +49,30 @@ export interface Cross {
   isIdentified: boolean;
 }
 
+/** From which the page can build a plant. What everything means stands in `contract/plant-language.md`. */
+export interface Dna {
+  /** The version of the plant language. */
+  language: number;
+  genes: ShownGenes;
+  state: {
+    heightCm: number;
+    nodes: number;
+    stems: number;
+    /** Null until it has grown past that node. */
+    branchesFrom: number | null;
+    /** Null while there is no head. */
+    floweringStems: number | null;
+    leafSize: number;
+    leavesFallen: number;
+    droop: number;
+  };
+  /** Null if it never had a mutated branch. Its `genes` are null once it is cut. */
+  branch: { path: string; size: number; genes: ShownGenes | null } | null;
+}
+
+/** By their codes in the plant language, section 2. All are always there; null is not seen yet. */
+export type ShownGenes = Record<string, number | string | boolean | null>;
+
 export interface Plant {
   id: string;
   name: string | null;
@@ -77,6 +101,8 @@ export interface Plant {
   /** Only for a seed out of season. `until` is a date such as "2027-05-08", or null if the season never comes. */
   rest: { until: string | null } | null;
   looks: Looks;
+  /** The same in the plant language: its genes that show, and how far it has grown. */
+  dna: Dna;
   /** Which flowers are open: the plant's own and those on its mutated branch. */
   openFlowers: { plant: boolean; branch: boolean };
   /** Which of its flowerings it is in, or comes to next, from 1. */
