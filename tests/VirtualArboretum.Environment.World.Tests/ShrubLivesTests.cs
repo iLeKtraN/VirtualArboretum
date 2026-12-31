@@ -159,7 +159,7 @@ public class ShrubLivesTests
 
         var (first, second) = (Lengths(plain), Lengths(cut));
         Assert.InRange(second[0] - first[0], 2, 7);
-        Assert.Equal(first[1], second[1], 0.1);
+        Assert.Equal(first[1], second[1], 0.6); // it doesn't grow at night, so the hour it starts at counts
         Assert.Equal(0, cut.Now.State.Development.DeadheadOffsetSeconds);
 
         static List<double> Lengths(Shrub shrub) =>

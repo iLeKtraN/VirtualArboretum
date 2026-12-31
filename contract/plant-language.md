@@ -84,11 +84,13 @@ The page never gets these. They are here so that both teams know what `state` co
 | `LFY` | Share of each cycle with leaves only, before it flowers again | 0 to 0.9 | 0 |
 | `NBD` | New buds: how many new heads follow each pruned one while it flowers. 0 is none. Added 2026-12-31 on Colin's idea, as a proposal (ADR 0040) | 0 to 1 | 1 |
 | `RST` | Days below this temperature send it to its winter rest. 0 is never | 0 to 12 °C | 0 |
+| `WKE` | How much warmer than `RST` it has to be for the plant to wake. Added 2026-12-31 (Colin) | 0.5 to 12 °C | 3 °C |
+| `FDE` | Days of the plant's life in which all open heads fade. Added 2026-12-31 (Colin) | 5 to 1,000 | 25 |
 | `EVG` | Share of its leaves that it keeps while it rests | 0 to 1 | 0 |
 | `HRD` | Hardiness: 0 can freeze to death, 1 never does | 0 to 1 | 0 |
 | `KIN` | Pollen group. Only plants of the same one can be crossed | words | *Horanthus* |
 
-`GF` is gone. Winterwake would be about `WOD` 1, `BAS` 9, `CYC` 22, `LFY` 0.47, `RST` 7, `EVG` 0, `HRD` 1.
+`GF` is gone. Winterwake would be about `WOD` 1, `BAS` 9, `CYC` 22, `LFY` 0.47, `RST` 7, `EVG` 0, `HRD` 1, `FDE` 285, `WKE` 3.
 
 ## 4. Formulas
 

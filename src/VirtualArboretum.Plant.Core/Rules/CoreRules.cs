@@ -78,6 +78,7 @@ public sealed record CoreRules(
         Require(Needs.Rain is null or { FillPerMillimetre: > 0 }, "rain fill_per_millimetre must be above 0");
         Require(Stress.Rise.Frost is null or > 0, "the stress rise for frost must be above 0");
         Require(Outdoors is null or { FixedDryingShare: >= 0 and <= 1, UsualDryingMillimetres: > 0 }, "the drying numbers for outdoors are out of range");
+        Require(Prune.SpentFlowersPerBiologicalDay is null == FormatVersion >= 4, "from format version 4 a gene says how fast flowers fade, and before it the rule for pruning");
         Require(Life is not null == FormatVersion >= 4 && GrowthForms is null == FormatVersion >= 4, "life takes the place of growth forms from format version 4");
         Require(GrowthForms is null or { Count: > 0 }, "there are no growth forms");
         if (Life is not null)
@@ -117,10 +118,10 @@ public sealed record CoreRules(
             "the shares until the first flower must be above 0 and add up to 1");
         Require(new[] { life.NutrientUse.WodEffect, life.DryingWodEffect, life.StressRiseWodEffect }.All(effect => effect is > -1 and <= 0), "an effect of wood must be from 0 to above -1");
         Require(life.Ageing.Base < 1 && life.Ageing.Base + Math.Min(0, life.Ageing.WodEffect) > 0, "ageing must be a part of LONG");
-        Require(life.FloweringToSeeding is { Flowering: > 0, Seeding: > 0 } && life.FadesSlowerAfterDays > 0, "flowering and seeding must take some time");
+        Require(life.FloweringToSeeding is { Flowering: > 0, Seeding: > 0 }, "flowering and seeding must take some time");
         Require(life.FrostStressLimit.Base > 1 && life.FrostStressLimit.Base + life.FrostStressLimit.HrdEffect is > 0 and < 1,
             "frost must be able to kill a plant without hardiness, and never one with all of it");
-        Require(life.Rest is { WakesWarmerBy: > 0, DryingFactor: >= 0 and <= 1 }, "a plant must fall asleep at a lower temperature than it wakes at, and dry no faster asleep");
+        Require(life.Rest.DryingFactor is >= 0 and <= 1, "a plant must dry no faster asleep");
         CheckMilestones(life.Milestones, "life");
     }
 
@@ -202,7 +203,7 @@ public sealed record BandRules(double Stressed, double Wilting, double Dying);
 public sealed record DamageRules(double Wilting, double Dying, double ClearsWhenHealthy, double SizeLossDying, double SizeLossMax);
 
 /// <summary>What pruning does.</summary>
-public sealed record PruneRules(double MinimumTarget, HealthyCutRules HealthyCut, double SpentFlowersPerBiologicalDay);
+public sealed record PruneRules(double MinimumTarget, HealthyCutRules HealthyCut, double? SpentFlowersPerBiologicalDay = null);
 
 /// <summary>The price of cutting healthy growth.</summary>
 public sealed record HealthyCutRules(double Stress, double SizeLoss, double StressLimit);
@@ -241,7 +242,6 @@ public sealed record IndividualityRules(double Spread);
 /// <param name="UntilFirstFlower">The stages before the first flower, as shares of <c>MAT</c>.</param>
 /// <param name="Ageing">The last part of <c>LONG</c>, in which it no longer flowers.</param>
 /// <param name="FloweringToSeeding">How the part of a cycle that isn't for leaves only (<c>LFY</c>) is divided.</param>
-/// <param name="FadesSlowerAfterDays">Flowers fade at the rate for pruning in a flowering of up to so many biological days, and slower in a longer one.</param>
 /// <param name="FrostStressLimit">The stress above which frost adds no more. At 1 or more, frost can kill.</param>
 /// <param name="Rest">Rest in the cold, for a plant with <c>RST</c> above 0.</param>
 /// <param name="Milestones">Visible steps on the way.</param>
@@ -253,7 +253,6 @@ public sealed record LifeRules(
     FirstStageRules UntilFirstFlower,
     AgeingRules Ageing,
     SeedingRules FloweringToSeeding,
-    double FadesSlowerAfterDays,
     FrostLimitRules FrostStressLimit,
     LifeRestRules Rest,
     IReadOnlyList<MilestoneRules> Milestones);
@@ -273,8 +272,8 @@ public sealed record SeedingRules(double Flowering, double Seeding);
 /// <summary>A stress of <c>Base + HrdEffect × HRD</c>.</summary>
 public sealed record FrostLimitRules(double Base, double HrdEffect);
 
-/// <summary>When a plant that falls asleep below <c>RST</c> degrees wakes, and how fast its soil dries meanwhile compared to when it is awake.</summary>
-public sealed record LifeRestRules(double WakesWarmerBy, double DryingFactor);
+/// <summary>How fast the soil of a plant at rest dries, compared to when it is awake. Its genes say when it falls asleep (<c>RST</c>) and wakes (<c>WKE</c>).</summary>
+public sealed record LifeRestRules(double DryingFactor);
 
 /// <summary>What differs between annuals, shrubs and trees, in versions before 4.</summary>
 /// <param name="NutrientUsePerBiologicalDay">How much food growth takes.</param>

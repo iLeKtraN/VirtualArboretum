@@ -4,7 +4,7 @@ Newest first. **Goes** means that a field is still sent, but will be removed onc
 
 | Date | Change |
 | --- | --- |
-| 2026-12-31 | No field changed. Winterwake is written in the genes of the plant language, so some of its numbers in the samples differ a little (height, leaves and stems of a young one). The genes themselves aren't sent yet |
+| 2026-12-31 | No field changed. Winterwake is written in the genes of the plant language, so some of its numbers in the samples differ a little (height, leaves and stems of a young one). The genes themselves aren't sent yet. Two genes that the page never gets, `FDE` and `WKE`, are added to the language; its version stays 1, because nothing that is sent or drawn changes |
 | 2026-12-31 | **New:** `iridescence`, `moonBloom`, `sapHue`, `followsSun`, `podSound` and `stemHabit` in `looks.plant` and `looks.branch.part`, for the eight looks that only bred plants can have. Request 0002 asks to draw them. **Changed:** `openFlowers` is `false` for a plant in flower while its flowers wait for the full moon |
 | 2026-12-31 | **New:** `looks.flowers.pruned`, the heads cut in this flowering. **Changed:** `buds`, `opened`, `spent` and `pods` no longer count those heads; before, they counted as open again. While the plant flowers, new heads grow in their place and raise `buds` and `opened`. Request 0001 says what to do with it |
 | 2026-12-31 | **Changed:** `heightCm`, `leafPairs` and `sideShoots` no longer fall because of poor care. They fall only when the plant is dying or healthy growth is cut (ADR 0040) |

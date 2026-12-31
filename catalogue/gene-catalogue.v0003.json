@@ -1622,6 +1622,43 @@
         }
       ],
       "note": "Only plants of the same one can be crossed"
+    },
+    {
+      "code": "FDE",
+      "name": "Fading",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 860,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "25",
+      "range": {
+        "min": 5,
+        "max": 1000,
+        "decimals": 0
+      },
+      "mutation_spread": 1,
+      "mutation_spread_share": 0.04,
+      "unit": "biological days until all heads that are open are spent",
+      "note": "A long flowering looks best with slow fading. New heads after a cut come twice as fast"
+    },
+    {
+      "code": "WKE",
+      "name": "Waking",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 870,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "3.0",
+      "range": {
+        "min": 0.5,
+        "max": 12,
+        "decimals": 1
+      },
+      "mutation_spread": 0.3,
+      "unit": "degrees C",
+      "note": "How much warmer than RST it has to be for the plant to wake from its winter rest"
     }
   ],
   "traits": [

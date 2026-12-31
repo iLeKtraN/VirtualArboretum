@@ -22,7 +22,7 @@ public class CoreRulesTests
         var life = rules.Life!;
         Assert.Equal(new LifeNutrientRules(Base: 0.0195, NutOffset: 0.5, WodEffect: -0.655), life.NutrientUse);
         Assert.Equal(new FirstStageRules(Seed: 0.03, Seedling: 0.12, Vegetative: 0.85), life.UntilFirstFlower);
-        Assert.Equal(new LifeRestRules(WakesWarmerBy: 3, DryingFactor: 0.5), life.Rest);
+        Assert.Equal(new LifeRestRules(DryingFactor: 0.5), life.Rest);
         Assert.Equal(new MilestoneRules("full_bloom", LifeStage.Flowering, 0.30), life.Milestones[^1]);
     }
 
@@ -77,9 +77,9 @@ public class CoreRulesTests
     [InlineData("\"wod_effect\": -0.655", "\"wod_effect\": -1")]
     [InlineData("\"wod_effect\": -0.09", "\"wod_effect\": -0.15")]
     [InlineData("\"seeding\": 5", "\"seeding\": 0")]
-    [InlineData("\"fades_slower_after_days\": 60", "\"fades_slower_after_days\": 0")]
+    [InlineData("\"stress_limit\": 0.75 }", "\"stress_limit\": 0.75 }, \"spent_flowers_per_biological_day\": 0.04")]
     [InlineData("\"hrd_effect\": -0.5", "\"hrd_effect\": -0.2")]
-    [InlineData("\"wakes_warmer_by\": 3", "\"wakes_warmer_by\": 0")]
+    [InlineData("\"rest\": { \"drying_factor\": 0.5", "\"rest\": { \"drying_factor\": 1.5")]
     [InlineData("\"stage\": \"flowering\"", "\"stage\": \"wilting\"")]
     [InlineData("\"code\": \"side_shoots\"", "\"code\": \"half_height\"")]
     [InlineData("\"at\": 0.90", "\"at\": 1.0")]

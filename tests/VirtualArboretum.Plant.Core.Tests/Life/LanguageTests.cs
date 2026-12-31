@@ -37,6 +37,8 @@ public class LanguageTests
         Assert.Equal(before.StressRiseFactor, shrub.StressRiseFactor, 10);
         Assert.Equal(before.FrostStressLimit, shrub.FrostStressLimit);
         Assert.Equal(before.Rest, shrub.Rest);
+        Assert.Equal(before.SpentFlowersPerBiologicalDay, shrub.SpentFlowersPerBiologicalDay, 0.0001);
+        Assert.Equal(0.04, annual.SpentFlowersPerBiologicalDay);
         Assert.Equal(0.06, shrub.StageShares.Senescent.Share, 10);
         Assert.Equal(0.0021 * 0.95, shrub.NutrientsPerBiologicalDay, 0.0001);
     }
@@ -83,6 +85,23 @@ public class LanguageTests
         var found = Pattern(TestShrub.With(gene)).FrostStressLimit;
         Assert.Equal(limit is null, found is null);
         Assert.Equal(limit ?? 0, found ?? 0, 10);
+    }
+
+    // Colin, 2026-12-31: how fast flowers fade and what wakes a plant are genes.
+    [Fact]
+    public void FlowersLastAsLongAsTheGeneSays()
+    {
+        Assert.Equal(Spent("FDE=25") / 2, Spent("FDE=50"), 0.01);
+
+        static double Spent(string gene) => new TestLife(TestShrub.AnnualWith(gene, "LONG=70"))
+            .Live(19, TestLife.WhenNeeded).Now.State.Pruning.SpentFlowers;
+    }
+
+    [Fact]
+    public void WarmthWakesAPlantByItsOwnGene()
+    {
+        Assert.Equal(new RestRules(SleepsBelow: 7, WakesAbove: 12.5, DryingFactor: 0.5), Pattern(TestShrub.With("WKE=5.5")).Rest);
+        Assert.Null(Pattern(TestShrub.With("RST=0.0", "WKE=5.5")).Rest);
     }
 
     [Fact]

@@ -36,7 +36,6 @@ internal sealed record LifePattern(
         var cycle = (1 - ageing) / genes.Flowerings;
         var (flowering, seeding) = life.FloweringToSeeding;
         var inFlower = cycle * (1 - genes.LeafyShare) * flowering / (flowering + seeding);
-        var floweringDays = inFlower * (double)phenotype.GetValue("LONG");
         var first = life.UntilFirstFlower;
         var frostLimit = life.FrostStressLimit.Base + (life.FrostStressLimit.HrdEffect * genes.Hardiness);
         var use = life.NutrientUse;
@@ -45,13 +44,13 @@ internal sealed record LifePattern(
             1 + (life.DryingWodEffect * genes.Woodiness),
             1 + (life.StressRiseWodEffect * genes.Woodiness),
             life.DeadheadCap,
-            rules.Prune.SpentFlowersPerBiologicalDay * Math.Min(1, life.FadesSlowerAfterDays / floweringDays),
+            1 / genes.FadingDays,
             new StageShareRules(
                 new StageShare("MAT", first.Seed), new StageShare("MAT", first.Seedling), new StageShare("MAT", first.Vegetative),
                 new StageShare("LONG", inFlower), new StageShare("LONG", inFlower * seeding / flowering), new StageShare("LONG", ageing)),
             genes is { Flowerings: 1, LeafyShare: 0 } ? null : new StageShare("LONG", cycle * genes.LeafyShare),
             frostLimit < 1 ? frostLimit : null,
-            genes.RestsBelow > 0 ? new RestRules(genes.RestsBelow, genes.RestsBelow + life.Rest.WakesWarmerBy, life.Rest.DryingFactor) : null,
+            genes.RestsBelow > 0 ? new RestRules(genes.RestsBelow, genes.RestsBelow + genes.WakesWarmerBy, life.Rest.DryingFactor) : null,
             life.Milestones);
     }
 
@@ -64,7 +63,7 @@ internal sealed record LifePattern(
             form.Perennial?.DryingFactor ?? 1,
             form.Perennial?.StressRiseFactor ?? 1,
             form.DeadheadCap,
-            form.Perennial?.SpentFlowersPerBiologicalDay ?? rules.Prune.SpentFlowersPerBiologicalDay,
+            form.Perennial?.SpentFlowersPerBiologicalDay ?? rules.Prune.SpentFlowersPerBiologicalDay!.Value,
             form.StageShares,
             form.Perennial?.LeavesBetween,
             form.Perennial?.FrostStressLimit,

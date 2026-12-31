@@ -13,7 +13,7 @@ internal sealed class Portrait(PlantLife life)
     private const double FewestLeafPairs = 3;
     private const double SideShootsPerLeafPair = 0.6;
     private const double FlowersPerCm = 0.15;
-    private const double NewHeadsPerBiologicalDay = 0.08; // as a share of its heads, about twice as fast as an annual's fade
+    private const double NewHeadsPerFading = 2; // they come twice as fast as heads fade
     private const double LeafingOutDays = 12; // real ones
     private const long BranchGrowthSeconds = 10 * 86400; // biological
 
@@ -32,9 +32,6 @@ internal sealed class Portrait(PlantLife life)
 
     // Half of the stems beside the first are there at the first flower.
     private double StemsAtFirstFlower => 1 + ((life.Genes.Stems - 1) / 2.0);
-
-    // Heads come and go as slowly as the flowering is long.
-    private double HeadPace => life.Pattern.SpentFlowersPerBiologicalDay / life.Rules.Prune.SpentFlowersPerBiologicalDay;
 
     private bool FlowersAgain => life.Plan.LeavesBetween is not null;
 
@@ -67,7 +64,7 @@ internal sealed class Portrait(PlantLife life)
 
         var flowers = Draw(plant, isDaylight: true, autumn: 0).Flowers;
         var ownHeads = Math.Max(1, flowers.Buds + flowers.Pruned - plant.NewHeads);
-        return Math.Min(most, plant.NewHeads + (ownHeads * NewHeadsPerBiologicalDay * HeadPace * biologicalDays));
+        return Math.Min(most, plant.NewHeads + (ownHeads * NewHeadsPerFading * life.Pattern.SpentFlowersPerBiologicalDay * biologicalDays));
     }
 
     public PlantLooks Draw(PlantCheckpoint plant, bool isDaylight, double autumn, bool isFullMoon = false)

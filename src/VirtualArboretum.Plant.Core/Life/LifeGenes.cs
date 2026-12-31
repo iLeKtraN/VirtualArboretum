@@ -15,8 +15,11 @@ namespace VirtualArboretum.Plant.Core.Life;
 /// <param name="Stems"><c>BAS</c>: stems from the ground at full growth.</param>
 /// <param name="NodeDistance"><c>INT</c>: the distance between nodes, against 10 cm.</param>
 /// <param name="NewBuds"><c>NBD</c>: how many new heads follow each pruned one.</param>
+/// <param name="FadingDays"><c>FDE</c>: the biological days in which all open heads fade.</param>
+/// <param name="WakesWarmerBy"><c>WKE</c>: how many °C warmer than <c>RST</c> it has to be for it to wake.</param>
 internal sealed record LifeGenes(
-    double Woodiness, int Flowerings, double LeafyShare, double RestsBelow, double EvergreenShare, double Hardiness, int Stems, double NodeDistance, double NewBuds)
+    double Woodiness, int Flowerings, double LeafyShare, double RestsBelow, double EvergreenShare, double Hardiness, int Stems, double NodeDistance, double NewBuds,
+    double FadingDays, double WakesWarmerBy)
 {
     public static LifeGenes Of(Phenotype phenotype)
     {
@@ -29,7 +32,9 @@ internal sealed record LifeGenes(
             Hardiness: Value("HRD", 0),
             Stems: Whole("BAS", 1),
             NodeDistance: Value("INT", 1),
-            NewBuds: Value("NBD", 1));
+            NewBuds: Value("NBD", 1),
+            FadingDays: Value("FDE", 25),
+            WakesWarmerBy: Value("WKE", 3));
 
         double Value(string locus, decimal usual) => (double)(phenotype.FindValue(locus) ?? usual);
 

@@ -33,8 +33,7 @@
   },
   "prune": {
     "minimum_target": 0.05,
-    "healthy_cut": { "stress": 0.05, "size_loss": 0.05, "stress_limit": 0.75 },
-    "spent_flowers_per_biological_day": 0.04
+    "healthy_cut": { "stress": 0.05, "size_loss": 0.05, "stress_limit": 0.75 }
   },
   "quality": { "average_low": 0.50, "average_high": 0.95, "share_low": 0.5 },
   "traits": {
@@ -53,9 +52,8 @@
     "until_first_flower": { "seed": 0.03, "seedling": 0.12, "vegetative": 0.85 },
     "ageing": { "base": 0.15, "wod_effect": -0.09 },
     "flowering_to_seeding": { "flowering": 12, "seeding": 5 },
-    "fades_slower_after_days": 60,
     "frost_stress_limit": { "base": 1.25, "hrd_effect": -0.5 },
-    "rest": { "wakes_warmer_by": 3, "drying_factor": 0.5 },
+    "rest": { "drying_factor": 0.5 },
     "milestones": [
       { "code": "true_leaves", "stage": "seedling", "at": 0.50 },
       { "code": "second_leaf_pair", "stage": "vegetative", "at": 0.15 },

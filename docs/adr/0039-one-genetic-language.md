@@ -135,7 +135,7 @@ The shrub's life in the plant core is reworked: the rules file, `LifePlan`, `Pla
 
 ## As built in the plant core (2026-12-31)
 
-`rules/core-rules.v0004.json` has one set of numbers for all plants, and `catalogue/gene-catalogue.v0003.json` is written anew: `GF` is gone and 39 genes are new, each with the value that old genomes are read with. Winterwake is written in them. The older rules files still work, for plants that were planted by them.
+`rules/core-rules.v0004.json` has one set of numbers for all plants, and `catalogue/gene-catalogue.v0003.json` is written anew: `GF` is gone and 41 genes are new, each with the value that old genomes are read with. Winterwake is written in them. The older rules files still work, for plants that were planted by them.
 
 **The annuals live exactly as before.** 84 lives of the seven annuals, indoors and outdoors, are the same to the last digit under rules versions 2, 3 and 4, also when a plant is sown under one and lives on under another. A test keeps it so.
 
@@ -150,12 +150,12 @@ The shrub's life in the plant core is reworked: the rules file, `LifePlan`, `Pla
 
 It now flowers as often as its gene `CYC` says. In Oslo it gets two more, because cold cuts some flowerings short.
 
-Small rules that came up while building it, all easy to change until migration 0021 is applied:
+Small rules that came up while building it. Colin accepted K2, K4 and K5 as built on 2026-12-31, and made K1 and K3 genes:
 
-| | Built (recommended) | Instead |
+| | Built | Instead |
 | --- | --- | --- |
-| **K1.** How fast flowers fade | As today in a flowering of up to 60 biological days, which covers every annual, and slower in a longer one. Winterwake's flowers fade about twice as fast as before | The same rate for all: Winterwake's would fade within two days. *Or* a gene for it |
+| **K1.** How fast flowers fade | A gene, `FDE`: the biological days in which all open heads fade, 5 to 1,000. The annuals have 25 and Winterwake 285, both as before. New heads after a cut come twice as fast | One rule for all plants |
 | **K2.** Hardiness `HRD` | Frost can kill up to 0.5. Above that it only weakens, and the less the hardier | Only a plant with exactly 1 is safe, as the table in the language reads at first sight |
-| **K3.** Waking | 3 °C above the temperature at which it falls asleep, for every plant. Winterwake: asleep below 7, awake above 10, as before | A gene of its own |
+| **K3.** Waking | A gene, `WKE`: how many °C warmer than `RST` it has to be, 0.5 to 12. Winterwake has 3: asleep below 7, awake above 10, as before | 3 °C for every plant |
 | **K4.** Today's colours as hues | Leaves 99°, bark 27°, read off the Journal's drawing. The front end can still name others | |
 | **K5.** What `looks.bush` is sent for | A plant that is at least half woody, has several stems or rests. Until the front end draws from the genes (P4) | |
