@@ -1285,6 +1285,40 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         }
     }
 
+    // Request 0009: the first tree isn't loaded anywhere yet, and the front end checks it against its greenhouse first (ADR 0043, T5).
+    [Fact]
+    public async Task TheContractsSamplesShowTheTreeUnderGlass()
+    {
+        await SignInAsync(_page, Password);
+        await database.AddFounderAsync("goldenbough-01", TestTree.Genome, "Goldenbough");
+        var id = (await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
+            _program.Services.GetRequiredService<Gardener>().Id, "goldenbough-01", 9, cancellationToken: Token)).PublicId!.Value;
+
+        var outgrowing = await LiveUntilAsync(plant => (double)plant["looks"]!["heightCm"]! >= 150);
+        var inFlower = await LiveUntilAsync(plant => (double)plant["looks"]!["flowers"]!["opened"]! >= 40);
+        Assert.Equal(180, (double)inFlower["looks"]!["heightCm"]!, 0.1);
+        ContractSamples.Check("tree",
+            ("outgrowing", "Plant", "The first tree as it gets the notice that it outgrows the greenhouse.", outgrowing),
+            ("underTheCeiling", "Plant", "The same tree in its first flower, held at the ceiling. This is as tall as anything gets there.", inFlower));
+
+        async Task<JsonNode> LiveUntilAsync(Func<JsonNode, bool> isThere)
+        {
+            for (var day = 0; day < 300; day++)
+            {
+                await PostAsync("/api/garden/care", new { action = "water", requestId = Guid.NewGuid() });
+                await PostAsync("/api/garden/care", new { action = "feed", requestId = Guid.NewGuid() });
+                _clock.Now += TimeSpan.FromDays(1);
+                var plant = (await GetAsync($"/api/garden/{id}"))["plant"]!;
+                if (isThere(plant))
+                {
+                    return plant;
+                }
+            }
+
+            throw new InvalidOperationException("It never got there.");
+        }
+    }
+
     // Request 0006: which flowers were left at any moment, also of a plant that is gone.
     [Fact]
     public async Task AReplayTellsWhichFlowersBorePods()

@@ -259,8 +259,10 @@ Ten years of its life are worked out in 0.2 seconds. One-person test: no new ser
 | **U3.** The ceiling | 180 cm, in `rules/garden-rules.json`, with the notice at 150. It may be raised later but not lowered. The environment tells the plant, so the plant core knows of no greenhouse |
 | **U4.** Above it already | It stays as tall as it is |
 | **U5.** New nodes at the ceiling | **They wait too** (Colin, 2026-12-31). At 1.8 m a tree would otherwise get its whole crown of about 1,100 leaves there, against about 95, and its topmost shoots would come to half a metre above its stem |
-| Database | Migration 0025: two columns and the notice kind. **Not applied to the real database** |
+| Database | Migration 0025: two columns and the notice kind. Applied to the real database on 2026-12-31, with catalogue version 4 |
 
 **What 180 cm means for the tree.** Sown in the greenhouse it gets the notice on day 119 and stands at the ceiling from day 136, a sapling about 30 days sooner. Its first flower comes on day 200, so it flowers at its real size of 3.2 m only outdoors. One that is left inside flowers all the same, at 1.8 m with 48 flowers, and lives as long. Winterwake and the annuals never reach 150 cm. A tall seedling of Winterwake can get to 155 cm, and then gets the notice without need.
 
 The front end has agreed to requests 0008 and 0009. The shared examples now hold the tree at three ages.
+
+**The founder** is written (`founders/next/goldenbough-01.json`), with tests of its life and samples (`contract/samples/tree.ts`). It waits in that folder, which nothing loads, because of T5: a founder in `founders/` would go into the database with the next migration, and the genes of its shape can still be adjusted until then.
