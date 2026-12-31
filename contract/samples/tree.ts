@@ -7,7 +7,7 @@ export const outgrowing = {
   "name": null,
   "kind": {
     "name": "Goldenbough",
-    "latinName": null,
+    "latinName": "Hibernanthus aureus",
     "cross": null,
     "variety": null
   },
@@ -181,7 +181,7 @@ export const underTheCeiling = {
   "name": null,
   "kind": {
     "name": "Goldenbough",
-    "latinName": null,
+    "latinName": "Hibernanthus aureus",
     "cross": null,
     "variety": null
   },

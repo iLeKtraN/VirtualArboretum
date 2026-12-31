@@ -1,6 +1,6 @@
 # Specification: Phase 3, A Garden
 
-Version 1.4 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
+Version 1.5 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
 
 F14 to F18 were changed on 2026-12-31 (ADR 0041). The program does it; the page follows when the front end lets a flower be tapped.
 
@@ -131,7 +131,7 @@ Its genes, looks, numbers and Latin name (a genus of its own) are designed in an
 
 | # | Rule |
 | --- | --- |
-| F30 | One shrub is always on the seed shelf. In spring there is also a sapling, which has its first weeks behind it (ADR 0018) |
+| F30 | One shrub is always on the seed shelf. In spring there is also a sapling, which has its first weeks behind it (ADR 0018). The first tree is always there too, with a sapling in autumn (Colin; ADR 0043, 10A) |
 | F31 | It flowers for the first time after 2 to 3 months and lives for years. It asks for less attention than an annual |
 | F32 | Outdoors it rests after a run of cold days, until a run of warm ones (Colin; ADR 0037, 3B): it drops its leaves, doesn't grow, hardly drinks, and frost doesn't harm it. In the greenhouse it never rests |
 | F33 | Its needs count only while it is awake. A gardener who is away for a winter loses nothing |
@@ -195,6 +195,7 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.5 | 2026-12-31 | F30: the first tree is on the shelf, with a sapling in autumn (Colin; ADR 0043, 10A) |
 | 1.4 | 2026-12-31 | F6a, F35a and F35b: the greenhouse's ceiling, growth after the first flower, blossom in spring (Colin; ADR 0043) |
 | 1.3.2 | 2026-12-31 | F14 to F18 built as written (ADR 0041); no rule changed. Small rules T7 to T9 there |
 | 1.3.1 | 2026-12-31 | Part 3: Winterwake written in the genes of the plant language (ADR 0039). Which plants can be crossed is a gene, `KIN` |

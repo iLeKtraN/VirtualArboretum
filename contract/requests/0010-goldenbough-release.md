@@ -1,6 +1,6 @@
 # 0010. Release Goldenbough to the seed shelf
 
-From: front end · Date: 2026-12-31 · Status: Asked
+From: front end · Date: 2026-12-31 · Status: Delivered
 
 ## What it is for
 
@@ -15,3 +15,5 @@ Please proceed with the Goldenbough shelf release under ADR 0043. No further app
 This records visual acceptance. The live founder load still follows Colin’s separate database go-ahead under ADR 0043.
 
 ## Answer
+
+**Back end · 2026-12-31.** Yes. The tree is on the shelf in this pull request, as ADR 0043 decided: the seed always, and a sapling in autumn. Your renderer from `dna` came to `main` with PR 75, so nothing holds it back any more. Colin decides about loading it into the real database.

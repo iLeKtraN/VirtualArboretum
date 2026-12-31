@@ -265,4 +265,4 @@ Ten years of its life are worked out in 0.2 seconds. One-person test: no new ser
 
 The front end has agreed to requests 0008 and 0009. The shared examples now hold the tree at three ages.
 
-**The founder** is written (`founders/next/goldenbough-01.json`), with tests of its life and samples (`contract/samples/tree.ts`). It waits in that folder, which nothing loads, because of T5: a founder in `founders/` would go into the database with the next migration, and the genes of its shape can still be adjusted until then.
+**The founder** is `founders/goldenbough-01.json`, with its line on the shelf, tests of its life and samples (`contract/samples/tree.ts`). T5 is met: Colin accepted how it looks on a phone (request 0010). It gets into the real database with Colin's go-ahead.

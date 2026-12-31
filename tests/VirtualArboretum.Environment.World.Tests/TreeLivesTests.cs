@@ -4,7 +4,7 @@ using VirtualArboretum.Plant.Core.Life;
 
 namespace VirtualArboretum.Environment.World.Tests;
 
-/// <summary>Lives of the first tree (ADR 0043), which waits in <c>founders/next/</c>.</summary>
+/// <summary>Lives of the first tree (ADR 0043).</summary>
 public class TreeLivesTests
 {
     private static readonly FixedEnvironment Greenhouse = new(new FixedEnvironmentSettings { HeadroomCentimetres = 180 });

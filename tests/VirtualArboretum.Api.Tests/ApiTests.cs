@@ -378,7 +378,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     public async Task ASaplingIsPlantedInSpringAndSleepsInTheCold()
     {
         await SignInAsync(_page, Password);
-        var offer = (await GetAsync("/api/seeds")).AsArray().Single(seed => seed!["sapling"] is not null)!;
+        var offer = (await GetAsync("/api/seeds")).AsArray().Single(seed => (string)seed!["code"]! == "shrub-01")!;
         Assert.Equal(("shrub-01", "Hibernanthus candidus", true, "2027-05-31"),
             ((string)offer["code"]!, (string)offer["latinName"]!, (bool)offer["isOnShelf"]!, (string)offer["sapling"]!["leavesAfter"]!));
         Assert.Equal(HttpStatusCode.BadRequest, await PlantAsync("annual-01"));
@@ -1285,12 +1285,11 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         }
     }
 
-    // Request 0009: the first tree isn't loaded anywhere yet, and the front end checks it against its greenhouse first (ADR 0043, T5).
+    // Request 0009: the front end checks its greenhouse against the first tree.
     [Fact]
     public async Task TheContractsSamplesShowTheTreeUnderGlass()
     {
         await SignInAsync(_page, Password);
-        await database.AddFounderAsync("goldenbough-01", TestTree.Genome, "Goldenbough");
         var id = (await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
             _program.Services.GetRequiredService<Gardener>().Id, "goldenbough-01", 9, cancellationToken: Token)).PublicId!.Value;
 

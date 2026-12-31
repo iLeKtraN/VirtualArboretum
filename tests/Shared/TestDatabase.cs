@@ -75,13 +75,13 @@ public sealed class TestDatabase : IAsyncLifetime
         (long)(await ScalarAsync("INSERT dbo.gardener (display_name) OUTPUT inserted.gardener_id VALUES (N'Test');"))!;
 
     /// <summary>Loads a genome as a founder, so that it can be planted.</summary>
-    public async Task AddFounderAsync(string code, Genome genome, string? name = null)
+    public async Task AddFounderAsync(string code, Genome genome)
     {
         var sortOrder = (short)((short)(await ScalarAsync("SELECT MAX(sort_order) FROM dbo.founder;"))! + 10);
         await using var connection = await OpenAsync();
         await using var command = new SqlCommand("dbo.load_founder", connection) { CommandType = CommandType.StoredProcedure };
         command.Parameters.AddWithValue("@code", code);
-        command.Parameters.AddWithValue("@name", name ?? code);
+        command.Parameters.AddWithValue("@name", code);
         command.Parameters.AddWithValue("@description", "For a test.");
         command.Parameters.AddWithValue("@sort_order", sortOrder);
         command.Parameters.AddWithValue("@catalogue_version", genome.Catalogue.Version);

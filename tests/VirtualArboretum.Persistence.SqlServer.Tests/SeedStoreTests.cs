@@ -20,31 +20,33 @@ public sealed class SeedStoreTests(TestDatabase database)
     {
         await Store().CheckDatabaseAsync(Token);
         var seeds = await Store().ListAsync(await database.AddGardenerAsync(), Token);
-        Assert.Equal(8, seeds.Count);
-        Assert.Equal(["annual-01", "annual-02", "annual-03", "shrub-01"], seeds.Where(seed => seed.Season is null).Select(seed => seed.Code));
-        Assert.Equal(8, seeds.Select(seed => seed.LatinName).Distinct().Count());
+        Assert.Equal(9, seeds.Count);
+        Assert.Equal(["annual-01", "annual-02", "annual-03", "shrub-01", "goldenbough-01"], seeds.Where(seed => seed.Season is null).Select(seed => seed.Code));
+        Assert.Equal(9, seeds.Select(seed => seed.LatinName).Distinct().Count());
 
         var other = new SeedStore(database.ConnectionString, TestDatabase.World, SeedShelf.Parse(File.Replace("annual-07", "annual-77")), _clock);
         Assert.Contains("annual-77", (await Assert.ThrowsAsync<InvalidOperationException>(() => other.CheckDatabaseAsync(Token))).Message);
     }
 
-    // F30: the shrub's seed is always there, and its sapling in the gardener's own spring.
-    [Fact]
-    public async Task ThereIsASaplingInSpring()
+    // F30: the seeds of the shrub and the tree are always there, and a sapling in the gardener's own spring or autumn (ADR 0043, 10A).
+    [Theory]
+    [InlineData("shrub-01", 3, 5, 31)]
+    [InlineData("goldenbough-01", 9, 11, 30)]
+    public async Task ThereIsASaplingInItsSeason(string founder, int comes, int leaves, int last)
     {
         var gardener = await database.AddGardenerAsync();
-        await AssertSaplingAsync(false, new SaplingOffer(new DateOnly(2027, 3, 1), null));
-        _clock.Now = new DateTimeOffset(2027, 4, 1, 12, 0, 0, TimeSpan.Zero);
-        await AssertSaplingAsync(true, new SaplingOffer(null, new DateOnly(2027, 5, 31)));
-        _clock.Now = new DateTimeOffset(2027, 6, 2, 12, 0, 0, TimeSpan.Zero);
-        await AssertSaplingAsync(false, new SaplingOffer(new DateOnly(2028, 3, 1), null));
+        await AssertSaplingAsync(false, new SaplingOffer(new DateOnly(2027, comes, 1), null));
+        _clock.Now = new DateTimeOffset(2027, comes + 1, 1, 12, 0, 0, TimeSpan.Zero);
+        await AssertSaplingAsync(true, new SaplingOffer(null, new DateOnly(2027, leaves, last)));
+        _clock.Now = new DateTimeOffset(2027, leaves + 1, 2, 12, 0, 0, TimeSpan.Zero);
+        await AssertSaplingAsync(false, new SaplingOffer(new DateOnly(2028, comes, 1), null));
         Assert.False(await Store().HasSaplingAsync(gardener, "annual-01", Token));
 
         async Task AssertSaplingAsync(bool isThere, SaplingOffer offer)
         {
             var seeds = await Store().ListAsync(gardener, Token);
-            Assert.Equal((true, offer), seeds.Where(seed => seed.Sapling is not null).Select(seed => (seed.IsOnShelf, seed.Sapling!)).Single());
-            Assert.Equal(isThere, await Store().HasSaplingAsync(gardener, "shrub-01", Token));
+            Assert.Equal((true, offer), seeds.Where(seed => seed.Code == founder).Select(seed => (seed.IsOnShelf, seed.Sapling!)).Single());
+            Assert.Equal(isThere, await Store().HasSaplingAsync(gardener, founder, Token));
         }
     }
 

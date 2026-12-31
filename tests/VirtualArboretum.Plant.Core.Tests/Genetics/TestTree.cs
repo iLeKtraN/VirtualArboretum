@@ -2,7 +2,7 @@ using VirtualArboretum.Plant.Core.Genetics;
 
 namespace VirtualArboretum.Plant.Core.Tests.Genetics;
 
-/// <summary>The first tree (ADR 0043), which waits in <c>founders/next/</c>, and the catalogue it is written under, which is also the one that seeds are bred under now.</summary>
+/// <summary>The first tree (ADR 0043) and the catalogue it is written under, which is also the one that seeds are bred under now.</summary>
 internal static class TestTree
 {
     public static GeneCatalogue Catalogue { get; } = GeneCatalogue.Parse(TestGenetics.Read("gene-catalogue.v0004.json"));
