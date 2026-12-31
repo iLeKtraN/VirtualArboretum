@@ -69,6 +69,19 @@ export interface Part {
   thornLength: number | null;
   /** How densely frost flowers cover the leaves. */
   frostPattern: number | null;
+  // The API always sends the six below. They are optional until the page draws them (contract/requests/0002).
+  /** How strongly the petals shimmer. */
+  iridescence?: number | null;
+  /** Its flowers open for the full moon only: while `isOpen` is false, those counted as opened are closed. */
+  moonBloom?: { isOpen: boolean } | null;
+  /** Hue of the crystals of sap where it was cut. The first pruning shows them and they stay. */
+  sapHue?: number | null;
+  /** It turns after the sun now. False at rest. */
+  followsSun?: boolean;
+  /** What its dry pods do, from its first seeding on. */
+  podSound?: 'rattling' | 'popping' | null;
+  /** How its stems grow, if not upright. */
+  stemHabit?: 'weeping' | 'corkscrew' | null;
 }
 
 export type FlowerColour = 'red' | 'yellow' | 'white';

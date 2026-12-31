@@ -9,7 +9,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
 | G20 | Nobody is told when the API or the whole computer is down; the page not opening is the only sign. An outside service could tell (ADR 0027, option 1C). Failed backups are covered | Hosting | ADR 0026, ADR 0027 |
 | G21 | A new rules version, a change to the environment or a new compression factor would change how a past life is worked out again. Before the first such change, record per plant when it takes effect | Phase 1b | ADR 0028 |
-| G24 | Eight looks can be bred from the annuals and found, but the API sends nothing to draw them: iridescent petals, crystal sap, full-moon bloom, sun tracking, rattling and popping pods, weeping and corkscrew stems | New drawing | Found in the review of the front end's proposal. Needs `looks` fields and then a drawing |
+| G27 | Flowers that open only for the full moon can take and give pollen at any time in flower, by hand and by insects. Should they only do so while they are open? | Nothing | Raised 2026-12-31 with G24. A rule of the game, so Colin's to choose |
 | G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): ADR 0039 is accepted. Open: the front-end team's answers to the draft. Migration 0021 waits, because Winterwake is written anew first | Migration 0021, trees, new drawing | ADR 0039, `contract/drafts/plant-language.md` |
 
 ## Open: World layer (Phases 2–5, deferred)
@@ -56,6 +56,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 
 | # | Gap | Resolved in | Date |
 | --- | --- | --- | --- |
+| G24 | Eight looks that bred plants can have were found but not sent to the page. They are sent now; the front end draws them | `contract/requests/0002-eight-new-looks.md`, SPEC §6.3 | 2026-12-31 |
 | G26 | Deadheading brings new buds, as a default for every plant. How many becomes the gene `NBD` with the genetic language (G25) | ADR 0040 | 2026-12-31 |
 | G22 | A neglected plant got shorter and lost leaves without being cut: growth now stays (migration 0022, not applied yet) | ADR 0040, SPEC §6.1 | 2026-12-31 |
 | G23 | Pruned flowers were open again: they are gone, and `flowers.pruned` counts them | ADR 0040, `contract/` | 2026-12-31 |

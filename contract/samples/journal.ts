@@ -498,7 +498,13 @@ export const family = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -551,7 +557,13 @@ export const family = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -653,7 +665,13 @@ export const herbarium = [
         "scent": null,
         "moodHue": null,
         "thornLength": null,
-        "frostPattern": null
+        "frostPattern": null,
+        "iridescence": null,
+        "moonBloom": null,
+        "sapHue": null,
+        "followsSun": false,
+        "podSound": null,
+        "stemHabit": null
       },
       "branch": null,
       "bush": null
@@ -709,7 +727,13 @@ export const herbarium = [
         "scent": null,
         "moodHue": null,
         "thornLength": null,
-        "frostPattern": null
+        "frostPattern": null,
+        "iridescence": null,
+        "moonBloom": null,
+        "sapHue": null,
+        "followsSun": false,
+        "podSound": null,
+        "stemHabit": null
       },
       "branch": null,
       "bush": null
@@ -765,7 +789,13 @@ export const herbarium = [
         "scent": null,
         "moodHue": null,
         "thornLength": null,
-        "frostPattern": null
+        "frostPattern": null,
+        "iridescence": null,
+        "moonBloom": null,
+        "sapHue": null,
+        "followsSun": false,
+        "podSound": null,
+        "stemHabit": null
       },
       "branch": null,
       "bush": null
@@ -821,7 +851,13 @@ export const herbarium = [
         "scent": null,
         "moodHue": null,
         "thornLength": null,
-        "frostPattern": null
+        "frostPattern": null,
+        "iridescence": null,
+        "moonBloom": null,
+        "sapHue": null,
+        "followsSun": false,
+        "podSound": null,
+        "stemHabit": null
       },
       "branch": null,
       "bush": {
@@ -882,7 +918,13 @@ export const herbarium = [
         "scent": null,
         "moodHue": null,
         "thornLength": null,
-        "frostPattern": null
+        "frostPattern": null,
+        "iridescence": null,
+        "moonBloom": null,
+        "sapHue": null,
+        "followsSun": false,
+        "podSound": null,
+        "stemHabit": null
       },
       "branch": null,
       "bush": null
@@ -938,7 +980,13 @@ export const herbarium = [
         "scent": null,
         "moodHue": null,
         "thornLength": null,
-        "frostPattern": null
+        "frostPattern": null,
+        "iridescence": null,
+        "moonBloom": null,
+        "sapHue": null,
+        "followsSun": false,
+        "podSound": null,
+        "stemHabit": null
       },
       "branch": null,
       "bush": null
@@ -994,7 +1042,13 @@ export const herbarium = [
         "scent": null,
         "moodHue": null,
         "thornLength": null,
-        "frostPattern": null
+        "frostPattern": null,
+        "iridescence": null,
+        "moonBloom": null,
+        "sapHue": null,
+        "followsSun": false,
+        "podSound": null,
+        "stemHabit": null
       },
       "branch": {
         "size": 1,
@@ -1011,7 +1065,13 @@ export const herbarium = [
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         }
       },
       "bush": null
@@ -1067,7 +1127,13 @@ export const herbarium = [
         "scent": null,
         "moodHue": null,
         "thornLength": null,
-        "frostPattern": null
+        "frostPattern": null,
+        "iridescence": null,
+        "moonBloom": null,
+        "sapHue": null,
+        "followsSun": false,
+        "podSound": null,
+        "stemHabit": null
       },
       "branch": null,
       "bush": null
@@ -1123,7 +1189,13 @@ export const herbarium = [
         "scent": null,
         "moodHue": null,
         "thornLength": null,
-        "frostPattern": null
+        "frostPattern": null,
+        "iridescence": null,
+        "moonBloom": null,
+        "sapHue": null,
+        "followsSun": false,
+        "podSound": null,
+        "stemHabit": null
       },
       "branch": null,
       "bush": null
@@ -1179,7 +1251,13 @@ export const herbarium = [
         "scent": null,
         "moodHue": null,
         "thornLength": null,
-        "frostPattern": null
+        "frostPattern": null,
+        "iridescence": null,
+        "moonBloom": null,
+        "sapHue": null,
+        "followsSun": false,
+        "podSound": null,
+        "stemHabit": null
       },
       "branch": {
         "size": 1,
@@ -1196,7 +1274,13 @@ export const herbarium = [
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         }
       },
       "bush": null

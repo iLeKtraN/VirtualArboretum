@@ -65,7 +65,7 @@ internal sealed class Portrait(PlantLife life)
         return Math.Min(plant.PrunedHeads, plant.NewHeads + (ownHeads * NewHeadsPerBiologicalDay * biologicalDays));
     }
 
-    public PlantLooks Draw(PlantCheckpoint plant, bool isDaylight, double autumn)
+    public PlantLooks Draw(PlantCheckpoint plant, bool isDaylight, double autumn, bool isFullMoon = false)
     {
         var (age, condition) = (plant.BiologicalAgeSeconds, plant.State.Condition);
         var fullHeight = life.FullHeightCm * SizeShareOf(plant) * (1 - condition.SizeLoss);
@@ -83,8 +83,8 @@ internal sealed class Portrait(PlantLife life)
             Droop = Round(DrawDroop(plant)),
             Browning = Round(DrawBrowning(plant, ageing)),
             IsDaylight = isDaylight,
-            Plant = DrawPart(life.Phenotype, plant, isDaylight),
-            Branch = DrawBranch(plant, isDaylight),
+            Plant = DrawPart(life.Phenotype, plant, isDaylight, isFullMoon),
+            Branch = DrawBranch(plant, isDaylight, isFullMoon),
             Bush = FlowersAgain ? DrawBush(plant, autumn) : null,
         };
     }
@@ -184,7 +184,7 @@ internal sealed class Portrait(PlantLife life)
         return 1 - ((1 - (0.6 * plant.State.Pruning.DamagedGrowth)) * (1 - dying) * (1 - (0.9 * ageing)));
     }
 
-    private BranchLooks? DrawBranch(PlantCheckpoint plant, bool isDaylight)
+    private BranchLooks? DrawBranch(PlantCheckpoint plant, bool isDaylight, bool isFullMoon)
     {
         if (!plant.HasSport || life.Sport is not { } sport)
         {
@@ -193,14 +193,14 @@ internal sealed class Portrait(PlantLife life)
 
         return new BranchLooks(
             Round(Along(plant.BiologicalAgeSeconds, (sport.AgeSeconds, 0), (sport.AgeSeconds + BranchGrowthSeconds, 1))),
-            plant.State.Pruning.RemovedBranches.Contains(SportBranch.OnlyKey) ? null : DrawPart(sport.Phenotype, plant, isDaylight));
+            plant.State.Pruning.RemovedBranches.Contains(SportBranch.OnlyKey) ? null : DrawPart(sport.Phenotype, plant, isDaylight, isFullMoon));
     }
 
     /// <summary>
     /// A hidden trait is found in the hour it first shows (ADR 0021), so one that isn't found yet is left out. The rest
     /// is whether it can be seen at this moment.
     /// </summary>
-    private static PartLooks DrawPart(Phenotype phenotype, PlantCheckpoint plant, bool isDaylight)
+    private static PartLooks DrawPart(Phenotype phenotype, PlantCheckpoint plant, bool isDaylight, bool isFullMoon)
     {
         var isAwake = plant.IsAlive && plant.State.Dormancy is null;
         var character = Character.Of(phenotype);
@@ -221,6 +221,12 @@ internal sealed class Portrait(PlantLife life)
             MoodHue = Has("MOOD") && isAwake && plant.State.Condition.Band >= ConditionBand.Stressed ? Value("MOODH") : null,
             ThornLength = Has("THN") ? Value("THNL") : null,
             FrostPattern = Has("FRS") ? Value("FRSD") : null,
+            Iridescence = Has("IRI") ? Value("IRII") : null,
+            MoonBloom = Has("MNB") ? new MoonBloomLooks(isFullMoon && isAwake && plant.Stage == LifeStage.Flowering) : null,
+            SapHue = Has("XSP") ? Value("XSPH") : null,
+            FollowsSun = Has("SUN") && isAwake,
+            PodSound = Has("PODR") ? PodSound.Rattling : Has("PODX") ? PodSound.Popping : null,
+            StemHabit = Has("FRMW") ? StemHabit.Weeping : Has("FRMK") ? StemHabit.Corkscrew : null,
         };
 
         bool Has(string trait) => phenotype.HasTrait(trait) && plant.State.DiscoveredTraits.Contains(trait);

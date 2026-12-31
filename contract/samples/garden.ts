@@ -70,7 +70,13 @@ export const sown = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -151,7 +157,13 @@ export const sown = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -232,7 +244,13 @@ export const sown = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -313,7 +331,13 @@ export const sown = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -419,7 +443,13 @@ export const inFlower = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -500,7 +530,13 @@ export const inFlower = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -598,7 +634,13 @@ export const inFlower = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": {
           "size": 1,
@@ -615,7 +657,13 @@ export const inFlower = {
             "scent": null,
             "moodHue": null,
             "thornLength": null,
-            "frostPattern": null
+            "frostPattern": null,
+            "iridescence": null,
+            "moonBloom": null,
+            "sapHue": null,
+            "followsSun": false,
+            "podSound": null,
+            "stemHabit": null
           }
         },
         "bush": null
@@ -696,7 +744,13 @@ export const inFlower = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -785,7 +839,13 @@ export const inFlower = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": {
@@ -877,7 +937,13 @@ export const inFlower = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -981,7 +1047,13 @@ export const late = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -1079,7 +1151,13 @@ export const late = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -1177,7 +1255,13 @@ export const late = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": {
           "size": 1,
@@ -1278,7 +1362,13 @@ export const late = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -1367,7 +1457,13 @@ export const late = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": {
@@ -1457,7 +1553,13 @@ export const late = {
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null

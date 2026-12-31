@@ -4,6 +4,7 @@ Newest first. **Goes** means that a field is still sent, but will be removed onc
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | **New:** `iridescence`, `moonBloom`, `sapHue`, `followsSun`, `podSound` and `stemHabit` in `looks.plant` and `looks.branch.part`, for the eight looks that only bred plants can have. Request 0002 asks to draw them |
 | 2026-12-31 | **New:** `looks.flowers.pruned`, the heads cut in this flowering. **Changed:** `buds`, `opened`, `spent` and `pods` no longer count those heads; before, they counted as open again. While the plant flowers, new heads grow in their place and raise `buds` and `opened`. Request 0001 says what to do with it |
 | 2026-12-31 | **Changed:** `heightCm`, `leafPairs` and `sideShoots` no longer fall because of poor care. They fall only when the plant is dying or healthy growth is cut (ADR 0040) |
 | 2026-12-31 | **New:** `environment` in `GET /api/garden`: the server's time, the hexagon, the moon, day or night in the greenhouse and outdoors, and the weather at the gardener's place, with or without a plant there. `plants[].weather` stays |

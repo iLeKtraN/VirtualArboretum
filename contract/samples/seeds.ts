@@ -36,7 +36,13 @@ export const shelf = [
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -84,7 +90,13 @@ export const shelf = [
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -132,7 +144,13 @@ export const shelf = [
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -180,7 +198,13 @@ export const shelf = [
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -228,7 +252,13 @@ export const shelf = [
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -276,7 +306,13 @@ export const shelf = [
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -324,7 +360,13 @@ export const shelf = [
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": null
@@ -372,7 +414,13 @@ export const shelf = [
           "scent": null,
           "moodHue": null,
           "thornLength": null,
-          "frostPattern": null
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
         },
         "branch": null,
         "bush": {
