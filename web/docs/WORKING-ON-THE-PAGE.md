@@ -1,5 +1,7 @@
 # Working on the page
 
+For the next milestone, see the [front-end handoff](HANDOFF.md) and [current state](CURRENT.md). This guide covers preview routes, the scratch environment and manual checks.
+
 For the front-end team (ADR 0038). What the page's code relies on, what the server blocks, and how to try the page without the real arboretum. The team may change this file as it changes the page. It replaces `docs/UI-TRIAL-BRIEF.md` of 2026-12-26, whose limits on what may change no longer hold: everything in `web/` is the team's own. What the API sends is in `contract/README.md`.
 
 ## 1. What the code relies on
@@ -18,7 +20,7 @@ The page is plain TypeScript without a framework. Each view is built by function
 | `data-night` on `<html>` | Night. Every colour needs a night value |
 | `data-condition`, `data-is-problem`, `data-has-new`, `data-level` | States to style |
 | `data-number`, `data-note`, `data-kind` | Where the keyboard's place returns to |
-| Everything in `web/src/drawing/picture.css` | The plants' movement. The code waits for the animation called `fall` |
+| `web/src/drawing/picture.css` and `picture.ts` | Plant movement, including the `fall` animation and local dry-pod responses |
 
 **Keep these behaviours.**
 
@@ -129,6 +131,21 @@ In `/preview/`, choose **Pods on 0 and 2 → After cutting 1 and 3 → Head 5 gr
 **API sample · pod on 8** uses [the service's example](../../contract/samples/plant.ts). Check for seven stubs, flower 7, a pod on 8 and emerging head 9. The aggregate pod count is still zero in this example.
 
 The garden and plant view use the current flowering's assigned pods. Branch pods have their own numbering. Earlier and unassigned pods remain in the list. Replay and Journal pictures use the [replay assignments](../../contract/samples/replay-pods.ts) for each flowering from the recorded pollination time. Selecting a flower for pollen is separate work.
+
+### FE.2 — traits found by breeding
+
+For [request 0002](../../contract/requests/0002-eight-new-looks.md), run `npm run dev` and open `/preview/`. Keep the plant ID fixed and allow the drawing to settle between samples. These examples use invented traits, so no breeding or garden changes are needed.
+
+| Samples | What to check |
+| --- | --- |
+| Weeping stems, Corkscrew stems, Twisted shrub | Leaves, flowers and stubs stay on the curved stems. |
+| Shimmering petals, Waiting for the full moon, Full moon | The highlights remain visible with reduced motion. Only mature, unspent flowers fold shut. |
+| Moon-sensitive branch, Bred traits together | The branch follows its own traits and shares the plant's daylight. |
+| Crystal sap | Look for crystals at six cut stalks and one branch stub. |
+| Following the sun · morning and evening | The stem leans left in the morning and right in the evening. |
+| Rattling pods, Popping pods | Tap one dry pod or activate **Tap dry pods** by keyboard. With reduced motion, expect a brief highlight. Neither action makes sound or collects seeds. |
+
+The garden and plant views approximate the east-west direction from the server time and the longitude of the garden cell. The greenhouse, night and observations without location context use a neutral pose. Moon opening comes from the service. The Journal and replay retain the recorded traits without inferring a historical sun position. Sap appears only at cuts the drawing can locate.
 
 ## 4. Before asking for a review
 

@@ -11,6 +11,7 @@ import { noteLook, type LookedBefore } from './lastLook';
 import { More, weatherCredits } from './more';
 import { podsPart, unopened } from './pods';
 import { loadLife, Replay } from './replay';
+import { gardenLongitude, sunTurn, tracksSun } from './sun';
 import { canIdentify, careDone, count, describeCondition, describeFrost, describeMeter, describeNeed, describePlace, describeStage, describeWeather, describeWinter, formatTime, labelOf, pastDay } from './words';
 
 const refreshMs = 60_000;
@@ -19,7 +20,7 @@ const refreshMs = 60_000;
 export class PlantView implements View {
   readonly element = make('main', { class: 'plant' });
 
-  private readonly picture = new PlantPicture();
+  private readonly picture = new PlantPicture(true);
   private readonly pictureWords = make('p', { id: 'picture-words', class: 'only-spoken' });
   private readonly plate = make('button', { type: 'button', class: 'plate', 'aria-label': 'Touch the plant', 'aria-describedby': 'picture-words', onclick: () => void this.touch() }, this.picture.element);
   private readonly name = make('h1');
@@ -28,6 +29,10 @@ export class PlantView implements View {
   private readonly identifying = make('div', { class: 'identify' },
     make('p', {}, 'An insect made this cross, and one of its parents is unknown. Identify it to compare it with the plants you know, and to give it a name.'), this.identify);
   private readonly summary = make('p', { class: 'summary' });
+  private readonly moon = make('p', { class: 'moon-note' });
+  private readonly tapPods = make('button', { type: 'button', class: 'quiet', onclick: () => this.picture.tapPods() }, 'Tap dry pods');
+  private hexagon: string | null = null;
+  private longitude: number | null = null;
   private readonly condition = make('p', { class: 'condition' });
   private readonly status = make('p', { class: 'status', role: 'status' });
   private readonly water = new MeterRow('Water', 'water', 'Too wet', () => void this.care('water'));
@@ -88,6 +93,31 @@ export class PlantView implements View {
     document.removeEventListener('visibilitychange', this.onVisible);
   }
 
+  private draw(plant: Plant): void {
+    const looks = liveLooks(plant);
+    if (tracksSun(plant)) {
+      if (this.longitude !== null) {
+        looks.sunTurn = sunTurn(plant.seenAt, this.longitude);
+      } else if (this.hexagon) {
+        void gardenLongitude(this.hexagon).then((longitude) => {
+          if (longitude !== null && this.plant === plant && !this.isClosed) {
+            this.longitude = longitude;
+            this.draw(plant);
+          }
+        });
+      }
+    }
+    this.picture.show(looks, plant.id, plant.weather);
+    this.pictureWords.textContent = describe(looks, plant.weather);
+    const { plant: main, branch, flowers } = looks;
+    this.tapPods.hidden = !(main.podSound && flowers.sites?.ordinary.length || branch?.part?.podSound && flowers.sites?.branch.length);
+    const waits = main.moonBloom?.isOpen === false;
+    const branchWaits = branch?.part?.moonBloom?.isOpen === false;
+    this.moon.hidden = plant.stage !== 'flowering' || !(waits || branchWaits);
+    this.moon.textContent = waits && branchWaits ? 'All flowers are waiting for the full moon.'
+      : waits ? 'The main flowers are waiting for the full moon.' : 'The branch flowers are waiting for the full moon.';
+  }
+
   private show(plant: Plant): void {
     if (this.isClosed) {
       return; // an answer that came too late
@@ -97,9 +127,7 @@ export class PlantView implements View {
 
     const place = document.activeElement;
     const now = new Date();
-    const looks = liveLooks(plant);
-    this.picture.show(looks, plant.id, plant.weather);
-    this.pictureWords.textContent = describe(looks, plant.weather);
+    this.draw(plant);
     this.isDark = !plant.looks.isDaylight;
     document.documentElement.toggleAttribute('data-night', this.isDark);
     this.name.textContent = labelOf(plant);
@@ -143,7 +171,7 @@ export class PlantView implements View {
       this.stage,
       make('div', { class: 'tending' },
         make('header', {}, this.name, make('button', { type: 'button', class: 'quiet', onclick: () => void this.rename() }, 'Rename')),
-        this.kind, this.summary, this.identifying, this.lookingBack, this.condition, this.status, this.clearPlace, this.standing, this.caring, this.pods, this.discoveriesPart, this.takeOut,
+        this.kind, this.summary, this.moon, this.tapPods, this.identifying, this.lookingBack, this.condition, this.status, this.clearPlace, this.standing, this.caring, this.pods, this.discoveriesPart, this.takeOut,
         this.more.element));
   }
 
@@ -217,8 +245,10 @@ export class PlantView implements View {
 
   private async askForPlace(): Promise<void> {
     try {
-      this.hasPlace = (await api.getPlace()) !== null;
+      this.hexagon = (await api.getPlace())?.hexagon ?? null;
+      this.hasPlace = this.hexagon !== null;
       if (!this.isClosed) {
+        if (tracksSun(this.plant)) this.draw(this.plant);
         this.showSpot(this.plant, new Date());
       }
     } catch {

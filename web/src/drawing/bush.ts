@@ -41,7 +41,7 @@ export class BushDrawing extends StemDrawing {
     const length = size * share * (index === 0 ? 1 : 0.25 + 0.75 * grown) * (1 + 0.04 * vary(name));
     const side = angle < -90 ? -1 : 1;
     const stem = followStem(length, angle + 4 * vary(`${name} angle`), (at, now) =>
-      (-90 - now) * 0.018 + 1.1 * vary(`${name} bend ${Math.floor(at * 4)}`) + side * looks.droop * at * at * 5);
+      (-90 - now) * 0.018 + 1.1 * vary(`${name} bend ${Math.floor(at * 4)}`) + side * looks.droop * at * at * 5, this.shape(looks.plant, side, true));
     const thickness = (2 + 5 * (size / 300) ** 1.2) * (0.8 + 0.03 * this.bush.stems) * (0.45 + 0.55 * grown);
 
     this.winterBuds = '';
@@ -114,7 +114,7 @@ export class BushDrawing extends StemDrawing {
     // A twig that points outwards stays closer to its stem, so that the bush doesn't grow too wide for its picture.
     const outwards = Math.max(0, side * (from.angle + 90));
     const points = followStem(length * (1 - outwards * 0.006), from.angle + side * (36 - outwards * 0.55 + 8 * vary(`${name} angle`)), (at, now) =>
-      (-90 - now) * 0.02 + side * looks.droop * at * 8);
+      (-90 - now) * 0.02 + side * looks.droop * at * 8, this.shape(part, side));
 
     // Its own winter buds have to be placed where it is, and then drawn with those of the stem.
     const outer = this.winterBuds;

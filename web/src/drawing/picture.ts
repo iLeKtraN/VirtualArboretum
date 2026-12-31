@@ -20,11 +20,36 @@ export class PlantPicture {
   private reopening = 0;
   private readonly stillness = matchMedia('(prefers-reduced-motion: reduce)');
 
-  constructor() {
+  constructor(interactive = false) {
     this.element = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.element.setAttribute('viewBox', `0 0 ${width} ${height}`);
     this.element.setAttribute('role', 'img');
     this.element.classList.add('picture');
+    if (!interactive) return;
+    this.element.addEventListener('click', (event) => {
+      // A leaf can cross a pod as the shoot sways. Include the pod's hit area under that leaf.
+      const shell = document.elementsFromPoint(event.clientX, event.clientY)
+        .find((part) => this.element.contains(part) && part.matches('.dry-pod > *'))?.parentElement;
+      if (shell) {
+        event.stopPropagation();
+        this.tapPods([shell]);
+      }
+    });
+  }
+
+  /** A local response only. It never sends a care or seed request. */
+  tapPods(shells: Iterable<Element> = this.element.querySelectorAll('.dry-pod')): void {
+    for (const shell of shells) {
+      if (this.stillness.matches) {
+        shell.classList.add('highlight');
+        window.setTimeout(() => shell.classList.remove('highlight'), 650);
+        continue;
+      }
+      const pop = shell.classList.contains('popping');
+      const poses = pop ? ['scale(1)', 'scale(.8,1.1)', 'scale(1.5,.7)', 'scale(.95,1.05)', 'scale(1)']
+        : [0, -18, 16, -14, 11, -7, 4, 0].map((angle) => `rotate(${angle}deg)`);
+      shell.animate({ transform: poses }, { duration: pop ? 360 : 540, easing: 'ease-out' });
+    }
   }
 
   /** Shows the plant as it is now. A plant already on show changes gently; another one simply takes its place. */
@@ -138,6 +163,16 @@ export class PlantPicture {
     });
     this.element.append(falling);
   }
+}
+
+/** A replay can show growth between observations, but a discovery or moon change waits for its recorded hour. */
+export function replayFrame(from: Looks, to: Looks, share: number): Looks {
+  if (share <= 0) return from;
+  if (share >= 1) return to;
+  const frame = between(from, to, share);
+  frame.plant = from.plant;
+  frame.branch = from.branch && frame.branch ? { ...frame.branch, part: from.branch.part } : from.branch;
+  return frame;
 }
 
 /** A cut or a new flowering changes the starting number and all its counts together. */
