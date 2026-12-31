@@ -8,7 +8,7 @@ namespace VirtualArboretum.Plant.Core.Tests.Life;
 /// <summary>A plant that isn't full-grown at its first flower, and the ceiling of the greenhouse (ADR 0043, Decisions 8 and 13).</summary>
 public class GrowingOnTests
 {
-    private static readonly FixedEnvironmentSettings UnderGlass = new() { HeadroomCentimetres = 300 };
+    private static readonly FixedEnvironmentSettings UnderGlass = new() { HeadroomCentimetres = 180 };
 
     [Fact]
     public void ItGrowsOnBetweenItsFlowerings()
@@ -84,13 +84,14 @@ public class GrowingOnTests
         var free = new TestLife(TestTree.Genome).Live(700, TestLife.WhenNeeded);
         var held = new TestLife(TestTree.Genome, settings: UnderGlass).Live(700, TestLife.WhenNeeded);
 
-        Assert.InRange(held.Look().HeightCm, 299.9, 300);
+        Assert.InRange(held.Look().HeightCm, 179.9, 180);
         Assert.True(free.Look().HeightCm > 380);
         Assert.Equal(free.Now.State.Write(), held.Now.State.Write()); // its life is the same
-        Assert.Equal(free.ReadDna().State.Nodes, held.ReadDna().State.Nodes);
+        Assert.Equal(12, held.ReadDna().State.Nodes);
+        Assert.True(free.ReadDna().State.Nodes > 13);
 
         var notice = Assert.Single(held.Events, item => item.Kind == PlantEventKinds.Outgrowing);
-        Assert.Contains("\"ceiling_cm\":300", notice.Detail);
+        Assert.Contains("\"ceiling_cm\":180", notice.Detail);
         Assert.Equal(free.Events, held.Events.Where(item => item != notice));
         Assert.True(notice.OccurredAt < held.Events.First(item => item.Detail?.Contains("\"to\":\"flowering\"") == true).OccurredAt);
 
@@ -103,8 +104,8 @@ public class GrowingOnTests
             plant = outside.Advance(plant, plant.AsOf.AddDays(1), [.. TestLife.WhenNeeded(0, plant).Select(action => new CareEvent(plant.AsOf, action))], environment).Checkpoint;
         }
 
-        Assert.True(plant.HeightSeconds > held.Now.HeightSeconds);
-        Assert.InRange(outside.Look(plant, plant.AsOf, environment).HeightCm, 303, free.Look().HeightCm);
+        Assert.True(plant.HeightSeconds > held.Now.HeightSeconds && plant.NodeSeconds > held.Now.NodeSeconds);
+        Assert.InRange(outside.Look(plant, plant.AsOf, environment).HeightCm, 183, free.Look().HeightCm);
     }
 
     // A plant that recovers fills out again, but not through the roof. Nor does one that is too tall already get any shorter.
@@ -114,12 +115,22 @@ public class GrowingOnTests
         var life = new TestLife(TestTree.Genome, settings: UnderGlass);
         life.Live(260, (hour, plant) => hour > 100 * 24 && hour < 125 * 24 ? [] : TestLife.WhenNeeded(hour, plant));
         Assert.True(life.Now.IsAlive || life.Now.AsOf > life.PlantedAt.AddDays(100));
-        Assert.True(life.Look().HeightCm <= 300);
+        Assert.True(life.Look().HeightCm <= 180);
 
         var tall = new TestLife(TestTree.Genome).Live(700, TestLife.WhenNeeded);
         var inside = new PlantLife(TestTree.Genome, 0, tall.PlantedAt, TestLife.Rules, TestLife.Rules, 9);
         var after = inside.Advance(tall.Now, tall.Now.AsOf.AddDays(3), [], new FixedEnvironment(UnderGlass)).Checkpoint;
         Assert.Equal(tall.Look().HeightCm, inside.Look(after, after.AsOf, new FixedEnvironment(UnderGlass)).HeightCm);
+    }
+
+    // The tallest kinds there are, 15% taller than its genes say, as no plant can exceed.
+    [Fact]
+    public void ThePlantsThereAreFitUnderIt()
+    {
+        foreach (var height in new[] { TestShrub.Founder, TestGenetics.Kind("annual-03") }.Select(kind => Phenotype.Express(kind).GetValue("HGT")))
+        {
+            Assert.True((double)height * 1.15 < 150);
+        }
     }
 
     [Fact]

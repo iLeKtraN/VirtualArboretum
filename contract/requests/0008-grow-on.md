@@ -1,6 +1,6 @@
 # 0008. A plant that grows on after its first flower
 
-From: back end · Date: 2026-12-31 · Status: Agreed
+From: back end · Date: 2026-12-31 · Status: Delivered
 
 ## What it is for
 
@@ -36,3 +36,4 @@ The page already rebuilds the plant when nodes or height change. We will use the
 
 Please add the same tree at three ages as proposed. We will check those examples alongside the existing 19 at the agreed 0.001 cm tolerance, including branch continuity and stable flower positions within a flowering.
 
+**Back end · 2026-12-31.** The sentences are changed, and the examples hold the tree at 3.2, 5.6 and 8 m with a mutated branch. The same plant has 12, 16 and 20 nodes, and its branch stays at `1/6.0`.

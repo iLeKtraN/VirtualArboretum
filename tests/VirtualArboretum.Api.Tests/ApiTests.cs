@@ -453,7 +453,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         var world = (await GetAsync("/api/garden"))["environment"]!; // with nothing outdoors yet
         Assert.Equal((phoenix.Code, 8.4, true), ((string)world["hexagon"]!, (double)world["outdoors"]!["weather"]!["temperature"]!, (bool)world["outdoors"]!["weather"]!["isReal"]!));
         Assert.Equal((false, true), ((bool)world["outdoors"]!["isDaylight"]!, (bool)world["greenhouse"]!["isDaylight"]!)); // 1:20 in Phoenix, 8:20 in UTC
-        Assert.Equal(300, (double)world["greenhouse"]!["ceilingCm"]!);
+        Assert.Equal(180, (double)world["greenhouse"]!["ceilingCm"]!);
         Assert.Equal(_clock.Now, (DateTimeOffset)world["worldTime"]!);
 
         // Only for the eye (ADR 0042).
@@ -722,9 +722,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     public async Task AnUnknownPlantGrowsFromABredSeed()
     {
         await SignInAsync(_page, Password);
-        var amber = await PlantAsync("annual-03", "Bert");
+        var amber = await PlantAsync("annual-03", "Bert", 1);
         await LiveUntilAsync(amber, plant => (string)plant["stage"]! == "vegetative");
-        var white = await PlantAsync("annual-02", null);
+        var white = await PlantAsync("annual-02", null, 101);
         Assert.Equal(HttpStatusCode.Conflict, await PollinateAsync(white, amber));
         await LiveUntilAsync(white, plant => (bool)plant["openFlowers"]!["plant"]!);
         await LiveUntilAsync(amber, plant => (bool)plant["openFlowers"]!["plant"]!);
@@ -824,7 +824,14 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         async Task<HttpStatusCode> IdentifyAsync(string plant) =>
             (await _page.PostAsync(new Uri($"/api/garden/{plant}/identify", UriKind.Relative), null, Token)).StatusCode;
 
-        async Task<string> PlantAsync(string seed, string? name) => (string)(await PostAsync("/api/garden", new { seed, name }))["plant"]!["id"]!;
+        // With a chance of their own that is always the same, so that both bloom at once and White has two open flowers.
+        async Task<string> PlantAsync(string founder, string? name, long chance)
+        {
+            var before = (await GetAsync("/api/garden"))["plants"]!.AsArray().Select(plant => (string)plant!["id"]!).ToHashSet();
+            await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
+                _program.Services.GetRequiredService<Gardener>().Id, founder, chance, name, cancellationToken: Token);
+            return (await GetAsync("/api/garden"))["plants"]!.AsArray().Select(plant => (string)plant!["id"]!).Single(id => !before.Contains(id));
+        }
 
         async Task<HttpStatusCode> PollinateAsync(string to, string from) =>
             (await _page.PostAsJsonAsync($"/api/garden/{to}/pollen", new { from, requestId = Guid.NewGuid() }, Token)).StatusCode;

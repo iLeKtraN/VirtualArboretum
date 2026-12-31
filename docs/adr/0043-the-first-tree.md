@@ -1,6 +1,6 @@
 # 0043. The first tree
 
-Date: 2026-12-31 · Status: **Accepted** by Colin on 2026-12-31, all as recommended: 1A, 2A, 3B, 4A, 5B, 6A with C prepared for another tree, 7A, 8D, 9A, 10A, 11A, 12A, 13 B2 and T1 to T5. The height of the greenhouse is still open: 3 m was Colin's guess, and the front end is asked for the real clearance (request 0009)
+Date: 2026-12-31 · Status: **Accepted** by Colin on 2026-12-31, all as recommended: 1A, 2A, 3B, 4A, 5B, 6A with C prepared for another tree, 7A, 8D, 9A, 10A, 11A, 12A, 13 B2 and T1 to T5. The greenhouse is 180 cm high, approved by Colin the same day; 3 m had been a guess (request 0009)
 
 ADR 0039 (Order, step 5) asks for the first tree as a new founder in the genetic language, "to prove that no code is needed for it". This proposes what it is like. It also looks at G29 (flowers on a mutated branch), G30 (mixing hues) and W11 (the rounded life average).
 
@@ -127,7 +127,7 @@ What prepares C, tried in a throwaway copy of the plant core with this tree's ge
 | --- | --- | --- |
 | **D. A ceiling in the greenhouse, about 3 m (Colin's idea; recommended since 2026-12-31)** | It goes by how tall the plant is now, so it names no kind and gives away no gene. The greenhouse becomes a nursery, and moving the tree out an event. No 8 m tree under glass to draw | A tree can't live under glass for good, so in Oslo it always has its winter. **Needs new code** in the plant core and the API, rules version 5, a small migration for the new notice, and the front end |
 
-Winterwake, at 1.3 m, never meets the ceiling. Its crosses with the tree can. How D works, with 3 m standing for whatever the front end measures:
+Winterwake, at 1.3 m, never meets the ceiling. Its crosses with the tree can. How D works. The table was written for 3 m; the greenhouse has 1.8 m, and what that changes stands at the end:
 
 | | Proposed | Instead |
 | --- | --- | --- |
@@ -256,8 +256,11 @@ Ten years of its life are worked out in 0.2 seconds. One-person test: no new ser
 | Genes | `gene-catalogue.v0004.json` is version 3 with `HFF`, `NFF` and `BDW`. They don't mutate yet (P2 of ADR 0039) and aren't sent to the page. A test shows that a Winterwake written under it lives exactly as under version 3 |
 | **U1.** How long it grows on | The leafy time of 40% of its grown life, as its stems do. A plant that flowers once has no such time, so for it the genes count for nothing |
 | **U2.** What waits | Height and nodes both, from the first bud to the last seed. So the number of flowers, which follows the height, stays the same in a flowering too |
-| **U3.** The ceiling | A number in `rules/garden-rules.json`, now 300 cm until request 0009 is answered. It may be raised later but not lowered. The environment tells the plant, so the plant core knows of no greenhouse |
+| **U3.** The ceiling | 180 cm, in `rules/garden-rules.json`, with the notice at 150. It may be raised later but not lowered. The environment tells the plant, so the plant core knows of no greenhouse |
 | **U4.** Above it already | It stays as tall as it is |
+| **U5.** New nodes at the ceiling | **They wait too** (Colin, 2026-12-31). At 1.8 m a tree would otherwise get its whole crown of about 1,100 leaves there, against about 95, and its topmost shoots would come to half a metre above its stem |
 | Database | Migration 0025: two columns and the notice kind. **Not applied to the real database** |
 
-Both wait for the front end's answers: request 0008 for the first plant that grows on, 0009 for the ceiling. Neither matters to a plant there is today.
+**What 180 cm means for the tree.** Sown in the greenhouse it gets the notice on day 119 and stands at the ceiling from day 136, a sapling about 30 days sooner. Its first flower comes on day 200, so it flowers at its real size of 3.2 m only outdoors. One that is left inside flowers all the same, at 1.8 m with 48 flowers, and lives as long. Winterwake and the annuals never reach 150 cm. A tall seedling of Winterwake can get to 155 cm, and then gets the notice without need.
+
+The front end has agreed to requests 0008 and 0009. The shared examples now hold the tree at three ages.

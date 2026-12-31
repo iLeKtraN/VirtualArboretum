@@ -664,7 +664,7 @@ export const sown = {
     "moonPhase": 0.38251,
     "greenhouse": {
       "isDaylight": true,
-      "ceilingCm": 300
+      "ceilingCm": 180
     },
     "outdoors": {
       "isDaylight": false,
@@ -1870,7 +1870,7 @@ export const inFlower = {
     "moonPhase": 0.99487,
     "greenhouse": {
       "isDaylight": true,
-      "ceilingCm": 300
+      "ceilingCm": 180
     },
     "outdoors": {
       "isDaylight": false,
@@ -2971,7 +2971,7 @@ export const late = {
     "moonPhase": 0.164186,
     "greenhouse": {
       "isDaylight": true,
-      "ceilingCm": 300
+      "ceilingCm": 180
     },
     "outdoors": {
       "isDaylight": false,

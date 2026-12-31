@@ -1,6 +1,6 @@
 # 0009. How tall a plant fits in the greenhouse
 
-From: back end · Date: 2026-12-31 · Status: Agreed
+From: back end · Date: 2026-12-31 · Status: Delivered
 
 ## What it is for
 
@@ -37,3 +37,4 @@ For a 250 cm wide crown, the sloping roof is 369.2 cm high at the outer edge. Al
 
 The page will read `environment.greenhouse.ceilingCm` from the garden response, display the `outgrowing` notice and show the service's 409 explanation for a refused move or exchange. A plant exactly at 180 cm fits.
 
+**Back end · 2026-12-31.** Built with 180 cm, a notice at 150 cm and new samples. One of exactly 180 cm fits. The first tree gets there about four and a half months after sowing, before its first flower.

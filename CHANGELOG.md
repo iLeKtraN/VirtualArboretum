@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Fixed
+- A test of crossing two annuals failed about every third time, because its plants had a new chance each run and did not always bloom together. They now have a fixed one.
 - Naming a line twice at the same moment, such as by a double tap, could answer that it can't be named, though it was.
 - Two gardeners in one place could block each other when frost was coming, and one of the visits then failed (a deadlock). Found by a test that failed now and then; a test now reproduces it.
 - A neglected plant no longer shrinks and loses leaves: it stops growing. Pruned flowers are gone instead of open again, the looks count them in `flowers.pruned`, and new ones grow in their place while the plant flowers. How plants live is unchanged. ADR `docs/adr/0040-growth-stays.md`, migration `0022_growth_stays.sql`, applied to the real database 2026-12-31; the API won't start without it. Closes G22, G23 and G26. Spec v1.1.8, Architecture v0.38.
@@ -16,7 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
-- Groundwork for the first tree (ADR 0043): gene catalogue version 4 with three genes, for a plant that grows on after its first flower and for buds that wait through the winter; a ceiling in the greenhouse with a notice (`outgrowing`, `environment.greenhouse.ceilingCm`); migration 0025, not applied yet. No plant there is lives differently. Phase 3 spec v1.4, spec v1.1.15.
+- Groundwork for the first tree (ADR 0043): gene catalogue version 4 with three genes, for a plant that grows on after its first flower and for buds that wait through the winter; a ceiling in the greenhouse with a notice (`outgrowing`, `environment.greenhouse.ceilingCm`); migration 0025, not applied yet. No plant there is lives differently. Phase 3 spec v1.4, spec v1.1.15. The greenhouse is 180 cm high (request 0009), and a plant at the ceiling gets no new branches either. The plant language says how a plant grows on (request 0008), with a tree at three ages among the shared examples, now 22.
 - Accepted ADR `docs/adr/0043-the-first-tree.md`: the first tree as a founder in the genetic language, with simulated lives. Looks at G29, G30 and W11, and raises G31. Accepted as recommended, with a ceiling in the greenhouse (8.D, Colin's idea), growth after the first flower (13 B2) and blossom in spring prepared for another tree (6.C). Requests 0008 and 0009 to the front end.
 - A replay tells which flowers bore pods (`pods`) and which flowering each moment is in, for past plants too, so that the page can draw old flowers and pods in their places. Asked for by the front end in request 0006. No migration. Spec v1.1.14.
 - The sky at the gardener's place, for the page: clouds in three layers, wind, gusts, humidity and visibility from Open-Meteo, and the place's time zone (`environment.outdoors.sky` and `.timeZone`). No plant lives by them. ADR `docs/adr/0042-the-sky-at-the-place.md`, migration `0024_place_time_zone.sql`, applied to the real database 2026-12-31; the API won't work without it. Request 0007 asks the front end to draw it. Raises W18. Spec v1.1.13, Phase 2 spec v1.0.5, architecture v0.41.

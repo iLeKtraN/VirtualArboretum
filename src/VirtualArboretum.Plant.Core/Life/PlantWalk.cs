@@ -184,8 +184,14 @@ internal sealed class PlantWalk
         {
             _average = PlantState.Round(((_average * _stepsLived) + 1 - _stress) / (_stepsLived + 1));
             _stepsLived++;
+            if (StayUnder(conditions.HeadroomCentimetres, heightBefore))
+            {
+                _nodeSeconds = before.NodeSeconds;
+            }
+
             ChangeSizeShare(before);
-            StayUnder(conditions.HeadroomCentimetres, heightBefore);
+            StayUnder(conditions.HeadroomCentimetres, heightBefore); // it can also fill out with better care
+            TellOutgrowing(conditions.HeadroomCentimetres, heightBefore);
         }
 
         AsOf += StepGrid.Step;
@@ -538,22 +544,29 @@ internal sealed class PlantWalk
         _sizeShare = PlantState.Round(Math.Max(_life.SizeShareOf(_average), kept));
     }
 
-    // At the ceiling it gets no taller, and all else goes on. It never shrinks because of it (ADR 0043).
-    private void StayUnder(double? headroom, double heightBefore)
+    // At the ceiling it gets no taller, nor any new nodes after its first flowering, and all else goes on. It never shrinks because of it
+    // (ADR 0043). Returns whether it was held.
+    private bool StayUnder(double? headroom, double heightBefore)
+    {
+        var growth = new Growth(_age, _heightSeconds, _nodeSeconds);
+        var most = Math.Max(headroom ?? double.PositiveInfinity, heightBefore);
+        if (_life.Portrait.HeightCm(growth, _sizeShare, _sizeLoss) <= most)
+        {
+            return false;
+        }
+
+        _heightSeconds = _life.Portrait.HoldAt(most, growth, _sizeShare, _sizeLoss).HeightSeconds;
+        return true;
+    }
+
+    private void TellOutgrowing(double? headroom, double heightBefore)
     {
         if (headroom is not { } most || !IsAlive)
         {
             return;
         }
 
-        var growth = new Growth(_age, _heightSeconds, _nodeSeconds);
-        var height = _life.Portrait.HeightCm(growth, _sizeShare, _sizeLoss);
-        if (height > Math.Max(most, heightBefore))
-        {
-            height = Math.Max(most, heightBefore);
-            _heightSeconds = _life.Portrait.HoldAt(height, growth, _sizeShare, _sizeLoss).HeightSeconds;
-        }
-
+        var height = _life.Portrait.HeightCm(new Growth(_age, _heightSeconds, _nodeSeconds), _sizeShare, _sizeLoss);
         if (heightBefore < most * OutgrowingFrom && height >= most * OutgrowingFrom)
         {
             Emit(PlantEventKinds.Outgrowing, new JsonObject { ["height_cm"] = Math.Round(height, 1), ["ceiling_cm"] = most });

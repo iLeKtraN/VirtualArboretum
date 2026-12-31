@@ -6,6 +6,6 @@
     "warm_from": 10
   },
   "greenhouse": {
-    "ceiling_cm": 300
+    "ceiling_cm": 180
   }
 }
