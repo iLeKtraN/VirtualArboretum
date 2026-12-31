@@ -111,6 +111,17 @@ Open http://127.0.0.1:5181 and http://127.0.0.1:5182 in Chrome or Edge. One sign
 
 To see night at any time, run `document.documentElement.toggleAttribute('data-night')` in the browser's console. It lasts until the next refresh, at most a minute.
 
+### Preview pruning without the API
+
+FE.1 implements [request 0001](../../contract/requests/0001-pruned-heads.md). Run `npm run dev` in `web/` and open `/preview/`. Keep the same plant ID and let each picture settle before choosing the next sample.
+
+| Samples in order | What to check |
+| --- | --- |
+| Spent flowers → After pruning → Replacement buds | Six heads fall, leaving six short stubs. Heads 6–9 stay in place. Bud 10 is full size and bud 11 is still growing. |
+| Shrub with spent flowers → Shrub after pruning → Shrub replacement buds | Seven heads fall. Heads 7–21 stay in place. New buds extend beyond the regular tips. |
+
+Select the first sample again to check that the stubs disappear. With reduced motion on, the same heads disappear immediately. The picture description counts cut stalks separately. In replay the counts change together at the recorded moment of a cut.
+
 ## 4. Before asking for a review
 
 In `web/`:

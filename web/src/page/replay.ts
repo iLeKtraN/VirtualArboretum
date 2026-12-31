@@ -99,13 +99,17 @@ export class Replay {
     cancelAnimationFrame(this.frame);
     const isOver = this.time >= this.timeline.end;
     this.button.textContent = isOver ? 'Play again' : stillness.matches ? 'Next' : 'Play';
-    this.picture.describeAs(describe(this.timeline.looksAt(this.time).to));
+    this.picture.describeAs(describe(this.currentLooks()));
+  }
+
+  private currentLooks() {
+    const { from, to, share } = this.timeline.looksAt(this.time);
+    return between(from, to, share);
   }
 
   private show(time: number): void {
     this.time = Math.min(this.timeline.end, Math.max(this.timeline.start, time));
-    const { from, to, share } = this.timeline.looksAt(this.time);
-    this.picture.set(between(from, to, share), this.plantId);
+    this.picture.set(this.currentLooks(), this.plantId);
     this.date.textContent = this.timeline.dateAt(this.time);
     this.caption.textContent = this.timeline.captionAt(this.time);
     this.slider.value = String(Math.round((this.time - this.timeline.start) / hourMs));

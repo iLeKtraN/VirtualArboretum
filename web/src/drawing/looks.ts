@@ -42,7 +42,7 @@ export interface Flowers {
   spent: number;
   pods: number;
   /** Heads pruned in this flowering, the oldest ones. The oldest head left has this number, counted from 0. The API always sends it. */
-  pruned?: number;
+  pruned: number;
 }
 
 export interface Branch {
