@@ -1,4 +1,5 @@
 import { css, mix, rgb } from './colour';
+import { headSlots } from './heads';
 import type { Flowers, Looks, Part } from './looks';
 import {
   along, bud, clamp, flower, followStem, glowColour, leaf, n, Palette, place, pod, seedLeaf, stemOutline, thorns, type StemPoint,
@@ -10,6 +11,7 @@ export const pixels = (cm: number): number => (470 * cm) / (cm + 40);
 
 /** A plant with one green stem, such as every annual. */
 export class StemDrawing {
+  private readonly slots: (number | null)[];
   protected readonly size: number;
   /** Which side the mutated branch is on, also before there is one. */
   protected readonly branchSide: 1 | -1;
@@ -21,6 +23,7 @@ export class StemDrawing {
     protected readonly palette: Palette,
   ) {
     this.size = pixels(looks.heightCm);
+    this.slots = headSlots(looks.flowers);
     this.branchSide = vary('branch side') < 0 ? -1 : 1;
   }
 
@@ -131,7 +134,7 @@ export class StemDrawing {
     }
 
     // What the shoots have no room for stands around the top.
-    for (let i = 1 + 2 * shoots; i < flowers.buds; i++) {
+    for (let i = 1 + 2 * shoots; i < flowers.pruned + flowers.buds; i++) {
       const extra = i - 2 * shoots;
       const side = (extra % 2 === 0 ? -branchSide : branchSide) as 1 | -1;
       drawn += this.drawTwig(this.headAt(flowers, i), along(stem, 0.95 - 0.045 * extra), plant, side, this.size * 0.15, this.browningAt(1));
@@ -183,6 +186,9 @@ export class StemDrawing {
 
   /** A flower on a short stalk of its own. */
   protected drawTwig(head: Head, from: StemPoint, part: Part, side: 1 | -1, length: number, browning: number): string {
+    if (head.cut) {
+      return this.cutStalk(from, from.angle + side * 30, 0.68);
+    }
     if (head.size <= 0) {
       return '';
     }
@@ -206,7 +212,7 @@ export class StemDrawing {
     const { looks } = this;
     const top = stem.at(-1)!;
     const head = this.headAt(looks.flowers, 0);
-    if (head.size > 0) {
+    if (head.cut || head.size > 0) {
       return this.drawHead(head, top, looks.plant, 0.95);
     }
     if (looks.leafPairs === 0) {
@@ -217,47 +223,71 @@ export class StemDrawing {
     return this.drawLeaf('tip 1', top, looks.plant, length, 1, 60, browning) + this.drawLeaf('tip -1', top, looks.plant, length, -1, 60, browning);
   }
 
-  /** How far a flower head is, counted from the oldest. */
-  protected headAt({ buds, opened, spent, pods }: Flowers, index: number): Head {
+  // Slots and variation keep the original number. The counts start at the first surviving head.
+  protected headAt({ buds, opened, spent, pods, sites }: Flowers, number: number): Head {
+    const index = this.slots[number];
+    if (index === null) {
+      return { cut: true };
+    }
+    if (index === undefined) {
+      return { cut: false, number, onBranch: false, size: 0, open: 0, wilt: 0, pod: 0, turn: 0 };
+    }
     return {
+      number,
+      onBranch: false,
+      cut: false,
       size: clamp(buds - index),
       open: clamp(opened - index),
       wilt: clamp(spent - index),
-      pod: clamp(pods - index),
-      turn: 9 * this.vary(`head ${index}`),
+      pod: sites ? Number(sites.ordinary.includes(number)) : clamp(pods - index),
+      turn: 9 * this.vary(`head ${number}`),
     };
   }
 
   // The flowers on the mutated branch are its own and come on top of the plant's, at the plant's pace.
   protected branchHead(size: number, place: 0 | 1): Head {
-    const { buds, opened, spent, pods } = this.looks.flowers;
+    const { buds, opened, spent, pods, sites } = this.looks.flowers;
     const grown = clamp((size - 0.25 - 0.2 * place) * 3);
     const share = (count: number, of: number) => (of > 0 ? clamp((count / of) * 2 - place) : 0);
     return {
+      number: place,
+      onBranch: true,
+      cut: false,
       size: buds > 0 ? grown : 0,
       open: opened > 0 ? clamp((size - 0.45 - 0.2 * place) * 4) : 0,
       wilt: share(spent, opened),
-      pod: share(pods, opened),
+      pod: sites ? Number(sites.branch.includes(place)) : share(pods, opened),
       turn: 9 * this.vary(`branch head ${place}`),
     };
   }
 
+  private cutStalk(at: StemPoint, angle: number, scale: number): string {
+    const { palette } = this;
+    return place(at.x, at.y, angle, `<g transform="scale(${n(scale)})" stroke="${palette.ink(0.6)}" stroke-width=".7">`
+      + `<path d="M-1 2L8 1.3V-1.3L-1 -2Z" fill="${palette.stem(0.5)}"/>`
+      + `<ellipse cx="8" rx=".9" ry="1.4" fill="${palette.lit(rgb('#e4cba2'))}"/></g>`, ' class="cut-stalk"');
+  }
+
   protected drawHead(head: Head, at: StemPoint, part: Part, scale: number): string {
+    if (head.cut) {
+      return this.cutStalk(at, at.angle, scale);
+    }
     if (head.size <= 0) {
       return '';
     }
     const { palette } = this;
     const browning = this.browningAt(1);
     const upright = at.angle + 90;
+    const identity = head.onBranch ? ` data-branch-head="${head.number}"` : ` data-head="${head.number}"`;
     if (head.pod > 0.5) {
-      return place(at.x, at.y, upright, pod(palette, 10 * scale * (0.5 + 0.5 * head.pod), browning), ' class="head"');
+      return place(at.x, at.y, upright, pod(palette, 10 * scale * (0.5 + 0.5 * head.pod), browning), ` class="head"${identity} data-pod="true"`);
     }
     if (head.open <= 0) {
-      return place(at.x, at.y, upright, bud(palette, part, 8.5 * scale * (0.35 + 0.65 * head.size), browning), ' class="head"');
+      return place(at.x, at.y, upright, bud(palette, part, 8.5 * scale * (0.35 + 0.65 * head.size), browning), ` class="head"${identity}`);
     }
     const wilt = Math.max(head.wilt, browning, head.pod > 0 ? 0.8 : 0);
     const radius = 27 * scale * (0.4 + 0.6 * head.open) * (1 - 0.3 * wilt) * (1 - head.pod);
-    return place(at.x, at.y, upright * 0.6 + head.turn, `<g transform="scale(1 .84)">${flower(palette, part, radius, wilt)}</g>`, ` class="head${wilt > 0.5 ? ' spent' : ''}"`);
+    return place(at.x, at.y, upright * 0.6 + head.turn, `<g transform="scale(1 .84)">${flower(palette, part, radius, wilt)}</g>`, ` class="head${wilt > 0.5 ? ' spent' : ''}"${identity}`);
   }
 
   protected drawScent(at: StemPoint, strength: number): string {
@@ -272,12 +302,15 @@ export class StemDrawing {
   }
 }
 
-/** Each from 0 to 1. */
-export interface Head {
+export type Head = { cut: true } | {
+  /** The mutated branch has its own heads, outside the pruning count. */
+  onBranch: boolean;
+  number: number;
+  cut: false;
   size: number;
   open: number;
   wilt: number;
   pod: number;
   /** In degrees. */
   turn: number;
-}
+};

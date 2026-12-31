@@ -111,6 +111,25 @@ Open http://127.0.0.1:5181 and http://127.0.0.1:5182 in Chrome or Edge. One sign
 
 To see night at any time, run `document.documentElement.toggleAttribute('data-night')` in the browser's console. It lasts until the next refresh, at most a minute.
 
+### Preview pruning without the API
+
+FE.1 implements [request 0001](../../contract/requests/0001-pruned-heads.md). Run `npm run dev` in `web/` and open `/preview/`. Keep the same plant ID and let each picture settle before choosing the next sample.
+
+| Samples in order | What to check |
+| --- | --- |
+| Spent flowers → After pruning → Replacement buds | Six heads fall, leaving six short stubs. Heads 6–9 stay in place. Bud 10 is full size and bud 11 is still growing. |
+| Shrub with spent flowers → Shrub after pruning → Shrub replacement buds | Seven heads fall. Heads 7–21 stay in place. New buds extend beyond the regular tips. |
+
+Select the first sample again to check that the stubs disappear. With reduced motion on, the same heads disappear immediately. The picture description counts cut stalks separately. In replay the counts change together at the recorded moment of a cut.
+
+### FE.1a — pruning around pods
+
+In `/preview/`, choose **Pods on 0 and 2 → After cutting 1 and 3 → Head 5 growing**. Repeat with the shrub samples. Only heads 1 and 3 should fall. The pods stay on 0 and 2, flower 4 stays in place and head 5 emerges at 40% growth. With reduced motion the same cuts happen immediately.
+
+**API sample · pod on 8** uses [the service's example](../../contract/samples/plant.ts). Check for seven stubs, flower 7, a pod on 8 and emerging head 9. The aggregate pod count is still zero in this example.
+
+The garden and plant view use the current flowering's assigned pods. Branch pods have their own numbering. Earlier and unassigned pods remain in the list. Replay and Journal pictures use the [replay assignments](../../contract/samples/replay-pods.ts) for each flowering from the recorded pollination time. Selecting a flower for pollen is separate work.
+
 ## 4. Before asking for a review
 
 In `web/`:

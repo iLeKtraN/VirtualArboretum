@@ -1,6 +1,6 @@
 # 0001. Give each flower head its number after pruning
 
-From: back end · Date: 2026-12-31 · Status: Agreed
+From: back end · Date: 2026-12-31 · Status: Delivered
 
 ## What it is for
 

@@ -1,5 +1,6 @@
 import './picture.css';
 import { describe } from './describe';
+import { headSlots } from './heads';
 import type { Looks } from './looks';
 import { drawPlant, height, width } from './plant';
 import { drawWeather, showsFrost, type Weather } from './weather';
@@ -35,7 +36,10 @@ export class PlantPicture {
     const night = looks.isDaylight ? 0 : 1;
     const isSameWeather = drawWeather(this.weather, night) === drawWeather(weather, night);
     this.weather = weather;
-    if (before?.id !== id || this.stillness.matches || document.hidden) {
+    if (before?.id !== id || this.stillness.matches || document.hidden
+      || looks.flowers.sites?.flowering !== before.looks.flowers.sites?.flowering
+      || looks.flowers.pruned < before.looks.flowers.pruned) {
+      this.element.querySelector('.falling')?.remove();
       this.draw(looks, id, night);
       return;
     }
@@ -47,6 +51,10 @@ export class PlantPicture {
     }
 
     this.dropCutParts(before.looks, looks);
+    if (looks.flowers.pruned !== before.looks.flowers.pruned) {
+      this.draw(looks, id, night);
+      return;
+    }
     const start = performance.now();
     const step = (now: number) => {
       const passed = Math.min(1, Math.max(0, (now - start) / changeMs));
@@ -63,6 +71,8 @@ export class PlantPicture {
 
   /** Draws one picture of a replay. What it shows is told by `describeAs`, once it stands still. */
   set(looks: Looks, id: string): void {
+    cancelAnimationFrame(this.frame);
+    this.element.querySelector('.falling')?.remove();
     this.weather = null; // a replay is of the plant alone
     this.draw(looks, id, looks.isDaylight ? 0 : 1);
   }
@@ -95,8 +105,12 @@ export class PlantPicture {
 
   // Pruned parts are gone from the next drawing, so copies of them do the falling.
   private dropCutParts(before: Looks, after: Looks): void {
+    const slots = after.flowers.pruned > before.flowers.pruned ? headSlots(after.flowers) : null;
+    const cut = slots
+      ? [...this.element.querySelectorAll<SVGGElement>('.head[data-head]')].filter((head) =>
+        slots[Number(head.dataset.head)] === null) : [];
     const parts = [
-      ...(before.flowers.spent - after.flowers.spent >= 1 ? this.element.querySelectorAll('.spent') : []),
+      ...cut,
       ...(before.browning - after.browning >= 0.1 ? this.element.querySelectorAll('.leaf.brown') : []),
       ...(before.branch?.part && after.branch?.part === null ? this.element.querySelectorAll('.branch') : []),
     ];
@@ -112,6 +126,7 @@ export class PlantPicture {
       const holder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       holder.style.setProperty('--drop', `${Math.max(20, 455 - at.f)}px`);
       const copy = part.cloneNode(true) as SVGGElement;
+      copy.removeAttribute('data-head');
       copy.setAttribute('transform', `matrix(${at.a} ${at.b} ${at.c} ${at.d} ${at.e} ${at.f})`);
       holder.append(copy);
       falling.append(holder);
@@ -125,14 +140,30 @@ export class PlantPicture {
   }
 }
 
-/** Numbers move part of the way. Everything else is as it will be. */
-export function between<T>(from: T, to: T, share: number): T {
+/** A cut or a new flowering changes the starting number and all its counts together. */
+export function between(from: Looks, to: Looks, share: number): Looks {
+  if (share <= 0) return from;
+  if (share >= 1) return to;
+  const frame = interpolate(from, to, share);
+  if (from.flowers.pruned !== to.flowers.pruned || from.flowers.sites?.flowering !== to.flowers.sites?.flowering) {
+    frame.flowers = from.flowers;
+  } else if (from.flowers.sites) {
+    frame.flowers.sites = from.flowers.sites;
+  }
+  return frame;
+}
+
+function interpolate<T>(from: T, to: T, share: number): T {
+  // Head numbers are identifiers, never values partway between two observations.
+  if (Array.isArray(to)) {
+    return to;
+  }
   if (typeof from === 'number' && typeof to === 'number') {
     return (from + (to - from) * share) as T;
   }
   if (from !== null && to !== null && typeof from === 'object' && typeof to === 'object') {
     const old = from as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(to).map(([key, value]) => [key, between(old[key], value, share)])) as T;
+    return Object.fromEntries(Object.entries(to).map(([key, value]) => [key, interpolate(old[key], value, share)])) as T;
   }
   return to;
 }

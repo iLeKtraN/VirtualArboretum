@@ -70,7 +70,7 @@ export class BushDrawing extends StemDrawing {
 
     const top = stem.at(-1)!;
     const tip = this.headAt(looks.flowers, headNumber(index, 0));
-    if (tip.size > 0) {
+    if (tip.cut || tip.size > 0) {
       drawn += this.drawHead(tip, top, looks.plant, 0.56);
     } else if (looks.leafPairs > 0) {
       drawn += this.drawPairAt(`${name} tip`, top, looks.plant, 0.6 * grown, 1, 48);
@@ -162,7 +162,7 @@ export class BushDrawing extends StemDrawing {
     const { looks } = this;
     const room = Math.max(firstStems, Math.min(stems.length, Math.ceil(this.bush.stems))) * headsPerStem;
     let drawn = '';
-    for (let number = room + index; index < firstStems && number < looks.flowers.buds; number += firstStems) {
+    for (let number = room + index; index < firstStems && number < looks.flowers.pruned + looks.flowers.buds; number += firstStems) {
       const row = Math.floor((number - room) / firstStems);
       drawn += this.drawTwig(this.headAt(looks.flowers, number), along(stem, 0.9 - 0.09 * row), looks.plant, row % 2 === 0 ? 1 : -1, 22, this.browningAt(1));
     }

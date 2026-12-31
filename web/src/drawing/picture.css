@@ -92,6 +92,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .picture .falling {
+    display: none;
+  }
+
   /* Important, because the rules above are more specific. */
   .picture * {
     animation: none !important;

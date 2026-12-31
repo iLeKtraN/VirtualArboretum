@@ -6,6 +6,7 @@ import { askName, askSeeds, confirmClear, confirmCut, confirmTakeOut } from './d
 import { resultsSince } from './guesses';
 import { go, make, moveTo, setText, setTitle, type View } from './html';
 import { kindOf } from './kind';
+import { liveLooks } from './liveLooks';
 import { noteLook, type LookedBefore } from './lastLook';
 import { More, weatherCredits } from './more';
 import { podsPart, unopened } from './pods';
@@ -96,8 +97,9 @@ export class PlantView implements View {
 
     const place = document.activeElement;
     const now = new Date();
-    this.picture.show(plant.looks, plant.id, plant.weather);
-    this.pictureWords.textContent = describe(plant.looks, plant.weather);
+    const looks = liveLooks(plant);
+    this.picture.show(looks, plant.id, plant.weather);
+    this.pictureWords.textContent = describe(looks, plant.weather);
     this.isDark = !plant.looks.isDaylight;
     document.documentElement.toggleAttribute('data-night', this.isDark);
     this.name.textContent = labelOf(plant);

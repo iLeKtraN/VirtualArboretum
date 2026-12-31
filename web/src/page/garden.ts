@@ -2,6 +2,7 @@ import { drawPlace, placeFrame } from '../drawing/garden';
 import { drawWeather, showsRain } from '../drawing/weather';
 import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type Garden, type Plant, type Spot } from './api';
 import { go, make, once, setText, type View } from './html';
+import { liveLooks } from './liveLooks';
 import { More, weatherCredits } from './more';
 import { describeCall, describeCareForAll, describeWeather, labelOf, notIdentified, spots, stages } from './words';
 
@@ -163,7 +164,7 @@ class Bed {
   }
 
   show({ plants, hasPlace }: Garden, fill: (number: number, plant: Plant | null) => Place): void {
-    const here = plants.filter(({ spot }) => spot === this.spot);
+    const here = plants.filter(({ spot }) => spot === this.spot).map((plant) => ({ ...plant, looks: liveLooks(plant) }));
     const weather = here.find((plant) => plant.weather !== null)?.weather ?? null;
     setText(this.weather, weather === null ? '' : describeWeather(weather));
     this.credits.replaceChildren(weather === null ? '' : weatherCredits(weather.isReal));

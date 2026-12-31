@@ -1,6 +1,7 @@
 import { describe } from '../drawing/describe';
 import { between, PlantPicture } from '../drawing/picture';
-import { api, type HistoryLine, type Journal, type Moment } from './api';
+import { api, type HistoryLine, type Journal, type ReplayedLife } from './api';
+import { replayMoments } from './liveLooks';
 import { make } from './html';
 import { Timeline } from './timeline';
 
@@ -99,13 +100,17 @@ export class Replay {
     cancelAnimationFrame(this.frame);
     const isOver = this.time >= this.timeline.end;
     this.button.textContent = isOver ? 'Play again' : stillness.matches ? 'Next' : 'Play';
-    this.picture.describeAs(describe(this.timeline.looksAt(this.time).to));
+    this.picture.describeAs(describe(this.currentLooks()));
+  }
+
+  private currentLooks() {
+    const { from, to, share } = this.timeline.looksAt(this.time);
+    return between(from, to, share);
   }
 
   private show(time: number): void {
     this.time = Math.min(this.timeline.end, Math.max(this.timeline.start, time));
-    const { from, to, share } = this.timeline.looksAt(this.time);
-    this.picture.set(between(from, to, share), this.plantId);
+    this.picture.set(this.currentLooks(), this.plantId);
     this.date.textContent = this.timeline.dateAt(this.time);
     this.caption.textContent = this.timeline.captionAt(this.time);
     this.slider.value = String(Math.round((this.time - this.timeline.start) / hourMs));
@@ -119,8 +124,8 @@ export interface Life {
 }
 
 /** Null while the plant has nothing to show yet. */
-export const lifeOf = ({ moments, isExact }: { moments: Moment[]; isExact: boolean }, history: readonly HistoryLine[]): Life | null =>
-  moments.length < 2 ? null : { timeline: new Timeline(moments, history), isExact };
+export const lifeOf = (life: ReplayedLife, history: readonly HistoryLine[]): Life | null =>
+  life.moments.length < 2 ? null : { timeline: new Timeline(replayMoments(life), history), isExact: life.isExact };
 
 export async function loadLife(plantId: string): Promise<(Life & { journal: Journal }) | null> {
   const [replay, journal] = await Promise.all([api.getReplay(plantId), api.getJournal(plantId)]);

@@ -72,7 +72,7 @@ group('the drawing', () => {
 
 function growing(share: number): Looks {
   return {
-    ...bloom, heightCm: 1 + 64 * share, leafPairs: 6.5 * share, sideShoots: 0, flowers: { buds: 0, opened: 0, spent: 0, pods: 0 },
+    ...bloom, heightCm: 1 + 64 * share, leafPairs: 6.5 * share, sideShoots: 0, flowers: { pruned: 0, buds: 0, opened: 0, spent: 0, pods: 0 },
   };
 }
 

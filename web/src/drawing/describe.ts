@@ -1,4 +1,5 @@
 import type { Bush, Looks, Mimicry, Part } from './looks';
+import { headSlots } from './heads';
 import { showsFrost, showsRain, type Weather } from './weather';
 
 const numbers = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -25,8 +26,13 @@ function describePlant(looks: Looks): string {
   }
 
   const { flowers, plant } = looks;
-  const pods = Math.round(flowers.pods);
-  const spent = Math.max(0, Math.round(flowers.spent) - pods);
+  const pods = flowers.sites?.ordinary.length ?? Math.round(flowers.pods);
+  const slots = headSlots(flowers);
+  const spentWithPods = flowers.sites?.ordinary.filter((number) => {
+    const index = slots[number];
+    return index !== null && index !== undefined && index < Math.round(flowers.spent);
+  }).length ?? pods;
+  const spent = Math.max(0, Math.round(flowers.spent) - spentWithPods);
   const open = Math.max(0, Math.floor(flowers.opened) - pods - spent);
   const buds = Math.max(0, Math.floor(flowers.buds) - Math.floor(flowers.opened));
   const pairs = Math.max(0, Math.ceil(looks.leafPairs) - Math.round(looks.fallenLeafPairs));
@@ -44,6 +50,7 @@ function describePlant(looks: Looks): string {
   add(open, `${flowerWords(plant)} flower`);
   add(spent, 'spent flower');
   add(pods, 'seed pod');
+  add(flowers.pruned, 'cut flower stalk');
   if (plant.hasGlands && !plant.hasStickyTraps && pairs > 0 && hasLeaves(looks)) {
     parts.push('glands on its leaves');
   }
@@ -93,6 +100,7 @@ function describeBranch(looks: Looks): string {
   const inLeaf = hasLeaves(looks);
   const common = hiddenTraits(plant, inFlower, inLeaf);
   const differences = [
+    flowers.sites?.branch.length && count(flowers.sites.branch.length, 'seed pod'),
     inFlower && flowerWords(part) !== flowerWords(plant) && `${flowerWords(part)} flowers`,
     inLeaf && part.leafForm !== plant.leafForm && `${part.leafForm} leaves`,
     inLeaf && !part.hasStickyTraps && part.hasGlands && !plant.hasGlands && 'glands on its leaves',
