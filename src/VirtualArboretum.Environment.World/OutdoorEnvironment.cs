@@ -21,6 +21,7 @@ public sealed class OutdoorEnvironment : IEnvironment
     private readonly OutdoorRules _rules;
     private readonly IReadOnlyDictionary<DateTimeOffset, WeatherHour> _known;
     private readonly IReadOnlyDictionary<DateTimeOffset, WeatherHour>? _forecast;
+    private readonly IReadOnlyDictionary<DateTimeOffset, SkyHour>? _sky;
     private readonly MadeUpWeather _madeUp;
     private readonly ConcurrentDictionary<DateOnly, decimal> _dayMeans = [];
     private readonly ConcurrentDictionary<DateOnly, double> _tenDays = [];
@@ -38,7 +39,7 @@ public sealed class OutdoorEnvironment : IEnvironment
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(known);
         (_place, _climate, _rules, _known) = (place, climate, rules, known);
-        _forecast = forecast?.Hours;
+        (_forecast, _sky) = (forecast?.Weather.Hours, forecast?.Weather.Sky);
         _madeUp = new MadeUpWeather(place, climate);
     }
 
@@ -62,6 +63,9 @@ public sealed class OutdoorEnvironment : IEnvironment
             : _forecast is not null && _forecast.TryGetValue(hour, out var coming) ? coming
             : _madeUp.At(hour);
     }
+
+    /// <summary>The sky in the hour an instant falls in, or null if the forecast doesn't know it. Only for the eye (ADR 0042).</summary>
+    public SkyHour? SkyAt(DateTimeOffset worldTime) => _sky?.GetValueOrDefault(StepGrid.AtOrBefore(worldTime));
 
     /// <inheritdoc />
     public EnvironmentSnapshot Sample(DateTimeOffset worldTime)

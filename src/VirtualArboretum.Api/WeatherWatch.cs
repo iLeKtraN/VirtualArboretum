@@ -13,6 +13,7 @@ internal sealed partial class WeatherWatch(
 {
     private static readonly TimeSpan FreshFor = TimeSpan.FromHours(6);
     private static readonly TimeSpan TryAgainAfter = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan AskTimeZonesAgainAfter = TimeSpan.FromHours(1);
 
     // A computer that has just started may not be online yet, and hours it was off for would be made up at the first look.
     private static readonly TimeSpan PauseAtStart = TimeSpan.FromSeconds(10);
@@ -20,6 +21,7 @@ internal sealed partial class WeatherWatch(
 
     private readonly SemaphoreSlim _oneAtATime = new(1);
     private DateTimeOffset _failedAt = DateTimeOffset.MinValue;
+    private DateTimeOffset _timeZonesFailedAt = DateTimeOffset.MinValue;
 
     /// <summary>Gets the weather before anything looks at a plant, and gives up after less than a minute.</summary>
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -68,6 +70,7 @@ internal sealed partial class WeatherWatch(
             needed = needed.ToDictionary(place => place.Key, place => place.Value - OutdoorEnvironment.ColdBehind);
             if (!needed.Any(place => IsMissing(place.Key, place.Value, now)))
             {
+                await LearnTimeZonesAsync(now, cancellationToken);
                 return true;
             }
 
@@ -77,6 +80,7 @@ internal sealed partial class WeatherWatch(
             }
 
             await AskAsync(needed, now, cancellationToken);
+            await LearnTimeZonesAsync(now, cancellationToken);
             return true;
         }
         catch (WeatherUnavailableException problem)
@@ -106,6 +110,28 @@ internal sealed partial class WeatherWatch(
         }
     }
 
+    // Once for each hexagon, for the clock on the page (ADR 0042). Nothing waits for it.
+    private async Task LearnTimeZonesAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (now - _timeZonesFailedAt < AskTimeZonesAgainAfter || await places.ListWithoutTimeZoneAsync(cancellationToken) is not { Count: > 0 } hexagons)
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (var (hexagon, timeZone) in hexagons.Zip(await service.AskTimeZonesAsync(hexagons, cancellationToken)))
+            {
+                await places.SetTimeZoneAsync(hexagon, timeZone, cancellationToken);
+            }
+        }
+        catch (WeatherUnavailableException problem)
+        {
+            _timeZonesFailedAt = now;
+            LogNoTimeZones(problem.Message); // never the place
+        }
+    }
+
     private static DateTimeOffset Reachable(DateTimeOffset from, DateTimeOffset now)
     {
         var furthest = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero).AddDays(-OpenMeteo.MostPastDays);
@@ -114,4 +140,7 @@ internal sealed partial class WeatherWatch(
 
     [LoggerMessage(LogLevel.Warning, "No new weather: {Problem} What is missing is made up.")]
     private partial void LogNoWeather(string problem);
+
+    [LoggerMessage(LogLevel.Warning, "No time zone for a new place yet: {Problem}")]
+    private partial void LogNoTimeZones(string problem);
 }

@@ -455,6 +455,11 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal((false, true), ((bool)world["outdoors"]!["isDaylight"]!, (bool)world["greenhouse"]!["isDaylight"]!)); // 1:20 in Phoenix, 8:20 in UTC
         Assert.Equal(_clock.Now, (DateTimeOffset)world["worldTime"]!);
 
+        // Only for the eye (ADR 0042).
+        var sky = world["outdoors"]!["sky"]!;
+        Assert.Equal((0.7, 0.65, 3.2, 225, 7.5, 24140), ((double)sky["cloudCover"]!, (double)sky["cloudCoverHigh"]!, (double)sky["windMetresPerSecond"]!, (double)sky["windFromDegrees"]!, (double)sky["gustMetresPerSecond"]!, (double)sky["visibilityMetres"]!));
+        Assert.Equal("America/Phoenix", (string)world["outdoors"]!["timeZone"]!);
+
         plant = (await MoveAsync(new { spot = "outdoors" }))["plant"]!;
         Assert.Equal((8.4, 0, true), ((double)plant["weather"]!["temperature"]!, (double)plant["weather"]!["rainMillimetres"]!, (bool)plant["weather"]!["isReal"]!));
         Assert.Single(_weather.Asked);
@@ -462,6 +467,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         _clock.Now += TimeSpan.FromHours(5);
         Assert.True(await watch.RefreshAsync(Token));
         Assert.Single(_weather.Asked);
+        Assert.Equal(1, _weather.AskedForTimeZones); // once for good
 
         // Down from here on: asked again every 10 minutes at most, and the last forecast goes on counting.
         (_weather.IsDown, _weather.Temperature) = (true, 12);
@@ -476,6 +482,38 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         _clock.Now += TimeSpan.FromMinutes(5);
         Assert.True(await watch.RefreshAsync(Token));
         Assert.Equal(12, (double)(await LookAsync())!["weather"]!["temperature"]!);
+    }
+
+    [Fact]
+    public async Task WithoutTheWeatherServiceTheSkyIsUnknown()
+    {
+        await SignInAsync(_page, Password);
+        var watch = _program.Services.GetRequiredService<WeatherWatch>();
+        var (oslo, climate) = Places.Oslo;
+        await new PlaceStore(database.ConnectionString).AddClimateAsync(oslo, climate, Token);
+        await _page.PutAsJsonAsync("/api/place", new { hexagon = oslo.Code }, Token);
+        var outdoors = await OutdoorsAsync();
+        Assert.False((bool)outdoors["weather"]!["isReal"]!);
+        Assert.True(outdoors.ContainsKey("sky") && outdoors.ContainsKey("timeZone"));
+        Assert.Equal((null, null), (outdoors["sky"], outdoors["timeZone"]));
+
+        // An odd time zone holds up nothing, and is asked for again after an hour.
+        (_weather.IsDown, _weather.TimeZone) = (false, "Not a zone");
+        _clock.Now += TimeSpan.FromMinutes(10);
+        Assert.True(await watch.RefreshAsync(Token));
+        outdoors = await OutdoorsAsync();
+        Assert.NotNull(outdoors["sky"]);
+        Assert.Null(outdoors["timeZone"]);
+
+        _weather.TimeZone = "Europe/Oslo";
+        _clock.Now += TimeSpan.FromMinutes(59);
+        Assert.True(await watch.RefreshAsync(Token));
+        Assert.Null((await OutdoorsAsync())["timeZone"]);
+        _clock.Now += TimeSpan.FromMinutes(1);
+        Assert.True(await watch.RefreshAsync(Token));
+        Assert.Equal("Europe/Oslo", (string)(await OutdoorsAsync())["timeZone"]!);
+
+        async Task<JsonObject> OutdoorsAsync() => (await GetAsync("/api/garden"))["environment"]!["outdoors"]!.AsObject();
     }
 
     [Fact]
