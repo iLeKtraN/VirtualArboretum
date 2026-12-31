@@ -2,7 +2,8 @@ import { expect, test } from 'vitest';
 import { examples } from '../../../contract/plant-language-examples.json';
 import { discovered } from '../../../contract/samples/plant';
 import { samples } from '../../preview/samples';
-import { liveLooks } from '../page/liveLooks';
+import { twoFlowerings } from '../../../contract/samples/replay-pods';
+import { liveLooks, replayMoments } from '../page/liveLooks';
 import { describe } from './describe';
 import { drawPlace } from './garden';
 import { headSlots } from './heads';
@@ -50,6 +51,19 @@ test.each(['Yellow branch', 'Shrub with a red branch'])('%s keeps ordinary and b
   expect(svg).toContain('data-branch-head="0" data-pod="true"');
   expect(svg).toContain('data-head="2" data-pod="true"');
   expect(describe(looks)).toContain('one spent flower');
+});
+
+test('replay protects the right pods in each flowering, only from pollination onwards', () => {
+  const moments = replayMoments(twoFlowerings);
+  const cuts = moments.filter((moment) => moment.looks.flowers.pruned === 2);
+  expect(cuts.map((moment) => moment.flowering)).toEqual([1, 1, 2, 2]);
+  for (const { looks } of cuts) {
+    expect(looks.flowers.sites?.ordinary).toEqual([0, 2]);
+    expect(headSlots(looks.flowers).slice(0, 5)).toEqual([0, null, 1, null, 2]);
+  }
+  const [early, later] = replayMoments({ ...twoFlowerings, pods: [{ ...twoFlowerings.pods[0]!, pollinatedAt: moments[1]!.at }] });
+  expect(between(early!.looks, later!.looks, 0.99).flowers.sites?.ordinary).toEqual([]);
+  expect(later!.looks.flowers.sites?.ordinary).toEqual([0]);
 });
 
 test('repeated cuts skip protected heads and the next flowering reuses numbers', () => {

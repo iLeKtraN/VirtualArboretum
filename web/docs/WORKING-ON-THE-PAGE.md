@@ -128,7 +128,7 @@ In `/preview/`, choose **Pods on 0 and 2 → After cutting 1 and 3 → Head 5 gr
 
 **API sample · pod on 8** uses [the service's example](../../contract/samples/plant.ts). Check for seven stubs, flower 7, a pod on 8 and emerging head 9. The aggregate pod count is still zero in this example.
 
-The garden and plant view use the current flowering's assigned pods. Branch pods have their own numbering. Earlier and unassigned pods remain in the list. Replay and Journal pictures still use aggregate counts pending [the replay clarification in 0006](../../contract/requests/0006-tap-one-flower.md#replay-clarification-for-the-back-end). Selecting a flower for pollen is separate work.
+The garden and plant view use the current flowering's assigned pods. Branch pods have their own numbering. Earlier and unassigned pods remain in the list. Replay and Journal pictures use the [replay assignments](../../contract/samples/replay-pods.ts) for each flowering from the recorded pollination time. Selecting a flower for pollen is separate work.
 
 ## 4. Before asking for a review
 

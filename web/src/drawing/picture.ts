@@ -147,6 +147,8 @@ export function between(from: Looks, to: Looks, share: number): Looks {
   const frame = interpolate(from, to, share);
   if (from.flowers.pruned !== to.flowers.pruned || from.flowers.sites?.flowering !== to.flowers.sites?.flowering) {
     frame.flowers = from.flowers;
+  } else if (from.flowers.sites) {
+    frame.flowers.sites = from.flowers.sites;
   }
   return frame;
 }

@@ -1,6 +1,7 @@
 import { describe } from '../drawing/describe';
 import { between, PlantPicture } from '../drawing/picture';
-import { api, type HistoryLine, type Journal, type Moment } from './api';
+import { api, type HistoryLine, type Journal, type ReplayedLife } from './api';
+import { replayMoments } from './liveLooks';
 import { make } from './html';
 import { Timeline } from './timeline';
 
@@ -123,8 +124,8 @@ export interface Life {
 }
 
 /** Null while the plant has nothing to show yet. */
-export const lifeOf = ({ moments, isExact }: { moments: Moment[]; isExact: boolean }, history: readonly HistoryLine[]): Life | null =>
-  moments.length < 2 ? null : { timeline: new Timeline(moments, history), isExact };
+export const lifeOf = (life: ReplayedLife, history: readonly HistoryLine[]): Life | null =>
+  life.moments.length < 2 ? null : { timeline: new Timeline(replayMoments(life), history), isExact: life.isExact };
 
 export async function loadLife(plantId: string): Promise<(Life & { journal: Journal }) | null> {
   const [replay, journal] = await Promise.all([api.getReplay(plantId), api.getJournal(plantId)]);
