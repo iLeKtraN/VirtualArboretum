@@ -7,6 +7,7 @@
     { "founder": "annual-05", "latin_name": "Horanthus aestivalis", "season": "summer" },
     { "founder": "annual-06", "latin_name": "Horanthus autumnalis", "season": "autumn" },
     { "founder": "annual-07", "latin_name": "Horanthus hiemalis", "season": "winter" },
-    { "founder": "shrub-01", "latin_name": "Hibernanthus candidus", "season": null, "sapling_season": "spring" }
+    { "founder": "shrub-01", "latin_name": "Hibernanthus candidus", "season": null, "sapling_season": "spring" },
+    { "founder": "goldenbough-01", "latin_name": "Hibernanthus aureus", "season": null, "sapling_season": "autumn" }
   ]
 }

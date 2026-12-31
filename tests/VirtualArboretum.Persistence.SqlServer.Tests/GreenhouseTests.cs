@@ -56,9 +56,8 @@ public class GreenhouseTests(TestDatabase database)
     public async Task APlantThatGrowsOnIsSavedWithItsGrowth()
     {
         _world = TestDatabase.World;
-        await database.AddFounderAsync("grows-on", TestTree.Genome);
         var gardener = await database.AddGardenerAsync();
-        var plant = await PlantAsync(gardener, Spot.Greenhouse, "grows-on");
+        var plant = await PlantAsync(gardener, Spot.Greenhouse, "goldenbough-01");
         await LiveAsync(gardener, days: 420);
 
         var visit = (await Store.CatchUpAsync(plant, Token))!;

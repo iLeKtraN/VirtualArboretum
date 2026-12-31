@@ -442,6 +442,68 @@ export const shelf = [
       "comesOn": null,
       "leavesAfter": "2027-05-31"
     }
+  },
+  {
+    "code": "goldenbough-01",
+    "name": "Goldenbough",
+    "latinName": "Hibernanthus aureus",
+    "packet": {
+      "looks": {
+        "heightCm": 320,
+        "leafPairs": 12,
+        "fallenLeafPairs": 0,
+        "sideShoots": 7.2,
+        "flowers": {
+          "buds": 48,
+          "opened": 48,
+          "spent": 0,
+          "pods": 0,
+          "pruned": 0
+        },
+        "droop": 0,
+        "browning": 0,
+        "isDaylight": true,
+        "plant": {
+          "leafForm": "flat",
+          "hasGlands": false,
+          "hairs": 0.1,
+          "flowerColour": "yellow",
+          "petalForm": "single",
+          "hasStickyTraps": false,
+          "glow": null,
+          "mimicry": null,
+          "closingSpeed": null,
+          "scent": null,
+          "moodHue": null,
+          "thornLength": null,
+          "frostPattern": null,
+          "iridescence": null,
+          "moonBloom": null,
+          "sapHue": null,
+          "followsSun": false,
+          "podSound": null,
+          "stemHabit": null
+        },
+        "branch": null,
+        "bush": {
+          "stems": 1,
+          "leafSize": 1,
+          "autumn": 0,
+          "isAsleep": false
+        }
+      },
+      "lifeDays": 3533.3
+    },
+    "season": null,
+    "isOnShelf": true,
+    "comesOn": null,
+    "leavesAfter": null,
+    "isTaken": false,
+    "inDrawer": 0,
+    "sapling": {
+      "comesOn": "2027-09-01",
+      "leavesAfter": null
+    }
   }
 ] satisfies Seed[];
 

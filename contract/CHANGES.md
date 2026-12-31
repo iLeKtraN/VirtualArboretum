@@ -4,6 +4,7 @@ Newest first. **Goes** means that a field is still sent, but will be removed onc
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | **New on the shelf:** the first tree, `goldenbough-01`, in `samples/seeds.ts` and now with its Latin name in `samples/tree.ts`. Its sapling comes in autumn, so `sapling.comesOn` isn't always in spring any more. No field changes. Request 0011 asks for new words |
 | 2026-12-31 | **New samples:** `samples/tree.ts`, the first tree as it gets the notice that it outgrows the greenhouse, and in flower at 180 cm. It is on nobody's shelf yet: that waits until the page draws from `dna` and you have looked at it (ADR 0043). Nothing changes in the API |
 | 2026-12-31 | **Changed:** two sentences of the plant language (request 0008): a plant can have fewer than `N` nodes at its first buds, and `state.nodes` and `heightCm` stand still during each later flowering. No formula and no field changes, and the version stays 1. **New examples:** a tree at three ages with a mutated branch. No plant there is grows so yet |
 | 2026-12-31 | **New:** `environment.greenhouse.ceilingCm`, how tall a plant can get in the greenhouse: 180 (request 0009). One of exactly that height fits. **New notice and event:** `outgrowing`, once a plant reaches five sixths of it; the event's `detail` has `height_cm` and `ceiling_cm`. **Changed:** a move into the greenhouse, also in exchange, is refused with 409 if the plant is taller. Winterwake and the annuals stay below it |

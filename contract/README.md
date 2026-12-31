@@ -33,7 +33,7 @@ What each field means stands beside it in `web/src/page/api.ts` and `web/src/dra
 
 ## Sample answers
 
-`samples/*.ts` are answers of the real program with a real database. They show a plant as a seed, in flower, with a ripe pod, with a mutated branch and after it was cut, dead, asleep for the winter and out of season. `tree.ts` shows the first tree, which nobody can plant yet.
+`samples/*.ts` are answers of the real program with a real database. They show a plant as a seed, in flower, with a ripe pod, with a mutated branch and after it was cut, dead, asleep for the winter and out of season. `tree.ts` shows the first tree in the greenhouse.
 
 - `dotnet test` fails when the API no longer answers so. It needs the test database (`AGENTS.md`).
 - `npm run typecheck` in `web/` fails when `api.ts` doesn't describe an answer.
