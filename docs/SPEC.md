@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.15 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.16 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -270,7 +270,7 @@ Every other trait is drawn in the phase, or with the founder, that makes it poss
 
 ### 6.5 The seed packet
 
-Before planting, each seed shows a packet: its name, a drawing of the plant well kept and in full flower, its flower colour and form, about how tall it gets and about how long it lives. All of it is worked out from the genes that show. The packet doesn't hint at hidden traits.
+Before planting, each seed shows a packet: its name, a drawing of the plant well kept and in full flower, its flower colour and form, how tall it can get and about how long it lives. All of it is worked out from the genes that show. The height is a range (Colin, 2026-12-31): what well-kept plants of the kind can reach with their natural differences (15% either way at most, ADR 0025), rounded outward to simple steps of up to a tenth, so that it doesn't tell the gene's exact value. A kind that flowers long before it is full-grown says so. The packet doesn't hint at hidden traits.
 
 ### 6.6 Day and night
 
@@ -511,3 +511,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.13 | 2026-12-31 | §8: the time zone of a place (ADR 0042) |
 | 1.1.14 | 2026-12-31 | §7: a replay also tells the pods of the plant and the flowering of each moment |
 | 1.1.15 | 2026-12-31 | §8: how far height and nodes have come, and the notice that a plant outgrows the greenhouse (ADR 0043) |
+| 1.1.16 | 2026-12-31 | §6.5: the seed packet tells a range of heights and whether the plant grows on after its first flower (Colin; G32 closed) |
