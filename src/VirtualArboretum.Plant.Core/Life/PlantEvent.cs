@@ -48,6 +48,9 @@ public static class PlantEventKinds
     /// <summary>A hidden trait showed itself for the first time; the detail gives its code, and the branch if only that has it.</summary>
     public const string TraitDiscovered = "trait_discovered";
 
+    /// <summary>The plant is nearly as tall as its place allows; the detail gives its height and how tall it can get there.</summary>
+    public const string Outgrowing = "outgrowing";
+
     /// <summary>Whether predictions must keep quiet about it (ADR 0017, Decision 5b; ADR 0021, T7).</summary>
     internal static bool IsSurprise(string kind) => kind is SportArose or TraitDiscovered;
 }

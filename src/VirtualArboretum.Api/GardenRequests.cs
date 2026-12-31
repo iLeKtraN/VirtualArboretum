@@ -133,6 +133,9 @@ internal static class GardenRequests
             MoveOutcome.NoSuchPlant => NoSuchPlant(),
             MoveOutcome.NoPlace => NoPlaceOnMap(),
             MoveOutcome.PlaceIsTaken => PlaceIsTaken(request.Number),
+            MoveOutcome.TooTall => Refused(request.Spot == Spot.Greenhouse
+                ? "It is too tall for the greenhouse."
+                : "The plant there is too tall for the greenhouse, so they can't change places."),
             _ => Results.Ok(new StandingPlant(await ViewAsync(gardener, garden, world, shelf, id, result.Visit!, stop))), // a dead one shows that it is
         };
     }
@@ -155,8 +158,6 @@ internal static class GardenRequests
                     outcome, NewCrossView.Create(await crosses.FindNewAsync(id, request.RequestId, stop)), await ViewAsync(gardener, garden, world, shelf, id, visit, stop)))
                 : NoSuchPlant(),
         };
-
-        static IResult Refused(string why) => Results.Problem(why, statusCode: StatusCodes.Status409Conflict);
     }
 
     // Asked again because the answer got lost, there is nothing left to identify, and the page shows the name anyway.
@@ -204,6 +205,8 @@ internal static class GardenRequests
     private static IResult NoSuchPlant() => Results.Problem("There is no such plant in your garden.", statusCode: StatusCodes.Status404NotFound);
 
     private static IResult NoPlaceOnMap() => Results.Problem("Set your place on the map first.", statusCode: StatusCodes.Status409Conflict);
+
+    private static IResult Refused(string why) => Results.Problem(why, statusCode: StatusCodes.Status409Conflict);
 
     private static IResult PlaceIsTaken(int? number) => Results.Problem(
         number is null ? "Every place there is taken." : "That place isn't free.", statusCode: StatusCodes.Status409Conflict);
