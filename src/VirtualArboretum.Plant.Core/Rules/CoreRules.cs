@@ -19,12 +19,14 @@ public sealed record CoreRules(
     TraitRules Traits,
     SportRules Sports,
     IndividualityRules Individuality,
-    IReadOnlyDictionary<string, GrowthFormRules> GrowthForms,
+    IReadOnlyDictionary<string, GrowthFormRules>? GrowthForms = null,
+    LifeRules? Life = null,
     OutdoorRules? Outdoors = null)
 {
     // Format 2 adds the lines for a plant outdoors: rain, frost and the weather's part in drying (ADR 0030). Format 3 adds
-    // what a growth form can have of its own, which a shrub needs (ADR 0037).
-    private const int NewestFormatVersion = 3;
+    // what a growth form can have of its own, which a shrub needs (ADR 0037). Format 4 has no growth forms: each property has
+    // its own gene, and one set of numbers holds for all plants (ADR 0039).
+    private const int NewestFormatVersion = 4;
 
     // Strict, as for the plant state: a misspelt or missing number must never fall back to zero.
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerOptions.Strict)
@@ -33,9 +35,9 @@ public sealed record CoreRules(
         Converters = { new LifeStageConverter() },
     };
 
-    /// <summary>The rules for a growth form, by its <c>GF</c> allele.</summary>
+    /// <summary>The rules for a growth form, by its <c>GF</c> allele. Only versions before 4 have any.</summary>
     public GrowthFormRules GetGrowthForm(string code) =>
-        GrowthForms.TryGetValue(code, out var form)
+        GrowthForms?.TryGetValue(code, out var form) == true
             ? form
             : throw new NotSupportedException($"Core rules version {Version} have no growth form '{code}'.");
 
@@ -76,9 +78,15 @@ public sealed record CoreRules(
         Require(Needs.Rain is null or { FillPerMillimetre: > 0 }, "rain fill_per_millimetre must be above 0");
         Require(Stress.Rise.Frost is null or > 0, "the stress rise for frost must be above 0");
         Require(Outdoors is null or { FixedDryingShare: >= 0 and <= 1, UsualDryingMillimetres: > 0 }, "the drying numbers for outdoors are out of range");
-        Require(GrowthForms.Count > 0, "there are no growth forms");
+        Require(Prune.SpentFlowersPerBiologicalDay is null == FormatVersion >= 4, "from format version 4 a gene says how fast flowers fade, and before it the rule for pruning");
+        Require(Life is not null == FormatVersion >= 4 && GrowthForms is null == FormatVersion >= 4, "life takes the place of growth forms from format version 4");
+        Require(GrowthForms is null or { Count: > 0 }, "there are no growth forms");
+        if (Life is not null)
+        {
+            CheckLife(Life);
+        }
 
-        foreach (var (code, form) in GrowthForms)
+        foreach (var (code, form) in GrowthForms ?? new Dictionary<string, GrowthFormRules>())
         {
             var shares = form.StageShares.InOrder;
             Require(shares.All(share => share.Of is "MAT" or "LONG" && share.Share > 0), $"growth form {code}: a stage share must be a positive share of MAT or LONG");
@@ -100,9 +108,27 @@ public sealed record CoreRules(
                 Require(shares.GroupBy(share => share.Of).All(AddUp), $"growth form {code}: the shares of each gene must add up to 1");
             }
 
-            Require(form.Milestones.All(milestone => milestone.Code.Length > 0 && milestone.At is > 0 and < 1), $"growth form {code}: a milestone must have a code and lie inside its stage");
-            Require(form.Milestones.DistinctBy(milestone => milestone.Code).Count() == form.Milestones.Count, $"growth form {code}: a milestone is repeated");
+            CheckMilestones(form.Milestones, $"growth form {code}");
         }
+    }
+
+    private static void CheckLife(LifeRules life)
+    {
+        Require(life.UntilFirstFlower is { Seed: > 0, Seedling: > 0, Vegetative: > 0 } start && Math.Abs(start.Seed + start.Seedling + start.Vegetative - 1) < 1e-9,
+            "the shares until the first flower must be above 0 and add up to 1");
+        Require(new[] { life.NutrientUse.WodEffect, life.DryingWodEffect, life.StressRiseWodEffect }.All(effect => effect is > -1 and <= 0), "an effect of wood must be from 0 to above -1");
+        Require(life.Ageing.Base < 1 && life.Ageing.Base + Math.Min(0, life.Ageing.WodEffect) > 0, "ageing must be a part of LONG");
+        Require(life.FloweringToSeeding is { Flowering: > 0, Seeding: > 0 }, "flowering and seeding must take some time");
+        Require(life.FrostStressLimit.Base > 1 && life.FrostStressLimit.Base + life.FrostStressLimit.HrdEffect is > 0 and < 1,
+            "frost must be able to kill a plant without hardiness, and never one with all of it");
+        Require(life.Rest.DryingFactor is >= 0 and <= 1, "a plant must dry no faster asleep");
+        CheckMilestones(life.Milestones, "life");
+    }
+
+    private static void CheckMilestones(IReadOnlyList<MilestoneRules> milestones, string where)
+    {
+        Require(milestones.All(milestone => milestone.Code.Length > 0 && milestone.At is > 0 and < 1), $"{where}: a milestone must have a code and lie inside its stage");
+        Require(milestones.DistinctBy(milestone => milestone.Code).Count() == milestones.Count, $"{where}: a milestone is repeated");
     }
 
     private static bool AddUp(IEnumerable<StageShare> shares) => Math.Abs(shares.Sum(share => share.Share) - 1) < 1e-9;
@@ -177,7 +203,7 @@ public sealed record BandRules(double Stressed, double Wilting, double Dying);
 public sealed record DamageRules(double Wilting, double Dying, double ClearsWhenHealthy, double SizeLossDying, double SizeLossMax);
 
 /// <summary>What pruning does.</summary>
-public sealed record PruneRules(double MinimumTarget, HealthyCutRules HealthyCut, double SpentFlowersPerBiologicalDay);
+public sealed record PruneRules(double MinimumTarget, HealthyCutRules HealthyCut, double? SpentFlowersPerBiologicalDay = null);
 
 /// <summary>The price of cutting healthy growth.</summary>
 public sealed record HealthyCutRules(double Stress, double SizeLoss, double StressLimit);
@@ -208,7 +234,48 @@ public sealed record SportRules(double CompletesTraitShare);
 /// <param name="Spread">The standard deviation, as a share of what the genes give.</param>
 public sealed record IndividualityRules(double Spread);
 
-/// <summary>What differs between annuals, shrubs and trees.</summary>
+/// <summary>How the genes of any plant become the course of its life (ADR 0039). Every effect of a gene is added to a base, or to 1.</summary>
+/// <param name="NutrientUse">How much food growth takes, by the day of the world: a plant with a fast pace needs no more (P1).</param>
+/// <param name="DryingWodEffect">What wood (<c>WOD</c>) does to how fast it dries.</param>
+/// <param name="StressRiseWodEffect">What wood does to how fast its stress rises.</param>
+/// <param name="DeadheadCap">The most that cutting spent flowers can lengthen a flowering, as a share of it.</param>
+/// <param name="UntilFirstFlower">The stages before the first flower, as shares of <c>MAT</c>.</param>
+/// <param name="Ageing">The last part of <c>LONG</c>, in which it no longer flowers.</param>
+/// <param name="FloweringToSeeding">How the part of a cycle that isn't for leaves only (<c>LFY</c>) is divided.</param>
+/// <param name="FrostStressLimit">The stress above which frost adds no more. At 1 or more, frost can kill.</param>
+/// <param name="Rest">Rest in the cold, for a plant with <c>RST</c> above 0.</param>
+/// <param name="Milestones">Visible steps on the way.</param>
+public sealed record LifeRules(
+    LifeNutrientRules NutrientUse,
+    double DryingWodEffect,
+    double StressRiseWodEffect,
+    double DeadheadCap,
+    FirstStageRules UntilFirstFlower,
+    AgeingRules Ageing,
+    SeedingRules FloweringToSeeding,
+    FrostLimitRules FrostStressLimit,
+    LifeRestRules Rest,
+    IReadOnlyList<MilestoneRules> Milestones);
+
+/// <summary>Use of <c>Base × (1 + WodEffect × WOD) × (NutOffset + NUT)</c> in each biological day of a plant with pace 1.</summary>
+public sealed record LifeNutrientRules(double Base, double NutOffset, double WodEffect);
+
+/// <summary>The stages before the first flower, as shares of <c>MAT</c>.</summary>
+public sealed record FirstStageRules(double Seed, double Seedling, double Vegetative);
+
+/// <summary>A share of <c>Base + WodEffect × WOD</c>.</summary>
+public sealed record AgeingRules(double Base, double WodEffect);
+
+/// <summary>Parts of flowering to parts of seeding.</summary>
+public sealed record SeedingRules(double Flowering, double Seeding);
+
+/// <summary>A stress of <c>Base + HrdEffect × HRD</c>.</summary>
+public sealed record FrostLimitRules(double Base, double HrdEffect);
+
+/// <summary>How fast the soil of a plant at rest dries, compared to when it is awake. Its genes say when it falls asleep (<c>RST</c>) and wakes (<c>WKE</c>).</summary>
+public sealed record LifeRestRules(double DryingFactor);
+
+/// <summary>What differs between annuals, shrubs and trees, in versions before 4.</summary>
 /// <param name="NutrientUsePerBiologicalDay">How much food growth takes.</param>
 /// <param name="DeadheadCap">The most that cutting spent flowers can lengthen a flowering, as a share of it.</param>
 /// <param name="StageShares">The length of each stage.</param>

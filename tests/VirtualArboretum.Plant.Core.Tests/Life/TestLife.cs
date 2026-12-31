@@ -22,7 +22,7 @@ internal sealed class TestLife
         Now = _life.Start();
     }
 
-    public static string RulesJson { get; } = ReadRules(3);
+    public static string RulesJson { get; } = ReadRules(4);
 
     /// <summary>The rules as they are, with every plant a little different.</summary>
     public static CoreRules RealRules { get; } = CoreRules.Parse(RulesJson);
@@ -128,7 +128,7 @@ internal sealed class TestLife
     public static long SeedWithSport(Genome genome, Func<Sport, bool> wanted)
     {
         var options = new SportOptions(genome);
-        var plan = new LifePlan(Phenotype.Express(genome), Rules.GetGrowthForm("a"), Individuality.None);
+        var plan = new LifePlan(Phenotype.Express(genome), LifePattern.Of(Rules, Phenotype.Express(genome)), Individuality.None);
         for (var seed = 0L; ; seed++)
         {
             if (options.Draw(seed, plan, Rules.Sports) is { } sport && wanted(sport))

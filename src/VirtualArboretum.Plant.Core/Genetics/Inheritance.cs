@@ -28,7 +28,7 @@ public static class Inheritance
 
         string[] PassOn(Genome parent, string side)
         {
-            if (parent.Catalogue.Loci.FirstOrDefault(locus => !catalogue.Loci.Any(other => other.Code == locus.Code)) is { } lost)
+            if (parent.Catalogue.Loci.FirstOrDefault(locus => !catalogue.RetiredLoci.Contains(locus.Code) && !catalogue.Loci.Any(other => other.Code == locus.Code)) is { } lost)
             {
                 throw new ArgumentException($"Catalogue version {catalogue.Version} has no {lost.Code}, which version {parent.Catalogue.Version} has.", nameof(catalogue));
             }
@@ -38,21 +38,26 @@ public static class Inheritance
             for (var i = 0; i < values.Length; i++)
             {
                 var locus = catalogue.Loci[i];
+                var draw = DrawOf(locus);
                 var (first, second) = places.TryGetValue(locus.Code, out var place) ? parent.ValuesAt(place)
                     : locus.FromOlderParents is { } usual ? (usual, usual)
                     : throw new ArgumentException($"Catalogue version {parent.Catalogue.Version} has no {locus.Code}.", nameof(parent));
-                var value = random.NextIndex(i, $"inherit.{side}.allele", 2) == 0 ? first : second;
+                var value = random.NextIndex(draw, $"inherit.{side}.allele", 2) == 0 ? first : second;
 
                 // The rates are for a gene of a seed, and it has two of each.
                 var chance = locus.MutatesInSeeds ? ChanceOfChange(locus, value, catalogue, rates) / 2 : 0;
-                values[i] = random.NextUnit(i, $"inherit.{side}.mutates") < chance
-                    ? Change(locus, value, catalogue, purpose => random.NextUnit(i, $"inherit.{side}.{purpose}"))
+                values[i] = random.NextUnit(draw, $"inherit.{side}.mutates") < chance
+                    ? Change(locus, value, catalogue, purpose => random.NextUnit(draw, $"inherit.{side}.{purpose}"))
                     : value;
             }
 
             return values;
         }
     }
+
+    // Each gene has its own draws, by its place and not by how many genes there are, so that a seed in a pod gets the same ones
+    // from a version with other genes beside them. The first versions counted from 0 in steps of 1.
+    private static int DrawOf(Locus locus) => locus.SortOrder % 10 == 0 ? (locus.SortOrder / 10) - 1 : 1_000_000 + locus.SortOrder;
 
     private static double ChanceOfChange(Locus locus, string value, GeneCatalogue catalogue, SeedMutations rates) => locus switch
     {

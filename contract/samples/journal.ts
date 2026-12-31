@@ -824,9 +824,9 @@ export const herbarium = [
       "isInGarden": true
     },
     "looks": {
-      "heightCm": 8.4,
-      "leafPairs": 0.455,
-      "fallenLeafPairs": 0.364,
+      "heightCm": 6.5,
+      "leafPairs": 0.32,
+      "fallenLeafPairs": 0.256,
       "sideShoots": 0,
       "flowers": {
         "buds": 0,

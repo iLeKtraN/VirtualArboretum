@@ -135,7 +135,7 @@ public class PortraitTests
     public void APlantDeadheadedOftenStillHasFlowers(double waterDays, double deadheadDays)
     {
         var life = new TestLife();
-        var bloom = new LifePlan(Phenotype.Express(TestGenetics.Founder), TestLife.Rules.GetGrowthForm("a"), Individuality.None).AgeOf("full_bloom");
+        var bloom = new LifePlan(Phenotype.Express(TestGenetics.Founder), LifePattern.Of(TestLife.Rules, Phenotype.Express(TestGenetics.Founder)), Individuality.None).AgeOf("full_bloom");
         for (var hour = 1; life.Now.Stage < LifeStage.Seeding; hour++)
         {
             life.Live(hour / 24.0, Every(waterDays, 7, deadheadDays));

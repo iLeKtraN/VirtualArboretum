@@ -63,8 +63,8 @@ public class PathIndependenceTests
             oldAge += events.Any(e => e.Detail?.Contains("old_age") == true) ? 1 : 0;
         }
 
-        // The schedules must cover whole lives as well as early deaths.
-        Assert.InRange(oldAge, 5, LivesPerPlant - 5);
+        // The schedules must cover whole lives as well as early deaths. The fast one is old before anything can starve it.
+        Assert.InRange(oldAge, 5, plant == "fast" ? LivesPerPlant : LivesPerPlant - 5);
         Assert.True(grown >= 5);
     }
 
@@ -121,7 +121,7 @@ public class PathIndependenceTests
         plant => new Lazy<long[]>(() =>
         {
             var options = new SportOptions(plant.Value);
-            var plan = new LifePlan(Phenotype.Express(plant.Value), TestLife.Rules.GetGrowthForm("a"), Individuality.None);
+            var plan = new LifePlan(Phenotype.Express(plant.Value), LifePattern.Of(TestLife.Rules, Phenotype.Express(plant.Value)), Individuality.None);
             return [.. Enumerable.Range(0, 5000).Select(seed => (long)seed)
                 .Where(seed => options.Draw(seed, plan, TestLife.Rules.Sports) is not null)
                 .Take((LivesPerPlant / 2) + 1)];

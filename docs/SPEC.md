@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.9 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.10 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -58,7 +58,7 @@ Settled shape (from the handoff): genetic principles applied loosely, with room 
 | Code | Gene | Kind | Alleles / range | Fantasy? |
 | --- | --- | --- | --- | --- |
 | `PACE` | Pace | Continuous | 0.25 to 32 (annual 1.00) | Loose genetics |
-| `GF` | Growth form (ADR 0010, not sport-eligible) | Discrete | `a` annual > `s` shrub > `t` tree | No |
+| `GF` | Growth form. **Gone from catalogue version 3**, which has a gene for each property instead (ADR 0039; `contract/plant-language.md`) | Discrete | `a` annual > `s` shrub > `t` tree | No |
 | `MAT` | Maturity (sowing to first flower) | Continuous | 50 to 120 biological days | No |
 | `LONG` | Longevity (first flower to death) | Continuous | 20 to 80 biological days | No |
 | `HGT` | Height potential | Continuous | 20 to 150 cm | No |
@@ -101,14 +101,14 @@ Settled shape (from the handoff): genetic principles applied loosely, with room 
 
 - Founder: M1 and M2 loci silent on both strings with varied parameters; for each M3 trait the founder carries one recessive piece at one locus only.
 - **Sports and discovery (accepted 2026-12-24, `adr/0021-sports-and-trait-discovery.md`):** 1 in 20 lives has one sport, settled by the plant's seed, and it always shows. 48 in 50 change the branch's looks, 1 in 50 completes a hidden trait the plant is one change away from, and 1 in 50 switches on a dormant single-activation trait. A change to flowers waits for the first flower. Only sticky traps on a branch affect the plant's life. The gardener can cut the branch for good, at the price of a healthy cut. A trait counts as discovered the first time it shows (table in the ADR); touch-closing leaves are discovered by the first tap that closes them, recorded as the care action `touch`. Predictions never reveal a coming sport or discovery.
-- Stage durations (§3.3) are shares of `MAT` and `LONG`, set per growth form (`GF`) in the rules file (ADR 0017). `MAT` and `LONG` ranges widen when the first shrub or tree founder is authored (catalogue change, no migration).
+- Stage durations (§3.3) are shares of `MAT` and `LONG`, set in the rules file (ADR 0017). From rules version 4 the same shares hold for every plant, and genes say how woody it is, how often it flowers and whether it rests (ADR 0039). `MAT` and `LONG` ranges widen when the first shrub or tree founder is authored (catalogue change, no migration).
 
 - **Natural differences (accepted 2026-12-24, `adr/0025-natural-differences.md`):** each plant's height, time to first flower and time from first flower to death differ from its genes' values by its own fixed factors, typically up to 5%, drawn from its random seed. They are not inherited; genes are.
 
 ### 3.3 Life cycle stages
 **Accepted 2026-12-10 (`adr/0010-life-cycle-stages.md`).** Six stages for every growth form: `seed`, `seedling`, `vegetative`, `flowering`, `seeding`, `senescent`. Separate axes, not stages: alive (`plant.is_alive`), condition (§4.1 bands) and dormancy (`state.dormancy`, reason `drought` in Phase 1, `winter` from Phase 2). Germination is the `seed` to `seedling` transition. Death sets `is_alive = 0`; the stage freezes where the plant died; the `died` event records the cause (`neglect`, `old_age`).
 
-Transitions happen when biological age crosses a boundary set by shares of `MAT` and `LONG` for the plant's growth form (`GF`), plus offsets from deadheading and rebloom. Wilting, dying and dormancy pause development, so stage is a pure function of biological age. Annuals make one pass; shrubs and trees return to `vegetative` after seeding and cycle until `LONG` is used up (Phase 1: cycle length from the catalogue; from Phase 2: flowering season from the port). Phase 1 builds the annual path.
+Transitions happen when biological age crosses a boundary set by shares of `MAT` and `LONG` (until rules version 3 by growth form, from version 4 by the genes `WOD`, `CYC` and `LFY`, ADR 0039), plus offsets from deadheading and rebloom. Wilting, dying and dormancy pause development, so stage is a pure function of biological age. Annuals make one pass; shrubs and trees return to `vegetative` after seeding and cycle until `LONG` is used up (Phase 1: cycle length from the catalogue; from Phase 2: flowering season from the port). Phase 1 builds the annual path.
 
 | Stage | Entry condition | Share (annual, starting) | Exit condition |
 | --- | --- | --- | --- |
@@ -502,3 +502,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.7 | 2026-12-26 | §6.5 and §7: Winterwake on the shelf, its sapling, winter on the page and in notices, journals by year (ADR 0037, `spec/phase-3.md` F30 to F35) |
 | 1.1.8 | 2026-12-31 | §6.1: what has grown stays, and pruned flowers are gone and followed by new ones (ADR 0040) |
 | 1.1.9 | 2026-12-31 | §6.3: the eight looks that only bred plants can have are sent to the page |
+| 1.1.10 | 2026-12-31 | §3.2 and §3.3: genes for each property in place of the growth form (ADR 0039). No change to the annuals |

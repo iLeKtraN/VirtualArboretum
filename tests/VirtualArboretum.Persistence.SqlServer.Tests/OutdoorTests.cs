@@ -262,6 +262,39 @@ public class OutdoorTests(TestDatabase database)
         Assert.Null((await Store().CatchUpAsync(indoors, Token))!.Spot.FrostAt);
     }
 
+    // Its writer may be waiting for the weather that this visit has settled, and then neither would get on.
+    [Fact]
+    public async Task FrostIsToldWhileANoticeIsWrittenToSomebodyElse()
+    {
+        _clock.Now = Autumn;
+        var (gardener, other) = (await database.AddGardenerAsync(), await database.AddGardenerAsync());
+        await SetPlaceAsync(gardener, Climates.Oslo);
+        var plant = (await PlantAsync(gardener, Spot.Greenhouse)).PublicId!.Value;
+        _clock.Now += TimeSpan.FromDays(3);
+
+        await using var connection = new SqlConnection(database.ConnectionString);
+        await connection.OpenAsync(Token);
+        await using var writing = (SqlTransaction)await connection.BeginTransactionAsync(Token);
+        await using var insert = new SqlCommand(
+            """
+            INSERT dbo.notice (gardener_id, kind_code, level_code, dedupe_key, title, body, occurred_at, in_app)
+            SELECT @gardener, code, level_code, 'test', N'Test', N'Test', @now, 1 FROM dbo.notice_kind WHERE code = 'frost_coming';
+            """, connection, writing);
+        insert.Parameters.AddWithValue("@gardener", other);
+        insert.Parameters.AddWithValue("@now", _clock.Now);
+        Assert.Equal(1, await insert.ExecuteNonQueryAsync(Token));
+
+        await Store().MoveAsync(plant, Spot.Outdoors, cancellationToken: Token).WaitAsync(TimeSpan.FromSeconds(5), Token);
+        for (var visit = 0; visit < 20; visit++)
+        {
+            _clock.Now += TimeSpan.FromHours(6);
+            await Store().CatchUpAsync(plant, Token).WaitAsync(TimeSpan.FromSeconds(5), Token);
+        }
+
+        await writing.RollbackAsync(Token);
+        Assert.NotNull(await database.ScalarAsync("SELECT 1 FROM dbo.notice WHERE gardener_id = @gardener AND kind_code = 'frost_coming';", ("@gardener", gardener)));
+    }
+
     [Fact]
     public async Task FrostIsTheCauseOfDeath()
     {

@@ -424,7 +424,7 @@ export const shelf = [
         },
         "branch": null,
         "bush": {
-          "stems": 5.048,
+          "stems": 5.051,
           "leafSize": 1,
           "autumn": 0,
           "isAsleep": false

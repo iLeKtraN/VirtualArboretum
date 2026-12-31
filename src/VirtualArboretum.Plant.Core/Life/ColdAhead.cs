@@ -12,7 +12,7 @@ internal sealed class ColdAhead(PlantLife life, IEnvironment environment)
     /// <summary>How far its leaves have turned: 0 until two weeks before its rest, and 1 when it begins.</summary>
     public double AutumnOf(PlantCheckpoint plant)
     {
-        if (life.Form.Perennial?.Rest is not { } rest || !plant.IsAlive || plant.State.Dormancy is not null)
+        if (life.Rest is not { } rest || !plant.IsAlive || plant.State.Dormancy is not null)
         {
             return 0;
         }

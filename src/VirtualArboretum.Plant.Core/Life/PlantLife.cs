@@ -23,7 +23,7 @@ public sealed class PlantLife
     /// <param name="lifeRules">The rules it was planted with, which fix its stages, milestones and differences for life.</param>
     /// <param name="compressionFactor">Biological time per world time, before the pace gene (ADR 0002).</param>
     /// <param name="start">How it was planted.</param>
-    /// <exception cref="NotSupportedException">The rules don't cover the plant's growth form.</exception>
+    /// <exception cref="NotSupportedException">The rules don't cover the plant's genes.</exception>
     public PlantLife(
         Genome genome, long randomSeed, DateTimeOffset plantedAt, CoreRules rules, CoreRules lifeRules, double compressionFactor,
         PlantStart start = PlantStart.Seed)
@@ -44,11 +44,11 @@ public sealed class PlantLife
         Phenotype = Phenotype.Express(genome);
         Rules = rules;
 
-        var growthForm = Phenotype.GetAllele("GF").Symbol;
-        Form = rules.GetGrowthForm(growthForm);
+        Pattern = LifePattern.Of(rules, Phenotype);
+        Genes = LifeGenes.Of(Phenotype);
         var individuality = Individuality.Draw(randomSeed, lifeRules.Individuality.Spread);
         FullHeightCm = (double)Phenotype.GetValue("HGT") * individuality.Height;
-        Plan = new LifePlan(Phenotype, lifeRules.GetGrowthForm(growthForm), individuality);
+        Plan = new LifePlan(Phenotype, LifePattern.Of(lifeRules, Phenotype), individuality);
         Sport = new SportOptions(genome).Draw(randomSeed, Plan, lifeRules.Sports);
         GrowthSecondsPerStep = (long)Math.Round(StepGrid.Step.TotalSeconds * compressionFactor * (double)Phenotype.GetValue("PACE"));
         Portrait = new Portrait(this);
@@ -62,7 +62,9 @@ public sealed class PlantLife
 
     internal CoreRules Rules { get; }
 
-    internal GrowthFormRules Form { get; }
+    internal LifePattern Pattern { get; }
+
+    internal LifeGenes Genes { get; }
 
     /// <summary>The height this plant reaches if it is kept well.</summary>
     internal double FullHeightCm { get; }
@@ -78,7 +80,7 @@ public sealed class PlantLife
     internal long GrowthSecondsPerStep { get; }
 
     /// <summary>When it rests in the cold, for which the weather of the ten days before counts, or null if it never does (ADR 0037).</summary>
-    public RestRules? Rest => Form.Perennial?.Rest;
+    public RestRules? Rest => Pattern.Rest;
 
     /// <summary>The plant at the moment its life starts. A sapling has its time as a seedling behind it.</summary>
     public PlantCheckpoint Start() => new()

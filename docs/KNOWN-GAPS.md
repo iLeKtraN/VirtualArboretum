@@ -10,7 +10,8 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G20 | Nobody is told when the API or the whole computer is down; the page not opening is the only sign. An outside service could tell (ADR 0027, option 1C). Failed backups are covered | Hosting | ADR 0026, ADR 0027 |
 | G21 | A new rules version, a change to the environment or a new compression factor would change how a past life is worked out again. Before the first such change, record per plant when it takes effect | Phase 1b | ADR 0028 |
 | G29 | How many flowers the mutated branch bears. Two for the start (Colin, 2026-12-31), to be looked at again when the first large shrub or tree shows too few. It could grow with the plant's size, or follow the branch's tips | Nothing | ADR 0041, T3 |
-| G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): ADR 0039 is accepted, and both teams agreed on version 1 on 2026-12-31. Open: building it. Migration 0021 waits, because Winterwake is written anew first | Migration 0021, trees, new drawing | ADR 0039, `contract/plant-language.md` |
+| G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): version 1 is agreed, and the plant core is built (2026-12-31). Open: sending the genes that show, then migration 0021 | Migration 0021, trees, new drawing | ADR 0039, `contract/plant-language.md` |
+| G30 | A hue is a circle, but a plant of two parents gets the plain mean of both: 350° and 10°, both red, would give 180°, a green. Harmless while every plant has the same hues. Settle it with the first plant of another leaf or bark colour | Leaf and bark colours | `contract/plant-language.md`, section 5 |
 
 ## Open: World layer (Phases 2–5, deferred)
 
@@ -24,7 +25,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | W5 | Does the weather model run on coarse hexes at a fixed tick, from a fixed seed for replay? | 5 |
 | W8 | Does Wikidata list enough parks, gardens, reserves and resorts in rural regions to supply hotspots? (ADR 0018) | 4 |
 | W17 | Should each place outdoors keep its own soil moisture, apart from the plant (Colin, 2026-12-26)? ADR 0037 proposes it for Phase 3, part 4, beside the food of F36 | 3 |
-| W10 | How fast do shrubs and trees use nutrients? ADR 0037 settles the shrub's rate; the tree's waits for the tree. The annual's rate would starve a fast (`PACE`) tree within hours, so each growth form needs its own (ADR 0020 Q4) | 3 |
 | W11 | The stored life average is rounded to 6 places, so in a very long life small changes stop moving it: after two years a change in stress below about 0.01 no longer registers. Annuals are tested and unaffected. Does a tree need a more precise average? (ADR 0015) | 3 |
 | W12 | Endgame goal proposed by Colin, 2026-12-25: a mature garden that waters and feeds itself, so that the gardener tends it by choice. Needs an ADR before Phase 3: rain (weather is Phase 5 now; a simple local rain could come earlier), shade and mulch slowing drying, fallen leaves and dead plants feeding the soil, self-sown seedlings, and plants with roles. Plants that affect each other must be caught up together, garden by garden | 3 |
 | W13 | Could self-sustaining gardens (W12) be living parks and hotspots, and what if visitors take too many seeds or cuttings? A thought from Colin, 2026-12-25, not a decision. ADR 0018's finds are generated and taking one removes nothing (3B, 4C), so a living park would be a second kind beside them. Idea to weigh: only a park's surplus can be taken, taking slows as it thins, and visitors can help it recover. Cuttings don't exist yet | 4 |
@@ -90,3 +90,4 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | A1 | The stack: self-hosted .NET 10 and SQL Server 2025, no cloud-only services | ADR 0026 | 2026-12-25 |
 | W7 | Seasons in the tropics and near the poles: each zone has those its own usual temperature and rain give it | ADR 0029 | 2026-12-25 |
 | W9 | The first shrub is Winterwake: always on the shelf, rests by the weather, flowers in flushes for about 4 years awake, and accepts its own pollen | ADR 0037 | 2026-12-26 |
+| W10 | How fast plants use food: by the day of the world, less for woody ones. A fast tree no longer starves | ADR 0039 P1 | 2026-12-31 |

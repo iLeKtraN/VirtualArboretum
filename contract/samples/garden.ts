@@ -812,9 +812,9 @@ export const inFlower = {
       },
       "rest": null,
       "looks": {
-        "heightCm": 8.4,
-        "leafPairs": 0.455,
-        "fallenLeafPairs": 0.455,
+        "heightCm": 6.5,
+        "leafPairs": 0.32,
+        "fallenLeafPairs": 0.32,
         "sideShoots": 0,
         "flowers": {
           "buds": 0,
@@ -1430,9 +1430,9 @@ export const late = {
       },
       "rest": null,
       "looks": {
-        "heightCm": 8.4,
-        "leafPairs": 0.455,
-        "fallenLeafPairs": 0.455,
+        "heightCm": 6.5,
+        "leafPairs": 0.32,
+        "fallenLeafPairs": 0.32,
         "sideShoots": 0,
         "flowers": {
           "buds": 0,

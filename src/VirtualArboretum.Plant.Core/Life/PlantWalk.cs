@@ -95,16 +95,15 @@ internal sealed class PlantWalk
 
         var hairs = Gene("TRI");
         var drying = _rules.Needs.Drying;
-        _drying = drying.Base * (1 - (drying.DrtEffect * Gene("DRT")) - (drying.TriEffect * hairs)) * (life.Form.Perennial?.DryingFactor ?? 1);
+        _drying = drying.Base * (1 - (drying.DrtEffect * Gene("DRT")) - (drying.TriEffect * hairs)) * life.Pattern.DryingFactor;
 
-        var use = life.Form.NutrientUsePerBiologicalDay;
-        _nutrientsPerBiologicalDay = use.Base * (use.NutOffset + Gene("NUT"));
+        _nutrientsPerBiologicalDay = life.Pattern.NutrientsPerBiologicalDay;
 
         var stress = _rules.Stress;
         var glowCost = life.Phenotype.HasTrait("LUM") ? stress.LumVigourCost * Gene("LUMI") : 0;
         var vigour = Math.Max(0, Gene("VIG") - glowCost);
         _riseFactor = stress.RiseVigour.Base + (stress.RiseVigour.VigEffect * vigour);
-        _riseFactor *= life.Form.Perennial?.StressRiseFactor ?? 1;
+        _riseFactor *= life.Pattern.StressRiseFactor;
         _fall = stress.Fall * (stress.FallVigour.Base + (stress.FallVigour.VigEffect * vigour));
 
         var traps = life.Phenotype.HasTrait("CARN");
@@ -112,7 +111,7 @@ internal sealed class PlantWalk
         _trapsFeedBelow = (double?)life.Catalogue.Traits.FirstOrDefault(trait => trait.Code == "CARN")?.SelfFeedsBelow;
         _trapGain = traps ? _rules.Traits.Carn.Gain * hairs : 0;
         _sportTrapGain = sportTraps ? _rules.Traits.Carn.Gain * _rules.Traits.Carn.SportShare * (double)life.Sport!.Phenotype.GetValue("TRI") : 0;
-        _spentFlowersPerBiologicalDay = life.Form.Perennial?.SpentFlowersPerBiologicalDay ?? _rules.Prune.SpentFlowersPerBiologicalDay;
+        _spentFlowersPerBiologicalDay = life.Pattern.SpentFlowersPerBiologicalDay;
     }
 
     public DateTimeOffset AsOf { get; private set; }
@@ -236,7 +235,7 @@ internal sealed class PlantWalk
                 // Once seeding has started there is nothing left to delay; the cut only tidies.
                 if (_stage == LifeStage.Flowering)
                 {
-                    var cap = _life.Form.DeadheadCap * Plan.FloweringSeconds;
+                    var cap = _life.Pattern.DeadheadCap * Plan.FloweringSeconds;
                     var delay = Math.Min(_spentFlowers * cap, Math.Max(0, cap - _deadheadOffset));
                     _deadheadOffset += (long)Math.Round(delay);
                 }
@@ -292,7 +291,7 @@ internal sealed class PlantWalk
     /// <summary>Falls asleep after a run of cold days and wakes after a run of warm ones, or indoors (ADR 0037).</summary>
     private void SleepOrWake(EnvironmentSnapshot conditions)
     {
-        if (_life.Form.Perennial?.Rest is not { } rest)
+        if (_life.Pattern.Rest is not { } rest)
         {
             return;
         }
@@ -346,7 +345,7 @@ internal sealed class PlantWalk
     private void Dry(EnvironmentSnapshot conditions)
     {
         var before = _hydration;
-        var drying = IsAsleep ? _drying * _life.Form.Perennial!.Rest.DryingFactor : _drying;
+        var drying = IsAsleep ? _drying * _life.Pattern.Rest!.DryingFactor : _drying;
         var level = Math.Max(0, before - (drying * conditions.Evaporation * _days));
         if (conditions.RainMillimetres > 0 && _rules.Needs.Rain is { } rain && level < 1)
         {
@@ -415,7 +414,7 @@ internal sealed class PlantWalk
         var frost = conditions.IsFreezing ? rules.Rise.Frost ?? 0 : 0;
         hasUnmetNeed = dry + waterlogged + hungry + rootBurn + frost > 0;
 
-        if (_stress >= _life.Form.Perennial?.FrostStressLimit)
+        if (_stress >= _life.Pattern.FrostStressLimit)
         {
             frost = 0; // it has done what it can, but nothing gets better while it freezes
         }
@@ -573,7 +572,7 @@ internal sealed class PlantWalk
         if (_stage == LifeStage.Flowering)
         {
             _spentFlowers = PlantState.Round(Math.Min(1, _spentFlowers + (_spentFlowersPerBiologicalDay * grown / SecondsPerDay)));
-            if (_newHeads < _prunedHeads)
+            if (_newHeads < _prunedHeads * _life.Genes.NewBuds)
             {
                 _newHeads = PlantState.Round(_life.Portrait.GrowNewHeads(ToCheckpoint(), grown / SecondsPerDay));
             }

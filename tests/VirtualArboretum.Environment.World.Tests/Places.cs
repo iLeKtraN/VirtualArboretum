@@ -5,7 +5,7 @@ namespace VirtualArboretum.Environment.World.Tests;
 /// <summary>Places with rough monthly figures typed in for the tests, not measured ones.</summary>
 internal static class Places
 {
-    public static readonly CoreRules Rules = CoreRules.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", "core-rules.v0003.json")));
+    public static readonly CoreRules Rules = CoreRules.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", "core-rules.v0004.json")));
 
     public static readonly (Hexagon Place, Climate Climate) Seattle = Make("8428d55ffffffff",
         [8, 10, 12, 15, 19, 22, 25, 25, 22, 16, 11, 8], [2, 2, 4, 6, 9, 12, 14, 14, 11, 8, 4, 2],

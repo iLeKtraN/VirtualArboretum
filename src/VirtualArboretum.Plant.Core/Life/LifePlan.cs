@@ -14,34 +14,39 @@ internal sealed class LifePlan
 
     private readonly long[] _stageEnds;
 
-    public LifePlan(Phenotype phenotype, GrowthFormRules form, Individuality individuality)
+    public LifePlan(Phenotype phenotype, LifePattern pattern, Individuality individuality)
     {
-        var shares = form.StageShares.InOrder;
+        var shares = pattern.StageShares.InOrder;
         _stageEnds = new long[shares.Count];
         var end = 0.0;
         for (var i = 0; i < shares.Count; i++)
         {
-            var factor = shares[i].Of == "MAT" ? individuality.Maturity : individuality.Longevity;
-            end += shares[i].Share * (double)phenotype.GetValue(shares[i].Of) * factor * SecondsPerDay;
+            end += SecondsOf(shares[i]);
             _stageEnds[i] = (long)Math.Round(end);
         }
 
-        if (form.Perennial is { } perennial)
+        if (pattern.LeavesBetween is { } leaves)
         {
-            LeavesBetween = (long)Math.Round(perennial.LeavesBetween.Share * (double)phenotype.GetValue("MAT") * individuality.Maturity * SecondsPerDay);
+            LeavesBetween = (long)Math.Round(SecondsOf(leaves));
 
             // However often it flowers, its life ends a LONG after its first flower.
             var longevity = (double)phenotype.GetValue("LONG") * individuality.Longevity * SecondsPerDay;
             var maturity = EndOf(LifeStage.Vegetative);
             _stageEnds[(int)LifeStage.Senescent] = maturity + (long)Math.Round(longevity);
-            AgesFrom = maturity + (long)Math.Round((1 - form.StageShares.Senescent.Share) * longevity);
+            AgesFrom = maturity + (long)Math.Round((1 - pattern.StageShares.Senescent.Share) * longevity);
         }
 
         // Flowering is the only stage care can lengthen. Its milestones ignore that, so none can move and happen twice.
-        Milestones = form.Milestones
+        Milestones = pattern.Milestones
             .Select(milestone => (milestone.Code, milestone.Stage, Age: AgeAt(milestone.Stage, milestone.At)))
             .OrderBy(milestone => milestone.Age)
             .ToList();
+
+        double SecondsOf(StageShare share)
+        {
+            var factor = share.Of == "MAT" ? individuality.Maturity : individuality.Longevity;
+            return share.Share * (double)phenotype.GetValue(share.Of) * factor * SecondsPerDay;
+        }
     }
 
     public IReadOnlyList<(string Code, LifeStage Stage, long Age)> Milestones { get; }

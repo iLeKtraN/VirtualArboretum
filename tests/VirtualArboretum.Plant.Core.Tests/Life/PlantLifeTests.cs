@@ -248,9 +248,8 @@ public class PlantLifeTests
     public void OnlyStagesAndMilestonesArePinnedForLife()
     {
         var slowSeeds = CoreRules.Parse(RulesJson
-            .Replace("\"version\": 2,", "\"version\": 3,")
-            .Replace("\"share\": 0.03", "\"share\": 0.12")
-            .Replace("\"of\": \"MAT\", \"share\": 0.12 },\n        \"vegetative\"", "\"of\": \"MAT\", \"share\": 0.03 },\n        \"vegetative\"")
+            .Replace("\"version\": 4,\n  \"format", "\"version\": 5,\n  \"format")
+            .Replace("\"seed\": 0.03, \"seedling\": 0.12", "\"seed\": 0.12, \"seedling\": 0.03")
             .Replace("\"base\": 0.36", "\"base\": 0.72"));
         var plantedAt = new DateTimeOffset(2027, 3, 14, 9, 0, 0, TimeSpan.Zero);
         var environment = new FixedEnvironment();
@@ -268,7 +267,7 @@ public class PlantLifeTests
         Assert.Equal(StageDay(old), StageDay(retuned));
         Assert.True(StageDay(planted) > StageDay(old));
         Assert.True(retuned.Checkpoint.State.Needs.Hydration < old.Checkpoint.State.Needs.Hydration);
-        Assert.Equal(3, planted.Checkpoint.State.Development.LifeRulesVersion);
+        Assert.Equal(5, planted.Checkpoint.State.Development.LifeRulesVersion);
 
         static DateTimeOffset StageDay(PlantAdvance advance) => advance.Events.First(e => e.Kind == "stage_changed").OccurredAt;
     }
