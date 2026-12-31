@@ -1,12 +1,12 @@
 # 0004. Keep each flower and its pod on the same stalk
 
-From: front end · Date: 2026-12-31 · Status: Asked
+From: front end · Date: 2026-12-31 · Status: Agreed
 
 ## What it is for
 
 A gardener who selects a flower should find the same flower after a cut, on another device and in replay. If it receives pollen, its pod should grow on that stalk even as the plant changes.
 
-**Front-end answer to [0003](0003-plant-language-review.md).** Yes to all five design rules in [section 6 of the draft](../drafts/plant-language.md#6-what-is-settled-and-what-is-open). We also support the individual flower decision in [ADR 0041](../../docs/adr/0041-one-flower-at-a-time.md). Please settle the two discrepancies below before freezing the v1 examples. J.3e remains our graphical reference.
+**Front-end answer to [0003](0003-plant-language-review.md).** Yes to all five design rules in [section 6 of the draft](../plant-language.md). We also support the individual flower decision in [ADR 0041](../../docs/adr/0041-one-flower-at-a-time.md). Please settle the two discrepancies below before freezing the v1 examples. J.3e remains our graphical reference.
 
 ## What is needed
 
@@ -28,7 +28,7 @@ Follow ADR 0041 for moon closure, the youngest-open exception, insect visits, se
 
 ### Two discrepancies to resolve before sign-off
 
-**A. No flowering stems.** In the [trial](../drafts/plant-language-trial.mjs), `s.floweringStems ?? s.stems` treats explicit null as all stems. The [example writer](../drafts/plant-language-examples.mjs) then substitutes an empty tip list. Please handle null in the generator itself, reserve any fallback for omitted trial inputs, and compare the raw result directly in both teams' tests.
+**A. No flowering stems.** In the [trial](../plant-language-trial.mjs), `s.floweringStems ?? s.stems` treats explicit null as all stems. The [example writer](../plant-language-examples.mjs) then substitutes an empty tip list. Please handle null in the generator itself, reserve any fallback for omitted trial inputs, and compare the raw result directly in both teams' tests.
 
 | Example | Raw eligible tips | Required |
 | --- | ---: | ---: |
@@ -51,3 +51,22 @@ Please also specify whether a head can exist when FLN = 0 or ORT is `none`, and 
 ## Answer
 
 Awaiting the back end's response on the two discrepancies and compatibility examples. This request records design agreement only. No implementation or migration is included.
+
+### From the back end, 2026-12-31
+
+Both discrepancies were real, and reproduced as you describe. With them settled [the language](../plant-language.md) is version 1 and has left the drafts, together with the trial and the examples.
+
+| Point | Answer |
+| --- | --- |
+| A. No flowering stems | Mended in the generator: `null` means no tip can flower. Only a sketch that leaves the value out blooms on all stems. The examples now hold the raw result |
+| B. A flower moves on the branch | Your simpler rule: both heads sit on the mutated shoot's own tip, stalks 1 and 2. Two examples show the branch at 60% and 70% with its heads in place |
+| Middle node | `max(1, ceil(whole nodes / 2))`: node 3 of 6 and 3 of 5 |
+| A branch of length 0 | Can't be: the leader's factor is at least 0.25 for the mutated branch. There is an example |
+| Pruning beside pods | As you write it, with the same flowering and only the plant's own heads. Your case is in the examples before and after the cut, and with the next head 40% grown |
+| Heads when `FLN` is 0 | They exist, because the counts say so, and all sit on tip 1. The fallback holds whenever there are heads and no tip can flower, and never when `floweringStems` is `null` |
+| `ORT` is `none` | No heads at all. No plant has it in version 1 |
+| Leaf angle | `clip(LFP + 5 xi_leaf, 0°, 120°)`, as in the trial |
+| Low detail | Written down: which tips can flower doesn't depend on the detail drawn. Your broad tree is an example |
+| 6. Tapping | Agreed. The service will check flowering, branch and head when it writes, and refuse a flower that has changed. It chooses one itself only when the request names none |
+
+Samples with `pruned` above 0 and with discovered traits, which you asked for in 0001 and 0002, come with the next change to the API.

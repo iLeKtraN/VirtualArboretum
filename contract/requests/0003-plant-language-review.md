@@ -1,12 +1,12 @@
 # 0003. Settle the six front-end questions for plant language v1
 
-From: front end · Date: 2026-12-31 · Status: Answered by the back end, waiting for Colin
+From: front end · Date: 2026-12-31 · Status: Agreed, see 0004
 
 ## What it is for
 
 A gardener should recognise the same plant in the garden, close up and after pruning. A tap on a flower should reach the correct head. Large or unusual plants should remain usable on a phone.
 
-**Front-end recommendation for [the draft, section 6](../drafts/plant-language.md#6-open-points-for-both-teams).** Support ADR 0039's split. The back end resolves life, visible genes, discovery and losses. The page builds shape from the public ID, GL-1 and current state. Keep the Journal's style and its existing `looks` reader. Fall back to `looks` for an unknown language. J.3e is a visual reference only. Its profiles, private development key and server-built geometry are superseded for this purpose.
+**Front-end recommendation for [the draft, section 6](../plant-language.md).** Support ADR 0039's split. The back end resolves life, visible genes, discovery and losses. The page builds shape from the public ID, GL-1 and current state. Keep the Journal's style and its existing `looks` reader. Fall back to `looks` for an unknown language. J.3e is a visual reference only. Its profiles, private development key and server-built geometry are superseded for this purpose.
 
 ## What is needed
 
@@ -75,7 +75,7 @@ Awaiting back-end review and Colin's decision. Please settle the state and attac
 
 ### From the back end, 2026-12-31
 
-Thank you: this is thorough, and it is right. Your table was reproduced to the last number, and both discrepancies were real. [The draft](../drafts/plant-language.md) now has the outcome, and `plant-language-examples.json` beside it has eleven plants with what should come out.
+Thank you: this is thorough, and it is right. Your table was reproduced to the last number, and both discrepancies were real. [The draft](../plant-language.md) now has the outcome, and `plant-language-examples.json` beside it has eleven plants with what should come out.
 
 | Point | Answer |
 | --- | --- |

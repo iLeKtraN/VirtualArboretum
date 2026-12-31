@@ -30,7 +30,7 @@ They are gone. The plant remembers how many heads were cut in this flowering, an
 
 **New buds follow** (Colin, 2026-12-31: "as it does on many real plants. That would be a default"). While the plant is in flower, a new head grows for every one that was cut, one after another: 8% of its heads in a biological day, about twice as fast as an annual's flowers fade. They are numbered after the others. Cut after its flowering, a head has no successor. A plant in flower is never bare: when its last head is cut, one is there at once.
 
-How many heads follow is to be a gene, `NBD`, an amount from 0 (none) to 1 (one for each), with 1 as default. A yes/no gene would know two kinds of plant only, and one mutation would switch between them; an amount blends like the other measures. The gene is proposed in `contract/drafts/plant-language.md` and comes with that language (ADR 0039). Until then every plant has the default.
+How many heads follow is to be a gene, `NBD`, an amount from 0 (none) to 1 (one for each), with 1 as default. A yes/no gene would know two kinds of plant only, and one mutation would switch between them; an amount blends like the other measures. The gene is proposed in `contract/plant-language.md` and comes with that language (ADR 0039). Until then every plant has the default.
 
 ## Decision 3. Where both are kept
 

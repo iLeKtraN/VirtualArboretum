@@ -10,7 +10,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G20 | Nobody is told when the API or the whole computer is down; the page not opening is the only sign. An outside service could tell (ADR 0027, option 1C). Failed backups are covered | Hosting | ADR 0026, ADR 0027 |
 | G21 | A new rules version, a change to the environment or a new compression factor would change how a past life is worked out again. Before the first such change, record per plant when it takes effect | Phase 1b | ADR 0028 |
 | G29 | How many flowers the mutated branch bears. Two for the start (Colin, 2026-12-31), to be looked at again when the first large shrub or tree shows too few. It could grow with the plant's size, or follow the branch's tips | Nothing | ADR 0041, T3 |
-| G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): ADR 0039 is accepted. The front-end team answered (request 0003). Open: its yes to five rules (section 6 of the draft). Migration 0021 waits, because Winterwake is written anew first | Migration 0021, trees, new drawing | ADR 0039, `contract/drafts/plant-language.md` |
+| G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): ADR 0039 is accepted, and both teams agreed on version 1 on 2026-12-31. Open: building it. Migration 0021 waits, because Winterwake is written anew first | Migration 0021, trees, new drawing | ADR 0039, `contract/plant-language.md` |
 
 ## Open: World layer (Phases 2–5, deferred)
 
