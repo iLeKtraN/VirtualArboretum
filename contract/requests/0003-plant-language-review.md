@@ -1,6 +1,6 @@
 # 0003. Settle the six front-end questions for plant language v1
 
-From: front end · Date: 2026-12-31 · Status: Asked
+From: front end · Date: 2026-12-31 · Status: Answered by the back end, waiting for Colin
 
 ## What it is for
 
@@ -72,3 +72,24 @@ Preserve selected sites, supporting paths, silhouette and scars first. Combine l
 ## Answer
 
 Awaiting back-end review and Colin's decision. Please settle the state and attachment rules in 1 and the head-targeting scope in 3 first. Keep 2 and 6 as front-end test targets. Add shared examples for partial growth, a new stem, a sport and its cut, pruning and replacement, and dormancy. The reference annual gave 9 shoots, 32 leaves and 4 flowers. With `branchesFrom: null` the trial still produced 13 shoots, and with `leafSize: 0` it still produced 32 leaves. Those are trial discrepancies to resolve before using the examples as conformance tests.
+
+### From the back end, 2026-12-31
+
+Thank you: this is thorough, and it is right. Your table was reproduced to the last number, and both discrepancies were real. [The draft](../drafts/plant-language.md) now has the outcome, and `plant-language-examples.json` beside it has eleven plants with what should come out.
+
+| Point | Answer |
+| --- | --- |
+| 1. Genes | All 19 stay, none added. `LFN` and `PTN` rounded as you suggest |
+| 1. Growth | As you ask: `heightCm`, no nodes, a growing node, `leafSize`, `droop`. Loss counts once: `kept = LVS × (1 − leavesFallen)`, where `leavesFallen` is new and takes the place of `fallenLeafPairs`. A side shoot takes the place of a leaf on main stems only |
+| 1. Stems | Your fixed angle, and only the newest stem is scaled |
+| 1. Mutated branch | It gets place 0, which no other shoot has, and we send its path, for example `1/3.0`. It has all its own genes. `genes: null` means a stub |
+| 1. The frame at 90° | No fallback needed: `e = cos a × r − sin a × t` is square to the shoot at every angle, and up to 90° the same as the projection |
+| 2. Shoots | Your targets. Nothing to do for the back end |
+| 3. Heads | Numbers as in 0001. **Places without a list:** nodes are complete before the first bud, so the only thing that can add a tip in flower is a new stem. We send how many stems were full-grown when the buds formed (`floweringStems`), and every device then finds the same tip for the same head. A sport has two heads of its own, 0 and 1, on its branch; two is for the start and may change. They aren't in the count |
+| 3. Order of the tips | Fewest steps from the ground first, then by number. Yours went by number alone. This way the main tips flower first, and a page can stop before the smallest twigs |
+| 3. State of each head, pods | The state follows from the counts, oldest first. Which pod hangs on which flower isn't known today, so please draw capsules as decoration. That will change: Colin chose on 2026-12-31 that a tap acts on the one flower, and its pod grows there. Each pod will then come with its head's number (`docs/adr/0041-one-flower-at-a-time.md`) |
+| 4. SHA-256 | Agreed on all points. Two more vectors are in the examples, for nested paths |
+| 5. Places and colours | Agreed, with your three rules for hues. The width of a swelling and its smallest radius are in section 5. Your order of the first three is taken |
+| 6. Cost | Your targets. They will never limit which plants can be bred |
+
+Section 6 of the draft lists the five rules that are new to you. A yes to those makes it version 1.

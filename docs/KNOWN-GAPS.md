@@ -9,7 +9,8 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
 | G20 | Nobody is told when the API or the whole computer is down; the page not opening is the only sign. An outside service could tell (ADR 0027, option 1C). Failed backups are covered | Hosting | ADR 0026, ADR 0027 |
 | G21 | A new rules version, a change to the environment or a new compression factor would change how a past life is worked out again. Before the first such change, record per plant when it takes effect | Phase 1b | ADR 0028 |
-| G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): ADR 0039 is accepted. Open: the front-end team's answers to the draft. Migration 0021 waits, because Winterwake is written anew first | Migration 0021, trees, new drawing | ADR 0039, `contract/drafts/plant-language.md` |
+| G29 | How many flowers the mutated branch bears. Two for the start (Colin, 2026-12-31), to be looked at again when the first large shrub or tree shows too few. It could grow with the plant's size, or follow the branch's tips | Nothing | ADR 0041, T3 |
+| G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): ADR 0039 is accepted. The front-end team answered (request 0003). Open: its yes to five rules (section 6 of the draft). Migration 0021 waits, because Winterwake is written anew first | Migration 0021, trees, new drawing | ADR 0039, `contract/drafts/plant-language.md` |
 
 ## Open: World layer (Phases 2–5, deferred)
 
@@ -55,6 +56,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 
 | # | Gap | Resolved in | Date |
 | --- | --- | --- | --- |
+| G28 | A tap acts on one flower: how pruning, insects and the number of pods go with it. Accepted, not built yet | ADR 0041 | 2026-12-31 |
 | G27 | Flowers that open for the full moon only take and give pollen only while they are open | ADR 0036, B28 | 2026-12-31 |
 | G24 | Eight looks that bred plants can have were found but not sent to the page. They are sent now; the front end draws them | `contract/requests/0002-eight-new-looks.md`, SPEC §6.3 | 2026-12-31 |
 | G26 | Deadheading brings new buds, as a default for every plant. How many becomes the gene `NBD` with the genetic language (G25) | ADR 0040 | 2026-12-31 |
