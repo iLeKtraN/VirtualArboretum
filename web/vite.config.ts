@@ -14,6 +14,6 @@ export default defineConfig(({ mode }) => ({
     },
   },
   // While developing, Vite serves the page and passes requests on to the API. ARBORETUM_API names another one, such as one
-  // on a scratch database (docs/UI-TRIAL-BRIEF.md).
+  // on a scratch database (web/docs/WORKING-ON-THE-PAGE.md).
   server: { proxy: { '/api': loadEnv(mode, '.', 'ARBORETUM_')['ARBORETUM_API'] ?? 'http://localhost:5000' } },
 }));

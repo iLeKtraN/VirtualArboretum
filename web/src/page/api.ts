@@ -202,7 +202,7 @@ export interface Specimen {
 export interface Relative {
   plant: PastPlant;
   /** Null for one from the shelf. `pollen` is null if it isn't known, because insects brought it and the cross isn't identified. */
-  parents: { seed: PlantLabel; pollen: PlantLabel | null } | null;
+  parents: { seed: PlantLabel; pollen: PlantLabel | null; isPollenUnknown: boolean } | null;
   /** At its best in flower. Null if it hasn't flowered. */
   looks: Looks | null;
   /** The hidden traits seen on it. */

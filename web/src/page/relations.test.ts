@@ -5,7 +5,7 @@ import { ancestorsOf, offspringOf } from './relations';
 
 const relative = (id: string, seed?: string, pollen: string | null = seed ?? null): Relative => ({
   plant: { id, name: id, kind: null, plantedAt: '', stage: 'flowering', diedAt: null, causeOfDeath: null, takenOutAt: null, isInGarden: true },
-  parents: seed === undefined ? null : { seed: { id: seed, name: seed }, pollen: pollen === null ? null : { id: pollen, name: pollen } },
+  parents: seed === undefined ? null : { seed: { id: seed, name: seed }, pollen: pollen === null ? null : { id: pollen, name: pollen }, isPollenUnknown: pollen === null && seed !== undefined },
   looks: null, traits: [],
 });
 

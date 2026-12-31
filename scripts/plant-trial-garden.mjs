@@ -1,5 +1,5 @@
 // Fills an empty scratch arboretum with plants of every age and condition, to look at the page with
-// (docs/UI-TRIAL-BRIEF.md). It signs in, plants through the API, then moves each plant's planting back in time and
+// (web/docs/WORKING-ON-THE-PAGE.md). It signs in, plants through the API, then moves each plant's planting back in time and
 // gives it the care it would have had. The next look lives those days as usual.
 //   node scripts/plant-trial-garden.mjs
 // It only reaches the SQL Server container and database named below, and refuses a garden that has plants.
