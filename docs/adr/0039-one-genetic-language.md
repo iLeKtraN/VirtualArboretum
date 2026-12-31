@@ -1,6 +1,6 @@
 # 0039. One genetic language for all flora
 
-Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-30 as recommended (1C, 2A, 3A, 4A, 5A, 6A, P1, P2, P4, P5), **except P3, which is open**. No code is written until the front-end team has answered on the formulas (`contract/drafts/plant-language.md`) · Amends ADR 0002 (lifespans by growth form), ADR 0010 Decision 2 (the `GF` gene), ADR 0023 and 0024 (what the page is sent) and ADR 0037 (Winterwake's genes, S6)
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-30 as recommended (1C, 2A, 3A, 4A, 5A, 6A, P1 to P5). **P6 to P8 are proposed.** No code is written until the front-end team has answered on the formulas (`contract/drafts/plant-language.md`) · Amends ADR 0002 (lifespans by growth form), ADR 0010 Decision 2 (the `GF` gene), ADR 0023 and 0024 (what the page is sent) and ADR 0037 (Winterwake's genes, S6)
 
 ## Context
 
@@ -105,13 +105,21 @@ Its reference calculations are right: all four draws, both outcomes and the roun
 | --- | --- | --- |
 | **P1.** Food | Used by the day of the **world**, less by woody plants. The annuals and Winterwake eat as now, and a fast-living tree no longer starves (closes W10) | By the day of the plant's life, with a rate for each kind |
 | **P2.** New genes in seeds | They blend, but **don't mutate** until the drawing is in use | They mutate from the start |
-| **P3.** Height (open) | The gene may say anything from **2 cm to 40 m**, against 20 to 150 cm now. It is a limit on what can be written, not a size any plant gets: today's plants keep theirs. A mutation changes height by a share of itself instead of by about 6.5 cm, which is a third of a moss-sized plant and nothing to a tree. The server sends true centimetres, and how a plant of 15 m stands beside one of 30 cm is the front end's question | Keep 20 to 150 cm: trees no taller than Winterwake, or drawn larger than they are |
+| **P3.** Height | The gene may say anything from **2 cm to 40 m**, against 20 to 150 cm now. It is a limit on what can be written, not a size any plant gets: today's plants keep theirs. A mutation changes height by a share of itself instead of by about 6.5 cm, which is a third of a moss-sized plant and nothing to a tree. The server sends true centimetres, and how a plant of 15 m stands beside one of 30 cm is the front end's question | Keep 20 to 150 cm: trees no taller than Winterwake, or drawn larger than they are |
 | **P4.** The Journal's drawings | Go on reading `looks` as now, `bush` included, until the front end moves them over | Moved over at once |
 | **P5.** The seven annuals | All read the **same default body**, so in the new drawing they differ in height, colour, petals and leaf form as today. New editions of them with bodies of their own can come later as new founders | Write new genomes for all seven now |
 
+Colin asked on 2026-12-30 whether the plan leaves room for the "Color and surface" and "Organs" of [another project's fantasy plan](https://github.com/bagobor/verdant/blob/main/FANTASY_PLAN.md): gradients, bark skins, translucent leaves, caps, lanterns, tendrils, hanging strings, bristles, thorns, swollen and twisted trunks, blossoms on a trunk. As properties of a leaf or a shoot most of them are simply more genes. Three things are cheaper to settle in version 1 than to change later:
+
+| | Proposed | Instead |
+| --- | --- | --- |
+| **P6.** Places for organs | Version 1 names **five places** that can bear something: the tip of a shoot, a node, along the bark, under a branch, and the foot. Each has a gene for what grows there, which today is only a flower at a tip or nothing. A new organ is then a new word in a list | Flowers at tips only. Every organ later changes the structure and the formulas |
+| **P7.** Colours and outline | Genes for the **colour of leaves and of bark**, which the draft lacked, and for how a shoot's thickness runs from foot to tip, which was a fixed taper | The page picks the colours of leaves and bark. A bottle trunk needs a new formula |
+| **P8.** Rarity | Sleeping traits share one chance, so each new one makes the others rarer. Fifteen more would make today's nearly four times as rare. **Add them in small groups, and settle the chance again with each** | Keep the shared chance and let all grow rarer |
+
 ## What the language can't say
 
-Fungi, algae and mosses; climbing on a support; flowers and fruit straight from a trunk; roots; the shape of a flower beyond its size, number of petals and place. Each can be a later version. "Any flora" means that new genes are added to one language, never that a kind of plant gets its own.
+How fungi, algae and mosses live, though with P6 a stalk with a cap can be drawn; climbing on a support; roots; the shape of a flower beyond its size, number of petals and place. Each can be a later version. "Any flora" means that new genes are added to one language, never that a kind of plant gets its own.
 
 ## What it costs
 

@@ -1,6 +1,6 @@
 # The plant language, version 1 (draft)
 
-**Accepted by Colin 2026-12-30 with ADR 0039, except the range of heights. The front-end team hasn't answered yet (section 5): build nothing on it until then.** It says what every value in a plant's DNA means and how a plant is built from it. When it is agreed it moves up to `contract/`, and changes only by a request that both teams answer.
+**Accepted by Colin 2026-12-30 with ADR 0039, except section 5, which is proposed. The front-end team hasn't answered yet (section 6): build nothing on it until then.** It says what every value in a plant's DNA means and how a plant is built from it. When it is agreed it moves up to `contract/`, and changes only by a request that both teams answer.
 
 One idea covers all flora: **a plant is shoots; a shoot is a row of nodes; a node can bear leaves and further shoots; a shoot can end in a flower.** A palm is one shoot with a few very large leaves at the top, a grass is many shoots without branches, a cactus is a thick shoot without leaves.
 
@@ -69,7 +69,7 @@ The page never gets these. They are here so that both teams know what `state` co
 
 | Gene | Meaning | Range | Default |
 | --- | --- | --- | --- |
-| `HGT`, `MAT`, `LONG`, `PACE`, `VIG`, `DRT`, `NUT`, `SLF` | As now. `HGT` from 2 to 4,000 cm is proposed (P3, open) | | |
+| `HGT`, `MAT`, `LONG`, `PACE`, `VIG`, `DRT`, `NUT`, `SLF` | As now. `HGT` from 2 to 4,000 cm (P3) | | |
 | `INT` | Distance between nodes, against 10 cm | 0.2 to 5 | 1 |
 | `BAS` | Stems from the ground at full growth | 1 to 40 | 1 |
 | `CLR` | Share of the main stem without side shoots, from the ground | 0 to 1 | 0.25 |
@@ -144,9 +144,38 @@ For the first plant of the trial (all defaults, 60 cm, 6 nodes, side shoots from
 
 How leaves, bark and petals look in detail, movement, light and simpler versions for far away are the front end's own and need no agreement.
 
-## 5. Open points for both teams
+## 5. Room for fantasy features (proposed, P6 to P8)
+
+Would be part of version 1, so that later features are new values and not a new structure.
+
+| Gene | Meaning | Values | Default |
+| --- | --- | --- | --- |
+| `LCH`, `LCT` | Leaf colour at the base and at the tip, as a hue | 0° to 360° | today's green, both |
+| `BKC` | Bark colour, as a hue | 0° to 360° | today's brown |
+| `SWL`, `SWP` | How much a shoot swells, and where along it | −1 to 2, 0 to 1 | 0, 0 |
+| `ORT` | What a tip bears | `flower`, `none` | flower |
+| `ORN`, `ORB`, `ORU`, `ORF` | What a node, the bark, the underside of a branch and the foot bear | `none` | none |
+
+With `SWL` 0 a shoot tapers as in section 4. An organ's number, size and colour come with the first organ that needs them.
+
+| Feature | How it would come in |
+| --- | --- |
+| Gradients | `LCH` to `LCT`; petals likewise |
+| Iridescence | The hidden trait `IRI` is there already, but isn't sent yet (G24) |
+| Glow | `LUM` is there already: hue, strength and pulse. Where it glows (veins, edges, spots, tips) would be a new gene |
+| Translucent leaves; twisted, rolled or wavy ones | One gene each |
+| Bark skins; twisted trunks | A list of words; a number of strands |
+| Swollen, bottle and club-shaped trunks | `SWL`, `SWP` |
+| Caps, pods, lanterns, orbs, tendrils, hanging strings, bristles, thorns | New words for the five places |
+| A blossom on a trunk | `flower` as a word for the bark |
+
+Most would sleep in a genome and be found, as hidden traits are now, and arrive in `genes` only then. They are looks: an organ does nothing for the plant's life unless a rule says so.
+
+## 6. Open points for both teams
 
 1. Is the list in section 2 enough for the looks that the front end has in mind? What is missing, and what is never used?
 2. How many shoots can the page draw? The broad tree has 319 and the conifer 375, with up to 2,755 leaves.
 3. Buds, spent heads and pods are numbered in today's `looks.flowers`. Which shoot bears which has to be settled before a flower can be tapped in the drawing.
 4. SHA-256 in a browser is asynchronous. A small synchronous version of our own is about 40 lines; is that acceptable?
+5. Are the five places and the two colours in section 5 right for the fantasy features you have in mind? Which three would you want first?
+6. What is the most that one plant may cost to draw? With organs, a limit by number of shoots alone isn't enough.

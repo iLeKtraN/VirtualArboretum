@@ -12,7 +12,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G22 | A neglected plant gets shorter and loses leaf pairs and side shoots without being cut, because `Portrait` multiplies its size by its condition. In a test an annual went from 52.7 to 41.5 cm. A part that has grown should stay, and neglect should show in growth that doesn't come | Drawing from numbered parts | Found in the review of the front end's proposal, 2026-12-30. Changes what the living plant looks like, so it needs Colin's yes |
 | G23 | Pruned spent flowers count as open again: `opened` stays at 10 while `spent` goes from 4 to 0, so old heads turn fresh. The removed ones should be told apart | Drawing from numbered parts | As G22 |
 | G24 | Eight looks can be bred from the annuals and found, but the API sends nothing to draw them: iridescent petals, crystal sap, full-moon bloom, sun tracking, rattling and popping pods, weeping and corkscrew stems | New drawing | As G22. Needs `looks` fields and then a drawing |
-| G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): ADR 0039 is accepted. Open: the range of heights (P3), and the front-end team's answers to the draft. Migration 0021 waits, because Winterwake is written anew first | Migration 0021, trees, new drawing | ADR 0039, `contract/drafts/plant-language.md` |
+| G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): ADR 0039 is accepted. Open: room for fantasy features (P6 to P8), and the front-end team's answers to the draft. Migration 0021 waits, because Winterwake is written anew first | Migration 0021, trees, new drawing | ADR 0039, `contract/drafts/plant-language.md` |
 
 ## Open: World layer (Phases 2–5, deferred)
 
