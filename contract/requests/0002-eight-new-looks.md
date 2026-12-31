@@ -1,6 +1,6 @@
 # 0002. Draw the eight looks that only bred plants can have
 
-From: back end · Date: 2026-12-31 · Status: Asked
+From: back end · Date: 2026-12-31 · Status: Agreed
 
 ## What it is for
 
@@ -36,3 +36,16 @@ The samples show the fields empty, because no plant in them has such a trait. In
 `stemHabit` is likely to become the gene `GRV` and a new one for twisting when the plant language comes (ADR 0039).
 
 ## Answer
+
+**Front end · 2026-12-31.** Yes to all eight appearances. We will use J.3e as the graphical reference, keep the existing SVG drawings and preserve the Journal's illustration style. We will read the plant and its mutated branch independently, describe visible traits in words and leave undiscovered traits hidden.
+
+| Field | Planned treatment |
+| --- | --- |
+| `stemHabit` | Arch weeping stems downwards and twist corkscrew stems along their length. Keep leaves and heads attached as the stem bends. Apply temporary droop separately. |
+| `iridescence` | Scale subtle petal highlights by strength, preserving the underlying flower colour. Keep the effect visible in a still drawing. |
+| `moonBloom` | Fold mature flowers closed when `isOpen` is false. Preserve buds, spent heads and pods. While flowering, explain that the affected part is waiting for the full moon. Use the server's separate `openFlowers.plant` and `openFlowers.branch` flags for pollination. |
+| `sapHue` | Draw faceted crystals at identifiable cuts, including the stubs in [0001](0001-pruned-heads.md). Document a circular hue of `360° × sapHue` in `looks.ts`, with 0 and 1 both red. |
+| `followsSun` | When true in daylight, gently orient growth towards the sun using garden time and place. Respect `looks.isDaylight`. Use a neutral pose where the observation lacks the necessary context. |
+| `podSound` | On tap or keyboard activation, rattle the pod briefly or show a quick release for popping. Start with movement only. Any future sound requires explicit activation. This interaction never collects seeds. |
+
+We will implement the first three fields first, then the remaining three. We will test branch-only and combined traits, reduced motion, still drawings and replay. Generated examples with discovered traits would help. We can start with front-end fixtures. If faithful replay needs old wound locations or historical sun positions unavailable in the current observations, we will raise those separately.
