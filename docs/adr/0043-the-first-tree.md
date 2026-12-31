@@ -1,6 +1,6 @@
 # 0043. The first tree
 
-Date: 2026-12-31 · Status: **Proposed**. Colin has decided 6 (A for this tree, C prepared for another) and 10 (A). Nothing is built until the rest is decided
+Date: 2026-12-31 · Status: **Accepted** by Colin on 2026-12-31, all as recommended: 1A, 2A, 3B, 4A, 5B, 6A with C prepared for another tree, 7A, 8D, 9A, 10A, 11A, 12A, 13 B2 and T1 to T5. The height of the greenhouse is still open: 3 m was Colin's guess, and the front end is asked for the real clearance (request 0009)
 
 ADR 0039 (Order, step 5) asks for the first tree as a new founder in the genetic language, "to prove that no code is needed for it". This proposes what it is like. It also looks at G29 (flowers on a mutated branch), G30 (mixing hues) and W11 (the rounded life average).
 
@@ -102,7 +102,7 @@ What prepares C, tried in a throwaway copy of the plant core with this tree's ge
 - With `BDW` 1, `CYC` 12 and `LFY` 0.88 it flowers as it wakes: once each spring in Oslo, for about 16 days, all 17 times. After about 3 days 91 of its 120 flowers are open and its leaves have a quarter of their size. After a week the leaves are nearly out. So it blossoms on almost bare twigs, and needs no other gene.
 - Under glass there is no winter to wait for, so it flowers about every nine months there.
 - In Seattle a mild spell can wake it early. The cold then ends the blossom, and it flowers again when spring really comes: 20 times in 14 years. **Proposed: leave that as it is**, as a cherry can be caught by frost too. The other way, only one blossom each year, would leave it without any after a false spring.
-- It needs code in the plant core, catalogue version 4 and rules version 5. No migration found so far, and nothing new for the front end, which only sees flowers and small leaves. It is best made together with Decision 13, so that there is one new catalogue and not two.
+- It needs code in the plant core and catalogue version 4, no migration, and nothing new for the front end, which only sees flowers and small leaves. It is best made together with Decision 13, so that there is one new catalogue and not two.
 
 ## Decision 7. How it rests in winter
 
@@ -125,9 +125,9 @@ What prepares C, tried in a throwaway copy of the plant core with this tree's ge
 
 | Option | For | Against |
 | --- | --- | --- |
-| **D. A ceiling in the greenhouse, 3 m (Colin's idea; recommended since 2026-12-31)** | It goes by how tall the plant is now, so it names no kind and gives away no gene. The greenhouse becomes a nursery, and moving the tree out an event. No 8 m tree under glass to draw | A tree can't live under glass for good, so in Oslo it always has its winter. **Needs new code** in the plant core and the API, rules version 5, a small migration for the new notice, and the front end |
+| **D. A ceiling in the greenhouse, about 3 m (Colin's idea; recommended since 2026-12-31)** | It goes by how tall the plant is now, so it names no kind and gives away no gene. The greenhouse becomes a nursery, and moving the tree out an event. No 8 m tree under glass to draw | A tree can't live under glass for good, so in Oslo it always has its winter. **Needs new code** in the plant core and the API, rules version 5, a small migration for the new notice, and the front end |
 
-Winterwake, at 1.3 m, never meets the ceiling. Its crosses with the tree can. How D would work:
+Winterwake, at 1.3 m, never meets the ceiling. Its crosses with the tree can. How D works, with 3 m standing for whatever the front end measures:
 
 | | Proposed | Instead |
 | --- | --- | --- |
@@ -212,7 +212,7 @@ This came up in the simulation. Every plant reaches its full height with its fir
 2. **New nodes only while it has leaves and no buds.** From the first bud until the last seed the number stands still. Tried on ten trees in 100 small steps each: no shoot vanished or got shorter, but in 780 of 1,000 steps the order of the flowering tips changed. So a node that came during a flowering would move flowers.
 3. **The number of flowers follows its height of now**, fixed when the buds form.
 4. **The shared language:** `state.nodes` is no longer complete before the first buds, and the tips stay the same because no node comes during a flowering. The formulas that build the plant don't change, as they already take the number of nodes as it is sent. It goes to the front end as request 0008, with a new shared example of a tree at three ages.
-5. **Code** in the plant core and the numbers sent in `dna`. No migration found so far.
+5. **Code** in the plant core and the numbers sent in `dna`, **and two columns in the database**, found while planning the code: how far the height and the nodes have come. They can't be worked out from the age, because growth waits during each flowering, and under the ceiling. The ceiling needs the same column and a migration anyway, so it stays one migration.
 
 Earlier drafts said that B2 needs code in both teams. Looking closer, the front end needs none for the shape if it draws from the shared formulas; it has to agree, and to test the new example. That is why B2 is recommended now and no longer B1. A mutated branch on a tree that grows this way is still to be tried.
 
@@ -245,6 +245,6 @@ All others     as in shrub-01, with every hidden trait asleep
 
 ## What it takes
 
-First the groundwork, if 6.C, 8.D and 13.B2 are chosen: catalogue version 4 with three new genes, rules version 5, the ceiling with its notice and migration, and request 0008. Then the tree: the founder file, its line in `shelf/seed-shelf.json`, tests of its life like Winterwake's, and new samples in `contract/`. The migration runner loads a new founder without a migration, but it does write to the real database, so that step waits for Colin's go-ahead. The API won't start with the new shelf before the founder is loaded.
+First the groundwork, if 6.C, 8.D and 13.B2 are chosen: catalogue version 4 with three new genes (`HFF`, `NFF`, `BDW`), the ceiling with its notice and the migration, and requests 0008 and 0009 to the front end. **Rules version 5 isn't needed after all:** the genes' defaults leave every plant as it is, and the ceiling is something the place tells the plant. Then the tree: the founder file, its line in `shelf/seed-shelf.json`, tests of its life like Winterwake's, and new samples in `contract/`. The migration runner loads a new founder without a migration, but it does write to the real database, so that step waits for Colin's go-ahead. The API won't start with the new shelf before the founder is loaded.
 
 Ten years of its life are worked out in 0.2 seconds. One-person test: no new service, dependency, rule or job.
