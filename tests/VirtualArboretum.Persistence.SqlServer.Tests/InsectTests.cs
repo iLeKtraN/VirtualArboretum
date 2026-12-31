@@ -15,8 +15,8 @@ public class InsectTests(TestDatabase database)
 
     // One comes to every open flower in every hour that suits them, and always from another plant if there is one.
     private static readonly PlantWorld Busy = new(
-        [TestGenetics.Catalogue, TestGenetics.BreedingCatalogue, TestShrub.Catalogue, TestTree.Catalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment(),
-        TestDatabase.GardenRules with { Insects = TestDatabase.GardenRules.Insects with { VisitsPerHour = 1, OwnPollenShare = 0 } });
+        [TestGenetics.Catalogue, TestGenetics.BreedingCatalogue, TestShrub.Catalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment(),
+        new GardenRules(TestDatabase.GardenRules.Insects with { VisitsPerHour = 1, OwnPollenShare = 0 }));
 
     private readonly TestClock _clock = new(Start);
     private PlantWorld _world = TestDatabase.World;
@@ -126,7 +126,7 @@ public class InsectTests(TestDatabase database)
     public async Task MoonFlowersArePollinatedOnlyWhileTheyAreOpen()
     {
         var rules = TestDatabase.GardenRules.Insects with { VisitsPerHour = 0.06, OwnPollenShare = 0 };
-        _world = new PlantWorld([TestGenetics.Catalogue, TestGenetics.BreedingCatalogue, TestShrub.Catalogue, TestTree.Catalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment(), TestDatabase.GardenRules with { Insects = rules });
+        _world = new PlantWorld([TestGenetics.Catalogue, TestGenetics.BreedingCatalogue, TestShrub.Catalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment(), new GardenRules(rules));
         _clock.Now = new DateTimeOffset(2027, 5, 8, 8, 20, 0, TimeSpan.Zero); // the moon is full on May 21, and they flower from about May 22
         await database.AddFounderAsync("moon", TestGenetics.FounderWith("MNB=M"));
 

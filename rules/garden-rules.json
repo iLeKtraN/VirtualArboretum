@@ -4,8 +4,5 @@
     "own_pollen_share": 0.5,
     "branch_share": 0.25,
     "warm_from": 10
-  },
-  "greenhouse": {
-    "ceiling_cm": 300
   }
 }

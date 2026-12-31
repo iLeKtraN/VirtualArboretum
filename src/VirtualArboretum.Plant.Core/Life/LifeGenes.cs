@@ -18,12 +18,9 @@ namespace VirtualArboretum.Plant.Core.Life;
 /// <param name="FadingDays"><c>FDE</c>: the biological days in which all open heads fade.</param>
 /// <param name="WakesWarmerBy"><c>WKE</c>: how many °C warmer than <c>RST</c> it has to be for it to wake.</param>
 /// <param name="ClearShare"><c>CLR</c>: the share of the main stem without side shoots, from the ground.</param>
-/// <param name="HeightAtFirstFlower"><c>HFF</c>: the share of its height that it has by its first full bloom.</param>
-/// <param name="NodesAtFirstFlower"><c>NFF</c>: the share of its nodes that it has by its first flower.</param>
-/// <param name="WaitingBuds"><c>BDW</c>: the share of the leafy time that a winter rest stands for.</param>
 internal sealed record LifeGenes(
     double Woodiness, int Flowerings, double LeafyShare, double RestsBelow, double EvergreenShare, double Hardiness, int Stems, double NodeDistance, double NewBuds,
-    double FadingDays, double WakesWarmerBy, double ClearShare, double HeightAtFirstFlower, double NodesAtFirstFlower, double WaitingBuds)
+    double FadingDays, double WakesWarmerBy, double ClearShare)
 {
     public static LifeGenes Of(Phenotype phenotype)
     {
@@ -39,10 +36,7 @@ internal sealed record LifeGenes(
             NewBuds: Value("NBD", 1),
             FadingDays: Value("FDE", 25),
             WakesWarmerBy: Value("WKE", 3),
-            ClearShare: Value("CLR", 0.25m),
-            HeightAtFirstFlower: Value("HFF", 1),
-            NodesAtFirstFlower: Value("NFF", 1),
-            WaitingBuds: Value("BDW", 0));
+            ClearShare: Value("CLR", 0.25m));
 
         double Value(string locus, decimal usual) => (double)(phenotype.FindValue(locus) ?? usual);
 

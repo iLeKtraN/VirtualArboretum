@@ -19,7 +19,7 @@ internal sealed record EnvironmentView(DateTimeOffset WorldTime, string? Hexagon
         var outdoors = at?.Environment;
         var greenhouse = world.Greenhouse.Sample(hour);
         return new EnvironmentView(
-            now, outdoors?.Place.Code, greenhouse.MoonPhase, new GreenhouseView(greenhouse.IsDaylight, world.GardenRules.Greenhouse.CeilingCm),
+            now, outdoors?.Place.Code, greenhouse.MoonPhase, new GreenhouseView(greenhouse.IsDaylight),
             outdoors is null ? null : new OutdoorsView(
                 outdoors.Sample(hour).IsDaylight, WeatherView.Create(outdoors.WeatherAt(hour), outdoors.IsForecast(hour)), outdoors.SkyAt(hour), at!.TimeZone));
     }
@@ -27,8 +27,7 @@ internal sealed record EnvironmentView(DateTimeOffset WorldTime, string? Hexagon
 
 /// <summary>Under glass, where the day has fixed hours and there is no weather.</summary>
 /// <param name="IsDaylight">Whether it is day for the plants there.</param>
-/// <param name="CeilingCm">How tall a plant can get there, in cm. One that is taller can't be moved in.</param>
-internal sealed record GreenhouseView(bool IsDaylight, double CeilingCm);
+internal sealed record GreenhouseView(bool IsDaylight);
 
 /// <summary>Outdoors at the gardener's place.</summary>
 /// <param name="IsDaylight">Whether it is day for the plants there, by the sun at the start of the hour.</param>

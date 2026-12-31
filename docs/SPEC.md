@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.15 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.14 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -368,7 +368,6 @@ Status: **Approved** 2026-12-24 (Colin)
 - **Growth (ADR 0040, migration 0022):** three columns beside the document: `size_share`, the share of its full size the plant was given, `pruned_heads`, the heads cut in this flowering, and `new_heads`, those that grew in their place.
 - **Single flowers (ADR 0041, migration 0023):** `pollination.head_number` tells which flower bears a pod, from 0 in each flowering. A cut of spent flowers reads which bore one by then, so before it is recorded all pods of the hours before are settled.
 - **Time zone of a place (ADR 0042, migration 0024):** `zone.time_zone`, a name such as `America/Los_Angeles`, or null until Open-Meteo has given it. Only for the clock on the page. Clouds, wind and air aren't stored.
-- **Growing on (ADR 0043, migration 0025):** `height_seconds` and `node_seconds`, how far a plant's height and nodes have come, because both can wait while it gets older. `height_seconds` is null for a plant saved before this, whose height goes by its age. New notice kind `outgrowing`.
 - **Load and catch-up:** read the plant row and its care events at or after `state_as_of` (all of them for a plant still at its start, ADR 0022); the core advances on the step grid (ADR 0001); every write path (care, catch-up save, notice job) first takes an update lock on the plant row and stamps world time inside it (ADR 0017); save the new checkpoint (`row_version` kept as a guard) and insert the `plant_event` rows produced. `next_event_at` is when a catch-up can first produce the event, the end of its step (ADR 0022). The view projects from the checkpoint to now without saving. A read-only advance saves nothing.
 - **Notices:** living plants with `next_event_at` due are found through a filtered index. **Accepted 2026-12-10** (`adr/0016-notices.md`, migration 0008): channels `in_app`, `web_push` (Phase 1) and `email` (after G10); 12 notice kinds, each with a category (`care`, `growth`, `discovery`) and a fixed level (`info`, `notable`, `important`, `urgent`); `notice_subscription` rules by channel, scope (all my plants, one plant), category or kind and minimum level, most specific wins, channel defaults when no rule matches; `notice` per recipient (in-app list, read state, unique dedupe key) and `notice_delivery` per email or push device, written in the catch-up transaction and sent by an in-process sender woken by a `Channel<long>`, with retries and `failed` rows as dead letters.
 - **Care:** `occurred_at` is the server's world time at receipt, never earlier than what is already saved for the plant (ADR 0022); `client_request_id` makes retries safe.
@@ -510,4 +509,3 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.12 | 2026-12-31 | §8: which flower bears a pod (ADR 0041) |
 | 1.1.13 | 2026-12-31 | §8: the time zone of a place (ADR 0042) |
 | 1.1.14 | 2026-12-31 | §7: a replay also tells the pods of the plant and the flowering of each moment |
-| 1.1.15 | 2026-12-31 | §8: how far height and nodes have come, and the notice that a plant outgrows the greenhouse (ADR 0043) |

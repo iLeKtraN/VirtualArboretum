@@ -132,12 +132,12 @@ public sealed partial class PlantStore
             INSERT dbo.plant
                 (gardener_id, genome_id, name, random_seed, planted_at, stage, is_alive, biological_age_s, state_as_of,
                  state_format_version, state, next_event_at, next_event_kind, has_sport, rules_version, compression_factor, place_code, pollination_id, variety_id,
-                 start_code, flowering, woke_at, size_share, pruned_heads, new_heads, height_seconds, node_seconds)
+                 start_code, flowering, woke_at, size_share, pruned_heads, new_heads)
             OUTPUT inserted.public_id, inserted.plant_id
             VALUES
                 (@gardener_id, @genome_id, @name, @random_seed, @planted_at, @stage, @is_alive, @biological_age_s, @state_as_of,
                  @state_format_version, @state, @next_event_at, @next_event_kind, @has_sport, @rules_version, @compression_factor, @place_code, @pollination_id, @variety_id,
-                 @start_code, @flowering, @woke_at, @size_share, @pruned_heads, @new_heads, @height_seconds, @node_seconds);
+                 @start_code, @flowering, @woke_at, @size_share, @pruned_heads, @new_heads);
             """);
         insert.Parameters.Add("@start_code", SqlDbType.VarChar, 32).Value = StartCodes.ToCode(seed.Start);
         insert.Parameters.Add("@place_code", SqlDbType.VarChar, 32).Value = place.Code;
@@ -222,7 +222,6 @@ public sealed partial class PlantStore
             work, _world, stored.PlantId, from: stored.Life.Start().AsOf, to: saved.AsOf, rests: stored.Life.Rest is not null, cancellationToken);
         var (moments, end) = stored.Life.Replay(saved.AsOf, care, surroundings.Environment);
         saved = saved.SizeShare is null ? KeepGrowth(saved, end) : saved; // what was never saved can't differ
-        saved = saved with { HeightSeconds = saved.HeightSeconds ?? end.HeightSeconds };
         var isExact = end with { State = saved.State } == saved && end.State.Write() == saved.State.Write();
         return new ReplayedLife(moments, isExact);
     }
@@ -370,7 +369,7 @@ public sealed partial class PlantStore
 
     /// <summary>
     /// Moves a plant to another place (F6). If a living plant is there, the two change places. Between the greenhouse and
-    /// outdoors it counts from the start of the hour it is made in, as care does (R5). Nothing moves if one of them is too tall for the greenhouse.
+    /// outdoors it counts from the start of the hour it is made in, as care does (R5).
     /// </summary>
     /// <param name="publicId">The plant.</param>
     /// <param name="spot">Where to. Outdoors needs a place on the map.</param>
@@ -409,18 +408,12 @@ public sealed partial class PlantStore
 
         // Nothing is saved until both are known to be alive. A plant found dead here is saved the next time it is looked at.
         var other = to != from && garden.TryGetValue(to, out var otherId) ? await LockAsync(work, otherId, cancellationToken) : null;
-        var otherVisit = other is null ? null : await MoveAsync(work, other, ZoneOf(from), cancellationToken);
-        if (otherVisit is { Plant.IsAlive: false })
+        if (other is not null && !(await MoveAsync(work, other, ZoneOf(from), cancellationToken)).Plant.IsAlive)
         {
             return new MoveResult(MoveOutcome.PlaceIsTaken, null);
         }
 
         var visit = await MoveAsync(work, stored, ZoneOf(to), cancellationToken);
-        if ((visit.Plant.IsAlive && IsTooTall(visit, from, to)) || (otherVisit is not null && IsTooTall(otherVisit, to, from)))
-        {
-            return new MoveResult(MoveOutcome.TooTall, null);
-        }
-
         if (!visit.Plant.IsAlive && other is not null)
         {
             return new MoveResult(MoveOutcome.PlantIsDead, visit);
@@ -442,9 +435,6 @@ public sealed partial class PlantStore
 
         await CommitAsync(work, cancellationToken);
         return new MoveResult(visit.Plant.IsAlive ? MoveOutcome.Moved : MoveOutcome.PlantIsDead, visit);
-
-        bool IsTooTall(PlantVisit moved, GardenPlace before, GardenPlace after) =>
-            before.Spot == Spot.Outdoors && after.Spot == Spot.Greenhouse && moved.Looks.HeightCm > _world.GardenRules.Greenhouse.CeilingCm;
 
         string? ZoneOf(GardenPlace place) => place.Spot == Spot.Outdoors ? home?.Hexagon.Code : null;
     }
@@ -603,7 +593,7 @@ public sealed partial class PlantStore
             SELECT p.plant_id, p.row_version, p.random_seed, p.planted_at, p.stage, p.is_alive, p.biological_age_s,
                    p.state_as_of, p.state_format_version, CAST(p.state AS nvarchar(max)), p.has_sport,
                    g.sequence, g.catalogue_version, p.gardener_id, p.name, p.rested_hours, p.place_code, p_variety.looks, p.woke_at, p.start_code,
-                   p.size_share, p.pruned_heads, p.new_heads, p.height_seconds, p.node_seconds, {PlantKind.ColumnsOf("p")}
+                   p.size_share, p.pruned_heads, p.new_heads, {PlantKind.ColumnsOf("p")}
             FROM dbo.plant AS p WITH (UPDLOCK, ROWLOCK)
             JOIN dbo.genome AS g ON g.genome_id = p.genome_id
             {PlantKind.JoinsOf("p")}
@@ -619,7 +609,7 @@ public sealed partial class PlantStore
 
             plantId = reader.GetInt64(0);
             gardenerId = reader.GetInt64(13);
-            name = Work.TextOrNull(reader, 14) ?? PlantKind.Read(reader, 25).Name;
+            name = Work.TextOrNull(reader, 14) ?? PlantKind.Read(reader, 23).Name;
             variety = Work.TextOrNull(reader, 17) is { } looks ? VarietyLooks.Parse(looks) : null;
             place = Work.TextOrNull(reader, 16) is { } code ? GardenPlace.FromCode(code) : null;
             rowVersion = reader.GetFieldValue<byte[]>(1);
@@ -637,8 +627,6 @@ public sealed partial class PlantStore
                 SizeShare = reader.IsDBNull(20) ? null : PlantState.Round((double)reader.GetDecimal(20)),
                 PrunedHeads = reader.GetInt16(21),
                 NewHeads = PlantState.Round((double)reader.GetDecimal(22)),
-                HeightSeconds = reader.IsDBNull(23) ? null : reader.GetInt64(23),
-                NodeSeconds = reader.GetInt64(24),
             };
             genome = Genome.Parse(reader.GetString(11), _world.GetCatalogue(reader.GetInt32(12)));
             life = _world.CreateLife(genome, reader.GetInt64(2), plantedAt, checkpoint.State.Development.LifeRulesVersion, StartCodes.FromCode(reader.GetString(19)));
@@ -880,8 +868,7 @@ public sealed partial class PlantStore
             SET stage = @stage, is_alive = @is_alive, biological_age_s = @biological_age_s, state_as_of = @state_as_of,
                 state_format_version = @state_format_version, state = @state, next_event_at = @next_event_at,
                 next_event_kind = @next_event_kind, has_sport = @has_sport, rested_hours = @rested_hours, flowering = @flowering, woke_at = @woke_at,
-                size_share = @size_share, pruned_heads = @pruned_heads, new_heads = @new_heads,
-                height_seconds = @height_seconds, node_seconds = @node_seconds, rules_version = @rules_version,
+                size_share = @size_share, pruned_heads = @pruned_heads, new_heads = @new_heads, rules_version = @rules_version,
                 compression_factor = @compression_factor, variety_id = IIF(@is_true = 1, variety_id, NULL)
             WHERE plant_id = @plant_id AND row_version = @row_version;
             """);
@@ -919,8 +906,6 @@ public sealed partial class PlantStore
         var heads = command.Parameters.Add("@new_heads", SqlDbType.Decimal);
         (heads.Precision, heads.Scale) = (11, PlantState.Decimals);
         heads.Value = (decimal)plant.NewHeads;
-        command.Parameters.Add("@height_seconds", SqlDbType.BigInt).Value = (object?)plant.HeightSeconds ?? DBNull.Value;
-        command.Parameters.Add("@node_seconds", SqlDbType.BigInt).Value = plant.NodeSeconds;
         command.Parameters.Add("@has_sport", SqlDbType.Bit).Value = plant.HasSport;
         command.Parameters.Add("@rules_version", SqlDbType.VarChar, 32).Value = _world.DescribeVersions(genome);
         command.Parameters.Add("@compression_factor", SqlDbType.Float).Value = _world.CompressionFactor;

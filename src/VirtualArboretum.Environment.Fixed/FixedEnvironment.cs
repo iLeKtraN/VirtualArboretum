@@ -42,7 +42,6 @@ public sealed class FixedEnvironment : IEnvironment
             Evaporation = Round(_settings.Evaporation),
             SoilNutrients = Round(_settings.SoilNutrients),
             InFloweringSeason = _settings.InFloweringSeason,
-            HeadroomCentimetres = _settings.HeadroomCentimetres,
         };
     }
 

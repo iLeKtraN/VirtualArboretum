@@ -21,9 +21,6 @@ public sealed record FixedEnvironmentSettings
     /// <summary>Richness of the ground. The standard 0.3 is poor soil, so sticky-trap leaves have a purpose.</summary>
     public double SoilNutrients { get; init; } = 0.3;
 
-    /// <summary>The height in cm to which a plant can grow, or null for no ceiling.</summary>
-    public double? HeadroomCentimetres { get; init; }
-
     /// <summary>Whether a mature perennial may start a flowering cycle.</summary>
     public bool InFloweringSeason { get; init; } = true;
 }

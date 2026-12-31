@@ -1,6 +1,6 @@
 # Specification: Phase 3, A Garden
 
-Version 1.4 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
+Version 1.3.2 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
 
 F14 to F18 were changed on 2026-12-31 (ADR 0041). The program does it; the page follows when the front end lets a flower be tapped.
 
@@ -71,7 +71,6 @@ The rules below follow the recommended options.
 | F4 | The greenhouse and the outdoors are two pictures. Weather and the time of day show in each |
 | F5 | **Water all** waters every plant that has room for it, not only the thirsty ones: each that is at three quarters or less, the line below which water never overflows (SPEC §4.2). **Feed all** feeds every plant that can take a full feed without having too much. Both say how many plants got some, and stand in each plant's journal |
 | F6 | A plant can be moved to any free place, or change places with another. Between outdoors and the greenhouse that counts as a move (Phase 2, R5) |
-| F6a | **The greenhouse has a ceiling** (Colin; ADR 0043, 8D), for every plant by its height at that moment. At five sixths of it the gardener gets a notice. At the ceiling the plant gets no taller, all else goes on and nothing harms it; outdoors it grows on. A plant above it can't be moved in, nor change places with one inside. How high it is, the front end measures (request 0009); until then it is 3 m |
 | F7 | A dead plant stays in its place, with its cause of death, until the gardener clears it. It is then among the past plants |
 | F8 | Taking out a living plant: as Q3 |
 | F9 | Several plants with the same news make one message on a device, such as "3 plants need water". The list of notices names each plant |
@@ -137,8 +136,6 @@ Its genes, looks, numbers and Latin name (a genus of its own) are designed in an
 | F33 | Its needs count only while it is awake. A gardener who is away for a winter loses nothing |
 | F34 | It takes one place, and doesn't cross with the annuals: their pollen can be tried and gives no pod (Colin; ADR 0037, S6) |
 | F35 | Its journal goes by the year, and its replay takes about as long as an annual's |
-| F35a | **A plant can grow on after its first flower** (Colin; ADR 0043, 13 B2). Its genes say what share of its height and nodes it has by then. The rest comes only while it has leaves and no buds, flowers or seeds, so no flower changes its place. It takes the leafy time of 40% of its grown life. Every plant before the first tree is full-grown at its first flowering |
-| F35b | **Buds can wait through the winter** (Colin; ADR 0043, 6C). A gene says how much of the leafy time a winter rest stands for: with all of it the plant flowers as it wakes. No plant has it yet |
 
 ## 4. Part 4: a garden that looks after itself
 
@@ -195,7 +192,6 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
-| 1.4 | 2026-12-31 | F6a, F35a and F35b: the greenhouse's ceiling, growth after the first flower, blossom in spring (Colin; ADR 0043) |
 | 1.3.2 | 2026-12-31 | F14 to F18 built as written (ADR 0041); no rule changed. Small rules T7 to T9 there |
 | 1.3.1 | 2026-12-31 | Part 3: Winterwake written in the genes of the plant language (ADR 0039). Which plants can be crossed is a gene, `KIN` |
 | 1.3 | 2026-12-31 | F14 to F18: pollen goes to one flower, and its pod grows there (Colin; ADR 0041). Not built yet |
