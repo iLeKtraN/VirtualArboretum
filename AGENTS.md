@@ -8,6 +8,17 @@ Instructions for AI coding agents (and humans) working in this repository. Read 
 2. `docs/SPEC.md` defines what is in scope. If it is not in the spec, it is not in scope.
 3. The settled decisions table in `docs/ARCHITECTURE.md` (copied from the original handoff) is the do-not-relitigate list.
 
+4. `contract/README.md` is what the two teams promise each other. Read it before touching the API's answers or `web/`.
+
+## Two teams
+
+The front-end team owns `web/`, all drawing of plants included. The back-end team owns everything else (ADR 0038). They meet in `contract/`.
+
+- Stay on your own side. What you need from the other team is a request in `contract/requests/`, not a change to their files. One exception: a back-end change that adds a field also adds it to `web/src/page/api.ts` or `web/src/drawing/looks.ts`, so that the typecheck passes.
+- Add to the API at any time. Remove or rename in two steps. Write every change into `contract/CHANGES.md`, with new samples.
+- Short branches from `main`. The back end's status is in `docs/HANDOFF.md`, the front end's in `web/docs/`.
+- `contract/drafts/` holds proposals. Build nothing on them.
+
 ## Working rules
 
 These mirror how Colin already runs DaviForm and the framework, so the project starts with the same discipline.
@@ -54,7 +65,7 @@ npm run dev      # needs the API on port 5000; /preview/ shows the drawing in ev
 npm run build    # typechecks, then writes the page to the API's wwwroot
 ```
 
-Run the `dotnet` commands from the repository root (`VirtualArboretum.slnx`). `global.json` selects the test runner; no SDK version is pinned. The database tests need `VIRTUALARBORETUM_TEST_SERVER`, a connection string to a SQL Server 2025 where they may create and drop their own database; without it they are skipped. A new environment adapter must pass `tests/Shared/EnvironmentContractTests.cs` (ADR 0019).
+Run the `dotnet` commands from the repository root (`VirtualArboretum.slnx`). `global.json` selects the test runner; no SDK version is pinned. The database tests need `VIRTUALARBORETUM_TEST_SERVER`, a connection string to a SQL Server 2025 where they may create and drop their own database; without it they are skipped. One of them checks `contract/samples/`, which are written anew with `VIRTUALARBORETUM_WRITE_SAMPLES=1` (`contract/README.md`). A new environment adapter must pass `tests/Shared/EnvironmentContractTests.cs` (ADR 0019).
 
 ## Don't
 

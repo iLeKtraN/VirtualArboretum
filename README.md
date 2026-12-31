@@ -44,6 +44,7 @@ What has changed since then: a self-hosted .NET stack Colin already knows, agent
 | `shelf/` | Which founder is on the seed shelf when, and the Latin names |
 | `tests/` | Automated tests |
 | `db/migrations/` | SQL Server schema migrations |
+| `contract/` | What the front-end and back-end teams promise each other, with sample answers |
 | `web/` | TypeScript/CSS front end |
 | `docs/archive/` | The original November 2026 handoff (`.md` and `.pdf`), archived after its content was migrated |
 

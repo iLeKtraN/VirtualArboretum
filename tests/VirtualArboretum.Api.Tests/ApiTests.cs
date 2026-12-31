@@ -1110,6 +1110,99 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal("in_app", (string)Assert.Single(channels)!["code"]!);
     }
 
+    // ADR 0038: what the front-end team can count on. Everything here is planted with a fixed seed, so it is the same in every run.
+    [Fact]
+    public async Task TheContractsSamplesAreWhatTheApiAnswers()
+    {
+        await SignInAsync(_page, Password);
+        var (seattle, climate) = Places.Seattle;
+        await new PlaceStore(database.ConnectionString).AddClimateAsync(seattle, climate, Token);
+        (_weather.IsDown, _weather.Temperature, _weather.Rain) = (false, 4, 0.2);
+        await _page.PutAsJsonAsync("/api/place", new { hexagon = seattle.Code }, Token);
+
+        // The amber one flowers five days later than the others.
+        var cared = new List<string>();
+        var amber = await PlantAsync("annual-03", 2, "Bert");
+        cared.Add(amber);
+        for (var day = -5; day < 0; day++)
+        {
+            await PassADayAsync();
+        }
+
+        var white = await PlantAsync("annual-02", 1);
+        var branched = await PlantAsync("annual-01", BranchedSeed);
+        var neglected = await PlantAsync("annual-01", 4);
+        cared.AddRange([white, branched]);
+        var young = await GetAsync("/api/garden");
+        for (var day = 0; day < 9; day++)
+        {
+            await PassADayAsync();
+        }
+
+        var replay = await GetAsync($"/api/plants/{white}/replay");
+        for (var day = 9; day < 18; day++)
+        {
+            await PassADayAsync();
+        }
+
+        await _program.Services.GetRequiredService<WeatherWatch>().PrepareAsync(_program.Services.GetRequiredService<Gardener>().Id, Token);
+        await PlantAsync("shrub-01", 5, spot: Spot.Outdoors, start: PlantStart.Sapling);
+        await PlantAsync("annual-04", 6, spot: Spot.Outdoors);
+        _clock.Now += TimeSpan.FromHours(2);
+        var cross = (await PostAsync($"/api/garden/{white}/pollen", new { from = amber, requestId = Guid.NewGuid() }))["newCross"]!;
+        await _page.PutAsJsonAsync($"/api/crosses/{(string)cross["id"]!}/name", new { name = "Evening Lantern" }, Token);
+        var inFlower = await GetAsync("/api/garden");
+        for (var day = 18; day < 23; day++)
+        {
+            await PassADayAsync();
+        }
+
+        await PostAsync($"/api/garden/{branched}/care", new { action = "prune_sport", requestId = Guid.NewGuid() });
+        var late = await GetAsync("/api/garden");
+        var pod = late["plants"]!.AsArray().Single(plant => (string)plant!["id"]! == white)!["pods"]![0]!;
+        await PostAsync($"/api/garden/{white}/pods/{(string)pod["id"]!}/seeds", new { seeds = new[] { 1, 3 } });
+        var child = (string)(await PostAsync("/api/garden", new { pod = (string)pod["id"]!, spot = "outdoors" }))["plant"]!["id"]!;
+        await _page.PutAsJsonAsync($"/api/plants/{white}/notes/{Guid.NewGuid()}", new { text = "Three seeds in the first pod." }, Token);
+
+        ContractSamples.Check("garden",
+            ("sown", "Garden", "A plant of five days and three seeds just sown, all in the greenhouse.", young),
+            ("inFlower", "Garden", "In flower, one with pollen on it and one with a mutated branch; one dead; outdoors a shrub asleep and a seed out of season.", inFlower),
+            ("late", "Garden", "Five days on: a ripe pod, and the branch cut off.", late));
+        ContractSamples.Check("journal",
+            ("journal", "Journal", "A plant from the shelf that bore a pod.", await GetAsync($"/api/plants/{white}")),
+            ("journalOfDead", "Journal", "A plant that died of neglect.", await GetAsync($"/api/plants/{neglected}")),
+            ("journalOfBred", "Journal", "A plant from a bred seed.", await GetAsync($"/api/plants/{child}")),
+            ("family", "Family", "The family of the bred plant.", await GetAsync($"/api/plants/{child}/family")),
+            ("herbarium", "Specimen[]", "What was found.", await GetAsync("/api/herbarium")));
+        var moments = replay["moments"]!.AsArray();
+        ContractSamples.Check("replay",
+            ("moments", "Moment[]", "Every 24th moment of a replay of nine days.", new JsonArray([.. moments.Where((_, hour) => hour % 24 == 0).Select(moment => moment!.DeepClone())])));
+        ContractSamples.Check("seeds",
+            ("shelf", "Seed[]", "The seed shelf in spring.", await GetAsync("/api/seeds")),
+            ("drawer", "BredSeeds[]", "Seeds that the gardener bred.", await GetAsync("/api/seeds/bred")));
+        ContractSamples.Check("place", ("place", "Place", "A place on the map.", (await GetAsync("/api/place"))["place"]!));
+
+        async Task<string> PlantAsync(string founder, long seed, string? name = null, Spot spot = Spot.Greenhouse, PlantStart start = PlantStart.Seed)
+        {
+            var before = (await GetAsync("/api/garden"))["plants"]!.AsArray().Select(plant => (string)plant!["id"]!).ToHashSet();
+            await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
+                _program.Services.GetRequiredService<Gardener>().Id, founder, seed, name, spot, start: start, cancellationToken: Token);
+            return (await GetAsync("/api/garden"))["plants"]!.AsArray().Select(plant => (string)plant!["id"]!).Single(id => !before.Contains(id));
+        }
+
+        async Task PassADayAsync()
+        {
+            _clock.Now += TimeSpan.FromDays(1);
+            foreach (var plant in cared)
+            {
+                await PostAsync($"/api/garden/{plant}/care", new { action = _clock.Now.Day % 7 == 0 ? "feed" : "water", requestId = Guid.NewGuid() });
+            }
+        }
+    }
+
+    // One of the few seeds of annual-01 that grow a mutated branch early in life.
+    private const long BranchedSeed = 264;
+
     private PushSender Sender => _program.Services.GetRequiredService<PushSender>();
 
     // The first plant in the garden, or null.

@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.36 · Draft · Phases 1 to 3
+Version 0.37 · Draft · Phases 1 to 3
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -24,10 +24,12 @@ Copied from the original handoff (2026-11-25); they came out of the November 202
 | Notices | In-app and web push (Phase 1), email later; kinds with category and fixed level; subscription rules, most specific wins; `notice` plus `notice_delivery` outbox sent in-process via `System.Threading.Channels`, no external broker (ADR 0016, 2026-12-10) |
 | Genome | Present from the first plant; genetic principles applied loosely, with room for fantasy traits |
 | Genetics shape | Simple dominant/recessive traits for discrete features, blended traits for continuous ones, a small mutation rate, fantasy traits inherited by the same rules. Amended by ADR 0004 (2026-12-09): latent novel traits switched on by rare mutation (including somatic sports), compound traits from combinations of alleles (repurposing), and mutable parameters on novel traits |
+| Genetic language | No kinds of plants: each property has its own gene, and no gene, rule, formula or field names an annual, shrub or tree. The page gets the genes that show, never the whole genome. Both teams share the formulas and change them together (ADR 0039, 2026-12-30; not built yet, `GF` is still in the code) |
 | Genome encoding | Two readable locus strings (one per parent) with a data-defined gene catalogue; compact checksummed share code; designers edit (ADR 0003, 2026-12-09). Catalogue: one reviewed file per version, loaded by the migration runner into immutable tables; each genome references its catalogue version; the core reads the file only (ADR 0012, 0013, 2026-12-10) |
 | Environment port | Read-only; reports only what an accepted rule reads; the host binds it to a place, so the core never holds a location; evaporation is a multiplier (1.0 normal); past answers never change, future ones may (ADR 0019, 2026-12-22) |
 | Gardener interface | One gardener with one password; meters, words and predicted needs; the page asks again every minute (ADR 0023, 2026-12-24). "One living plant at a time" ended with Phase 3, part 1 (ADR 0034, 0035) |
-| Drawing the plant | Drawn by code in the browser as SVG, in a botanical illustration style; the server sends only what can be seen; the fixed day follows a time zone set on the host (ADR 0024, 2026-12-24) |
+| Drawing the plant | Drawn by code in the browser as SVG, in a botanical illustration style, which now holds for the Journal, while the front-end team designs the garden's drawing (ADR 0038, 2026-12-30); the server sends only what can be seen; the fixed day follows a time zone set on the host (ADR 0024, 2026-12-24) |
+| Two teams | The front end owns `web/` and all drawing; the back end owns the rest. They agree in `contract/`: meaning, real sample answers that both sides check, and requests as small pull requests (ADR 0038, 2026-12-30) |
 | Hosting | Colin's own machines, in containers, with SQL Server Express; private to the gardener's devices through Tailscale (ADR 0026, 2026-12-25) |
 | Place, seasons and weather | From Phase 2 a gardener's place is only the number of an H3 hexagon (size 4, about 45 km), worked out on the device. Real weather is fetched once per hexagon and kept; missing hours are made up from its climate, so nothing stops when a service does. A plant is outdoors or in a greenhouse with Phase 1's conditions (ADR 0029, 2026-12-25) |
 | A garden | From Phase 3 a gardener has twelve places, eight outdoors and four in the greenhouse. Pollination by hand anywhere and by insects outdoors; a bred seed tells only its parents. Plants affect each other only through pollen until the last part, which adds soil, shade and self-sown seedlings outdoors and works the garden out together. One shrub; trees later (ADR 0034, 2026-12-26). A plant's place is on the plant, and the herbarium is worked out from replays (ADR 0035, 2026-12-26). A seed's genes follow from its parents and one random seed, under catalogue version 2; it is settled at pollination, and insects are worked out from the plants' lives and the garden's fixed seed, never by a job, with numbers in `rules/garden-rules.json` (ADR 0036, 2026-12-26) |
@@ -181,6 +183,7 @@ tests/
   VirtualArboretum.Persistence.SqlServer.Tests/  against a real SQL Server, or skipped
   Shared/                                 contract tests for adapters, and the test database, linked into the test projects that need them
   VirtualArboretum.Api.Tests/
+contract/                                 what the front-end and back-end teams promise each other (ADR 0038)
 db/migrations/
 web/
   src/drawing/                            the plant as SVG
