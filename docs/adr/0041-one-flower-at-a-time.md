@@ -1,6 +1,6 @@
 # 0041. One flower at a time
 
-Date: 2026-12-31 · Status: **Proposed**. That a single flower can be chosen is decided (Colin, 2026-12-31: "Act on that one flower"); how is open · Would amend ADR 0036 (B3, B4, B5), ADR 0040 (which heads a cut takes) and F14 to F18 of `../spec/phase-3.md`. Nothing is built
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31 as recommended (1A, 2A, 3A, T1 to T6). T3 holds for the start and is to be looked at again (`KNOWN-GAPS.md` G29) · Amends ADR 0036 (B3, B4, B5), ADR 0040 (which heads a cut takes) and F14 to F18 of `../spec/phase-3.md`. Nothing is built
 
 ## Context
 
@@ -36,11 +36,11 @@ With A nothing new has to be stored about cuts: the heads that were cut are the 
 
 ## Small rules
 
-| | Proposed | Instead |
+| | Rule | Instead |
 | --- | --- | --- |
 | **T1.** Which flowers can get pollen | One that is open, isn't more withered than not, and has no pod. The youngest open one always counts, so a plant in flower always has a flower to choose, unless that one bears a pod already | Any that has opened, withered or not |
 | **T2.** Where pollen comes from | A plant or its mutated branch, as now. All flowers of a plant have the same genes, so which one gives it makes no difference | The giver's flower is noted too |
-| **T3.** The mutated branch | It has two flowers of its own, as in the Journal's drawing, numbered 0 and 1. "Cut spent flowers" leaves them | As many as its shape has tips, which the server would have to work out |
+| **T3.** The mutated branch | It has two flowers of its own, as in the Journal's drawing, numbered 0 and 1. "Cut spent flowers" leaves them | As many as its shape has tips, which the server would have to work out. Or a number that grows with the plant's size. **Still open** (Colin: "Start with 2 but note that it is still an open decision to reconsider later"): two flowers look few on a large shrub or tree |
 | **T4.** Pollen of its own at the end (F16) | The pod grows on the youngest flower | The oldest |
 | **T5.** Pods from before | They keep their seeds and have no flower. The page lists them, as now | A flower is made up for them |
 | **T6.** Full-moon flowers | No change: closed ones can't be chosen (B28) | |
@@ -54,4 +54,4 @@ With A nothing new has to be stored about cuts: the heads that were cut are the 
 
 ## Order
 
-After the plant core has the new language (ADR 0039, Order 2), and before migration 0021 is applied, so that all of them need one go-ahead. The spec's rules F14 to F18 are rewritten when this is accepted.
+After the plant core has the new language (ADR 0039, Order 2), and before migration 0021 is applied, so that all of them need one go-ahead. The spec's rules F14 to F18 say it since version 1.3 (Phase 3).
