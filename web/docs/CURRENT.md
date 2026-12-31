@@ -1,4 +1,4 @@
-# Front-end state after FE.4b acceptance
+# Front-end state after request 0012
 
 Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING-ON-THE-PAGE.md)
 
@@ -47,7 +47,8 @@ Three Edge 159 runs pooled per [review procedure](WORKING-ON-THE-PAGE.md#goldenb
 
 ## Contract review
 
-- [0007](../../contract/requests/0007-draw-the-sky.md) already has sky and time zone data on main. Agree how to draw unknown values and hourly changes. Precipitation follows plant weather.
+- [0007](../../contract/requests/0007-draw-the-sky.md) agreed in #76. Sky work remains pending.
+- [0012](../../contract/requests/0012-a-range-of-heights.md) uses one formatter for the shelf, planting forms, packet image labels and Journal hints. Only the illustration uses the packet’s first-flower height. Live and past plants retain measured heights. All 348 tests, TypeScript and production build passed. Edge accessibility snapshots matched visible ranges on all nine shelf and nine planting packets.
 
 ## Greenhouse clearance proposal
 

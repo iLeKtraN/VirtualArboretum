@@ -2,7 +2,7 @@ import type { FlowerColour } from '../drawing/looks';
 import { api, RefusedError, SignedOutError, type Guess, type GuessHelp, type GuessKind, type Journal } from './api';
 import { make, moveTo, once } from './html';
 import type { Timeline } from './timeline';
-import { count, formatDate, startOfDay } from './words';
+import { count, formatDate, heightRange, startOfDay } from './words';
 
 const dayMs = 86_400_000;
 
@@ -70,13 +70,14 @@ export function resultsSince(time: number, journal: Journal, timeline: Timeline)
 }
 
 /** What helps with a guess: the seed packet and the gardener's own earlier plants (P14). */
-export function describeHelp(kind: GuessKind, { heightCm, lifeDays, earlier }: GuessHelp): string {
+export function describeHelp(kind: GuessKind, { growsToCm, lifeDays, earlier }: GuessHelp): string {
   if (kind === 'flower_colour') {
     return 'It was bred here, so no packet shows it.';
   }
-  const packet = kind === 'first_flower' && heightCm !== null ? "The seed packet didn't say."
-    : heightCm === null || lifeDays === null ? 'It was bred here, so it has no seed packet.'
-    : `The seed packet said about ${kind === 'greatest_height' ? `${Math.round(heightCm)} cm` : count(Math.round(lifeDays), 'day')}.`;
+  const packet = growsToCm === null ? 'It was bred here, so it has no seed packet.'
+    : kind === 'greatest_height' ? `The seed packet said ${heightRange(growsToCm)}.`
+    : kind === 'first_flower' || lifeDays === null ? "The seed packet didn't say."
+    : `The seed packet said about ${count(Math.round(lifeDays), 'day')}.`;
   return [packet, ...earlier.map((plant) => {
     const name = plant.name ?? `Your plant from ${formatDate(new Date(plant.plantedAt))}`;
     const planted = new Date(plant.plantedAt);

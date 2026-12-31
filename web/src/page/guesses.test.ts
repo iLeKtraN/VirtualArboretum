@@ -48,12 +48,17 @@ test('only what came out since the last look is told', () => {
 });
 
 test('help comes from the packet and earlier plants', () => {
-  const help = { heightCm: 65.2, lifeDays: 24.4, earlier: [
+  const help = { growsToCm: { from: 55, to: 75 }, lifeDays: 24.4, earlier: [
     { name: 'Clover', plantedAt: at(1), diedAt: at(26, 11), firstFlowerAt: at(18, 1), greatestHeightCm: 69.8 },
     { name: null, plantedAt: at(1), diedAt: at(9), firstFlowerAt: null, greatestHeightCm: 12 }] };
   expect(describeHelp('first_flower', help)).toBe("The seed packet didn't say. Clover flowered after 17 days. Your plant from January 1 never flowered.");
-  expect(describeHelp('greatest_height', help)).toBe('The seed packet said about 65 cm. Clover reached 70 cm. Your plant from January 1 reached 12 cm.');
+  expect(describeHelp('greatest_height', help)).toBe('The seed packet said 55 to 75 cm. Clover reached 70 cm. Your plant from January 1 reached 12 cm.');
   expect(describeHelp('days_lived', help)).toBe('The seed packet said about 24 days. Clover lived 24 days. Your plant from January 1 lived 8 days.');
+});
+
+test('the height hint uses mature height even while the old field is still sent', () => {
+  const help = { heightCm: 320, growsToCm: { from: 650, to: 950 }, lifeDays: 3533, earlier: [] };
+  expect(describeHelp('greatest_height', help)).toBe('The seed packet said 6.5 to 9.5 m.');
 });
 
 test('the colour of the flowers comes out with the first one', () => {
@@ -68,7 +73,7 @@ test('the colour of the flowers comes out with the first one', () => {
 });
 
 test('nothing is told about the packet of a bred seed', () => {
-  const help = { heightCm: null, lifeDays: null, earlier: [] };
+  const help = { growsToCm: null, lifeDays: null, earlier: [] };
   expect(describeHelp('greatest_height', help)).toBe('It was bred here, so it has no seed packet.');
   expect(describeHelp('first_flower', help)).toBe('It was bred here, so it has no seed packet.');
 });

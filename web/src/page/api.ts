@@ -363,10 +363,7 @@ export interface Guess {
 
 /** What the seed packet said, or null for a bred seed, and how the gardener's last few plants did, newest first. */
 export interface GuessHelp {
-  /** At its first flower. Tell `growsToCm` instead. */
-  heightCm: number | null;
-  /** Always sent. Optional here only until the page tells it (request 0012). Null for a bred seed. */
-  growsToCm?: HeightRange | null;
+  growsToCm: HeightRange | null;
   lifeDays: number | null;
   earlier: { name: string | null; plantedAt: string; diedAt: string; firstFlowerAt: string | null; greatestHeightCm: number }[];
 }
