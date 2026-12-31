@@ -46,4 +46,4 @@ How many heads follow is to be a gene, `NBD`, an amount from 0 (none) to 1 (one 
 - No rule of life changes: stress, health, stages, lifespan and events are step for step as before. The test over 84 annual lives compares them with the program from before.
 - An old plant that is already dead is still drawn by its average in the garden, and by its real growth in the replay.
 - A plant that flowers for years keeps the best share it had, so neglect in a later year shows as lasting loss and fewer good days, not as fewer flowers. ADR 0039 has to look at this again.
-- The API won't start without migration 0022. It comes after 0021, which waits (G25), so both are applied together, with Colin's own go-ahead.
+- The API won't start without migration 0022. It was applied to the real database together with 0021, 0023 and 0024 on 2026-12-31.
