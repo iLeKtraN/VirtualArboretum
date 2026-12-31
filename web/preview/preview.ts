@@ -1,7 +1,7 @@
 // Shows the drawing with made-up looks, without the API: `npm run dev`, then open /preview/.
 import { PlantPicture } from '../src/drawing/picture';
 import type { Weather } from '../src/drawing/weather';
-import { samples } from './samples';
+import { samples, specimens } from './samples';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const [stage, sample, plantId] = [get('stage'), get<HTMLSelectElement>('sample'), get<HTMLInputElement>('plant-id')];
@@ -27,7 +27,11 @@ function show(): void {
   get('words').textContent = picture.element.getAttribute('aria-label');
 }
 
-sample.addEventListener('change', show);
+sample.addEventListener('change', () => {
+  const specimen = specimens[sample.value];
+  if (specimen) plantId.value = specimen.id;
+  show();
+});
 weather.addEventListener('change', show);
 plantId.addEventListener('input', show);
 get('touch').addEventListener('click', () => picture.touch());

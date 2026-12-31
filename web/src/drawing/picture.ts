@@ -179,7 +179,19 @@ export function replayFrame(from: Looks, to: Looks, share: number): Looks {
 export function between(from: Looks, to: Looks, share: number): Looks {
   if (share <= 0) return from;
   if (share >= 1) return to;
-  const frame = interpolate(from, to, share);
+  // Only growth changes continuously. Never interpolate language versions, genes or stem eligibility.
+  const { dna: previous, ...old } = from;
+  const { dna, ...next } = to;
+  const frame: Looks = interpolate(old, next, share);
+  if (dna?.language === 1 && previous?.language === 1) {
+    const state = interpolate(previous.state, dna.state, share);
+    state.branchesFrom = dna.state.branchesFrom;
+    state.floweringStems = dna.state.floweringStems;
+    const branch = dna.branch && previous.branch?.path === dna.branch.path
+      ? { ...dna.branch, size: previous.branch.size + (dna.branch.size - previous.branch.size) * share }
+      : dna.branch;
+    frame.dna = { ...dna, state, branch };
+  } else if (dna !== undefined) frame.dna = dna;
   if (from.flowers.pruned !== to.flowers.pruned || from.flowers.sites?.flowering !== to.flowers.sites?.flowering) {
     frame.flowers = from.flowers;
   } else if (from.flowers.sites) {

@@ -4,6 +4,8 @@
  * Counts can have a fraction: 3.4 pairs of leaves are three full pairs and a fourth that is 40% grown.
  */
 export interface Looks {
+  /** Added by the page for live pictures only. */
+  dna?: import('../page/api').Dna | null;
   heightCm: number;
   /** Pairs of true leaves grown so far, the fallen ones included. */
   leafPairs: number;

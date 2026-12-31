@@ -79,11 +79,11 @@ export const glowColour = (hue: number): Colour => hsl(130 + 85 * hue, 0.85, 0.6
  * A leaf pointing right from its stalk at 0,0. `side` is 1 if its lower edge hangs down and -1 if it is mirrored. A plain
  * one has fewer veins and no hairs, for a plant with hundreds of small leaves.
  */
-export function leaf(palette: Palette, part: Part, length: number, side: 1 | -1, browning: number, droop: number, isPlain = false): string {
+export function leaf(palette: Palette, part: Part, length: number, side: 1 | -1, browning: number, droop: number, isPlain = false, widthRatio = 0.45): string {
   if (length < 2) {
     return '';
   }
-  const width = length * (part.leafForm === 'cupped' ? 0.29 : 0.34);
+  const width = length * (widthRatio / 0.45) * (part.leafForm === 'cupped' ? 0.29 : 0.34);
   const bend = (length * 0.07 + length * 0.22 * droop) * side;
   const { blade, light } = palette.leaf(part, browning);
   const ink = palette.ink(browning);
@@ -179,11 +179,11 @@ function frostFlowers(palette: Palette, length: number, width: number, bend: num
 }
 
 /** A stem as an outline that narrows towards its tip. */
-export function stemOutline(points: readonly StemPoint[], width: number): string {
+export function stemOutline(points: readonly StemPoint[], width: number | readonly number[]): string {
   let there = '';
   let back = '';
   points.forEach(({ x, y, angle }, i) => {
-    const half = (width * (1 - (0.65 * i) / (points.length - 1))) / 2;
+    const half = (typeof width === 'number' ? width * (1 - (0.65 * i) / (points.length - 1)) : width[i]!) / 2;
     const [dx, dy] = [-Math.sin(radians(angle)) * half, Math.cos(radians(angle)) * half];
     there += `${i === 0 ? 'M' : 'L'}${n(x + dx)} ${n(y + dy)}`;
     back = `L${n(x - dx)} ${n(y - dy)}${back}`;
@@ -241,7 +241,7 @@ export function thorns(palette: Palette, points: readonly StemPoint[], length: n
 }
 
 /** An open flower facing the viewer, its stalk at 0,0. */
-export function flower(palette: Palette, part: Part, radius: number, wilt: number): string {
+export function flower(palette: Palette, part: Part, radius: number, wilt: number, petals?: number): string {
   if (radius < 1) {
     return '';
   }
@@ -273,10 +273,10 @@ export function flower(palette: Palette, part: Part, radius: number, wilt: numbe
   let drawn: string;
   if (part.petalForm === 'double') {
     const white = rgb('#ffffff');
-    drawn = ring(8, radius, 0, colour) + ring(8, radius * 0.8, 22, mix(colour, white, 0.12))
+    drawn = ring(petals ?? 8, radius, 0, colour) + ring(8, radius * 0.8, 22, mix(colour, white, 0.12))
       + ring(7, radius * 0.6, 8, mix(colour, white, 0.2)) + ring(6, radius * 0.4, 20, mix(colour, white, 0.28));
   } else {
-    drawn = ring(6, radius * 1.06, 0, colour);
+    drawn = ring(petals ?? 6, radius * 1.06, 0, colour);
   }
 
   const heart = part.petalForm === 'double' ? 0.16 : 0.26;

@@ -71,7 +71,23 @@ export interface Dna {
 }
 
 /** By their codes in the plant language, section 2. All are always there; null is not seen yet. */
-export type ShownGenes = Record<string, number | string | boolean | null>;
+export interface ShownGenes {
+  THK: number; WOD: number; PHY: 'alternate' | 'opposite' | 'whorl';
+  BRP: number; BRA: number; BLR: number; API: number; GRV: number; LEN: number;
+  LFL: number; LFW: number; LFN: number; LOB: number; LFT: number; LFP: number; LVS: number;
+  LCH: number; LCT: number; BKC: number; SWL: number; SWP: number;
+  LFC: 'flat' | 'cupped'; GLD: 'plain' | 'glandular'; TRI: number;
+  FLN: number | null; FLZ: number | null; PTN: number | null;
+  FLC: 'red' | 'yellow' | 'white' | null; FLD: 'single' | 'double' | null;
+  ORT: 'flower' | 'none'; ORN: 'none'; ORB: 'none'; ORU: 'none'; ORF: 'none';
+  LUM: true | null; LUMH: number | null; LUMI: number | null; LUMP: 'steady' | 'pulsing' | null;
+  MIM: 'eye_spots' | 'bee' | 'moth_wing' | null; MIMF: number | null;
+  TCH: true | null; TCHS: number | null; NFR: true | null; NFRI: number | null;
+  MOOD: true | null; MOODH: number | null; THN: true | null; THNL: number | null;
+  IRI: true | null; IRII: number | null; XSP: true | null; XSPH: number | null;
+  FRS: true | null; FRSD: number | null; CARN: true | null; MNB: true | null; SUN: true | null;
+  POD: 'rattling' | 'popping' | null; FRM: 'weeping' | 'corkscrew' | null;
+}
 
 export interface Plant {
   id: string;
@@ -102,7 +118,7 @@ export interface Plant {
   rest: { until: string | null } | null;
   looks: Looks;
   /** The same in the plant language: its genes that show, and how far it has grown. */
-  dna: Dna;
+  dna: Dna | null;
   /** Which flowers are open: the plant's own and those on its mutated branch. */
   openFlowers: {
     plant: boolean;

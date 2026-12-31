@@ -1,3 +1,4 @@
+import { DnaDrawing } from './dnaDrawing';
 import { BushDrawing } from './bush';
 import { rgb } from './colour';
 import type { Looks } from './looks';
@@ -29,7 +30,12 @@ export function drawPlant(looks: Looks, id: string, night = looks.isDaylight ? 0
 /** The same without the soil, for a picture that has its own. */
 export function drawPlantAlone(looks: Looks, id: string, night: number, isFreezing: boolean): string {
   const palette = new Palette(night, isFreezing);
-  return place(width / 2, ground, 0, looks.heightCm > 0 ? shapesOf(looks, id, palette) : drawSeed(palette));
+  const dna = looks.dna?.language === 1 ? looks.dna : null;
+  const tall = dna ? dna.state.heightCm : looks.heightCm;
+  const shapes = tall <= 0 ? drawSeed(palette) : dna
+    ? new DnaDrawing(looks, variationOf(id), palette).render(id, dna)
+    : shapesOf(looks, id, palette);
+  return place(width / 2, ground, 0, shapes);
 }
 
 /** A plant pressed for the journal: without soil, and in a frame that fits its size. */

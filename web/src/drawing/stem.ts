@@ -97,14 +97,14 @@ export class StemDrawing {
    * @param base Where the coordinates of `at` start, if it is on a side shoot.
    * @param palette Another one for a leaf that has turned.
    */
-  protected drawLeaf(name: string, at: StemPoint, part: Part, length: number, side: 1 | -1, rise: number, browning: number, loose = 0, base = 0, palette = this.palette): string {
+  protected drawLeaf(name: string, at: StemPoint, part: Part, length: number, side: 1 | -1, rise: number, browning: number, loose = 0, base = 0, palette = this.palette, widthRatio?: number): string {
     const droop = clamp(this.looks.droop + loose);
     const arch = part.stemHabit === 'weeping' ? Math.min(38, Math.abs(at.angle + 90) * 0.42) : 0;
     const hanging = rise + (7 + 12 * droop) * this.vary(`${name} angle`) - droop * (64 + rise) - arch * (1 - droop);
     // A low leaf comes to rest on the soil.
     const above = Math.max(hanging, -(at.y + base) > length ? -90 : -Math.asin(clamp(-(at.y + base) / length)) / (Math.PI / 180));
     const angle = side === 1 ? -above : 180 + above;
-    const blade = leaf(palette, part, length, side, browning, droop, this.hasPlainLeaves);
+    const blade = leaf(palette, part, length, side, browning, droop, this.hasPlainLeaves, widthRatio);
     const halo = part.glow === null ? '' : this.drawHalo(part.glow, length);
     const classes = ['leaf', ...(browning > 0.3 ? ['brown'] : []), ...(part.closingSpeed === null ? [] : ['closes'])];
     return place(at.x, at.y, angle, `${halo}<g class="blade">${blade}</g>`, ` class="${classes.join(' ')}"`);
@@ -122,13 +122,13 @@ export class StemDrawing {
   }
 
   // They unfold at the top, are left behind as the stem grows, and wither once there are enough true leaves.
-  protected drawSeedLeaves(stem: readonly StemPoint[]): string {
+  protected drawSeedLeaves(stem: readonly StemPoint[], nodes = this.looks.leafPairs, fallen = this.looks.fallenLeafPairs): string {
     const { looks, size } = this;
-    const length = (4 + Math.min(15, size * 0.5)) * clamp(3 - looks.leafPairs);
-    if (length < 2 || looks.fallenLeafPairs > 0) {
+    const length = (4 + Math.min(15, size * 0.5)) * clamp(3 - nodes);
+    if (length < 2 || fallen > 0) {
       return '';
     }
-    const point = along(stem, 1 - 0.93 * clamp(looks.leafPairs / 1.5) ** 0.6);
+    const point = along(stem, 1 - 0.93 * clamp(nodes / 1.5) ** 0.6);
     const shape = seedLeaf(this.palette, length, this.browningAt(0));
     const sink = 95 * looks.droop - 25;
     return place(point.x, point.y, sink, shape) + place(point.x, point.y, -sink, `<g transform="scale(-1 1)">${shape}</g>`);
@@ -265,7 +265,7 @@ export class StemDrawing {
   }
 
   // The flowers on the mutated branch are its own and come on top of the plant's, at the plant's pace.
-  protected branchHead(size: number, place: 0 | 1): Head {
+  protected branchHead(size: number, place: number): Head {
     const { buds, opened, spent, pods, sites } = this.looks.flowers;
     const grown = clamp((size - 0.25 - 0.2 * place) * 3);
     const share = (count: number, of: number) => (of > 0 ? clamp((count / of) * 2 - place) : 0);
@@ -299,7 +299,7 @@ export class StemDrawing {
       + (this.looks.plant.sapHue === null ? '' : place(8, 0, 0, this.crystals())) + '</g>', ' class="cut-stalk"');
   }
 
-  protected drawHead(head: Head, at: StemPoint, part: Part, scale: number): string {
+  protected drawHead(head: Head, at: StemPoint, part: Part, scale: number, petals?: number): string {
     if (head.cut) {
       return this.cutStalk(at, at.angle, scale);
     }
@@ -324,7 +324,7 @@ export class StemDrawing {
       return place(at.x, at.y, upright, bud(palette, part, 13 * scale, browning), ` class="head moon-closed"${identity}`);
     }
     const radius = 27 * scale * (0.4 + 0.6 * head.open) * (1 - 0.3 * wilt) * (1 - head.pod);
-    return place(at.x, at.y, upright * 0.6 + head.turn, `<g transform="scale(1 .84)">${flower(palette, part, radius, wilt)}</g>`, ` class="head${wilt > 0.5 ? ' spent' : ''}"${identity}`);
+    return place(at.x, at.y, upright * 0.6 + head.turn, `<g transform="scale(1 .84)">${flower(palette, part, radius, wilt, petals)}</g>`, ` class="head${wilt > 0.5 ? ' spent' : ''}"${identity}`);
   }
 
   protected drawScent(at: StemPoint, strength: number): string {

@@ -132,6 +132,16 @@ In `/preview/`, choose **Pods on 0 and 2 → After cutting 1 and 3 → Head 5 gr
 
 The garden and plant view use the current flowering's assigned pods. Branch pods have their own numbering. Earlier and unassigned pods remain in the list. Replay and Journal pictures use the [replay assignments](../../contract/samples/replay-pods.ts) for each flowering from the recorded pollination time. Selecting a flower for pollen is separate work.
 
+### FE.3 — plants from DNA
+
+From `web/`, run `npm ci` in a fresh checkout, then `npm test` and `npm run build -- --outDir node_modules/.cache/fe3-build`. Use `npm test -- geometry.test.ts dnaDrawing.test.ts` for the [shared examples](../../contract/plant-language-examples.json) and live drawing checks. Leave the fixtures unchanged.
+
+In PowerShell, set `$env:ARBORETUM_API='http://127.0.0.1:5100'` and run `npm run dev -- --host 127.0.0.1 --port 5221 --strictPort`. Open [the preview](http://127.0.0.1:5221/preview/). Selecting an API specimen restores its original plant ID.
+
+- Compare **DNA · mutated branch** with **DNA · cut branch**. Look for a stub where the branch joined the first stem.
+- Compare **DNA · first leaves** with **DNA · young Winterwake**. The first has seed leaves and a true pair. Winterwake has winter buds and no leaves.
+- Check **DNA · Tall amber** and **API sample · pod on 8**. The latter has discovered bioluminescence but the observation shows no glow. Change the ID and restore it to check repeatability.
+
 ### FE.2 — traits found by breeding
 
 For [request 0002](../../contract/requests/0002-eight-new-looks.md), run `npm run dev` and open `/preview/`. Keep the plant ID fixed and allow the drawing to settle between samples. These examples use invented traits, so no breeding or garden changes are needed.

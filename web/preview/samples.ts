@@ -1,4 +1,6 @@
+import type { Plant } from '../src/page/api';
 import type { Looks, Part } from '../src/drawing/looks';
+import { inFlower, late } from '../../contract/samples/garden';
 import { discovered } from '../../contract/samples/plant';
 import { liveLooks } from '../src/page/liveLooks';
 
@@ -43,6 +45,15 @@ const protectedHeads = (plant: Looks, pruned: number, buds: number): Looks => ({
   },
 });
 
+export const specimens: Record<string, Plant> = {
+  'API sample · pod on 8': discovered,
+  'DNA · Tall amber': inFlower.plants[0]!,
+  'DNA · mutated branch': inFlower.plants[2]!,
+  'DNA · cut branch': late.plants[2]!,
+  'DNA · first leaves': inFlower.plants[3]!,
+  'DNA · young Winterwake': inFlower.plants[4]!,
+};
+
 export const samples: Record<string, Looks> = {
   'Seed': bare,
   'Sprout': { ...bare, heightCm: 1.5 },
@@ -74,7 +85,7 @@ export const samples: Record<string, Looks> = {
   'Pods on 0 and 2': protectedHeads(inBloom, 0, 5),
   'After cutting 1 and 3': protectedHeads(inBloom, 2, 3),
   'Head 5 growing': protectedHeads(inBloom, 2, 3.4),
-  'API sample · pod on 8': liveLooks(discovered),
+  ...Object.fromEntries(Object.entries(specimens).map(([name, plant]) => [name, liveLooks(plant)])),
   'Setting seed': { ...inBloom, fallenLeafPairs: 1.2, flowers: { pruned: 0, buds: 10, opened: 10, spent: 9, pods: 6.3 } },
   'Growing old': { ...inBloom, fallenLeafPairs: 2.8, browning: 0.55, flowers: { pruned: 0, buds: 10, opened: 10, spent: 9, pods: 10 } },
   'Dead of old age': { ...inBloom, fallenLeafPairs: 3.9, browning: 1, flowers: { pruned: 0, buds: 10, opened: 10, spent: 9, pods: 10 } },
