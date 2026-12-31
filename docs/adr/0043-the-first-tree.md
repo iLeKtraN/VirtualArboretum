@@ -131,7 +131,7 @@ Winterwake, at 1.3 m, never meets the ceiling. Its crosses with the tree can. Ho
 
 | | Proposed | Instead |
 | --- | --- | --- |
-| **The notice** | At 2.5 m: it will soon need to go outdoors. If it is full-grown at its first flower (13 A), the tree reaches 3 m under glass on about day 103, and gets from 2.5 to 3 m in 11 days. With 13 B it is there only at about its first flower | Only at 3 m |
+| **The notice** | At 2.5 m: it will soon need to go outdoors. If it is full-grown at its first flower (13 A), the tree reaches 3 m under glass on about day 103, and gets from 2.5 to 3 m in 11 days. With 13 B2 the notice comes on about day 178 and it reaches 3 m at its first flower | Only at 3 m |
 | **If nobody moves it** | It gets no taller, and all else goes on. It is never harmed, and grows on once it is outdoors | It suffers, or it moves by itself |
 | **If all places outdoors are taken** | It changes places with a plant that fits, or waits at 3 m | It can't be planted without a place kept free |
 | **Moving back in** | Refused above 3 m, also when two change places | Allowed, and drawn cut off |
@@ -200,7 +200,7 @@ This came up in the simulation. Every plant reaches its full height with its fir
 | Option | For | Against |
 | --- | --- | --- |
 | A. Accept it for the first tree, and note it as a gap | Needs nothing. The seasons still change it | Year five looks like year two |
-| B1. A gene for how tall it is at its first flower; the rest of its height comes later | A tree that grows for years. With 40% it is 3.2 m at its first flower with some 48 flowers, and 8 m with 120 about 3½ years later in the greenhouse, about 5 in Seattle | **Needs new code in the plant core and catalogue version 4.** The young tree has its whole crown squeezed into 3 m, so it looks like a dense ball |
+| B1. A gene for how tall it is at its first flower; the rest of its height comes later | A tree that grows for years. With 40% it is 3.2 m at its first flower with some 48 flowers, and 8 m with 120 about 4 years later in the greenhouse, 5 in Seattle and 6½ in Oslo | **Needs new code in the plant core and catalogue version 4.** The young tree has its whole crown squeezed into 3 m, so it looks like a dense ball |
 | **B2. As B1, and it also gets new nodes and branches (recommended since 2026-12-31)** | Truest to life: a sapling with few branches that becomes a full crown | As B1, one more gene, and two sentences in the shared language that both teams have to agree on |
 | C. Give it a few more stems | It fills out like Winterwake | No longer a tree with one trunk |
 
@@ -248,3 +248,16 @@ All others     as in shrub-01, with every hidden trait asleep
 First the groundwork, if 6.C, 8.D and 13.B2 are chosen: catalogue version 4 with three new genes (`HFF`, `NFF`, `BDW`), the ceiling with its notice and the migration, and requests 0008 and 0009 to the front end. **Rules version 5 isn't needed after all:** the genes' defaults leave every plant as it is, and the ceiling is something the place tells the plant. Then the tree: the founder file, its line in `shelf/seed-shelf.json`, tests of its life like Winterwake's, and new samples in `contract/`. The migration runner loads a new founder without a migration, but it does write to the real database, so that step waits for Colin's go-ahead. The API won't start with the new shelf before the founder is loaded.
 
 Ten years of its life are worked out in 0.2 seconds. One-person test: no new service, dependency, rule or job.
+
+## The groundwork, as built (2026-12-31)
+
+| | What was built |
+| --- | --- |
+| Genes | `gene-catalogue.v0004.json` is version 3 with `HFF`, `NFF` and `BDW`. They don't mutate yet (P2 of ADR 0039) and aren't sent to the page. A test shows that a Winterwake written under it lives exactly as under version 3 |
+| **U1.** How long it grows on | The leafy time of 40% of its grown life, as its stems do. A plant that flowers once has no such time, so for it the genes count for nothing |
+| **U2.** What waits | Height and nodes both, from the first bud to the last seed. So the number of flowers, which follows the height, stays the same in a flowering too |
+| **U3.** The ceiling | A number in `rules/garden-rules.json`, now 300 cm until request 0009 is answered. It may be raised later but not lowered. The environment tells the plant, so the plant core knows of no greenhouse |
+| **U4.** Above it already | It stays as tall as it is |
+| Database | Migration 0025: two columns and the notice kind. **Not applied to the real database** |
+
+Both wait for the front end's answers: request 0008 for the first plant that grows on, 0009 for the ceiling. Neither matters to a plant there is today.

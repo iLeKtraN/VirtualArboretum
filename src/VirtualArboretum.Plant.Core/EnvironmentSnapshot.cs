@@ -48,6 +48,15 @@ public sealed record EnvironmentSnapshot
             : throw new ArgumentOutOfRangeException(nameof(TenDayTemperature), value, "Must be from -100 to 100.");
     }
 
+    /// <summary>The height in cm to which a plant can grow here, more than 0, or null where nothing is above it (ADR 0043).</summary>
+    public double? HeadroomCentimetres
+    {
+        get;
+        init => field = value is null or > 0
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(HeadroomCentimetres), value, "Must be more than 0.");
+    }
+
     /// <summary>Whether a planted seed may start its life, or rests until its season comes.</summary>
     public bool SeedsMaySprout { get; init; } = true;
 

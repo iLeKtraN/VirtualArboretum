@@ -3,11 +3,12 @@ using System.Text.Json;
 namespace VirtualArboretum.Persistence.SqlServer;
 
 /// <summary>
-/// The numbers for what happens between plants (<c>rules/garden-rules.json</c>). They are apart from the plants' own rules, because they
-/// change nothing about how a plant lives. What has happened is kept, so a new number counts only for hours that weren't worked out yet.
+/// The numbers for the garden and for what happens between plants (<c>rules/garden-rules.json</c>), apart from the plants' own rules. What
+/// insects did is kept, so a new number for them counts only for hours that weren't worked out yet.
 /// </summary>
 /// <param name="Insects">How insects carry pollen.</param>
-public sealed record GardenRules(InsectRules Insects)
+/// <param name="Greenhouse">What the greenhouse is like.</param>
+public sealed record GardenRules(InsectRules Insects, GreenhouseRules Greenhouse)
 {
     private static readonly JsonSerializerOptions Format = new(JsonSerializerOptions.Strict) { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
@@ -25,6 +26,11 @@ public sealed record GardenRules(InsectRules Insects)
             throw new FormatException($"Garden rules: {problem.Message}", problem);
         }
 
+        if (!(rules.Greenhouse.CeilingCm > 0))
+        {
+            throw new FormatException("Garden rules: the ceiling has to be above the ground.");
+        }
+
         return new[] { rules.Insects.VisitsPerHour, rules.Insects.OwnPollenShare, rules.Insects.BranchShare }.All(share => share is >= 0 and <= 1)
             ? rules
             : throw new FormatException("Garden rules: a share has to be from 0 to 1.");
@@ -37,3 +43,10 @@ public sealed record GardenRules(InsectRules Insects)
 /// <param name="BranchShare">How many go to the mutated branch, if it has a flower too, and how many come from there.</param>
 /// <param name="WarmFrom">From how many °C on they fly.</param>
 public sealed record InsectRules(double VisitsPerHour, double OwnPollenShare, double BranchShare, double WarmFrom);
+
+/// <summary>What the greenhouse is like.</summary>
+/// <param name="CeilingCm">
+/// How tall a plant can get in it, in cm (ADR 0043, Decision 8). It may be raised, but never lowered: the lives that were lived under it are
+/// worked out again with it, and a plant could stand there that is too tall.
+/// </param>
+public sealed record GreenhouseRules(double CeilingCm);

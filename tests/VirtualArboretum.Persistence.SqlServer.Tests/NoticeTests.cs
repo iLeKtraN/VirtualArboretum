@@ -104,7 +104,7 @@ public class NoticeTests(TestDatabase database)
         [
             .. typeof(PlantEventKinds).GetFields(BindingFlags.Public | BindingFlags.Static).Select(field => (string)field.GetRawConstantValue()!)
                 .Where(kind => kind != PlantEventKinds.StageChanged)
-                .Select(kind => new PlantEvent(Morning, kind, """{"from":"dying","to":"stressed","cause":"neglect","trait":"TCH"}""")),
+                .Select(kind => new PlantEvent(Morning, kind, """{"from":"dying","to":"stressed","cause":"neglect","trait":"TCH","ceiling_cm":300}""")),
             .. stages.Select(stage => new PlantEvent(Morning, PlantEventKinds.StageChanged, $$"""{"from":"seed","to":"{{stage}}"}""")),
             new PlantEvent(Morning, PlantEventKinds.StageChanged, """{"from":"seeding","to":"vegetative"}"""),
             new PlantEvent(Morning, PlantEventKinds.Dormant, """{"reason":"winter"}"""),
@@ -118,6 +118,7 @@ public class NoticeTests(TestDatabase database)
         Assert.All(told, text => Assert.StartsWith("Rosa ", text.Title));
         Assert.Equal(told.Count, told.Select(text => text.Title).Distinct().Count());
         Assert.Contains(told, text => text.Body == "Trait TCH.");
+        Assert.Contains(told, text => text.Body.StartsWith("There is room until it is 3 m tall.", StringComparison.Ordinal));
         Assert.All(told, text =>
         {
             var both = NoticeText.Together(text.Kind, [text.Title, text.Title.Replace("Rosa", "What it is", StringComparison.Ordinal)], text.Body);

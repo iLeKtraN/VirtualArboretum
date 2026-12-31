@@ -32,7 +32,7 @@ public sealed class TestDatabase : IAsyncLifetime
 
     public static GardenRules GardenRules { get; } = GardenRules.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", "garden-rules.json")));
 
-    public static PlantWorld World { get; } = new([TestGenetics.Catalogue, TestGenetics.BreedingCatalogue, TestShrub.Catalogue], [Rules], compressionFactor: 9, new FixedEnvironment(), GardenRules);
+    public static PlantWorld World { get; } = new([TestGenetics.Catalogue, TestGenetics.BreedingCatalogue, TestShrub.Catalogue, TestTree.Catalogue], [Rules], compressionFactor: 9, new FixedEnvironment(), GardenRules);
 
     /// <summary>The database, or a skipped test if there is no server.</summary>
     public string ConnectionString

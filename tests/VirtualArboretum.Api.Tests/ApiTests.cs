@@ -453,6 +453,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         var world = (await GetAsync("/api/garden"))["environment"]!; // with nothing outdoors yet
         Assert.Equal((phoenix.Code, 8.4, true), ((string)world["hexagon"]!, (double)world["outdoors"]!["weather"]!["temperature"]!, (bool)world["outdoors"]!["weather"]!["isReal"]!));
         Assert.Equal((false, true), ((bool)world["outdoors"]!["isDaylight"]!, (bool)world["greenhouse"]!["isDaylight"]!)); // 1:20 in Phoenix, 8:20 in UTC
+        Assert.Equal(300, (double)world["greenhouse"]!["ceilingCm"]!);
         Assert.Equal(_clock.Now, (DateTimeOffset)world["worldTime"]!);
 
         // Only for the eye (ADR 0042).
