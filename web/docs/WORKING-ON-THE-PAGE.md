@@ -1,5 +1,7 @@
 # Working on the page
 
+For the next milestone, see the [front-end handoff](HANDOFF.md) and [current state](CURRENT.md). This guide covers preview routes, the scratch environment and manual checks.
+
 For the front-end team (ADR 0038). What the page's code relies on, what the server blocks, and how to try the page without the real arboretum. The team may change this file as it changes the page. It replaces `docs/UI-TRIAL-BRIEF.md` of 2026-12-26, whose limits on what may change no longer hold: everything in `web/` is the team's own. What the API sends is in `contract/README.md`.
 
 ## 1. What the code relies on
@@ -18,7 +20,7 @@ The page is plain TypeScript without a framework. Each view is built by function
 | `data-night` on `<html>` | Night. Every colour needs a night value |
 | `data-condition`, `data-is-problem`, `data-has-new`, `data-level` | States to style |
 | `data-number`, `data-note`, `data-kind` | Where the keyboard's place returns to |
-| Everything in `web/src/drawing/picture.css` | The plants' movement. The code waits for the animation called `fall` |
+| `web/src/drawing/picture.css` and `picture.ts` | Plant movement, including the `fall` animation and local dry-pod responses |
 
 **Keep these behaviours.**
 
@@ -132,7 +134,7 @@ The garden and plant view use the current flowering's assigned pods. Branch pods
 
 ### FE.2 — traits found by breeding
 
-Run `npm run dev` and open `/preview/`. Keep the plant ID fixed and allow the drawing to settle between samples. These examples use invented traits, so no breeding or garden changes are needed.
+For [request 0002](../../contract/requests/0002-eight-new-looks.md), run `npm run dev` and open `/preview/`. Keep the plant ID fixed and allow the drawing to settle between samples. These examples use invented traits, so no breeding or garden changes are needed.
 
 | Samples | What to check |
 | --- | --- |
