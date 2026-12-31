@@ -1,7 +1,7 @@
-// A trial for ADR 0039, not production code: ten plants drawn from genes and one set of formulas (contract/drafts/plant-language.md).
+// A trial for ADR 0039, not production code: ten plants drawn from genes and one set of formulas (contract/plant-language.md).
 // Neither the genes nor the code say what kind of plant one is; the names are only for the captions.
-//   node contract/drafts/plant-language-trial.mjs ten-plants.html
-//   node contract/drafts/plant-language-examples.mjs writes the shared examples
+//   node contract/plant-language-trial.mjs ten-plants.html
+//   node contract/plant-language-examples.mjs writes the shared examples
 import {createHash} from 'node:crypto';
 import {writeFileSync} from 'node:fs';
 const rad=d=>d*Math.PI/180, clip=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -29,7 +29,7 @@ export function build(id,genes,s,branch=null){
       const shoot=(g,path,r,l)=>{const a=rad(clip(g.BRA+3*xi(id,path,'angle'),5,95));
         grow(g,path,x,add(mul(t,Math.cos(a)),r,Math.sin(a)),add(mul(r,Math.cos(a)),t,-Math.sin(a)),l,D*thickness(genesOf(part),u)/2,clip(n*l/L,1,24),order+1,bears);};
       if(branch?.path===`${part}/${j}.0`){
-        if(branch.genes===null) stubs.push({path:branch.path,x}); else if(branch.size>0) shoot(branch.genes,branch.path,at(0),L*branch.genes.BLR*(1-branch.genes.API*u)*branch.size);
+        if(branch.genes===null) stubs.push({path:branch.path,x}); else if(branch.size>0) shoot(branch.genes,branch.path,at(0),L*branch.genes.BLR*Math.max(.25,1-branch.genes.API*u)*branch.size);
       }
       for(let place=1;place<=slots;place++){
         const p=`${part}/${j}.${place}`,r=at(place);
@@ -43,15 +43,16 @@ export function build(id,genes,s,branch=null){
       }
     }
     axes.push({part,points,D,order});
-    if(bears&&(part===branch?.path||U(id,part,'flower')<g.FLN)) flowers.push({path:part,x,t});
+    if(bears&&!isOnBranch(part)&&U(id,part,'flower')<g.FLN) flowers.push({path:part,x,t});
   };
-  const genesOf=part=>branch?.genes&&(part+'/').startsWith(branch.path+'/')?branch.genes:genes;
+  const floweringStems=s.floweringStems===undefined?s.stems:s.floweringStems??0; // null: no head, so no tip. Left out: a sketch in full flower
+  const isOnBranch=part=>branch!==null&&(part+'/').startsWith(branch.path+'/'),genesOf=part=>isOnBranch(part)?branch.genes:genes;
   for(let b=1;b<=Math.ceil(s.stems);b++){
     const a=rad(137.507764*(b-2)+20*xi(id,`${b}`,'bearing')),lean=b===1?0:rad(clip(genes.LEN*(1+.4*xi(id,`${b}`,'lean')),0,85));
     const t=[Math.sin(lean)*Math.cos(a),Math.cos(lean),Math.sin(lean)*Math.sin(a)],grown=Math.min(1,s.stems-b+1);
     const h=s.heightCm*(b===1?1:.9+.12*xi(id,`${b}`,'length'))*grown,off=b===1?0:s.heightCm*genes.THK;
     const start=[Math.cos(a)*off,0,Math.sin(a)*off];
-    if(s.nodes>0) grow(genes,`${b}`,start,t,side(t),h,h*genes.THK,s.nodes*grown,0,b<=(s.floweringStems??s.stems));
+    if(s.nodes>0) grow(genes,`${b}`,start,t,side(t),h,h*genes.THK,s.nodes*grown,0,b<=floweringStems);
     else axes.push({part:`${b}`,points:[start,add(start,t,h)],D:h*genes.THK,order:0});
   }
   return {axes,leaves,flowers,stubs};
@@ -59,8 +60,13 @@ export function build(id,genes,s,branch=null){
 // Tips in the order in which they get their heads: those with the fewest steps from the ground first, then by number.
 const steps=path=>path.split(/[/.]/).map(Number);
 export const tipOrder=(a,b)=>{const [p,q]=[steps(a),steps(b)];if(p.length!==q.length)return p.length-q.length;const i=p.findIndex((v,k)=>v!==q[k]);return i<0?0:p[i]-q[i]};
-// Where a head sits, by its number alone. Tips on the mutated branch (place 0) bear the branch's own two heads.
-export function siteOf(tips,head,isOnBranch=false){const own=tips.map(t=>t.path).filter(p=>/\.0(\/|$)/.test(p)===isOnBranch).sort(tipOrder);if(own.length===0)own.push('1');return {path:own[head%own.length],stalk:Math.floor(head/own.length)+1}}
+// Where a head sits, by its number alone. With no tip that can flower, all sit on the first stem's.
+export function siteOf(tips,head){const own=tips.map(t=>t.path).sort(tipOrder);if(own.length===0)own.push('1');return {path:own[head%own.length],stalk:Math.floor(head/own.length)+1}}
+// The mutated branch's two heads always sit on its own tip.
+export const branchSiteOf=(branch,head)=>({path:branch.path,stalk:head+1});
+// The numbers of the heads still there, oldest first: a cut leaves those with a pod. count may have a fraction, for a head still growing.
+export function headsLeft(count,pruned,pods=[]){
+  const left=[];for(let head=0,cut=pruned;left.length<Math.ceil(count);head++){if(cut>0&&!pods.includes(head))cut--;else left.push(head)}return left}
 const base={BRA:40,BRP:.6,BLR:.4,API:.5,GRV:.25,PHY:'opposite',THK:.02,LVS:1,LFL:6,LFW:.45,LFT:0,LFN:1,LOB:0,LFP:60,LEN:20,FLN:.7,FLZ:3,col:'#4c7a45',bark:'#6f8a4a',flo:'#c8403a'};
 export const plants={
  'Tall annual':[{...base,FLZ:5},{heightCm:60,nodes:6,stems:1,branchesFrom:2,leafSize:1,leavesFallen:0}],

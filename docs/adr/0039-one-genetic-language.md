@@ -1,6 +1,6 @@
 # 0039. One genetic language for all flora
 
-Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-30 as recommended (1C, 2A, 3A, 4A, 5A, 6A, P1 to P8). No code is written until the front-end team has answered on the formulas (`contract/drafts/plant-language.md`) · Amends ADR 0002 (lifespans by growth form), ADR 0010 Decision 2 (the `GF` gene), ADR 0023 and 0024 (what the page is sent) and ADR 0037 (Winterwake's genes, S6)
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-30 as recommended (1C, 2A, 3A, 4A, 5A, 6A, P1 to P8). No code is written until the front-end team has answered on the formulas (`contract/plant-language.md`) · Amends ADR 0002 (lifespans by growth form), ADR 0010 Decision 2 (the `GF` gene), ADR 0023 and 0024 (what the page is sent) and ADR 0037 (Winterwake's genes, S6)
 
 ## Context
 
@@ -20,7 +20,7 @@ Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-30 as recommended (1C,
 
 So a plant with a soft stem that lives for years, or a woody one that flowers once and dies, can't be written down. A tree would need a third set of all seven.
 
-**Can it be done?** A trial says yes. These ten were drawn from 17 genes and their colours each by one set of formulas. Nothing in the code asks what kind of plant it is, and each comes out the same in every run (`contract/drafts/plant-language-trial.mjs`):
+**Can it be done?** A trial says yes. These ten were drawn from 17 genes and their colours each by one set of formulas. Nothing in the code asks what kind of plant it is, and each comes out the same in every run (`contract/plant-language-trial.mjs`):
 
 ![Ten plants of very different kinds, drawn by one set of formulas](images/0039-ten-plants-one-language.png)
 
@@ -34,7 +34,7 @@ It is a rough sketch, not the look: that is the front end's.
 | B. A "habit profile" for each kind (the front end's Addendum A) | Quick to tune one plant | The same distinction under another name: a profile outside the genome can't be inherited or mixed |
 | **C. Genes only (recommended)** | Each property varies, is inherited and mixes by itself. A new kind of plant is a new founder, not new code | 28 new genes, 19 of them for the drawing. Winterwake's genome and part of its rules are written again |
 
-With C, each property has its own gene: how woody, how many flowerings, whether it rests, how hardy, how many stems, how it branches, what its leaves are like. The list with units and ranges is in `contract/drafts/plant-language.md`. **No gene, rule, formula or field may name a kind of plant.** "Shrub" and "tree" stay words that the page may use in a sentence.
+With C, each property has its own gene: how woody, how many flowerings, whether it rests, how hardy, how many stems, how it branches, what its leaves are like. The list with units and ranges is in `contract/plant-language.md`. **No gene, rule, formula or field may name a kind of plant.** "Shrub" and "tree" stay words that the page may use in a sentence.
 
 ## Decision 2. What the page is given
 

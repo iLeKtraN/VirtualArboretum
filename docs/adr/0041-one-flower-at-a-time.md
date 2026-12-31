@@ -4,7 +4,7 @@ Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31 as recommended (1A,
 
 ## Context
 
-Today pollen goes to a plant, or to its mutated branch. The plant then has a pod, but nobody knows on which flower: the pods in the drawing are decoration. The new drawing gives every flower a fixed place (`contract/drafts/plant-language.md`, "Which tip bears which head"), and Colin wants a tap to act on the flower that was tapped: that one gets the pollen, and its pod grows there.
+Today pollen goes to a plant, or to its mutated branch. The plant then has a pod, but nobody knows on which flower: the pods in the drawing are decoration. The new drawing gives every flower a fixed place (`contract/plant-language.md`, "Which tip bears which head"), and Colin wants a tap to act on the flower that was tapped: that one gets the pollen, and its pod grows there.
 
 Heads already have numbers for a whole flowering (ADR 0040). So a pod needs only one thing more: the number of its head.
 
@@ -18,7 +18,7 @@ A cut takes the oldest spent heads. The oldest are also the likeliest to bear a 
 | B. The cut takes the pod too | Simplest. A real choice between more flowers and seeds | One tap on "cut spent flowers" can lose a cross that took days |
 | C. As B, but it asks first | The choice, without the accident | One more question each time, and a replay has to know the answer |
 
-With A nothing new has to be stored about cuts: the heads that were cut are the `pruned` oldest ones that bear no pod.
+With A nothing new has to be stored about cuts: the heads that were cut are the `pruned` oldest ones that bear no pod from the same flowering.
 
 ## Decision 2. Which flower an insect visits
 
@@ -40,7 +40,7 @@ With A nothing new has to be stored about cuts: the heads that were cut are the 
 | --- | --- | --- |
 | **T1.** Which flowers can get pollen | One that is open, isn't more withered than not, and has no pod. The youngest open one always counts, so a plant in flower always has a flower to choose, unless that one bears a pod already | Any that has opened, withered or not |
 | **T2.** Where pollen comes from | A plant or its mutated branch, as now. All flowers of a plant have the same genes, so which one gives it makes no difference | The giver's flower is noted too |
-| **T3.** The mutated branch | It has two flowers of its own, as in the Journal's drawing, numbered 0 and 1. "Cut spent flowers" leaves them | As many as its shape has tips, which the server would have to work out. Or a number that grows with the plant's size. **Still open** (Colin: "Start with 2 but note that it is still an open decision to reconsider later"): two flowers look few on a large shrub or tree |
+| **T3.** The mutated branch | It has two flowers of its own, as in the Journal's drawing, numbered 0 and 1, both on the branch's own tip, so that they stay put while it grows (request 0004). "Cut spent flowers" leaves them | As many as its shape has tips, which the server would have to work out. Or a number that grows with the plant's size. **Still open** (Colin: "Start with 2 but note that it is still an open decision to reconsider later"): two flowers look few on a large shrub or tree |
 | **T4.** Pollen of its own at the end (F16) | The pod grows on the youngest flower | The oldest |
 | **T5.** Pods from before | They keep their seeds and have no flower. The page lists them, as now | A flower is made up for them |
 | **T6.** Full-moon flowers | No change: closed ones can't be chosen (B28) | |

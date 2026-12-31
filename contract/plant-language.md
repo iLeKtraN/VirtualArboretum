@@ -1,12 +1,12 @@
-# The plant language, version 1 (draft)
+# The plant language, version 1
 
-**Accepted by Colin 2026-12-30 with ADR 0039. The front-end team answered in [request 0003](../requests/0003-plant-language-review.md), and this text has the outcome. Five rules are new to them (section 6): build nothing on it until they have said yes to those.** It says what every value in a plant's DNA means and how a plant is built from it. When it is agreed it moves up to `contract/`, and changes only by a request that both teams answer.
+**Agreed by both teams on 2026-12-31** (ADR 0039; requests 0003 and 0004). The API doesn't send it yet. It says what every value in a plant's DNA means and how a plant is built from it. It changes only by a request that both teams answer.
 
 One idea covers all flora: **a plant is shoots; a shoot is a row of nodes; a node can bear leaves and further shoots; a shoot can end in a flower.** A palm is one shoot with a few very large leaves at the top, a grass is many shoots without branches, a cactus is a thick shoot without leaves.
 
-`node contract/drafts/plant-language-trial.mjs ten-plants.html` draws the ten plants in ADR 0039 this way. (Several stems now stand as section 4 says, so Winterwake and the grass look a little different from the picture there.)
+`node contract/plant-language-trial.mjs ten-plants.html` draws the ten plants in ADR 0039 this way. (Several stems now stand as section 4 says, so Winterwake and the grass look a little different from the picture there.)
 
-`plant-language-examples.json` holds eleven plants with everything that should come out: growing, a new stem, a mutated branch and its cut, pruning, winter. Once this is agreed, both teams' tests have to reproduce them to within 0.001 cm. `node contract/drafts/plant-language-examples.mjs` writes them.
+`plant-language-examples.json` holds 19 plants with everything that should come out: growing, a new stem, a mutated branch and its cut, pruning with and without pods, winter. Both teams' tests have to reproduce them to within 0.001 cm. `node contract/plant-language-examples.mjs` writes them. Large plants have only counts, tips and heads.
 
 ## 1. What the page would get
 
@@ -102,12 +102,12 @@ The page never gets these. They are here so that both teams know what `state` co
 | `state.nodes` | From 0 to `N` with age, and complete before the first buds. Never goes down. Care doesn't change it: a neglected plant has as many nodes, closer together | Back |
 | `state.heightCm` | As now | Back |
 | `state.stems` | From 1 to `BAS` with age. 3.3 is three stems and a fourth that is 30% grown | Back |
-| `state.floweringStems` | How many full-grown stems it had when the first buds of this flowering formed. Only these bear flowers until the next one. `null` while there is no head | Back |
+| `state.floweringStems` | How many full-grown stems it had when the first buds of this flowering formed. Only these bear flowers until the next one. `null` while there is no head, and then no tip can flower | Back |
 | `state.branchesFrom` | `max(2, ceil(CLR × N))`: the first node that can bear a side shoot. `null` until the plant has grown past that node, so that side shoots start at length 0 | Back |
 | `state.leafSize` | 0 to 1: how far the leaves are out after a rest. 0 shows none | Back |
 | `state.leavesFallen` | 0 to 1: the share of its leaves lost to season, age and rest. The page doesn't use `looks.fallenLeafPairs` beside it | Back |
 | `state.droop` | 0 upright, 1 hanging. It only bends the finished plant. No part, leaf or flower comes or goes with it | Back |
-| `branch.path` | Stem 1, the middle one of the nodes there are when it appears, place 0. No other shoot has a place 0 | Back |
+| `branch.path` | `1/m.0`, where `m = max(1, ceil(w / 2))` and `w` is the number of whole nodes when it appears: node 3 of 6, and 3 of 5. No other shoot has a place 0. The path stays after a cut | Back |
 | Ageing | The last `0.15 − 0.09 × WOD` of `LONG` | Back |
 | One cycle | The rest of `LONG`, divided by `CYC` rounded to a whole number. After the share `LFY` for leaves, 12 parts flowering to 5 parts seeding | Back |
 | Food used in a day of growth | `0.1755 × (1 − 0.655 × WOD) × (0.5 + NUT)` | Back |
@@ -153,24 +153,30 @@ For a shoot of length `L`, thickness at the base `D` and `n` nodes (a fraction i
 | Its nodes | `clip(n × its length / L, 1, 24)` |
 | Its direction | `r = cos φ × e + sin φ × f`. With `a = clip(BRA + 3 xi_angle, 5°, 95°)`, its `t` is `cos a × t + sin a × r` and its `e` is `cos a × r − sin a × t`. These are at right angles for every `a`, so 90° is no special case |
 | `φ`, for place `p` | Turn `90°` (opposite), `137.507764°` (alternate) or `60°` (whorl) times `(j − 1)`, plus `(p − 1) × 360° / places`. Place 0: plus `180° / places`, halfway between two others |
-| Mutated branch | At `branch.path`, always. Length `L × BLR × (1 − API × u) × branch.size` with its own genes; angle, nodes and thickness as any side shoot's. Everything on it follows `branch.genes` |
+| Mutated branch | At `branch.path`, always, also at the last node. Length `L × BLR × max(0.25, 1 − API × u) × branch.size` with its own genes, so it never has length 0 once it is there; angle, nodes and thickness as any side shoot's. Everything on it follows `branch.genes` |
 | Bend from one node to the next | `12° × GRV` times how far the shoot is from upright, plus `6° xi_turn` towards `e`, together at most 20°. `e` is then made square to `t` again |
 | Leaves at a node | One at each place, if `j > n × (1 − kept)`, with `kept = LVS × (1 − leavesFallen)`; none if `kept` is 0. So what falls counts once. On a main stem a side shoot takes the place of the leaf there; on a side shoot both stay |
-| Size of a leaf | `LFL × clip((n − j + 1) / 3, 0.35, 1) × min(1, n − j + 1) × leafSize`, angle `LFP + 5 xi_leaf` |
-| Tips that can flower | `U_flower < FLN`, on the first `floweringStems` stems |
+| Size of a leaf | `LFL × clip((n − j + 1) / 3, 0.35, 1) × min(1, n − j + 1) × leafSize`, angle `clip(LFP + 5 xi_leaf, 0°, 120°)` |
+| Tips that can flower | `U_flower < FLN`, on the first `floweringStems` stems, but not on the mutated branch. None while `floweringStems` is `null` |
 
 ### Which tip bears which head (both)
 
-Heads have the numbers of request 0001: the oldest still there is `pruned`, the next `pruned + 1`.
+**Which heads are there.** Heads are numbered from 0 in each flowering. A cut takes the oldest ones that bear no pod. So the numbers that are gone are the `pruned` lowest ones without a pod from this flowering, and the others are there in order. If 0 and 2 bear pods and a cut takes two, then 0, 2 and 4 are there, and the next new one is 5. Without pods the oldest one is `pruned`, as in request 0001. The mutated branch's pods and pods from earlier flowerings don't count here. A head that gets a pod later was not cut, so this holds for every moment of a replay with the pods and cuts there were by then.
 
-1. Put the tips that can flower in order: those with the fewest steps from the ground first (`1`, then `1/4.2`, then `1/2.2/1.2`), and then by the numbers in the path, so that node 2 comes before node 10. If there are none, take tip `1`.
+`looks.flowers` tells how many there are and how far they are, counted over those still there, from the oldest.
+
+**Where they sit.**
+
+1. Put the tips that can flower in order: those with the fewest steps from the ground first (`1`, then `1/4.2`, then `1/2.2/1.2`), and then by the numbers in the path, so that node 2 comes before node 10. If the plant has heads but no tip can flower (as with `FLN` 0), all sit on tip `1`.
 2. With `T` tips, head `h` sits on tip `h mod T` (counted from 0), as its stalk number `floor(h / T) + 1`.
 
 The tips stay the same for a whole flowering, because all nodes are there before the first bud and a stem that grows later waits for the next one. So a head keeps its place, and every device finds it without any list. A cut head leaves a stub at its place, and the new one gets the next number.
 
-The mutated branch bears two flowers of its own, at the plant's pace, which aren't in the count. They are its heads 0 and 1, and get their places by the same two steps from the tips on the branch, where its own tip can always flower. Two is for the start: Colin wants to look at the number again later (G29), so don't build on it being fixed.
+Whether a tip can flower doesn't depend on how much detail is drawn. A page that leaves out small twigs far away still gives each head the same tip.
 
-**Pods (ADR 0041, accepted, not built yet).** Each pod will come with the number of its head. A cut leaves heads that bear a pod. The heads that are gone are then the `pruned` oldest ones without a pod, and all others keep their number and place. Without pods that is the same as above.
+**The mutated branch** bears two flowers of its own, at the plant's pace, which aren't in the count. They are its heads 0 and 1, and both sit on the branch's own tip, as stalks 1 and 2. They don't use its side twigs, because the branch may still grow in flower and a flower would move. Cutting spent flowers leaves them. Two is for the start: Colin wants to look at the number again later (G29), so don't build on it being fixed.
+
+**Pods** will each come with their flowering, branch or not, and head number (ADR 0041, not built yet).
 
 ### Checked
 
@@ -178,7 +184,7 @@ For the first plant of the trial (all defaults, 60 cm, 6 nodes, side shoots from
 
 Growing nine plants of three kinds from no node to all in 300 steps, no shoot ever vanished or got shorter against the plant's height, and none appeared longer than 3.4% of it. New stems moved no older one and no flower.
 
-A second program in another language, written from this text alone, gave all eleven examples to within 0.000001 cm.
+A second program in another language, written from this text alone, gave all 19 examples to within 0.000001 cm.
 
 How leaves, bark and petals look in detail, movement, light and simpler versions for far away are the front end's own and need no agreement.
 
@@ -211,18 +217,12 @@ With `SWL` 0 a shoot tapers evenly. `SWL` 1 makes it twice as thick at `SWP`, ov
 
 Most would sleep in a genome and be found, as hidden traits are now, and arrive in `genes` only then. They are looks: a growth does nothing for the plant's life unless a rule says so.
 
-## 6. What is settled and what is open
+## 6. How it goes on
 
 The first features beyond today's looks, in the front end's order: two leaf colours (`LCH`, `LCT`), swollen stems (`SWL`, `SWP`), hanging lanterns (a word for `ORU`, later and with a request of its own).
 
-How many shoots and triangles a page draws is the front end's own. A plant that is drawn with less detail keeps its parts, names and flowers. Because tips are taken with the fewest steps first, a page can find the places of all heads without building the smallest twigs.
+How many shoots and triangles a page draws is the front end's own. A plant that is drawn with less detail keeps its parts, names and flowers.
 
-**For the front-end team to say yes or no to**, because their answer didn't have it or had it otherwise:
+`ORT` is `flower` for every plant in version 1. A plant with `none` would have no heads, no pollen and no seeds: `floweringStems` would be `null` and all counts 0. What that means for its life has to be decided before any plant gets it.
 
-1. Heads get their tips from the rule in section 4 and not from a list for each plant.
-2. The mutated branch has place 0, and the back end sends its path.
-3. `leavesFallen` and `floweringStems` are new in `state`.
-4. Nodes don't depend on care.
-5. The child's `e` as written, in place of a projection with an exception at 90°.
-
-**Decided by Colin, 2026-12-31:** a tap acts on that one flower. It gets the pollen, and its pod grows there. How is in `docs/adr/0041-one-flower-at-a-time.md`.
+A tap acts on one flower (Colin, 2026-12-31): it gets the pollen, and its pod grows there (`docs/adr/0041-one-flower-at-a-time.md`).
