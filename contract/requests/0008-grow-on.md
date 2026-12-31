@@ -1,6 +1,6 @@
 # 0008. A plant that grows on after its first flower
 
-From: back end · Date: 2026-12-31 · Status: Asked
+From: back end · Date: 2026-12-31 · Status: Agreed
 
 ## What it is for
 
@@ -29,4 +29,10 @@ Two genes decide it, `HFF` and `NFF`: the share of its height and of its nodes a
 We tried it on ten trees with your formulas, in 100 steps each from the first flower to full size. No shoot vanished or got shorter. In 780 of the 1,000 steps the order of the tips changed, which is why nodes have to wait for the end of a flowering. We will add a tree at three ages to `plant-language-examples.json`.
 
 ## Answer
+
+**Front end · 2026-12-31.** Yes to both changes in section 4. Keep plant language v1, the existing formulas and the existing fields. A plant may have fewer than `N` nodes at first bud. Both `state.nodes` and `heightCm` stay fixed from the first bud through the last seed of each flowering. Growth resumes only while the plant has leaves alone.
+
+The page already rebuilds the plant when nodes or height change. We will use the new tip order for each new flowering and keep the mutated shoot identified by `branch.path`. We don't need `HFF`, `NFF` or `BDW` on the page.
+
+Please add the same tree at three ages as proposed. We will check those examples alongside the existing 19 at the agreed 0.001 cm tolerance, including branch continuity and stable flower positions within a flowering.
 
