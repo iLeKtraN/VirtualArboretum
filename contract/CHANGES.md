@@ -4,6 +4,7 @@ Newest first. **Goes** means that a field is still sent, but will be removed onc
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | **New:** `openFlowers.forPollen`, the flowers that can get pollen now, and `pods[].flower`, the flower that a pod grows on, or `null` for one from before. `POST …/pollen` takes `flower` and `flowering`. **Changed:** a flower bears one pod, so pollen can be refused with 409 because all open flowers bear one; a cut leaves flowers with a pod. Request 0006 says more |
 | 2026-12-31 | **New:** `dna` for every plant in the garden: its genes that show and how far it has grown, in the plant language, version 1. Request 0005 says more. **New sample:** `plant.ts`. **Changed:** the flowers of a bred plant that flowers again and again aren't held back any more between two flowerings, once it has had buds |
 | 2026-12-31 | No field changed. Winterwake is written in the genes of the plant language, so some of its numbers in the samples differ a little (height, leaves and stems of a young one). The genes themselves aren't sent yet. Two genes that the page never gets, `FDE` and `WKE`, are added to the language; its version stays 1, because nothing that is sent or drawn changes |
 | 2026-12-31 | **New:** `iridescence`, `moonBloom`, `sapHue`, `followsSun`, `podSound` and `stemHabit` in `looks.plant` and `looks.branch.part`, for the eight looks that only bred plants can have. Request 0002 asks to draw them. **Changed:** `openFlowers` is `false` for a plant in flower while its flowers wait for the full moon |

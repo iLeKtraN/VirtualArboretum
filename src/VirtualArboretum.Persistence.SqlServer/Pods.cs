@@ -28,13 +28,21 @@ internal static class Pods
 
     public static PollinationWay WayOf(string code) => Enum.GetValues<PollinationWay>().First(way => ToCode(way) == code);
 
-    public static async Task<int> CountAsync(Work work, long plantId, int flowering, CancellationToken cancellationToken)
+    /// <summary>The pods of one flowering.</summary>
+    public static async Task<List<PodSite>> ReadSitesAsync(Work work, long plantId, int flowering, CancellationToken cancellationToken)
     {
         await using var select = work.Command(
-            "SELECT COUNT(*) FROM dbo.pollination WITH (FORCESEEK) WHERE plant_id = @plant_id AND flowering = @flowering AND pod_number IS NOT NULL;");
+            "SELECT branch_key, head_number FROM dbo.pollination WITH (FORCESEEK) WHERE plant_id = @plant_id AND flowering = @flowering AND pod_number IS NOT NULL;");
         select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
         select.Parameters.Add("@flowering", SqlDbType.SmallInt).Value = (short)flowering;
-        return (int)(await select.ExecuteScalarAsync(cancellationToken))!;
+        var pods = new List<PodSite>();
+        await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            pods.Add(new PodSite(!reader.IsDBNull(0), reader.IsDBNull(1) ? null : reader.GetInt16(1)));
+        }
+
+        return pods;
     }
 
     /// <summary>Records pollen on a flower. It becomes the pod with this number, or nothing if the plant rejects it or it is of another genus.</summary>
@@ -47,9 +55,9 @@ internal static class Pods
         var (kind, cross) = podNumber is null && seed.PlantId != pollen.PlantId ? (null, null) : await Crosses.FindOrAddAsync(work, seed.PlantId, pollen.PlantId, identifiedAt: way == PollinationWay.ByHand ? at : null, cancellationToken);
         await using var insert = work.Command("""
             INSERT dbo.pollination
-                (plant_id, branch_key, pollen_plant_id, pollen_branch_key, way_code, pollinated_at, flowering, pod_number, generation,
+                (plant_id, branch_key, head_number, pollen_plant_id, pollen_branch_key, way_code, pollinated_at, flowering, pod_number, generation,
                  kind_code, bred_cross_id, random_seed, client_request_id)
-            SELECT s.plant_id, @branch_key, o.plant_id, @pollen_branch_key, @way, @at, @flowering, @pod_number,
+            SELECT s.plant_id, @branch_key, @head_number, o.plant_id, @pollen_branch_key, @way, @at, @flowering, @pod_number,
                    GREATEST(s_pod.generation, o_pod.generation, 0) + 1, @kind_code, @bred_cross_id, @random_seed, @request_id
             FROM dbo.plant AS s
             LEFT JOIN dbo.pollination AS s_pod ON s_pod.pollination_id = s.pollination_id
@@ -63,6 +71,7 @@ internal static class Pods
         insert.Parameters.Add("@bred_cross_id", SqlDbType.BigInt).Value = (object?)cross ?? DBNull.Value;
         insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = seed.PlantId;
         AddBranch(insert, "@branch_key", seed.Branch);
+        insert.Parameters.Add("@head_number", SqlDbType.SmallInt).Value = (object?)(short?)seed.Head ?? DBNull.Value;
         insert.Parameters.Add("@pollen_plant_id", SqlDbType.BigInt).Value = pollen.PlantId;
         AddBranch(insert, "@pollen_branch_key", pollen.Branch);
         insert.Parameters.Add("@way", SqlDbType.VarChar, 32).Value = ToCode(way);
@@ -160,4 +169,5 @@ public enum PollinationWay
 }
 
 /// <summary>Where pollen comes from or goes to: a plant, or the mutated branch on it.</summary>
-internal sealed record Flower(long PlantId, string? Branch = null);
+/// <param name="Head">The flower's number, for one that gets pollen. All of a plant or branch pass on the same genes, so it isn't kept for the giver (T2).</param>
+internal sealed record Flower(long PlantId, string? Branch = null, int? Head = null);

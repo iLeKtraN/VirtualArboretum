@@ -23,6 +23,17 @@ public sealed record PlantVisit(
     /// <summary>The same for its mutated branch, once that is large enough to show.</summary>
     public bool HasOpenFlowerOnBranch => IsInFlower && HasOpenBranch(Looks);
 
+    /// <summary>Which of its flowers can get pollen now, by their numbers, oldest first (ADR 0041, T1).</summary>
+    /// <param name="onBranch">Whether those of its mutated branch are meant.</param>
+    /// <param name="pods">The pods that it bears from this flowering.</param>
+    public IReadOnlyList<int> FlowersForPollen(bool onBranch, IEnumerable<PodSite> pods)
+    {
+        var withPod = PodSite.HeadsOf(pods, onBranch);
+        return onBranch
+            ? HasOpenFlowerOnBranch ? FlowerHeads.ForPollenOnBranch(Looks, withPod) : []
+            : HasOpenFlower ? FlowerHeads.ForPollen(Looks.Flowers, withPod) : [];
+    }
+
     private bool IsInFlower => Seen is { IsAlive: true, Stage: LifeStage.Flowering };
 
     /// <summary>Whether the branch of a plant in flower has an open one too.</summary>
@@ -39,6 +50,15 @@ public sealed record PlantVisit(
 
     /// <summary>Whether the pods of one of its flowerings can be opened: once that is over. A dead plant's too, if it got that far (F20).</summary>
     public bool HasRipePods(int flowering) => flowering < Flowering || Seen.Stage >= LifeStage.Seeding;
+}
+
+/// <summary>On which flower a pod grows.</summary>
+/// <param name="IsOnBranch">Whether that is on the mutated branch.</param>
+/// <param name="Head">The flower's number in its flowering, from 0, or null for a pod from before that was kept (ADR 0041, T5).</param>
+public sealed record PodSite(bool IsOnBranch, int? Head)
+{
+    /// <summary>The numbers of the flowers that bear one, on the branch or on the plant itself.</summary>
+    internal static HashSet<int> HeadsOf(IEnumerable<PodSite> pods, bool onBranch) => [.. pods.Where(pod => pod.IsOnBranch == onBranch).Select(pod => pod.Head).OfType<int>()];
 }
 
 /// <summary>Where a plant is at this moment.</summary>

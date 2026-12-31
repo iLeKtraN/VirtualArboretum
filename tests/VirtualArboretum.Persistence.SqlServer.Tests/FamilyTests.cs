@@ -40,8 +40,8 @@ public class FamilyTests(TestDatabase database)
         Assert.Equal(VarietyOutcome.NoSuchPlant, await Families.NameLineAsync(other, second[0], "Mine", Token));
         Assert.Equal(LineState.Ready, (await Families.ReadAsync(gardener, start, Token))!.Line!.State);
         Assert.All(
-            await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Families.NameLineAsync(gardener, second[0], "Lantern", Token))),
-            outcome => Assert.True(outcome is VarietyOutcome.Named or VarietyOutcome.NameIsTaken));
+            await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Families.NameLineAsync(gardener, second[0], "Lantern", Token))),
+            outcome => Assert.Equal(VarietyOutcome.Named, outcome));
 
         // It started from one that looks the same, so that carries the name too.
         foreach (var plant in (Guid[])[start, .. first, .. second])

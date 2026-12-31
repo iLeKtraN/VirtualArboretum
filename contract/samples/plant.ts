@@ -1,7 +1,7 @@
 // Real answers of the API, written by the back end's tests. Don't edit this file: see contract/README.md.
 import type { Plant } from '../../web/src/page/api';
 
-/** In flower with spent ones cut, and a hidden trait that was found. */
+/** In flower with spent ones cut and a pod on one flower, and a hidden trait that was found. */
 export const discovered = {
   "id": "00000000-0000-4000-8000-000000000001",
   "name": null,
@@ -161,10 +161,37 @@ export const discovered = {
   },
   "openFlowers": {
     "plant": true,
-    "branch": false
+    "branch": false,
+    "forPollen": [
+      {
+        "isOnBranch": false,
+        "number": 7
+      }
+    ]
   },
   "flowering": 1,
-  "pods": [],
+  "pods": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "flowering": 1,
+      "isRipe": false,
+      "isOnBranch": false,
+      "flower": {
+        "isOnBranch": false,
+        "number": 8
+      },
+      "pollen": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "sample-traits"
+      },
+      "isOwnPollen": true,
+      "isPollenFromBranch": false,
+      "way": "by_hand",
+      "pollinatedAt": "2027-05-03T10:20:00+00:00",
+      "kept": [],
+      "seedsAre": null
+    }
+  ],
   "rejectsOwnPollen": false,
   "diedAt": null,
   "causeOfDeath": null

@@ -56,7 +56,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 
 | # | Gap | Resolved in | Date |
 | --- | --- | --- | --- |
-| G28 | A tap acts on one flower: how pruning, insects and the number of pods go with it. Accepted, not built yet | ADR 0041 | 2026-12-31 |
+| G28 | A tap acts on one flower: how pruning, insects and the number of pods go with it. Built (migration 0023, not applied yet) | ADR 0041 | 2026-12-31 |
 | G27 | Flowers that open for the full moon only take and give pollen only while they are open | ADR 0036, B28 | 2026-12-31 |
 | G24 | Eight looks that bred plants can have were found but not sent to the page. They are sent now; the front end draws them | `contract/requests/0002-eight-new-looks.md`, SPEC §6.3 | 2026-12-31 |
 | G26 | Deadheading brings new buds, as a default for every plant. How many becomes the gene `NBD` with the genetic language (G25) | ADR 0040 | 2026-12-31 |

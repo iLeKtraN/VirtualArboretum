@@ -154,7 +154,7 @@ internal sealed class PlantWalk
         var before = _age;
         foreach (var item in care)
         {
-            Apply(item.Action);
+            Apply(item);
         }
 
         Dry(conditions);
@@ -210,8 +210,9 @@ internal sealed class PlantWalk
 
     private double Gene(string locus) => (double)_life.Phenotype.GetValue(locus);
 
-    private void Apply(CareAction action)
+    private void Apply(CareEvent care)
     {
+        var action = care.Action;
         _wasPruned |= action is CareAction.PruneSpentFlowers or CareAction.PruneDamage or CareAction.PruneSport;
 
         switch (action)
@@ -240,7 +241,7 @@ internal sealed class PlantWalk
                     _deadheadOffset += (long)Math.Round(delay);
                 }
 
-                _prunedHeads += _life.Portrait.CountSpentHeads(ToCheckpoint());
+                _prunedHeads += _life.Portrait.CountSpentHeads(ToCheckpoint(), [.. care.Pods.Where(pod => pod.Flowering == _cycle).Select(pod => pod.Head)]);
                 _spentFlowers = 0;
                 break;
 

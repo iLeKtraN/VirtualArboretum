@@ -1200,9 +1200,17 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             await PassADayAsync();
         }
 
+        // The youngest flower gets pollen, and then the withered ones are cut.
+        var open = (await GetAsync($"/api/garden/{special}"))["plant"]!;
+        var youngest = (int)open["openFlowers"]!["forPollen"]!.AsArray()[^1]!["number"]!;
+        var fertilised = (await PostAsync($"/api/garden/{special}/pollen", new { from = special, flower = youngest, flowering = (int)open["flowering"]!, requestId = Guid.NewGuid() }))["plant"]!;
+        Assert.Equal((false, youngest), ((bool)fertilised["pods"]![0]!["flower"]!["isOnBranch"]!, (int)fertilised["pods"]![0]!["flower"]!["number"]!));
+        Assert.DoesNotContain(fertilised["openFlowers"]!["forPollen"]!.AsArray(), flower => (int)flower!["number"]! == youngest);
+        Assert.Equal("That flower bears a pod already.", await RefusalAsync(youngest));
+        Assert.Equal("That flower can't get pollen any more.", await RefusalAsync(99));
         await PostAsync($"/api/garden/{special}/care", new { action = "prune_spent_flowers", requestId = Guid.NewGuid() });
         ContractSamples.Check("plant",
-            ("discovered", "Plant", "In flower with spent ones cut, and a hidden trait that was found.", (await GetAsync($"/api/garden/{special}"))["plant"]!));
+            ("discovered", "Plant", "In flower with spent ones cut and a pod on one flower, and a hidden trait that was found.", (await GetAsync($"/api/garden/{special}"))["plant"]!));
         ContractSamples.Check("place", ("place", "Place", "A place on the map.", (await GetAsync("/api/place"))["place"]!));
 
         async Task<string> PlantAsync(string founder, long seed, string? name = null, Spot spot = Spot.Greenhouse, PlantStart start = PlantStart.Seed)
@@ -1211,6 +1219,13 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
                 _program.Services.GetRequiredService<Gardener>().Id, founder, seed, name, spot, start: start, cancellationToken: Token);
             return (await GetAsync("/api/garden"))["plants"]!.AsArray().Select(plant => (string)plant!["id"]!).Single(id => !before.Contains(id));
+        }
+
+        async Task<string> RefusalAsync(int flower)
+        {
+            var answer = await _page.PostAsJsonAsync($"/api/garden/{special}/pollen", new { from = special, flower, requestId = Guid.NewGuid() }, Token);
+            Assert.Equal(HttpStatusCode.Conflict, answer.StatusCode);
+            return (string)JsonNode.Parse(await answer.Content.ReadAsStringAsync(Token))!["detail"]!;
         }
 
         async Task PassADayAsync()

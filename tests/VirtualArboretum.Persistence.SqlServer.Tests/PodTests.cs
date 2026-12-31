@@ -151,19 +151,106 @@ public class PodTests(TestDatabase database)
         var gardener = await database.AddGardenerAsync();
         var plant = await PlantAsync(gardener, "annual-01");
         await LiveUntilAsync(LifeStage.Flowering, gardener, plant);
-        var outcomes = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => PollinateAsync(gardener, plant, plant)));
-        Assert.Equal(4, outcomes.Count(outcome => outcome == PollinationOutcome.Pollinated));
+
+        // One pod for each flower, so it takes a few that are open.
+        Assert.Equal(PollinationOutcome.Pollinated, await PollinateAsync(gardener, plant, plant));
+        await LiveUntilOpenAsync(gardener, plant, 6);
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => PollinateAsync(gardener, plant, plant)));
+        Assert.Equal(3, outcomes.Count(outcome => outcome == PollinationOutcome.Pollinated));
         Assert.Equal(2, outcomes.Count(outcome => outcome == PollinationOutcome.PodsAreFull));
 
         await LiveUntilAsync(LifeStage.Seeding, gardener, plant);
         var pods = await PodsAsync(gardener, plant);
         Assert.Equal([1, 2, 3, 4], pods.Select(pod => pod.Number));
+        Assert.Equal(4, pods.Select(pod => pod.Site).Distinct().Count());
 
         await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => KeepAsync(gardener, plant, pods[0].Id, 1)));
         Assert.Equal("First annual", Assert.Single(await Seeds.ListBredAsync(gardener, Token)).Origin.Kind.Name);
         var sown = await Task.WhenAll(Enumerable.Range(0, 3).Select(seed => Store().PlantBredAsync(gardener, pods[0].Id, seed, cancellationToken: Token)));
         Assert.Single(sown, result => result.Outcome == PlantingOutcome.Planted);
         Assert.Equal(2, sown.Count(result => result.Outcome == PlantingOutcome.NotInDrawer));
+    }
+
+    // ADR 0041: the flower that was chosen gets the pollen, and a cut leaves it.
+    [Fact]
+    public async Task ATapIsForOneFlower()
+    {
+        var gardener = await database.AddGardenerAsync();
+        var plant = await PlantAsync(gardener, "annual-01");
+        await LiveUntilAsync(LifeStage.Flowering, gardener, plant);
+        await LiveUntilOpenAsync(gardener, plant, 4);
+        var before = (await Store().CatchUpAsync(plant, Token))!;
+        var free = before.FlowersForPollen(onBranch: false, []);
+        Assert.True(free.Count >= 2);
+
+        Assert.Equal(PollinationOutcome.NoOpenFlower, await ChooseAsync(50)); // still a bud, or none at all
+        Assert.Equal(PollinationOutcome.NoOpenFlower, await ChooseAsync(free[0], flowering: 2));
+        Assert.Equal(PollinationOutcome.Pollinated, await ChooseAsync(free[1], flowering: 1));
+        Assert.Equal(PollinationOutcome.FlowerHasPod, await ChooseAsync(free[1]));
+        Assert.Equal(PollinationOutcome.Pollinated, await PollinateAsync(gardener, plant, plant)); // none chosen: the oldest
+        Assert.Equal([free[1], free[0]], (await PodsAsync(gardener, plant)).Select(pod => pod.Site.Head));
+
+        // Later both wither, and are left when the others are cut.
+        await LiveUntilAsync(gardener, plant, visit => visit.Looks.Flowers.Spent > free[1] + 2.5);
+        var spent = (await Store().CatchUpAsync(plant, Token))!.Looks.Flowers;
+        var cut = (await Store().RecordCareAsync(plant, CareAction.PruneSpentFlowers, Guid.NewGuid(), Token))!.Visit.Looks.Flowers;
+        Assert.Equal((int)Math.Round(spent.Spent) - 2, cut.Pruned);
+        var pods = PodSite.HeadsOf((await PodsAsync(gardener, plant)).Select(pod => pod.Site), onBranch: false);
+        Assert.Subset(FlowerHeads.Open(cut, pods).ToHashSet(), pods);
+        Assert.Equal(PollinationOutcome.Pollinated, await PollinateAsync(gardener, plant, plant));
+        Assert.DoesNotContain((await PodsAsync(gardener, plant))[2].Site.Head!.Value, Enumerable.Range(0, (int)Math.Round(spent.Spent)));
+
+        // Worked out again, the same flowers were cut.
+        await LiveUntilAsync(LifeStage.Seeding, gardener, plant);
+        await Store().RecordCareAsync(plant, CareAction.PruneSpentFlowers, Guid.NewGuid(), Token);
+        await LiveUntilAsync(LifeStage.Senescent, gardener, plant);
+        Assert.True((await Store().ReplayAsync(plant, Token))!.IsExact);
+
+        Task<PollinationOutcome> ChooseAsync(int head, int? flowering = null) =>
+            Store().PollinateAsync(gardener, new FlowerChoice(plant, Head: head, Flowering: flowering), new FlowerChoice(plant), Guid.NewGuid(), Token);
+    }
+
+    // T4, and a cut in the very hour in which the flowers end.
+    [Fact]
+    public async Task ItsOwnPodIsOnTheYoungestFlowerAndCutsAgreeWithIt()
+    {
+        var gardener = await database.AddGardenerAsync();
+        var plant = await PlantAsync(gardener, "annual-01");
+        await LiveUntilAsync(LifeStage.Flowering, gardener, plant);
+        for (var hour = 0; (await PodsAsync(gardener, plant)).Count == 0; hour++)
+        {
+            Assert.True(hour < 600);
+            _clock.Now += TimeSpan.FromHours(1);
+            if (hour % 12 == 0)
+            {
+                await WaterAndFeedAsync(gardener);
+            }
+
+            // Cuts put the end off only so far. The last one is in the hour in which the flowers would end.
+            var spent = (await Store().CatchUpAsync(plant, Token))!.Seen.State.Pruning.SpentFlowers;
+            var isLastHour = (int)(await database.ScalarAsync(
+                "SELECT COUNT(*) FROM dbo.plant WHERE public_id = @plant AND stage = 'flowering' AND next_event_kind = 'stage_changed' AND next_event_at <= @soon;",
+                ("@plant", plant), ("@soon", _clock.Now.AddHours(1))))! == 1;
+            if (spent >= 0.25 || (isLastHour && spent >= 0.05))
+            {
+                await Store().RecordCareAsync(plant, CareAction.PruneSpentFlowers, Guid.NewGuid(), Token);
+            }
+        }
+
+        Assert.Equal(1, await database.ScalarAsync("""
+            SELECT COUNT(*) FROM dbo.pollination AS o JOIN dbo.plant AS p ON p.plant_id = o.plant_id
+            JOIN dbo.care_event AS c ON c.plant_id = p.plant_id AND c.action = 'prune' AND DATETRUNC(HOUR, c.occurred_at) = o.pollinated_at
+            WHERE p.public_id = @plant;
+            """, ("@plant", plant)));
+
+        var visit = (await Store().CatchUpAsync(plant, Token))!;
+        var own = Assert.Single(await PodsAsync(gardener, plant));
+        Assert.Equal((PollinationWay.ByItself, FlowerHeads.Open(visit.Looks.Flowers, [own.Site.Head!.Value])[^1]), (own.Way, own.Site.Head.Value));
+        _clock.Now += TimeSpan.FromHours(30);
+        await Store().RecordCareAsync(plant, CareAction.PruneSpentFlowers, Guid.NewGuid(), Token);
+        _clock.Now += TimeSpan.FromHours(30);
+        await Store().CatchUpAsync(plant, Token);
+        Assert.True((await Store().ReplayAsync(plant, Token))!.IsExact);
     }
 
     // B9.
@@ -200,7 +287,7 @@ public class PodTests(TestDatabase database)
         var branch = new FlowerChoice(plant, IsOnBranch: true);
         Assert.Equal(PollinationOutcome.Pollinated, await Store().PollinateAsync(gardener, branch, branch, Guid.NewGuid(), Token));
         var pod = Assert.Single(await PodsAsync(gardener, plant));
-        Assert.True(pod.IsOnBranch && pod.IsPollenFromBranch);
+        Assert.True(pod.Site.IsOnBranch && pod.IsPollenFromBranch);
         await LiveUntilAsync(LifeStage.Seeding, gardener, plant);
         await KeepAsync(gardener, plant, pod.Id, 1);
 
@@ -269,6 +356,18 @@ public class PodTests(TestDatabase database)
     {
         await Store().CareForAllAsync(gardener, CareAction.Water, Guid.NewGuid(), Token);
         await Store().CareForAllAsync(gardener, CareAction.Feed, Guid.NewGuid(), Token);
+    }
+
+    private Task LiveUntilOpenAsync(long gardener, Guid plant, int flowers) => LiveUntilAsync(gardener, plant, visit => visit.Looks.Flowers.Opened >= flowers);
+
+    private async Task LiveUntilAsync(long gardener, Guid plant, Func<PlantVisit, bool> isThere)
+    {
+        for (var step = 0; !isThere((await Store().CatchUpAsync(plant, Token))!); step++)
+        {
+            Assert.True(step < 90);
+            _clock.Now += TimeSpan.FromHours(8);
+            await WaterAndFeedAsync(gardener);
+        }
     }
 
     // Well kept, until all of them are that far.

@@ -142,10 +142,11 @@ internal static class GardenRequests
         CancellationToken stop)
     {
         var outcome = await plants.PollinateAsync(
-            gardener.Id, new FlowerChoice(id, request.OnBranch), new FlowerChoice(request.From, request.FromBranch), request.RequestId, stop);
+            gardener.Id, new FlowerChoice(id, request.OnBranch, request.Flower, request.Flowering), new FlowerChoice(request.From, request.FromBranch), request.RequestId, stop);
         return outcome switch
         {
-            PollinationOutcome.NoOpenFlower => Refused("It has no open flower there now."),
+            PollinationOutcome.NoOpenFlower => Refused(request.Flower is null ? "It has no open flower there now." : "That flower can't get pollen any more."),
+            PollinationOutcome.FlowerHasPod => Refused(request.Flower is null ? "All of its open flowers bear a pod already." : "That flower bears a pod already."),
             PollinationOutcome.NoPollen => Refused("The flower that the pollen should come from isn't open now."),
             PollinationOutcome.PodsAreFull => Refused("It bears four pods, and more at once is too much for it."),
             PollinationOutcome.NoSuchPlant => NoSuchPlant(),
@@ -230,7 +231,9 @@ internal sealed record PlantRequest(
 /// <param name="RequestId">Made up by the page for each try, so that sending it again doesn't count twice.</param>
 /// <param name="OnBranch">Whether it goes on a flower of the mutated branch.</param>
 /// <param name="FromBranch">Whether it comes from the other plant's mutated branch.</param>
-internal sealed record PollenRequest(Guid From, Guid RequestId, bool OnBranch = false, bool FromBranch = false);
+/// <param name="Flower">The number of the flower that gets it, from <c>openFlowers.forPollen</c>, or null for the oldest that can.</param>
+/// <param name="Flowering">The plant's <c>flowering</c> when the flower was chosen, or null to not check it.</param>
+internal sealed record PollenRequest(Guid From, Guid RequestId, bool OnBranch = false, bool FromBranch = false, int? Flower = null, int? Flowering = null);
 
 /// <summary>What came of the pollen, and the plant after it.</summary>
 /// <param name="Outcome">Whether a pod forms.</param>

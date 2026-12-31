@@ -72,6 +72,17 @@ public sealed class Families
     public async Task<VarietyOutcome> NameLineAsync(long gardenerId, Guid plantId, string name, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var outcome = await TryNameLineAsync(gardenerId, plantId, name, cancellationToken);
+
+        // The same request may have come twice at once, and the other one named it meanwhile.
+        return outcome is VarietyOutcome.NotReady or VarietyOutcome.NameIsTaken
+            && (await _garden.FindPlantAsync(gardenerId, plantId, cancellationToken))?.Kind.Variety?.Name == name
+            ? VarietyOutcome.Named
+            : outcome;
+    }
+
+    private async Task<VarietyOutcome> TryNameLineAsync(long gardenerId, Guid plantId, string name, CancellationToken cancellationToken)
+    {
         var members = await ReadMembersAsync(gardenerId, cancellationToken);
         if (members.Values.FirstOrDefault(member => member.PublicId == plantId) is not { } self)
         {
