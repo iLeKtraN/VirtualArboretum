@@ -106,6 +106,9 @@ public class NoticeTests(TestDatabase database)
                 .Where(kind => kind != PlantEventKinds.StageChanged)
                 .Select(kind => new PlantEvent(Morning, kind, """{"from":"dying","to":"stressed","cause":"neglect","trait":"TCH"}""")),
             .. stages.Select(stage => new PlantEvent(Morning, PlantEventKinds.StageChanged, $$"""{"from":"seed","to":"{{stage}}"}""")),
+            new PlantEvent(Morning, PlantEventKinds.StageChanged, """{"from":"seeding","to":"vegetative"}"""),
+            new PlantEvent(Morning, PlantEventKinds.Dormant, """{"reason":"winter"}"""),
+            new PlantEvent(Morning, PlantEventKinds.Revived, """{"reason":"winter"}"""),
         ];
 
         var texts = events.Select(item => NoticeText.Create(item, "Rosa", code => $"Trait {code}")).ToList();

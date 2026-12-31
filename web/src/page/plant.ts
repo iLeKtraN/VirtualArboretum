@@ -10,7 +10,7 @@ import { noteLook, type LookedBefore } from './lastLook';
 import { More, weatherCredits } from './more';
 import { podsPart, unopened } from './pods';
 import { loadLife, Replay } from './replay';
-import { canIdentify, careDone, count, describeCondition, describeFrost, describeMeter, describeNeed, describePlace, describeStage, describeWeather, formatTime, labelOf, pastDay } from './words';
+import { canIdentify, careDone, count, describeCondition, describeFrost, describeMeter, describeNeed, describePlace, describeStage, describeWeather, describeWinter, formatTime, labelOf, pastDay } from './words';
 
 const refreshMs = 60_000;
 
@@ -47,12 +47,13 @@ export class PlantView implements View {
     make('div', { class: 'pruning' }, this.pruneFlowers, this.trim, this.cut), this.pruneAnyway);
   private readonly frost = make('p', { class: 'frost', role: 'status' });
   private readonly spot = make('p');
+  private readonly winter = make('p');
   private readonly move = make('button', { type: 'button', onclick: () => void this.moveTo(this.plant.spot === 'outdoors' ? 'greenhouse' : 'outdoors') });
   private readonly setPlace = make('a', { href: '#place' }, 'Set your place to move it outdoors');
   private readonly choosePlace = make('a', {}, 'Choose its place');
   private readonly weatherSource = make('div', { class: 'credits' });
   private readonly standing = make('section', { class: 'standing', 'aria-label': 'Where it is' },
-    this.frost, this.spot, this.move, this.setPlace, this.choosePlace, this.weatherSource);
+    this.frost, this.spot, this.winter, this.move, this.setPlace, this.choosePlace, this.weatherSource);
   private hasPlace = false;
   private readonly journalLink = make('a', {}, 'Journal');
   private readonly familyLink = make('a', {}, 'Family');
@@ -115,7 +116,7 @@ export class PlantView implements View {
     this.pruneAnyway.hidden = plant.canPrune.spentFlowers || plant.canPrune.damagedGrowth;
     this.discoveries.replaceChildren(...plant.discoveries.map((found) => make('li', {}, found.name)));
     this.discoveriesPart.hidden = plant.discoveries.length === 0;
-    this.caring.hidden = plant.condition === 'dead' || plant.rest !== null;
+    this.caring.hidden = plant.condition === 'dead' || plant.rest !== null || plant.winter?.isAsleep === true;
     this.clearPlace.hidden = plant.condition !== 'dead';
     this.takeOut.hidden = plant.condition === 'dead';
     this.showPods(plant);
@@ -164,6 +165,8 @@ export class PlantView implements View {
     this.frost.hidden = plant.frostAt === null;
     this.spot.textContent = isDead ? `It stood ${plant.spot === 'outdoors' ? 'outdoors' : 'in the greenhouse'}.`
       : `${describePlace(plant.spot, plant.number)}.${plant.weather ? ` ${describeWeather(plant.weather)}.` : ''}`;
+    this.winter.textContent = describeWinter(plant);
+    this.winter.hidden = this.winter.textContent === '';
     this.weatherSource.replaceChildren(isDead || plant.weather === null ? '' : weatherCredits(plant.weather.isReal));
     this.move.textContent = plant.spot === 'outdoors' ? 'Move into the greenhouse' : 'Move outdoors';
     this.move.classList.toggle('main-action', plant.frostAt !== null);
@@ -174,12 +177,12 @@ export class PlantView implements View {
 
   private showPods(plant: Plant): void {
     // Only when something changed, so that the keyboard's place isn't lost every minute.
-    const now = JSON.stringify([plant.pods, plant.hasRipePods, plant.openFlowers, plant.rejectsOwnPollen, plant.condition === 'dead']);
+    const now = JSON.stringify([plant.pods, plant.flowering, plant.openFlowers, plant.rejectsOwnPollen, plant.condition === 'dead']);
     if (now === this.shownPods) {
       return;
     }
     this.shownPods = now;
-    const parts = podsPart(plant, (pod) => void this.openPod(pod));
+    const parts = podsPart(plant, this.pods.querySelector('details')?.open === true, (pod) => void this.openPod(pod));
     this.pods.replaceChildren(...parts);
     this.pods.hidden = parts.length === 0;
   }
@@ -260,7 +263,7 @@ export class PlantView implements View {
 
   // Leaves known to close do so at once. Any other tap is for the server to judge, since only it knows what is hidden.
   private async touch(): Promise<void> {
-    if (this.plant.condition === 'dead' || this.plant.rest !== null) {
+    if (this.plant.condition === 'dead' || this.plant.rest !== null || this.plant.winter?.isAsleep) {
       return;
     }
     if (canClose(this.plant)) {
@@ -325,9 +328,9 @@ export class PlantView implements View {
 
   // The journal stays, so clearing a dead plant is asked about only if seeds would be lost.
   private confirmClear(plant: Plant): Promise<boolean> {
-    const pods = unopened(plant);
-    return plant.condition !== 'dead' ? confirmTakeOut(labelOf(plant), pods)
-      : pods > 0 && plant.hasRipePods ? confirmClear(labelOf(plant), pods)
+    const ripe = unopened(plant).filter(({ isRipe }) => isRipe).length;
+    return plant.condition !== 'dead' ? confirmTakeOut(labelOf(plant), unopened(plant).length)
+      : ripe > 0 ? confirmClear(labelOf(plant), ripe)
       : Promise.resolve(true);
   }
 

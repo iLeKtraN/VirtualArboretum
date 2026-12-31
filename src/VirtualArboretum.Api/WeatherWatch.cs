@@ -64,6 +64,8 @@ internal sealed partial class WeatherWatch(
                 needed.TryAdd(newcomer, StepGrid.AtOrBefore(now));
             }
 
+            // What a shrub does goes by the days before too (ADR 0037), and one may be moved there at any time.
+            needed = needed.ToDictionary(place => place.Key, place => place.Value - OutdoorEnvironment.ColdBehind);
             if (!needed.Any(place => IsMissing(place.Key, place.Value, now)))
             {
                 return true;
@@ -94,8 +96,7 @@ internal sealed partial class WeatherWatch(
 
     private async Task AskAsync(Dictionary<Hexagon, DateTimeOffset> needed, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        // Two days back at least, since a plant's page also asks whether it froze lately.
-        var from = Reachable(needed.Values.Append(now.AddDays(-2)).Min(), now);
+        var from = Reachable(needed.Values.Min(), now);
         var pastDays = (now.UtcDateTime.Date - from.UtcDateTime.Date).Days;
         Hexagon[] hexagons = [.. needed.Keys];
         var weather = await service.AskAsync(hexagons, pastDays, cancellationToken);

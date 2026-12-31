@@ -766,6 +766,11 @@ textarea {
   border-top: 1.5px solid var(--line);
 }
 
+.days .year {
+  margin-top: 1rem;
+  font-size: 1.6rem;
+}
+
 .day .history {
   margin-top: 0;
 }
@@ -880,8 +885,8 @@ textarea {
   background: var(--paper);
 }
 
-/* A word such as "Swap", or a new cross to identify, is an offer, not an alarm. */
-:is(.is-free .name, .is-moving .call, .call.is-offer) {
+/* A word such as "Swap" or "Asleep", or a new cross to identify, is no alarm. */
+:is(.is-free .name, .is-moving .call, .call.is-calm) {
   color: var(--action);
 }
 

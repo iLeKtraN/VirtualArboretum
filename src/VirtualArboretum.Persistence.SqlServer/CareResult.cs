@@ -1,5 +1,6 @@
 using VirtualArboretum.Environment.World;
 using VirtualArboretum.Plant.Core.Life;
+using VirtualArboretum.Plant.Core.State;
 
 namespace VirtualArboretum.Persistence.SqlServer;
 
@@ -23,8 +24,14 @@ public sealed record PlantVisit(
 
     internal static bool IsBranchLargeEnough(PlantLooks looks) => looks.Branch is { Size: > 0.5, Part: not null };
 
-    /// <summary>Whether its pods can be opened, if it has any. A dead plant's too, if it got that far (F20).</summary>
-    public bool HasRipePods => Seen.Stage >= LifeStage.Seeding;
+    /// <summary>Which of its flowerings it is in, or comes to next, from 1.</summary>
+    public int Flowering => Seen.State.Development.Cycle;
+
+    /// <summary>Whether it sleeps through the cold (ADR 0037).</summary>
+    public bool IsAsleep => Seen is { IsAlive: true, State.Dormancy.Reason: DormancyReason.Winter };
+
+    /// <summary>Whether the pods of one of its flowerings can be opened: once that is over. A dead plant's too, if it got that far (F20).</summary>
+    public bool HasRipePods(int flowering) => flowering < Flowering || Seen.Stage >= LifeStage.Seeding;
 }
 
 /// <summary>Where a plant is at this moment.</summary>
@@ -35,8 +42,14 @@ public sealed record PlantVisit(
 /// <param name="SproutsFrom">The first day of that season, or null if it isn't resting or never can sprout there.</param>
 /// <param name="Weather">This hour's weather, or null in the greenhouse.</param>
 /// <param name="IsRealWeather">Whether that is real, or made up because none was known.</param>
+/// <param name="Winter">When it rests in the cold, or null if a plant like it never does.</param>
 public sealed record SpotVisit(
-    Spot Spot, bool IsFreezing, DateTimeOffset? FrostAt, bool IsResting, DateOnly? SproutsFrom, WeatherHour? Weather, bool IsRealWeather);
+    Spot Spot, bool IsFreezing, DateTimeOffset? FrostAt, bool IsResting, DateOnly? SproutsFrom, WeatherHour? Weather, bool IsRealWeather, WinterRest? Winter);
+
+/// <summary>When a plant usually rests where it is. The weather decides, so every year is different (ADR 0037, Decision 3).</summary>
+/// <param name="SleepsOn">The next usual day to fall asleep, or null where it usually stays awake, as in the greenhouse.</param>
+/// <param name="WakesOn">The next usual day to wake, or null likewise.</param>
+public sealed record WinterRest(DateOnly? SleepsOn, DateOnly? WakesOn);
 
 /// <summary>What came of moving a plant.</summary>
 /// <param name="Outcome">Whether it stands there now.</param>

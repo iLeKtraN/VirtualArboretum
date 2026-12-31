@@ -54,4 +54,5 @@ public sealed class SeedShelf
 /// <param name="Founder">The founder's code.</param>
 /// <param name="LatinName">What it is called in Latin.</param>
 /// <param name="Season">When it can be taken, or null if it is always there.</param>
-public sealed record ShelfEntry(string Founder, string LatinName, Season? Season);
+/// <param name="SaplingSeason">When there is a sapling of it too, or null for never (docs/spec/phase-3.md, F30).</param>
+public sealed record ShelfEntry(string Founder, string LatinName, Season? Season, Season? SaplingSeason = null);

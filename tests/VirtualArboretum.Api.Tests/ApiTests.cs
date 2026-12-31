@@ -8,9 +8,12 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using VirtualArboretum.Environment.Fixed;
 using VirtualArboretum.Environment.World;
 using VirtualArboretum.Environment.World.Tests;
 using VirtualArboretum.Persistence.SqlServer;
+using VirtualArboretum.Plant.Core;
+using VirtualArboretum.Plant.Core.Life;
 using VirtualArboretum.Plant.Core.Tests.Genetics;
 using VirtualArboretum.Tests.Shared;
 
@@ -370,6 +373,71 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             (string)seed["season"]!, (string)seed["latinName"]!, (bool)seed["isOnShelf"]!, (string)seed["leavesAfter"]!, (bool)seed["isTaken"]!, (int)seed["inDrawer"]!);
     }
 
+    // F30 to F33: planted as a sapling in spring, it goes to sleep in the cold that was there before it came.
+    [Fact]
+    public async Task ASaplingIsPlantedInSpringAndSleepsInTheCold()
+    {
+        await SignInAsync(_page, Password);
+        var offer = (await GetAsync("/api/seeds")).AsArray().Single(seed => seed!["sapling"] is not null)!;
+        Assert.Equal(("shrub-01", "Hibernanthus candidus", true, "2027-05-31"),
+            ((string)offer["code"]!, (string)offer["latinName"]!, (bool)offer["isOnShelf"]!, (string)offer["sapling"]!["leavesAfter"]!));
+        Assert.Equal(HttpStatusCode.BadRequest, await PlantAsync("annual-01"));
+
+        var (seattle, climate) = Places.Seattle;
+        await new PlaceStore(database.ConnectionString).AddClimateAsync(seattle, climate, Token);
+        (_weather.IsDown, _weather.Temperature) = (false, 4);
+        await _page.PutAsJsonAsync("/api/place", new { hexagon = seattle.Code }, Token);
+        var plant = (await PostAsync("/api/garden", new { seed = "shrub-01", sapling = true }))["plant"]!;
+        Assert.Equal(("vegetative", 1, false), ((string)plant["stage"]!, (int)plant["flowering"]!, (bool)plant["winter"]!["isAsleep"]!));
+        Assert.Null(plant["winter"]!["sleepsOn"]); // in the greenhouse
+        var journal = await GetAsync($"/api/plants/{(string)plant["id"]!}");
+        Assert.Equal(["first_flower", "greatest_height"], journal["questions"]!.AsArray().Select(kind => (string)kind!));
+        Assert.Equal("sapling", (string)journal["history"]!.AsArray()[^1]!["detail"]!["start"]!);
+
+        await PostAsync($"/api/garden/{(string)plant["id"]!}/place", new { spot = "outdoors" });
+        Assert.Contains("past_days=1", _weather.Asked[^1].Query); // ten days and more
+        _clock.Now += TimeSpan.FromHours(2);
+        plant = (await GetAsync($"/api/garden/{(string)plant["id"]!}"))["plant"]!;
+        Assert.Equal(("dormant", true, 0), ((string)plant["condition"]!, (bool)plant["winter"]!["isAsleep"]!, plant["troubles"]!.AsArray().Count));
+        Assert.StartsWith("2027-04", (string)plant["winter"]!["wakesOn"]!);
+        Assert.False((bool)plant["water"]!["isNeededNow"]!);
+
+        _clock.Now = Morning.AddMonths(4);
+        await SignInAsync(_page, Password);
+        Assert.Equal(HttpStatusCode.Conflict, await PlantAsync("shrub-01"));
+
+        async Task<HttpStatusCode> PlantAsync(string seed) => (await _page.PostAsJsonAsync("/api/garden", new { seed, sapling = true }, Token)).StatusCode;
+    }
+
+    // F35: a life of years is sent in about as many pictures as an annual's, with every change of stage and sleep to the hour.
+    [Fact]
+    public void ALongLifeIsSentInFewerPictures()
+    {
+        var plantedAt = new DateTimeOffset(2027, 4, 1, 9, 0, 0, TimeSpan.Zero);
+        var life = new PlantLife(TestShrub.Founder, 1, plantedAt, TestDatabase.Rules, TestDatabase.Rules, 9, PlantStart.Sapling);
+        var care = Enumerable.Range(0, 3 * 73).Select(turn => new CareEvent(plantedAt.AddDays(turn * 5), turn % 4 == 0 ? CareAction.Feed : CareAction.Water)).ToList();
+        var moments = life.Replay(plantedAt.AddYears(3), care, new ColdWinters()).Moments;
+        var sent = PlantRequests.Thin(moments).ToList();
+
+        Assert.InRange(sent.Count, 1000, 2200);
+        Assert.Equal((moments[0], moments[^1]), (sent[0], sent[^1]));
+        Assert.Equal(moments.TakeLast(240), sent.TakeLast(240));
+        Assert.Equal(Changes(moments), Changes(sent));
+        Assert.True(Changes(sent).Count > 10);
+        Assert.Equal(moments.Take(1500), PlantRequests.Thin([.. moments.Take(1500)])); // an annual's length
+
+        static List<DateTimeOffset> Changes(IReadOnlyList<PlantMoment> all) => [.. all.Zip(all.Skip(1))
+            .Where(pair => pair.First.Stage != pair.Second.Stage || pair.First.Looks.Bush!.IsAsleep != pair.Second.Looks.Bush!.IsAsleep).Select(pair => pair.Second.At)];
+    }
+
+    private sealed class ColdWinters : IEnvironment
+    {
+        private readonly FixedEnvironment _greenhouse = new();
+
+        public EnvironmentSnapshot Sample(DateTimeOffset worldTime) =>
+            _greenhouse.Sample(worldTime) with { TenDayTemperature = worldTime.Month is > 3 and < 11 ? 15 : 2 };
+    }
+
     // R19 and R21: asked for when needed and then every 6 hours, and the plant lives on when there is no answer.
     [Fact]
     public async Task TheWeatherOutdoorsIsReal()
@@ -629,7 +697,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.False((bool)plant["rejectsOwnPollen"]!);
         var seeds = $"/api/garden/{white}/pods/{(string)pod["id"]!}/seeds";
         Assert.Equal(HttpStatusCode.Conflict, await KeepAsync(1));
-        await LiveUntilAsync(white, plant => (bool)plant["hasRipePods"]!);
+        await LiveUntilAsync(white, plant => plant["pods"]!.AsArray().Any(pod => (bool)pod!["isRipe"]!));
         Assert.Equal(HttpStatusCode.BadRequest, await KeepAsync());
         Assert.Equal(HttpStatusCode.BadRequest, await KeepAsync(4));
         Assert.Equal(HttpStatusCode.OK, await KeepAsync(2));

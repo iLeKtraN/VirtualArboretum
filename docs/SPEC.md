@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.6 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.7 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -298,6 +298,7 @@ One gardener with one password. The device stays signed in for 30 days after its
 | Condition | Healthy, stressed, wilting, dying, dormant or dead, with one sentence on why, such as "dry" or "too much food" |
 | Water and food | Two meters from empty to full, with the line where the plant starts to suffer marked. Above full reads "too wet" or "too much food" |
 | Next need | When it will next need water and food if nothing is done, as a part of a day ("tomorrow afternoon"). "Now" once the line is crossed. Nothing is said if it is more than 14 days away |
+| Winter (a shrub, Phase 3) | When it usually falls asleep and wakes at its place. While it sleeps: that it sleeps and needs nothing, instead of the needs and the care |
 | To prune | Spent flowers, damaged growth and a mutated branch, each only when there is one |
 | Discoveries | Hidden traits already found |
 
@@ -310,7 +311,7 @@ One gardener with one password. The device stays signed in for 30 days after its
 
 | Action | On the page |
 | --- | --- |
-| Water, feed | One tap, always available. The meters show beforehand if it would be too much; there is no other warning |
+| Water, feed | One tap, always available, except while a shrub sleeps through the winter. The meters show beforehand if it would be too much; there is no other warning |
 | Prune spent flowers, trim damage | One tap, offered when there is something to remove. Pruning when there is nothing is still possible behind a "prune anyway" choice, which says that it cuts healthy growth |
 | Cut the mutated branch | Asks first, because it is final |
 | Touch | A tap on the plant. Leaves that can close do. Any other tap does nothing and isn't recorded |
@@ -326,7 +327,7 @@ A tap that is sent twice counts once. If the plant turns out to have died, the p
 
 ### 7.5 Journal
 
-What happened to the plant and what the gardener did, newest first, in plain sentences with dates. Since Phase 1b it also has the replay, pressed drawings and the gardener's notes (`spec/phase-1b.md` §2).
+What happened to the plant and what the gardener did, newest first, in plain sentences with dates. Since Phase 1b it also has the replay, pressed drawings and the gardener's notes (`spec/phase-1b.md` §2). Once it spans more than one year, it has a heading for each.
 
 ### 7.6 Notices
 
@@ -497,3 +498,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.4 | 2026-12-26 | §1, §6.1 and §7.4 say what Phase 3 changed; no change to Phase 1 |
 | 1.1.5 | 2026-12-26 | §5: `TenDayTemperature`, by which the shrub rests; §8: what the rebloom offset holds for a shrub. No change to the annuals (ADR 0037) |
 | 1.1.6 | 2026-12-26 | §6.1 and §6.2: how a shrub looks through the year. No change to the annuals (ADR 0037) |
+| 1.1.7 | 2026-12-26 | §6.5 and §7: Winterwake on the shelf, its sapling, winter on the page and in notices, journals by year (ADR 0037, `spec/phase-3.md` F30 to F35) |

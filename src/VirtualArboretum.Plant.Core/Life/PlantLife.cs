@@ -13,6 +13,7 @@ public sealed class PlantLife
 {
     private readonly DateTimeOffset _plantedAt;
     private readonly int _lifeRulesVersion;
+    private readonly PlantStart _start;
     private readonly Func<PlantLife> _typical;
 
     /// <param name="genome">The plant's germline genome.</param>
@@ -21,8 +22,11 @@ public sealed class PlantLife
     /// <param name="rules">The rules in force now.</param>
     /// <param name="lifeRules">The rules it was planted with, which fix its stages, milestones and differences for life.</param>
     /// <param name="compressionFactor">Biological time per world time, before the pace gene (ADR 0002).</param>
+    /// <param name="start">How it was planted.</param>
     /// <exception cref="NotSupportedException">The rules don't cover the plant's growth form.</exception>
-    public PlantLife(Genome genome, long randomSeed, DateTimeOffset plantedAt, CoreRules rules, CoreRules lifeRules, double compressionFactor)
+    public PlantLife(
+        Genome genome, long randomSeed, DateTimeOffset plantedAt, CoreRules rules, CoreRules lifeRules, double compressionFactor,
+        PlantStart start = PlantStart.Seed)
     {
         ArgumentNullException.ThrowIfNull(genome);
         ArgumentNullException.ThrowIfNull(rules);
@@ -35,6 +39,7 @@ public sealed class PlantLife
 
         _plantedAt = plantedAt;
         _lifeRulesVersion = lifeRules.Version;
+        _start = start;
         Catalogue = genome.Catalogue;
         Phenotype = Phenotype.Express(genome);
         Rules = rules;
@@ -47,7 +52,7 @@ public sealed class PlantLife
         Sport = new SportOptions(genome).Draw(randomSeed, Plan, lifeRules.Sports);
         GrowthSecondsPerStep = (long)Math.Round(StepGrid.Step.TotalSeconds * compressionFactor * (double)Phenotype.GetValue("PACE"));
         _typical = () => new PlantLife(
-            genome, randomSeed, plantedAt, rules, lifeRules with { Individuality = new IndividualityRules(Spread: 0) }, compressionFactor);
+            genome, randomSeed, plantedAt, rules, lifeRules with { Individuality = new IndividualityRules(Spread: 0) }, compressionFactor, start);
     }
 
     internal GeneCatalogue Catalogue { get; }
@@ -69,13 +74,16 @@ public sealed class PlantLife
     /// <summary>Biological seconds gained in one step of growth.</summary>
     internal long GrowthSecondsPerStep { get; }
 
-    /// <summary>The plant at the moment its life starts.</summary>
+    /// <summary>When it rests in the cold, for which the weather of the ten days before counts, or null if it never does (ADR 0037).</summary>
+    public RestRules? Rest => Form.Perennial?.Rest;
+
+    /// <summary>The plant at the moment its life starts. A sapling has its time as a seedling behind it.</summary>
     public PlantCheckpoint Start() => new()
     {
         AsOf = _plantedAt,
-        Stage = LifeStage.Seed,
+        Stage = _start == PlantStart.Sapling ? LifeStage.Vegetative : LifeStage.Seed,
         IsAlive = true,
-        BiologicalAgeSeconds = 0,
+        BiologicalAgeSeconds = _start == PlantStart.Sapling ? Plan.EndOf(LifeStage.Seedling) : 0,
         HasSport = false,
         State = new PlantState
         {

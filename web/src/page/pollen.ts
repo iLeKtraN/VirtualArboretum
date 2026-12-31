@@ -53,7 +53,9 @@ export function pollenView(plant: Plant, garden: Garden, onSignedOut: () => void
     try {
       const { outcome, newCross } = await api.pollinate(plant.id, { from: giver.plant.id, fromBranch: giver.isBranch, onBranch, requestId });
       const cross = newCross === null ? '' : ` ${await nameNew(newCross)}`;
-      go(`#at-${plant.id}`, outcome === 'own_pollen_rejected'
+      go(`#at-${plant.id}`, outcome === 'not_related'
+        ? `${labelOf(giver.plant)} and ${name} aren't closely enough related, so no pod forms.`
+        : outcome === 'own_pollen_rejected'
         ? `${name} doesn't take its own pollen. It needs another plant's.`
         : `Pollen from ${giver.plant.id === plant.id ? 'the same plant' : labelOf(giver.plant)} is on. A pod is forming.${cross}`);
     } catch (error) {

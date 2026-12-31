@@ -11,6 +11,9 @@ namespace VirtualArboretum.Environment.World;
 /// </summary>
 public sealed class OutdoorEnvironment : IEnvironment
 {
+    /// <summary>How far back the weather counts for a plant that rests in the cold: ten whole days before the one it lives (ADR 0037).</summary>
+    public static readonly TimeSpan ColdBehind = TimeSpan.FromDays(11);
+
     private const double MostEvaporation = 5; // the port's own limit
 
     private readonly Hexagon _place;

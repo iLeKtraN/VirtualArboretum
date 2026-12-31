@@ -20,9 +20,6 @@ const colours: Record<FlowerColour, string> = { red: 'Red', yellow: 'Yellow', wh
 
 const allKinds = Object.keys(kinds) as GuessKind[];
 
-/** A plant from the shelf had its colour on the packet, so that is asked only about a bred one (phase 3, F22). */
-const askedAbout = ({ origin }: Journal): GuessKind[] => allKinds.filter((kind) => kind !== 'flower_colour' || origin !== null);
-
 /** Until the first buds form (phase 1b, P12). The server knows best, as the journal can be a little behind. */
 export const canGuess = ({ plant, history }: Journal): boolean =>
   plant.diedAt === null && plant.isInGarden && plant.stage !== 'flowering' && !history.some(({ kind, detail }) => kind === 'milestone' && detail.code === 'buds_forming');
@@ -104,7 +101,7 @@ export function guessesPart(journal: Journal, timeline: Timeline | null, help: G
   const made = make('dl');
   const rule = make('p', {}, "You can guess until the first buds form. A guess can't be changed.");
   const status = make('p', { class: 'problem', role: 'status' });
-  const forms = new Map((isOpen ? askedAbout(journal) : []).filter((kind) => !guesses.some((guess) => guess.kind === kind)).map((kind) => [kind, question(kind)]));
+  const forms = new Map((isOpen ? journal.questions : []).filter((kind) => !guesses.some((guess) => guess.kind === kind)).map((kind) => [kind, question(kind)]));
   const part = make('section', { class: 'guesses' }, make('h2', {}, 'Your guesses'), made, rule, ...forms.values(), status);
   show();
   return part;

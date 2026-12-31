@@ -24,10 +24,12 @@ internal sealed record Surroundings(IEnvironment Environment, Spot Spot, string?
     /// <param name="plantId">The plant.</param>
     /// <param name="from">The first hour that will be asked about.</param>
     /// <param name="to">The end of the last hour that has passed.</param>
+    /// <param name="rests">Whether the plant rests in the cold, so that the days before each hour count too, also those before it came there.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     public static async Task<Surroundings> LoadAsync(
-        Work work, PlantWorld world, long plantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        Work work, PlantWorld world, long plantId, DateTimeOffset from, DateTimeOffset to, bool rests, CancellationToken cancellationToken)
     {
+        var knownFrom = from - (rests ? OutdoorEnvironment.ColdBehind : FrostAhead);
         var stays = await ReadStaysAsync(work, plantId, cancellationToken);
         if (stays.Count == 0)
         {
@@ -49,13 +51,14 @@ internal sealed record Surroundings(IEnvironment Environment, Spot Spot, string?
 
             if (!zones.TryGetValue(zone, out var place))
             {
-                place = await ReadZoneAsync(work, world, zone, from, cancellationToken);
+                place = await ReadZoneAsync(work, world, zone, knownFrom, cancellationToken);
                 zones.Add(zone, place);
             }
 
-            if (!await KeepWeatherAsync(work, zone, place.Outdoors, since > from ? since : from, end < to ? end : to, cancellationToken))
+            var keepFrom = (since > from ? since : from) - (rests && end > from ? OutdoorEnvironment.ColdBehind : TimeSpan.Zero);
+            if (!await KeepWeatherAsync(work, zone, place.Outdoors, keepFrom, end < to ? end : to, cancellationToken))
             {
-                place = await ReadZoneAsync(work, world, zone, from, cancellationToken);
+                place = await ReadZoneAsync(work, world, zone, knownFrom, cancellationToken);
                 zones[zone] = place;
             }
 
@@ -106,7 +109,7 @@ internal sealed record Surroundings(IEnvironment Environment, Spot Spot, string?
             SELECT starts_at, temperature, rain_mm, drying_mm FROM dbo.weather_hour WHERE zone_code = @zone AND starts_at >= @from;
             """);
         PlaceStore.AddZone(select, zone);
-        Work.AddTime(select, "@from", from - FrostAhead);
+        Work.AddTime(select, "@from", from);
         var known = new Dictionary<DateTimeOffset, WeatherHour>();
         await using var reader = await select.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))

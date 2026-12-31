@@ -5,7 +5,7 @@ import { belowKind } from './kind';
 import { More } from './more';
 import { back } from './past';
 import { headingId, packet, seasonPart } from './shelf';
-import { describeOrigin, describePlace, describeSeason, spots } from './words';
+import { describeOrigin, describePlace, describeSapling, describeSeason, spots } from './words';
 
 /** A place chosen in the garden. */
 export interface ChosenPlace {
@@ -59,12 +59,13 @@ function seedPackets(
       make('p', { id: `about-${value}` }, ...about[value], isFull(value) ? ' Every place is taken.' : ''));
   };
   // The name and the button on every packet, whatever is in it.
-  const planting = (id: string, heading: string, plant: (name: string) => Promise<Plant>) => {
+  const planting = (id: string, heading: string, plant: (name: string, sapling: boolean) => Promise<Plant>, hasSapling = false) => {
     const name = make('input', { id: `name-${id}`, maxlength: 40, autocomplete: 'off' });
     const button = make('button', { class: 'main-action', 'aria-describedby': heading }, 'Plant this seed');
-    const submit = async (): Promise<void> => {
+    const asSapling: HTMLButtonElement = make('button', { type: 'button', 'aria-describedby': heading, onclick: () => void once(asSapling, () => submit(true)) }, 'Plant the sapling');
+    const submit = async (sapling = false): Promise<void> => {
       try {
-        go(`#at-${(await plant(name.value)).id}`, 'Planted.');
+        go(`#at-${(await plant(name.value, sapling)).id}`, 'Planted.');
       } catch (error) {
         onProblem(error);
       }
@@ -74,13 +75,14 @@ function seedPackets(
         event.preventDefault();
         void once(button, submit);
       } },
-      parts: [make('label', { for: name.id }, 'Name your plant, if you like'), name, button],
+      parts: [make('label', { for: name.id }, 'Name your plant, if you like'), name, button, hasSapling ? asSapling : ''],
     };
   };
   const plantable = (seed: Seed): HTMLElement => {
-    const { attributes, parts } = planting(seed.code, headingId(seed, 'form'), (name) => api.plant(seed.code, name, spot, chosen?.number ?? null));
+    const { attributes, parts } = planting(seed.code, headingId(seed, 'form'), (name, sapling) => api.plant(seed.code, name, spot, chosen?.number ?? null, sapling), hasSapling(seed));
     return packet(seed, 'form', attributes,
-      seed.season === null ? '' : make('p', {}, seed.inDrawer === 1 ? 'From your drawer.' : `From your drawer, where you have ${seed.inDrawer}.`), ...parts);
+      seed.season === null ? '' : make('p', {}, seed.inDrawer === 1 ? 'From your drawer.' : `From your drawer, where you have ${seed.inDrawer}.`),
+      hasSapling(seed) ? make('p', {}, describeSapling(seed, new Date())) : '', ...parts);
   };
   // No picture and nothing about its looks, because nobody knows (phase 3, F21).
   const sowable = ({ origin, inDrawer }: BredSeeds): HTMLElement => {
@@ -107,3 +109,6 @@ function seedPackets(
     ...seeds.filter(({ season }) => season === null).map(plantable)),
   seasonPart(seeds, place !== null, (all) => drawer.replaceChildren(...all.filter(isKept).map(plantable)), onSignedOut));
 }
+
+/** Whether its sapling is on the shelf now (phase 3, F30). */
+const hasSapling = ({ sapling }: Seed): boolean => sapling?.leavesAfter != null;

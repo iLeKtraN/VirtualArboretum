@@ -31,6 +31,16 @@ public class PhenotypeTests
         Assert.Equal(decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture), Founder.GetValue(locus));
 
     [Fact]
+    public void OnlyPlantsOfOneGenusCross()
+    {
+        var (shrub, annual, other) = (Phenotype.Express(TestShrub.Founder), Phenotype.Express(TestGenetics.Founder), Phenotype.Express(TestGenetics.Kind("annual-02")));
+        Assert.True(annual.CanCrossWith(other));
+        Assert.True(shrub.CanCrossWith(shrub));
+        Assert.False(shrub.CanCrossWith(annual));
+        Assert.False(annual.CanCrossWith(shrub));
+    }
+
+    [Fact]
     public void FounderCarriesNoTraitInFull() => Assert.Empty(Founder.Traits);
 
     [Fact]

@@ -21,7 +21,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | W6 | Can a gardener plant from a shared genome code, and how does that square with the traveller rule? Moved to Phase 4 (ADR 0034) | 4 |
 | W5 | Does the weather model run on coarse hexes at a fixed tick, from a fixed seed for replay? | 5 |
 | W8 | Does Wikidata list enough parks, gardens, reserves and resorts in rural regions to supply hotspots? (ADR 0018) | 4 |
-| W9 | What is the first shrub like? A shrub comes before a tree (ADR 0034); ADR 0037 (accepted) says; it closes when the shrub is built. Among its questions: does it reject its own pollen, so that it needs a partner? The gene for it exists (ADR 0036, Decision 4) | 3 |
 | W17 | Should each place outdoors keep its own soil moisture, apart from the plant (Colin, 2026-12-26)? ADR 0037 proposes it for Phase 3, part 4, beside the food of F36 | 3 |
 | W10 | How fast do shrubs and trees use nutrients? ADR 0037 settles the shrub's rate; the tree's waits for the tree. The annual's rate would starve a fast (`PACE`) tree within hours, so each growth form needs its own (ADR 0020 Q4) | 3 |
 | W11 | The stored life average is rounded to 6 places, so in a very long life small changes stop moving it: after two years a change in stress below about 0.01 no longer registers. Annuals are tested and unaffected. Does a tree need a more precise average? (ADR 0015) | 3 |
@@ -82,3 +81,4 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | A8 | Hosting: Colin's main PC while developing, then a separate PC Colin has; reached with Tailscale; in containers. Open: what that PC has inside, and Linux or Windows on it | ADR 0026 | 2026-12-25 |
 | A1 | The stack: self-hosted .NET 10 and SQL Server 2025, no cloud-only services | ADR 0026 | 2026-12-25 |
 | W7 | Seasons in the tropics and near the poles: each zone has those its own usual temperature and rain give it | ADR 0029 | 2026-12-25 |
+| W9 | The first shrub is Winterwake: always on the shelf, rests by the weather, flowers in flushes for about 4 years awake, and accepts its own pollen | ADR 0037 | 2026-12-26 |

@@ -11,7 +11,7 @@ namespace VirtualArboretum.Persistence.SqlServer;
 /// </remarks>
 internal static class Pods
 {
-    /// <summary>As in F16 and F17.</summary>
+    /// <summary>As in F16 and F17. A plant that flowers again bears as many each time (ADR 0037, P1).</summary>
     public const int Most = 4;
     public const int SeedsInEach = 3;
 
@@ -28,25 +28,28 @@ internal static class Pods
 
     public static PollinationWay WayOf(string code) => Enum.GetValues<PollinationWay>().First(way => ToCode(way) == code);
 
-    public static async Task<int> CountAsync(Work work, long plantId, CancellationToken cancellationToken)
+    public static async Task<int> CountAsync(Work work, long plantId, int flowering, CancellationToken cancellationToken)
     {
-        await using var select = work.Command("SELECT COUNT(*) FROM dbo.pollination WITH (FORCESEEK) WHERE plant_id = @plant_id AND pod_number IS NOT NULL;");
+        await using var select = work.Command(
+            "SELECT COUNT(*) FROM dbo.pollination WITH (FORCESEEK) WHERE plant_id = @plant_id AND flowering = @flowering AND pod_number IS NOT NULL;");
         select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
+        select.Parameters.Add("@flowering", SqlDbType.SmallInt).Value = (short)flowering;
         return (int)(await select.ExecuteScalarAsync(cancellationToken))!;
     }
 
-    /// <summary>Records pollen on a flower. It becomes the pod with this number, or nothing if the plant rejects it.</summary>
+    /// <summary>Records pollen on a flower. It becomes the pod with this number, or nothing if the plant rejects it or it is of another genus.</summary>
     /// <returns>The pollination's row.</returns>
     public static async Task<long> AddAsync(
-        Work work, Flower seed, Flower pollen, PollinationWay way, DateTimeOffset at, int? podNumber, long podSeed, Guid? requestId,
+        Work work, Flower seed, int flowering, Flower pollen, PollinationWay way, DateTimeOffset at, int? podNumber, long podSeed, Guid? requestId,
         CancellationToken cancellationToken)
     {
-        var (kind, cross) = await Crosses.FindOrAddAsync(work, seed.PlantId, pollen.PlantId, identifiedAt: way == PollinationWay.ByHand ? at : null, cancellationToken);
+        // Pollen of another genus makes nothing that would need a name.
+        var (kind, cross) = podNumber is null && seed.PlantId != pollen.PlantId ? (null, null) : await Crosses.FindOrAddAsync(work, seed.PlantId, pollen.PlantId, identifiedAt: way == PollinationWay.ByHand ? at : null, cancellationToken);
         await using var insert = work.Command("""
             INSERT dbo.pollination
-                (plant_id, branch_key, pollen_plant_id, pollen_branch_key, way_code, pollinated_at, pod_number, generation,
+                (plant_id, branch_key, pollen_plant_id, pollen_branch_key, way_code, pollinated_at, flowering, pod_number, generation,
                  kind_code, bred_cross_id, random_seed, client_request_id)
-            SELECT s.plant_id, @branch_key, o.plant_id, @pollen_branch_key, @way, @at, @pod_number,
+            SELECT s.plant_id, @branch_key, o.plant_id, @pollen_branch_key, @way, @at, @flowering, @pod_number,
                    GREATEST(s_pod.generation, o_pod.generation, 0) + 1, @kind_code, @bred_cross_id, @random_seed, @request_id
             FROM dbo.plant AS s
             LEFT JOIN dbo.pollination AS s_pod ON s_pod.pollination_id = s.pollination_id
@@ -64,6 +67,7 @@ internal static class Pods
         AddBranch(insert, "@pollen_branch_key", pollen.Branch);
         insert.Parameters.Add("@way", SqlDbType.VarChar, 32).Value = ToCode(way);
         Work.AddTime(insert, "@at", at);
+        insert.Parameters.Add("@flowering", SqlDbType.SmallInt).Value = (short)flowering;
         insert.Parameters.Add("@pod_number", SqlDbType.TinyInt).Value = (object?)(byte?)podNumber ?? DBNull.Value;
         insert.Parameters.Add("@random_seed", SqlDbType.BigInt).Value = podSeed;
         insert.Parameters.Add("@request_id", SqlDbType.UniqueIdentifier).Value = (object?)requestId ?? DBNull.Value;

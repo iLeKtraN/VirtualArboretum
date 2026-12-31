@@ -1,6 +1,6 @@
 # Specification: Phase 3, A Garden
 
-Version 1.2.5 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
+Version 1.2.6 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
 
 Choices behind it: `../adr/0034-a-garden.md`, `../adr/0035-places-and-herbarium.md` for how part 1 is built and `../adr/0036-pollen-and-seeds.md` for part 2. It adds to the approved specs of Phases 1, 1b and 2 and keeps the principles in `engagement.md`. Still one gardener.
 
@@ -92,7 +92,7 @@ The rules below follow the recommended options.
 | --- | --- |
 | F14 | **By hand:** while a plant has an open flower, the gardener can put pollen on it from any plant with an open flower, itself included, wherever both stand. It counts as care and stands in both journals |
 | F15 | **By insects:** outdoors, in daylight, when it is at least 10 °C and dry. They carry pollen only between open flowers outdoors. Which flower and when is drawn from the garden's own fixed seed, so it doesn't matter when anyone looks |
-| F16 | A plant can bear up to four pods. A pod comes from one pollination. If a plant has none when its flowers end, it has pollinated itself and bears one, unless its genes make it reject its own pollen (ADR 0036, Decision 4). Such a plant needs a partner |
+| F16 | A plant can bear up to four pods each time it flowers. A pod comes from one pollination. If a plant has none when its flowers end, it has pollinated itself and bears one, unless its genes make it reject its own pollen (ADR 0036, Decision 4). Such a plant needs a partner |
 | F17 | Each pod has three seeds. Every seed has its own genes: one allele of each gene from each parent, with mutations as in Q2 |
 | F18 | A pod on a mutated branch passes on the branch's genes. The branch gets a pod like the rest of the plant, and the gardener can choose it when pollinating by hand |
 | F19 | The seven annuals can all be crossed with each other |
@@ -101,7 +101,7 @@ The rules below follow the recommended options.
 
 | # | Rule |
 | --- | --- |
-| F20 | Ripe pods can be opened from the seeding stage on, also after the plant has died, until it is cleared. The gardener picks which seeds to keep. They go into the drawer and never spoil |
+| F20 | Ripe pods can be opened from the seeding stage on, also after a shrub has gone back to leaves or to sleep, and after the plant has died, until it is cleared. The gardener picks which seeds to keep. They go into the drawer and never spoil |
 | F21 | A bred seed names its parents, its generation and its date. It says nothing about how it will look, and nothing about its genes is sent to the page |
 | F22 | Before the first flower opens, the journal of a bred plant also asks to guess its flower colour |
 | F23 | Every plant that reached its seeding stage before this part leaves one pod of its own in the drawer |
@@ -190,6 +190,7 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.2.6 | 2026-12-26 | Part 3 is built. F16: four pods for each flowering, which changes nothing for an annual. F20: pods of a shrub. C9 is met. Small rules N1 to N8 in ADR 0037 |
 | 1.2.5 | 2026-12-26 | The shrub's drawing is built; no rule changed. Small rules V1 to V4 in ADR 0037 |
 | 1.2.4 | 2026-12-26 | F31 to F33 built in the plant core (part 3, step 1); no rule changed. The numbers measured are in ADR 0037 |
 | 1.2.3 | 2026-12-26 | F32: the shrub rests by the weather, not by the season. F34: pollen between genera can be tried (Colin; ADR 0037) |

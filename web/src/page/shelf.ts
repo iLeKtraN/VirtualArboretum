@@ -4,7 +4,7 @@ import { renaming } from './crosses';
 import { make, moveTo, once, type View } from './html';
 import { belowKind, latin } from './kind';
 import { back } from './past';
-import { describeOrigin, describeSeed, describeShelfTime } from './words';
+import { describeOrigin, describeSapling, describeSeed, describeShelfTime } from './words';
 
 /** The id of a packet's heading. The same seed can be there twice, once to plant and once to take. */
 export const headingId = (seed: Seed, tag: 'form' | 'article'): string => `${tag}-${seed.code}`;
@@ -82,6 +82,6 @@ export function shelfView(seeds: readonly Seed[], bred: readonly BredSeeds[], ha
       seasonPart(seeds, hasPlace, showDrawer, onSignedOut),
       drawer,
       make('section', { class: 'seeds' }, make('h2', {}, 'Always there'),
-        ...seeds.filter(({ season }) => season === null).map((seed) => packet(seed, 'article', {})))),
+        ...seeds.filter(({ season }) => season === null).map((seed) => packet(seed, 'article', {}, ...(seed.sapling === null ? [] : [make('p', {}, describeSapling(seed, new Date()))]))))),
   };
 }

@@ -54,6 +54,9 @@ internal sealed record PlantView
     /// <summary>The weather it stands in, or null in the greenhouse.</summary>
     public required WeatherView? Weather { get; init; }
 
+    /// <summary>When it sleeps through the winter, or null if a plant like it never does, or it has died.</summary>
+    public required WinterView? Winter { get; init; }
+
     /// <summary>What a seed out of season waits for, or null if it isn't one.</summary>
     public required RestView? Rest { get; init; }
 
@@ -63,11 +66,11 @@ internal sealed record PlantView
     /// <summary>Which flowers are open, to put pollen on or take it from.</summary>
     public required OpenFlowersView OpenFlowers { get; init; }
 
+    /// <summary>Which of its flowerings it is in, or comes to next, from 1.</summary>
+    public required int Flowering { get; init; }
+
     /// <summary>Its pods, in the order the pollen came.</summary>
     public required IReadOnlyList<PodView> Pods { get; init; }
-
-    /// <summary>Whether the pods can be opened, if there are any.</summary>
-    public required bool HasRipePods { get; init; }
 
     /// <summary>Whether it was seen to reject its own pollen. Before that nothing says so (ADR 0036, B9).</summary>
     public required bool RejectsOwnPollen { get; init; }
@@ -85,6 +88,7 @@ internal sealed record PlantView
         var (water, food) = state.Needs;
         List<Trouble> troubles = [];
         AddIf(visit.Spot.IsFreezing, Trouble.TooCold);
+        var isAwake = seen.IsAlive && !visit.IsAsleep; // asleep, its needs don't count (F33)
         AddIf(water < rules.Needs.DryBelow, Trouble.Dry);
         AddIf(water > 1, Trouble.TooWet);
         AddIf(food < rules.Needs.HungryBelow, Trouble.Hungry);
@@ -105,7 +109,7 @@ internal sealed record PlantView
                 ConditionBand.Wilting => ShownCondition.Wilting,
                 _ => ShownCondition.Dying,
             },
-            Troubles = seen.IsAlive ? troubles : [],
+            Troubles = isAwake ? troubles : [],
             Water = Meter(water, rules.Needs.DryBelow, visit.Needs.WaterAt),
             Food = Meter(food, rules.Needs.HungryBelow, visit.Needs.FoodAt),
             CanPrune = new PruneView(
@@ -117,12 +121,14 @@ internal sealed record PlantView
             Number = summary.Place?.Number ?? 0,
             FrostAt = visit.Spot.FrostAt,
             Weather = visit.Spot.Weather is { } weather ? new WeatherView(weather.Temperature, weather.RainMillimetres, visit.Spot.IsRealWeather) : null,
+            Winter = visit.Spot.Winter is { } winter ? new WinterView(visit.IsAsleep, winter.SleepsOn, winter.WakesOn) : null,
             Rest = visit.Spot.IsResting ? new RestView(visit.Spot.SproutsFrom) : null,
             Looks = ShownLooks.Of(summary, visit.Looks),
             OpenFlowers = new OpenFlowersView(visit.HasOpenFlower, visit.HasOpenFlowerOnBranch),
-            Pods = [.. pollinations.Where(item => item.Number is not null).Select(pod => PodView.Create(pod, summary.PublicId))],
-            HasRipePods = visit.HasRipePods,
-            RejectsOwnPollen = pollinations.Any(item => item.Number is null),
+            Flowering = visit.Flowering,
+            Pods = [.. pollinations.Where(item => item.Number is not null)
+                .Select(pod => PodView.Create(pod, summary.PublicId, visit.HasRipePods(pod.Flowering)))],
+            RejectsOwnPollen = pollinations.Any(item => item.Number is null && item.Pollen?.Id == summary.PublicId),
             DiedAt = summary.DiedAt,
             CauseOfDeath = summary.CauseOfDeath,
         };
@@ -136,7 +142,7 @@ internal sealed record PlantView
         }
 
         MeterView Meter(double level, double line, DateTimeOffset? neededAt) =>
-            new(level, line, seen.IsAlive && level < line, seen.IsAlive && level >= line ? neededAt : null);
+            new(level, line, isAwake && level < line, isAwake && level >= line ? neededAt : null);
     }
 }
 
@@ -187,6 +193,8 @@ internal sealed record OpenFlowersView(bool Plant, bool Branch);
 
 /// <summary>A pod on a plant (ADR 0036, B5). What its seeds will become isn't told, not even that something is hidden.</summary>
 /// <param name="Id">Names it.</param>
+/// <param name="Flowering">In which of the plant's flowerings the pollen came, from 1.</param>
+/// <param name="IsRipe">Whether it can be opened.</param>
 /// <param name="IsOnBranch">Whether it is on the mutated branch.</param>
 /// <param name="Pollen">The plant the pollen came from. Null while the cross that insects made isn't identified.</param>
 /// <param name="IsOwnPollen">Whether that is the same plant.</param>
@@ -196,11 +204,11 @@ internal sealed record OpenFlowersView(bool Plant, bool Branch);
 /// <param name="Kept">Which of its three seeds were kept, from 1.</param>
 /// <param name="SeedsAre">What cross or variety its seeds are called, or null if they are simply of a kind from the shelf.</param>
 internal sealed record PodView(
-    Guid Id, bool IsOnBranch, PlantLabel? Pollen, bool IsOwnPollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt,
+    Guid Id, int Flowering, bool IsRipe, bool IsOnBranch, PlantLabel? Pollen, bool IsOwnPollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt,
     IReadOnlyList<int> Kept, string? SeedsAre)
 {
-    public static PodView Create(PlantPod pod, Guid plant) =>
-        new(pod.Id, pod.IsOnBranch, pod.Pollen, pod.Pollen?.Id == plant, pod.IsPollenFromBranch, pod.Way, pod.PollinatedAt, pod.Kept,
+    public static PodView Create(PlantPod pod, Guid plant, bool isRipe) =>
+        new(pod.Id, pod.Flowering, isRipe, pod.IsOnBranch, pod.Pollen, pod.Pollen?.Id == plant, pod.IsPollenFromBranch, pod.Way, pod.PollinatedAt, pod.Kept,
             pod.Seeds is { Cross: null, Variety: null } ? null : pod.Seeds.Name);
 }
 
@@ -229,6 +237,12 @@ internal sealed record MeterView(double Level, double NeedBelow, bool IsNeededNo
 /// <param name="RainMillimetres">What falls in the hour, as rain or snow.</param>
 /// <param name="IsReal">Whether it comes from the weather service, or is made up.</param>
 internal sealed record WeatherView(decimal Temperature, decimal RainMillimetres, bool IsReal);
+
+/// <summary>A plant's winters where it stands.</summary>
+/// <param name="IsAsleep">Whether it sleeps now.</param>
+/// <param name="SleepsOn">The next day on which it usually falls asleep there, or null if it usually stays awake.</param>
+/// <param name="WakesOn">The next day on which it usually wakes, or null likewise, or if it usually never gets warm enough.</param>
+internal sealed record WinterView(bool IsAsleep, DateOnly? SleepsOn, DateOnly? WakesOn);
 
 /// <summary>A seed waiting for its season.</summary>
 /// <param name="Until">The first day of the season, or null if it never comes there.</param>
@@ -282,7 +296,7 @@ internal sealed record HistoryView(DateTimeOffset At, string Kind, CareAction? C
 {
     // Listed one by one, so that a new detail isn't sent before someone has decided it may be. A sport's locus isn't:
     // it is part of the genome.
-    private static readonly string[] Shown = ["from", "to", "code", "cause", "reason", "trait", "branch_key", "way", "result", "side", "other", "flower"];
+    private static readonly string[] Shown = ["from", "to", "code", "cause", "reason", "trait", "branch_key", "way", "result", "side", "other", "flower", "start"];
 
     public static HistoryView Create(HistoryEntry entry, Func<string, string> nameTrait)
     {

@@ -59,3 +59,13 @@ public sealed record PredictedEvent(PlantEvent Event, DateTimeOffset ReadyAt);
 /// <param name="WaterAt">When it becomes thirsty.</param>
 /// <param name="FoodAt">When it becomes hungry.</param>
 public sealed record NeedForecast(DateTimeOffset? WaterAt, DateTimeOffset? FoodAt);
+
+/// <summary>How a plant was planted.</summary>
+public enum PlantStart
+{
+    /// <summary>As a seed.</summary>
+    Seed,
+
+    /// <summary>With its first leaves, some weeks ahead of a seed (ADR 0037, S8).</summary>
+    Sapling,
+}

@@ -62,6 +62,13 @@ public sealed class Phenotype
     /// <summary>Whether its own pollen can give it a pod (ADR 0036, Decision 4). Version 1 has no gene for it, and accepts it.</summary>
     public bool AcceptsOwnPollen => !_alleles.TryGetValue("SLF", out var allele) || allele.Symbol != "r";
 
+    /// <summary>Whether the pollen of one can give the other a pod: only within a genus, which for now is a growth form (ADR 0037, S6).</summary>
+    public bool CanCrossWith(Phenotype other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return GetAllele("GF").Symbol == other.GetAllele("GF").Symbol;
+    }
+
     /// <summary>Whether the genome carries this trait in full.</summary>
     public bool HasTrait(string traitCode) => _traitCodes.Contains(traitCode);
 

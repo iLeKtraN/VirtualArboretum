@@ -39,7 +39,9 @@ internal static class GuessRequests
             GuessOutcome.Kept => Results.NoContent(),
             GuessOutcome.GuessedBefore => Results.Problem("You have already guessed that, and a guess can't be changed.", statusCode: StatusCodes.Status409Conflict),
             GuessOutcome.TooLate => Results.Problem("It is too late to guess, because the first buds have formed or the plant has died.", statusCode: StatusCodes.Status409Conflict),
-            GuessOutcome.NotAsked => Results.Problem("Its seed packet showed the colour of its flowers.", statusCode: StatusCodes.Status409Conflict),
+            GuessOutcome.NotAsked => Results.Problem(
+                guess.Kind == GuessKind.DaysLived ? "It lives for years, so its days aren't guessed." : "Its seed packet showed the colour of its flowers.",
+                statusCode: StatusCodes.Status409Conflict),
             _ => NoSuchPlant(),
         };
     }
