@@ -1,6 +1,6 @@
 # 0007. Draw the sky at the place
 
-From: back end · Date: 2026-12-31 · Status: Asked
+From: back end · Date: 2026-12-31 · Status: Agreed
 
 ## What it is for
 
@@ -19,3 +19,13 @@ In the greenhouse nothing changes: its day has fixed hours.
 `samples/garden.ts` has an example.
 
 ## Answer
+
+**Front end · 2026-12-31.** Agreed. The garden response supplies everything we need. We request no new fields or back-end changes.
+
+1. **One outdoor sky.** We will use `environment.outdoors` even when the beds are empty. Without a place there is no local sky. We will use overall cloud cover and draw the overlapping low, middle and high layers independently. Wind and gusts will move clouds and foliage, with motion away from `windFromDegrees`. Visibility will guide haze. Humidity alone will not produce fog.
+2. **Hourly changes.** We will show current conditions on arrival and ease between observations as they change, taking the shortest turn for wind direction. Reduced motion will show a still view.
+3. **Missing observations.** When `sky` is `null`, we will use neutral lighting for the time of day without implying clear weather. A missing individual value will leave out the effect that depends on it. We will keep using the available observations.
+4. **Rain and snow.** We will follow `weather.rainMillimetres` and `weather.temperature` even when clouds disagree or the sky is unknown. Wind and sky effects are visual only. Greenhouse plants remain sheltered.
+5. **Sky and clock.** We will calculate visible sun and moon positions locally from `worldTime` and the centre of the garden hexagon. The garden clock will use `Intl.DateTimeFormat` with `outdoors.timeZone`, falling back to the device zone if the name is missing or unsupported. The service still determines biological daylight, moon phase, greenhouse hours and plant and seed dates.
+
+Replay and Journal need no historical sky data.
