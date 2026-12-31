@@ -2,8 +2,8 @@ import type { Looks } from '../drawing/looks';
 import type { Moment, Plant, ReplayedLife, ReplayPod } from './api';
 
 /** Keep unplaced and earlier pods in the list only. A branch has its own numbering. */
-export function liveLooks({ looks, flowering, pods }: Pick<Plant, 'looks' | 'flowering' | 'pods'>): Looks {
-  return withPods(looks, flowering, pods);
+export function liveLooks({ looks, flowering, pods, dna }: Pick<Plant, 'looks' | 'flowering' | 'pods'> & Partial<Pick<Plant, 'dna'>>): Looks {
+  return { ...withPods(looks, flowering, pods), dna };
 }
 
 export function replayMoments({ moments, pods }: ReplayedLife): Moment[] {

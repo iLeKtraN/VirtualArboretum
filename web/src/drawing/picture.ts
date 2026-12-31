@@ -17,14 +17,41 @@ export class PlantPicture {
   private shown: { id: string; looks: Looks; night: number } | null = null;
   private weather: Weather | null = null;
   private frame = 0;
+  /** Restore a live flower selection after replacing the SVG. */
+  onRedraw?: (settled: boolean) => void;
   private reopening = 0;
   private readonly stillness = matchMedia('(prefers-reduced-motion: reduce)');
 
-  constructor() {
+  constructor(interactive = false) {
     this.element = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.element.setAttribute('viewBox', `0 0 ${width} ${height}`);
     this.element.setAttribute('role', 'img');
     this.element.classList.add('picture');
+    if (!interactive) return;
+    this.element.addEventListener('click', (event) => {
+      // A leaf can cross a pod as the shoot sways. Include the pod's hit area under that leaf.
+      const shell = document.elementsFromPoint(event.clientX, event.clientY)
+        .find((part) => this.element.contains(part) && part.matches('.dry-pod > *'))?.parentElement;
+      if (shell) {
+        event.stopPropagation();
+        this.tapPods([shell]);
+      }
+    });
+  }
+
+  /** A local response only. It never sends a care or seed request. */
+  tapPods(shells: Iterable<Element> = this.element.querySelectorAll('.dry-pod')): void {
+    for (const shell of shells) {
+      if (this.stillness.matches) {
+        shell.classList.add('highlight');
+        window.setTimeout(() => shell.classList.remove('highlight'), 650);
+        continue;
+      }
+      const pop = shell.classList.contains('popping');
+      const poses = pop ? ['scale(1)', 'scale(.8,1.1)', 'scale(1.5,.7)', 'scale(.95,1.05)', 'scale(1)']
+        : [0, -18, 16, -14, 11, -7, 4, 0].map((angle) => `rotate(${angle}deg)`);
+      shell.animate({ transform: poses }, { duration: pop ? 360 : 540, easing: 'ease-out' });
+    }
   }
 
   /** Shows the plant as it is now. A plant already on show changes gently; another one simply takes its place. */
@@ -63,7 +90,7 @@ export class PlantPicture {
         return;
       }
       const eased = passed * passed * (3 - 2 * passed);
-      this.draw(between(before.looks, looks, eased), id, before.night + (night - before.night) * eased);
+      this.draw(between(before.looks, looks, eased), id, before.night + (night - before.night) * eased, false);
       this.frame = requestAnimationFrame(step);
     };
     this.frame = requestAnimationFrame(step);
@@ -93,7 +120,7 @@ export class PlantPicture {
     this.reopening = window.setTimeout(() => this.element.classList.remove('is-touched'), staysClosedMs);
   }
 
-  private draw(looks: Looks, id: string, night: number): void {
+  private draw(looks: Looks, id: string, night: number, settled = true): void {
     this.shown = { id, looks, night };
     this.element.style.setProperty('--moving-since', `${-performance.now() / 1000}s`);
     const falling = this.element.querySelector('.falling');
@@ -101,6 +128,7 @@ export class PlantPicture {
     if (falling !== null) {
       this.element.append(falling);
     }
+    this.onRedraw?.(settled);
   }
 
   // Pruned parts are gone from the next drawing, so copies of them do the falling.
@@ -140,11 +168,33 @@ export class PlantPicture {
   }
 }
 
+/** A replay can show growth between observations, but a discovery or moon change waits for its recorded hour. */
+export function replayFrame(from: Looks, to: Looks, share: number): Looks {
+  if (share <= 0) return from;
+  if (share >= 1) return to;
+  const frame = between(from, to, share);
+  frame.plant = from.plant;
+  frame.branch = from.branch && frame.branch ? { ...frame.branch, part: from.branch.part } : from.branch;
+  return frame;
+}
+
 /** A cut or a new flowering changes the starting number and all its counts together. */
 export function between(from: Looks, to: Looks, share: number): Looks {
   if (share <= 0) return from;
   if (share >= 1) return to;
-  const frame = interpolate(from, to, share);
+  // Only growth changes continuously. Never interpolate language versions, genes or stem eligibility.
+  const { dna: previous, ...old } = from;
+  const { dna, ...next } = to;
+  const frame: Looks = interpolate(old, next, share);
+  if (dna?.language === 1 && previous?.language === 1) {
+    const state = interpolate(previous.state, dna.state, share);
+    state.branchesFrom = dna.state.branchesFrom;
+    state.floweringStems = dna.state.floweringStems;
+    const branch = dna.branch && previous.branch?.path === dna.branch.path
+      ? { ...dna.branch, size: previous.branch.size + (dna.branch.size - previous.branch.size) * share }
+      : dna.branch;
+    frame.dna = { ...dna, state, branch };
+  } else if (dna !== undefined) frame.dna = dna;
   if (from.flowers.pruned !== to.flowers.pruned || from.flowers.sites?.flowering !== to.flowers.sites?.flowering) {
     frame.flowers = from.flowers;
   } else if (from.flowers.sites) {

@@ -4,6 +4,8 @@
  * Counts can have a fraction: 3.4 pairs of leaves are three full pairs and a fourth that is 40% grown.
  */
 export interface Looks {
+  /** Added by the page for live pictures only. */
+  dna?: import('../page/api').Dna | null;
   heightCm: number;
   /** Pairs of true leaves grown so far, the fallen ones included. */
   leafPairs: number;
@@ -17,6 +19,8 @@ export interface Looks {
   /** 0 is fresh and 1 is brown all over. */
   browning: number;
   isDaylight: boolean;
+  /** East to west projection when the observation has a place and time. */
+  sunTurn?: number;
   plant: Part;
   /** The mutated branch, or null if there never was one. */
   branch: Branch | null;
@@ -71,19 +75,18 @@ export interface Part {
   thornLength: number | null;
   /** How densely frost flowers cover the leaves. */
   frostPattern: number | null;
-  // The API always sends the six below. They are optional until the page draws them (contract/requests/0002).
   /** How strongly the petals shimmer. */
-  iridescence?: number | null;
+  iridescence: number | null;
   /** Its flowers open for the full moon only: while `isOpen` is false, those counted as opened are closed. */
-  moonBloom?: { isOpen: boolean } | null;
-  /** Hue of the crystals of sap where it was cut. The first pruning shows them and they stay. */
-  sapHue?: number | null;
+  moonBloom: { isOpen: boolean } | null;
+  /** Crystal hue at a cut is 360° × sapHue. Both 0 and 1 are red. The first pruning shows them and they stay. */
+  sapHue: number | null;
   /** It turns after the sun now. False at rest. */
-  followsSun?: boolean;
+  followsSun: boolean;
   /** What its dry pods do, from its first seeding on. */
-  podSound?: 'rattling' | 'popping' | null;
+  podSound: 'rattling' | 'popping' | null;
   /** How its stems grow, if not upright. */
-  stemHabit?: 'weeping' | 'corkscrew' | null;
+  stemHabit: 'weeping' | 'corkscrew' | null;
 }
 
 export type FlowerColour = 'red' | 'yellow' | 'white';

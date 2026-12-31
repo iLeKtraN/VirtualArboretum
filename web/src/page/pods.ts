@@ -13,7 +13,7 @@ export function podsPart(plant: Plant, isListOpen: boolean, onOpen: (pod: Pod) =
   // A plant that flowers again keeps its older pods until they are empty.
   const now = plant.pods.filter(({ flowering }) => flowering === plant.flowering);
   const earlier = plant.pods.filter(({ flowering, kept }) => flowering < plant.flowering && kept.length < seedsInAPod);
-  const canPollinate = (plant.openFlowers.plant || plant.openFlowers.branch) && now.length < mostPods;
+  const canPollinate = plant.openFlowers.forPollen.length > 0;
   if (now.length + earlier.length === 0 && !canPollinate && !plant.rejectsOwnPollen) {
     return [];
   }
@@ -33,7 +33,6 @@ export function podsPart(plant: Plant, isListOpen: boolean, onOpen: (pod: Pod) =
     earlier.length === 0 ? '' : make('details', { open: isListOpen },
       make('summary', {}, `From earlier flowers, ${earlier.length === 1 ? 'one ripe pod still has seeds' : `${earlier.length} ripe pods still have seeds`}`),
       listed(earlier.sort((one, other) => Date.parse(other.pollinatedAt) - Date.parse(one.pollinatedAt)))),
-    canPollinate ? make('a', { href: `#pollen-${plant.id}` }, 'Put pollen on it') : '',
   ];
 }
 
