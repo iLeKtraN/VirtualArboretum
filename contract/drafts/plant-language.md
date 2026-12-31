@@ -168,7 +168,9 @@ Heads have the numbers of request 0001: the oldest still there is `pruned`, the 
 
 The tips stay the same for a whole flowering, because all nodes are there before the first bud and a stem that grows later waits for the next one. So a head keeps its place, and every device finds it without any list. A cut head leaves a stub at its place, and the new one gets the next number.
 
-Tips on the mutated branch aren't in this order. It bears its own flowers, on its own tip and on every tip of it that can flower, at the plant's pace. Their name is their path.
+The mutated branch bears two flowers of its own, at the plant's pace, which aren't in the count. They are its heads 0 and 1, and get their places by the same two steps from the tips on the branch, where its own tip can always flower.
+
+**Pods (proposed, ADR 0041).** Each pod will come with the number of its head. A cut leaves heads that bear a pod. The heads that are gone are then the `pruned` oldest ones without a pod, and all others keep their number and place. Without pods that is the same as above.
 
 ### Checked
 
@@ -223,4 +225,4 @@ How many shoots and triangles a page draws is the front end's own. A plant that 
 4. Nodes don't depend on care.
 5. The child's `e` as written, in place of a projection with an exception at 90°.
 
-**For Colin:** what a tap on one flower does. The rule above gives each flower a place that can be tapped, whatever is chosen.
+**Decided by Colin, 2026-12-31:** a tap acts on that one flower. It gets the pollen, and its pod grows there. How is proposed in `docs/adr/0041-one-flower-at-a-time.md`.

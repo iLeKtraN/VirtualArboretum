@@ -33,6 +33,7 @@ const examples=cases.map(([title,g,state,branch,heads])=>{
       leaves:plant.leaves.length,
       tips:state.floweringStems===null?[]:plant.flowers.map(f=>f.path).sort(tipOrder),
       heads:heads.map(head=>({head,...siteOf(plant.flowers,head)})),
+      branchHeads:branch?.genes&&state.floweringStems!==null?[0,1].map(head=>({head,...siteOf(plant.flowers,head,true)})):[],
       stub:plant.stubs[0]?.path??null,
     },
   };

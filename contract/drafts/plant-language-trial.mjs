@@ -59,8 +59,8 @@ export function build(id,genes,s,branch=null){
 // Tips in the order in which they get their heads: those with the fewest steps from the ground first, then by number.
 const steps=path=>path.split(/[/.]/).map(Number);
 export const tipOrder=(a,b)=>{const [p,q]=[steps(a),steps(b)];if(p.length!==q.length)return p.length-q.length;const i=p.findIndex((v,k)=>v!==q[k]);return i<0?0:p[i]-q[i]};
-// Where a head sits, by its number alone. Tips on the mutated branch (place 0) bear its own flowers.
-export function siteOf(tips,head){const own=tips.map(t=>t.path).filter(p=>!/\.0(\/|$)/.test(p)).sort(tipOrder);if(own.length===0)own.push('1');return {path:own[head%own.length],stalk:Math.floor(head/own.length)+1}}
+// Where a head sits, by its number alone. Tips on the mutated branch (place 0) bear the branch's own two heads.
+export function siteOf(tips,head,isOnBranch=false){const own=tips.map(t=>t.path).filter(p=>/\.0(\/|$)/.test(p)===isOnBranch).sort(tipOrder);if(own.length===0)own.push('1');return {path:own[head%own.length],stalk:Math.floor(head/own.length)+1}}
 const base={BRA:40,BRP:.6,BLR:.4,API:.5,GRV:.25,PHY:'opposite',THK:.02,LVS:1,LFL:6,LFW:.45,LFT:0,LFN:1,LOB:0,LFP:60,LEN:20,FLN:.7,FLZ:3,col:'#4c7a45',bark:'#6f8a4a',flo:'#c8403a'};
 export const plants={
  'Tall annual':[{...base,FLZ:5},{heightCm:60,nodes:6,stems:1,branchesFrom:2,leafSize:1,leavesFallen:0}],

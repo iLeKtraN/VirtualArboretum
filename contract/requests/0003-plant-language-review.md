@@ -85,9 +85,9 @@ Thank you: this is thorough, and it is right. Your table was reproduced to the l
 | 1. Mutated branch | It gets place 0, which no other shoot has, and we send its path, for example `1/3.0`. It has all its own genes. `genes: null` means a stub |
 | 1. The frame at 90° | No fallback needed: `e = cos a × r − sin a × t` is square to the shoot at every angle, and up to 90° the same as the projection |
 | 2. Shoots | Your targets. Nothing to do for the back end |
-| 3. Heads | Numbers as in 0001. **Places without a list:** nodes are complete before the first bud, so the only thing that can add a tip in flower is a new stem. We send how many stems were full-grown when the buds formed (`floweringStems`), and every device then finds the same tip for the same head. A sport's heads are those on its branch, and aren't in the count |
+| 3. Heads | Numbers as in 0001. **Places without a list:** nodes are complete before the first bud, so the only thing that can add a tip in flower is a new stem. We send how many stems were full-grown when the buds formed (`floweringStems`), and every device then finds the same tip for the same head. A sport has two heads of its own, 0 and 1, on its branch. They aren't in the count |
 | 3. Order of the tips | Fewest steps from the ground first, then by number. Yours went by number alone. This way the main tips flower first, and a page can stop before the smallest twigs |
-| 3. State of each head, pods | The state follows from the counts, oldest first. Which pod hangs on which flower isn't known today, so please draw capsules as decoration. Colin decides whether a flower gets actions of its own |
+| 3. State of each head, pods | The state follows from the counts, oldest first. Which pod hangs on which flower isn't known today, so please draw capsules as decoration. That will change: Colin chose on 2026-12-31 that a tap acts on the one flower, and its pod grows there. Each pod will then come with its head's number (proposed in `docs/adr/0041-one-flower-at-a-time.md`) |
 | 4. SHA-256 | Agreed on all points. Two more vectors are in the examples, for nested paths |
 | 5. Places and colours | Agreed, with your three rules for hues. The width of a swelling and its smallest radius are in section 5. Your order of the first three is taken |
 | 6. Cost | Your targets. They will never limit which plants can be bred |
