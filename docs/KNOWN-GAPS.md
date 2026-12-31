@@ -10,7 +10,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G20 | Nobody is told when the API or the whole computer is down; the page not opening is the only sign. An outside service could tell (ADR 0027, option 1C). Failed backups are covered | Hosting | ADR 0026, ADR 0027 |
 | G21 | A new rules version, a change to the environment or a new compression factor would change how a past life is worked out again. Before the first such change, record per plant when it takes effect | Phase 1b | ADR 0028 |
 | G29 | How many flowers the mutated branch bears. Two for the start (Colin, 2026-12-31), to be looked at again when the first large shrub or tree shows too few. It could grow with the plant's size, or follow the branch's tips | Nothing | ADR 0041, T3 |
-| G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): version 1 is agreed, and the plant core and the API have it (2026-12-31). Open: migration 0021, and the front end's drawing (request 0005) | Migration 0021, trees, new drawing | ADR 0039, `contract/plant-language.md` |
+| G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): version 1 is agreed, and the plant core and the API have it (2026-12-31). Open: the first tree, and the front end's drawing (request 0005) | Trees, new drawing | ADR 0039, `contract/plant-language.md` |
 | G30 | A hue is a circle, but a plant of two parents gets the plain mean of both: 350° and 10°, both red, would give 180°, a green. Harmless while every plant has the same hues. Settle it with the first plant of another leaf or bark colour | Leaf and bark colours | `contract/plant-language.md`, section 5 |
 
 ## Open: World layer (Phases 2–5, deferred)
@@ -57,11 +57,11 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 
 | # | Gap | Resolved in | Date |
 | --- | --- | --- | --- |
-| G28 | A tap acts on one flower: how pruning, insects and the number of pods go with it. Built (migration 0023, not applied yet) | ADR 0041 | 2026-12-31 |
+| G28 | A tap acts on one flower: how pruning, insects and the number of pods go with it. Built (migration 0023) | ADR 0041 | 2026-12-31 |
 | G27 | Flowers that open for the full moon only take and give pollen only while they are open | ADR 0036, B28 | 2026-12-31 |
 | G24 | Eight looks that bred plants can have were found but not sent to the page. They are sent now; the front end draws them | `contract/requests/0002-eight-new-looks.md`, SPEC §6.3 | 2026-12-31 |
 | G26 | Deadheading brings new buds, as a default for every plant. How many becomes the gene `NBD` with the genetic language (G25) | ADR 0040 | 2026-12-31 |
-| G22 | A neglected plant got shorter and lost leaves without being cut: growth now stays (migration 0022, not applied yet) | ADR 0040, SPEC §6.1 | 2026-12-31 |
+| G22 | A neglected plant got shorter and lost leaves without being cut: growth now stays (migration 0022) | ADR 0040, SPEC §6.1 | 2026-12-31 |
 | G23 | Pruned flowers were open again: they are gone, and `flowers.pruned` counts them | ADR 0040, `contract/` | 2026-12-31 |
 | W14 | Frost-patterned leaves had no drawing or discovery | Built with families, ADR 0036 Decision 6f | 2026-12-26 |
 | G1 | Compression factor | ADR 0002, SPEC §2.1 | 2026-12-09 |

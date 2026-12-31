@@ -4,6 +4,7 @@ Newest first. **Goes** means that a field is still sent, but will be removed onc
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | **New:** `pods` in a replay, with the `flowering`, `pollinatedAt` and `flower` of every pod the plant bore, for past plants too, and `flowering` in each of its `moments`. **New sample:** `replay-pods.ts`. Asked for in the answer to request 0006 |
 | 2026-12-31 | **New:** `environment.outdoors.sky`, the clouds, wind, gusts, humidity and visibility in this hour, only for the eye, and `environment.outdoors.timeZone`, for a clock. Both can be `null`, and so can each value in `sky`. Request 0007 says more |
 | 2026-12-31 | **New:** `openFlowers.forPollen`, the flowers that can get pollen now, and `pods[].flower`, the flower that a pod grows on, or `null` for one from before. `POST …/pollen` takes `flower` and `flowering`. **Changed:** a flower bears one pod, so pollen can be refused with 409 because all open flowers bear one; a cut leaves flowers with a pod. Request 0006 says more |
 | 2026-12-31 | **New:** `dna` for every plant in the garden: its genes that show and how far it has grown, in the plant language, version 1. Request 0005 says more. **New sample:** `plant.ts`. **Changed:** the flowers of a bred plant that flowers again and again aren't held back any more between two flowerings, once it has had buds |
