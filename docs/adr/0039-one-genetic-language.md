@@ -1,6 +1,6 @@
 # 0039. One genetic language for all flora
 
-Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-30 as recommended (1C, 2A, 3A, 4A, 5A, 6A, P1 to P5). **P6 to P8 are proposed.** No code is written until the front-end team has answered on the formulas (`contract/drafts/plant-language.md`) · Amends ADR 0002 (lifespans by growth form), ADR 0010 Decision 2 (the `GF` gene), ADR 0023 and 0024 (what the page is sent) and ADR 0037 (Winterwake's genes, S6)
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-30 as recommended (1C, 2A, 3A, 4A, 5A, 6A, P1 to P8). No code is written until the front-end team has answered on the formulas (`contract/drafts/plant-language.md`) · Amends ADR 0002 (lifespans by growth form), ADR 0010 Decision 2 (the `GF` gene), ADR 0023 and 0024 (what the page is sent) and ADR 0037 (Winterwake's genes, S6)
 
 ## Context
 

@@ -1,6 +1,6 @@
 # The plant language, version 1 (draft)
 
-**Accepted by Colin 2026-12-30 with ADR 0039, except section 5, which is proposed. The front-end team hasn't answered yet (section 6): build nothing on it until then.** It says what every value in a plant's DNA means and how a plant is built from it. When it is agreed it moves up to `contract/`, and changes only by a request that both teams answer.
+**Accepted by Colin 2026-12-30 with ADR 0039. The front-end team hasn't answered yet (section 6): build nothing on it until then.** It says what every value in a plant's DNA means and how a plant is built from it. When it is agreed it moves up to `contract/`, and changes only by a request that both teams answer.
 
 One idea covers all flora: **a plant is shoots; a shoot is a row of nodes; a node can bear leaves and further shoots; a shoot can end in a flower.** A palm is one shoot with a few very large leaves at the top, a grass is many shoots without branches, a cactus is a thick shoot without leaves.
 
@@ -144,9 +144,9 @@ For the first plant of the trial (all defaults, 60 cm, 6 nodes, side shoots from
 
 How leaves, bark and petals look in detail, movement, light and simpler versions for far away are the front end's own and need no agreement.
 
-## 5. Room for fantasy features (proposed, P6 to P8)
+## 5. Room for fantasy features (P6 to P8)
 
-A **growth** is what a shoot bears besides leaves and flowers, such as a cap, a lantern or a thorn (Colin chose the word, 2026-12-30). This would be part of version 1, so that later features are new values and not a new structure.
+A **growth** is what a shoot bears besides leaves and flowers, such as a cap, a lantern or a thorn (Colin chose the word, 2026-12-30). This is part of version 1, so that later features are new values and not a new structure.
 
 | Gene | Meaning | Values | Default |
 | --- | --- | --- | --- |
