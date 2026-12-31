@@ -48,7 +48,10 @@ internal static class PlantRequests
         }
 
         var budded = life.Moments.FirstOrDefault(moment => ShownLooks.HasHeads(moment.Looks))?.At ?? DateTimeOffset.MaxValue;
-        return Results.Ok(life with { Moments = [.. Thin(life.Moments).Select(moment => moment with { Looks = ShownLooks.Of(plant, moment.Looks, moment.At >= budded) })] });
+        return Results.Ok(new ReplayView(
+            [.. Thin(life.Moments).Select(moment => moment with { Looks = ShownLooks.Of(plant, moment.Looks, moment.At >= budded) })],
+            [.. (await garden.ListPodsThenAsync(gardener.Id, id, stop)).Select(ReplayPodView.Create)],
+            life.IsExact));
     }
 
     /// <summary>
@@ -66,7 +69,7 @@ internal static class PlantRequests
             || Differ(moment, moments[index - 1])
             || Differ(moment, moments[index + 1]));
 
-        static bool Differ(PlantMoment one, PlantMoment other) => one.Stage != other.Stage || IsAsleep(one) != IsAsleep(other);
+        static bool Differ(PlantMoment one, PlantMoment other) => one.Stage != other.Stage || one.Flowering != other.Flowering || IsAsleep(one) != IsAsleep(other);
 
         static bool IsAsleep(PlantMoment moment) => moment.Looks.Bush is { IsAsleep: true };
     }

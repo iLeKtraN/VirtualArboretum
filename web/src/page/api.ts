@@ -357,7 +357,25 @@ export interface Journal {
 export interface Moment {
   at: string;
   stage: Stage;
+  /** Which of its flowerings it was in, or came to next, from 1. */
+  flowering: number;
   looks: Looks;
+}
+
+/** A pod in a replay. It counts for the moments of its flowering from `pollinatedAt` on. */
+export interface ReplayPod {
+  flowering: number;
+  pollinatedAt: string;
+  /** The flower that it grew on, or null for a pod from before that was kept. */
+  flower: Flower | null;
+}
+
+/** By the hour, or less often in a life of years. `isExact` is false if the rules have changed since, so that it may differ from what was seen. */
+export interface ReplayedLife {
+  moments: Moment[];
+  /** In the order the pollen came, for past plants too. */
+  pods: ReplayPod[];
+  isExact: boolean;
 }
 
 export interface Notice {
@@ -460,8 +478,7 @@ export const api = {
   getHerbarium: () => read<Specimen[]>('GET', 'herbarium'),
   listPastPlants: () => read<PastPlant[]>('GET', 'plants'),
   getJournal: (id: string) => read<Journal>('GET', `plants/${id}`),
-  /** By the hour, or less often in a life of years. `isExact` is false if the rules have changed since, so that it may differ from what was seen. */
-  getReplay: (id: string) => read<{ moments: Moment[]; isExact: boolean }>('GET', `plants/${id}/replay`),
+  getReplay: (id: string) => read<ReplayedLife>('GET', `plants/${id}/replay`),
   rename: async (id: string, name: string): Promise<void> => {
     await send('PUT', `plants/${id}/name`, { name });
   },

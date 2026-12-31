@@ -261,6 +261,20 @@ public sealed class GardenStore
         return rows.ToLookup(row => row.Plant, row => row.Pod);
     }
 
+    /// <summary>Where the pods of a plant grew and since when, in the garden or past, for its replay. None if it isn't the gardener's.</summary>
+    public async Task<IReadOnlyList<PodThen>> ListPodsThenAsync(long gardenerId, Guid plantId, CancellationToken cancellationToken = default) =>
+        await Work.ReadAsync(
+            _connectionString,
+            """
+            SELECT o.flowering, o.pollinated_at, o.branch_key, o.head_number
+            FROM dbo.pollination AS o
+            JOIN dbo.plant AS p ON p.plant_id = o.plant_id
+            WHERE p.gardener_id = @gardener_id AND p.public_id = @plant_id AND o.pod_number IS NOT NULL
+            ORDER BY o.pollination_id;
+            """,
+            reader => new PodThen(reader.GetInt16(0), reader.GetDateTimeOffset(1), new PodSite(!reader.IsDBNull(2), reader.IsDBNull(3) ? null : reader.GetInt16(3))),
+            cancellationToken, ("@gardener_id", gardenerId), ("@plant_id", plantId));
+
     /// <summary>The parents of a plant that was bred, or null for one from the seed shelf.</summary>
     public async Task<Origin?> FindOriginAsync(Guid publicId, CancellationToken cancellationToken = default) => (await ReadOriginsAsync(
         _connectionString,
@@ -386,6 +400,12 @@ public sealed record PlantSummary(
     /// <summary>When it was taken out alive, or null.</summary>
     public DateTimeOffset? TakenOutAt => IsAlive ? ClearedAt : null;
 }
+
+/// <summary>Where a pod grew and since when.</summary>
+/// <param name="Flowering">In which of the plant's flowerings, from 1.</param>
+/// <param name="PollinatedAt">Since when.</param>
+/// <param name="Site">On which flower.</param>
+public sealed record PodThen(int Flowering, DateTimeOffset PollinatedAt, PodSite Site);
 
 /// <summary>Pollen that reached a plant in the garden.</summary>
 /// <param name="Id">Names it outside the database.</param>

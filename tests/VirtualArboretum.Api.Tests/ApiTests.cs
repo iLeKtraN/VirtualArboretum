@@ -1003,9 +1003,10 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
 
         var moments = replay["moments"]!.AsArray();
         Assert.True((bool)replay["isExact"]!);
+        Assert.Empty(replay["pods"]!.AsArray());
         Assert.Equal((DateTimeOffset)plant["plantedAt"]!, (DateTimeOffset)moments[0]!["at"]!);
         Assert.Equal(("seed", 0.0), ((string)moments[0]!["stage"]!, (double)moments[0]!["looks"]!["heightCm"]!));
-        Assert.Equal(["at", "looks", "stage"], moments[^1]!.AsObject().Select(item => item.Key).Order());
+        Assert.Equal(["at", "flowering", "looks", "stage"], moments[^1]!.AsObject().Select(item => item.Key).Order());
         Assert.True((double)moments[^1]!["looks"]!["heightCm"]! > 0);
         Assert.All(moments, moment => Assert.True((bool)moment!["looks"]!["isDaylight"]!));
 
@@ -1274,6 +1275,66 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
                 await PostAsync($"/api/garden/{plant}/care", new { action = _clock.Now.Day % 7 == 0 ? "feed" : "water", requestId = Guid.NewGuid() });
             }
         }
+    }
+
+    // Request 0006: which flowers were left at any moment, also of a plant that is gone.
+    [Fact]
+    public async Task AReplayTellsWhichFlowersBorePods()
+    {
+        await SignInAsync(_page, Password);
+        await database.AddFounderAsync("sample-twice", TestShrub.AnnualWith("CYC=2"));
+        var id = (await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
+            _program.Services.GetRequiredService<Gardener>().Id, "sample-twice", 8, cancellationToken: Token)).PublicId!.Value;
+
+        // In each flowering the first and the third flower get pollen, and once some have withered they are cut.
+        var cuts = new Dictionary<int, DateTimeOffset>();
+        var plant = await PlantAsync();
+        while (plant["diedAt"] is null)
+        {
+            _clock.Now += TimeSpan.FromHours(4);
+            plant = await PlantAsync();
+            var flowering = (int)plant["flowering"]!;
+            foreach (var number in plant["openFlowers"]!["forPollen"]!.AsArray().Select(flower => (int)flower!["number"]!).Where(number => number is 0 or 2).ToList())
+            {
+                await PostAsync($"/api/garden/{id}/pollen", new { from = id, flower = number, flowering, requestId = Guid.NewGuid() });
+            }
+
+            if ((double)plant["looks"]!["flowers"]!["spent"]! >= 4 && !cuts.ContainsKey(flowering))
+            {
+                await PostAsync($"/api/garden/{id}/care", new { action = "prune_spent_flowers", requestId = Guid.NewGuid() });
+                cuts.Add(flowering, _clock.Now);
+            }
+
+            foreach (var (meter, action) in new[] { ("water", "water"), ("food", "feed") })
+            {
+                if ((bool?)plant[meter]?["isNeededNow"] == true)
+                {
+                    await PostAsync($"/api/garden/{id}/care", new { action, requestId = Guid.NewGuid() });
+                }
+            }
+        }
+
+        Assert.Equal([1, 2], cuts.Keys.Order());
+        await _page.DeleteAsync($"/api/garden/{id}", Token);
+        var replay = await GetAsync($"/api/plants/{id}/replay");
+        Assert.True((bool)replay["isExact"]!);
+        var pods = replay["pods"]!.AsArray();
+        Assert.All([1, 2], flowering => Assert.Subset(
+            pods.Where(pod => (int)pod!["flowering"]! == flowering).Select(pod => (int)pod!["flower"]!["number"]!).ToHashSet(), new HashSet<int> { 0, 2 }));
+
+        // Around both cuts, and in between every other day.
+        var moments = replay["moments"]!.AsArray();
+        Assert.Equal([1, 2], moments.Select(moment => (int)moment!["flowering"]!).Distinct());
+        var shown = moments.Where((moment, hour) =>
+            (string)moment!["stage"]! is "flowering" or "seeding" && hour % 48 == 0
+            || cuts.Values.Any(cut => (DateTimeOffset)moment["at"]! - cut is var after && after > TimeSpan.FromHours(-1) && after <= TimeSpan.FromHours(1)));
+        var pruned = shown.Select(moment => (double)moment!["looks"]!["flowers"]!["pruned"]!).ToList();
+        Assert.Contains(pruned, heads => heads >= 1);
+        ContractSamples.Check("replay-pods",
+            ("twoFlowerings", "ReplayedLife", "A plant that is gone, with some of its moments: two flowerings, each with pods on heads 0 and 2 and a cut that left them.",
+                new JsonObject { ["moments"] = new JsonArray([.. shown.Select(moment => moment!.DeepClone())]), ["pods"] = pods.DeepClone(), ["isExact"] = true }));
+
+        async Task<JsonNode> PlantAsync() => (await GetAsync($"/api/garden/{id}"))["plant"]!;
     }
 
     // One of the few seeds of annual-01 that grow a mutated branch early in life.
