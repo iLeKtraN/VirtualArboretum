@@ -203,7 +203,11 @@ export interface Environment {
   /** 0 up to 1: 0 is new and 0.5 is full. */
   moonPhase: number;
   /** Its day has fixed hours, and there is no weather. */
-  greenhouse: { isDaylight: boolean };
+  greenhouse: {
+    isDaylight: boolean;
+    /** How tall a plant can get there. A taller one can't be moved in. */
+    ceilingCm: number;
+  };
   /** There without a plant outdoors too. Null without a place. */
   outdoors: {
     isDaylight: boolean;

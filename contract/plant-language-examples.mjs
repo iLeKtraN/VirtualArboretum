@@ -13,6 +13,10 @@ const branch={path:'1/3.0',size:1,genes:{...genes,BRA:70}};
 const inFlower={...grown,floweringStems:1};
 const asleep={floweringStems:null};
 const manyStems={...bush,floweringStems:9};
+// The first tree (ADR 0043): it flowers before it is full-grown, and gets more nodes only between two flowerings.
+const gold={...genes,THK:.04,PHY:'alternate',BRP:.85,BRA:52,BLR:.62,API:.35,GRV:.45,LFL:55,LFW:.5,LFN:9,LFP:55,LVS:1,FLN:.7};
+const young={...grown,heightCm:320,nodes:12,branchesFrom:6,floweringStems:1};
+const limb={path:'1/6.0',size:1,genes:{...gold,GRV:-.6}};
 const twig={path:'1/6.0',genes:woody};
 
 // title, genes, state, and what else there is: branch, flowers (count, pruned, pods: the numbers of the heads that bear one), number of the id
@@ -35,6 +39,9 @@ const cases=[
   ['Many stems, the mutated branch 60% grown',woody,manyStems,{branch:{...twig,size:.6},isLarge:true}],
   ['The same at 70%: its two heads stay where they are',woody,manyStems,{branch:{...twig,size:.7},isLarge:true}],
   ['Tips that can flower only at the third step from the stem',{...broad,FLN:.01},{...tree,floweringStems:1},{flowers:{count:4,pruned:0,pods:[]},number:2,isLarge:true}],
+  ['A tree in its first flower, with 12 of its 20 nodes and a mutated branch',gold,young,{branch:limb,flowers:{count:48,pruned:0,pods:[]},number:3,isLarge:true}],
+  ['The same half-way, in a later flowering: the branch is where it was',gold,{...young,heightCm:560,nodes:16},{branch:limb,flowers:{count:84,pruned:0,pods:[]},number:3,isLarge:true}],
+  ['The same full-grown',gold,{...young,heightCm:800,nodes:20},{branch:limb,flowers:{count:120,pruned:0,pods:[]},number:3,isLarge:true}],
   ['No tip that can flower, so all heads sit on the first stem',{...genes,FLN:0},inFlower,{flowers:{count:2,pruned:0,pods:[]}}],
 ];
 const examples=cases.map(([title,g,state,{branch=null,flowers=null,number=1,isLarge=false}={}])=>{

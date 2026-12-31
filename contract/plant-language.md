@@ -6,7 +6,7 @@ One idea covers all flora: **a plant is shoots; a shoot is a row of nodes; a nod
 
 `node contract/plant-language-trial.mjs ten-plants.html` draws the ten plants in ADR 0039 this way. (Several stems now stand as section 4 says, so Winterwake and the grass look a little different from the picture there.)
 
-`plant-language-examples.json` holds 19 plants with everything that should come out: growing, a new stem, a mutated branch and its cut, pruning with and without pods, winter. Both teams' tests have to reproduce them to within 0.001 cm. `node contract/plant-language-examples.mjs` writes them. Large plants have only counts, tips and heads.
+`plant-language-examples.json` holds 22 plants with everything that should come out: growing, a tree at three ages, a new stem, a mutated branch and its cut, pruning with and without pods, winter. Both teams' tests have to reproduce them to within 0.001 cm. `node contract/plant-language-examples.mjs` writes them. Large plants have only counts, tips and heads.
 
 ## 1. What the page gets
 
@@ -122,7 +122,7 @@ The page never gets these. They are here so that both teams know what `state` co
 | Value | Formula | Who |
 | --- | --- | --- |
 | Full number of nodes | `N = clip(HGT / (10 × INT), 3, 64)` | Back |
-| `state.nodes` | From 0 to `N` with age, and complete before the first buds. Never goes down. Care doesn't change it: a neglected plant has as many nodes, closer together | Back |
+| `state.nodes` | From 0 to `N` with age. Some plants have only a part of `N` at their first buds (request 0008). It stands still from the first bud of a flowering until its last seed, and after the first flowering it grows only while the plant has leaves alone. So does the height. Never goes down. Care doesn't change it: a neglected plant has as many nodes, closer together | Back |
 | `state.heightCm` | As now | Back |
 | `state.stems` | From 1 to `BAS` with age. 3.3 is three stems and a fourth that is 30% grown | Back |
 | `state.floweringStems` | How many full-grown stems it had when the first buds of this flowering formed. Only these bear flowers until the next one. `null` while there is no head, and then no tip can flower | Back |
@@ -193,7 +193,7 @@ For a shoot of length `L`, thickness at the base `D` and `n` nodes (a fraction i
 1. Put the tips that can flower in order: those with the fewest steps from the ground first (`1`, then `1/4.2`, then `1/2.2/1.2`), and then by the numbers in the path, so that node 2 comes before node 10. If the plant has heads but no tip can flower (as with `FLN` 0), all sit on tip `1`.
 2. With `T` tips, head `h` sits on tip `h mod T` (counted from 0), as its stalk number `floor(h / T) + 1`.
 
-The tips stay the same for a whole flowering, because all nodes are there before the first bud and a stem that grows later waits for the next one. So a head keeps its place, and every device finds it without any list. A cut head leaves a stub at its place, and the new one gets the next number.
+The tips stay the same for a whole flowering, because no node is added in one, and a stem that grows later waits for the next one. So a head keeps its place, and every device finds it without any list. A cut head leaves a stub at its place, and the new one gets the next number.
 
 Whether a tip can flower doesn't depend on how much detail is drawn. A page that leaves out small twigs far away still gives each head the same tip.
 
@@ -207,7 +207,7 @@ For the first plant of the trial (all defaults, 60 cm, 6 nodes, side shoots from
 
 Growing nine plants of three kinds from no node to all in 300 steps, no shoot ever vanished or got shorter against the plant's height, and none appeared longer than 3.4% of it. New stems moved no older one and no flower.
 
-A second program in another language, written from this text alone, gave all 19 examples to within 0.000001 cm.
+A second program in another language, written from this text alone, gave the first 19 examples to within 0.000001 cm.
 
 How leaves, bark and petals look in detail, movement, light and simpler versions for far away are the front end's own and need no agreement.
 

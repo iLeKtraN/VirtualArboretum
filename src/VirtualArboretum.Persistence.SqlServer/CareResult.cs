@@ -98,6 +98,9 @@ public enum MoveOutcome
     /// <summary>A dead plant is there, or there is no free place.</summary>
     PlaceIsTaken,
 
+    /// <summary>It is too tall for the greenhouse, or the plant that would change places with it is (ADR 0043).</summary>
+    TooTall,
+
     /// <summary>There is no such plant in a garden.</summary>
     NoSuchPlant,
 }

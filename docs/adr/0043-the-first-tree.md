@@ -1,6 +1,6 @@
 # 0043. The first tree
 
-Date: 2026-12-31 · Status: **Accepted** by Colin on 2026-12-31, all as recommended: 1A, 2A, 3B, 4A, 5B, 6A with C prepared for another tree, 7A, 8D, 9A, 10A, 11A, 12A, 13 B2 and T1 to T5. The height of the greenhouse is still open: 3 m was Colin's guess, and the front end is asked for the real clearance (request 0009)
+Date: 2026-12-31 · Status: **Accepted** by Colin on 2026-12-31, all as recommended: 1A, 2A, 3B, 4A, 5B, 6A with C prepared for another tree, 7A, 8D, 9A, 10A, 11A, 12A, 13 B2 and T1 to T5. The greenhouse is 180 cm high, approved by Colin the same day; 3 m had been a guess (request 0009)
 
 ADR 0039 (Order, step 5) asks for the first tree as a new founder in the genetic language, "to prove that no code is needed for it". This proposes what it is like. It also looks at G29 (flowers on a mutated branch), G30 (mixing hues) and W11 (the rounded life average).
 
@@ -127,11 +127,11 @@ What prepares C, tried in a throwaway copy of the plant core with this tree's ge
 | --- | --- | --- |
 | **D. A ceiling in the greenhouse, about 3 m (Colin's idea; recommended since 2026-12-31)** | It goes by how tall the plant is now, so it names no kind and gives away no gene. The greenhouse becomes a nursery, and moving the tree out an event. No 8 m tree under glass to draw | A tree can't live under glass for good, so in Oslo it always has its winter. **Needs new code** in the plant core and the API, rules version 5, a small migration for the new notice, and the front end |
 
-Winterwake, at 1.3 m, never meets the ceiling. Its crosses with the tree can. How D works, with 3 m standing for whatever the front end measures:
+Winterwake, at 1.3 m, never meets the ceiling. Its crosses with the tree can. How D works. The table was written for 3 m; the greenhouse has 1.8 m, and what that changes stands at the end:
 
 | | Proposed | Instead |
 | --- | --- | --- |
-| **The notice** | At 2.5 m: it will soon need to go outdoors. If it is full-grown at its first flower (13 A), the tree reaches 3 m under glass on about day 103, and gets from 2.5 to 3 m in 11 days. With 13 B it is there only at about its first flower | Only at 3 m |
+| **The notice** | At 2.5 m: it will soon need to go outdoors. If it is full-grown at its first flower (13 A), the tree reaches 3 m under glass on about day 103, and gets from 2.5 to 3 m in 11 days. With 13 B2 the notice comes on about day 178 and it reaches 3 m at its first flower | Only at 3 m |
 | **If nobody moves it** | It gets no taller, and all else goes on. It is never harmed, and grows on once it is outdoors | It suffers, or it moves by itself |
 | **If all places outdoors are taken** | It changes places with a plant that fits, or waits at 3 m | It can't be planted without a place kept free |
 | **Moving back in** | Refused above 3 m, also when two change places | Allowed, and drawn cut off |
@@ -200,7 +200,7 @@ This came up in the simulation. Every plant reaches its full height with its fir
 | Option | For | Against |
 | --- | --- | --- |
 | A. Accept it for the first tree, and note it as a gap | Needs nothing. The seasons still change it | Year five looks like year two |
-| B1. A gene for how tall it is at its first flower; the rest of its height comes later | A tree that grows for years. With 40% it is 3.2 m at its first flower with some 48 flowers, and 8 m with 120 about 3½ years later in the greenhouse, about 5 in Seattle | **Needs new code in the plant core and catalogue version 4.** The young tree has its whole crown squeezed into 3 m, so it looks like a dense ball |
+| B1. A gene for how tall it is at its first flower; the rest of its height comes later | A tree that grows for years. With 40% it is 3.2 m at its first flower with some 48 flowers, and 8 m with 120 about 4 years later in the greenhouse, 5 in Seattle and 6½ in Oslo | **Needs new code in the plant core and catalogue version 4.** The young tree has its whole crown squeezed into 3 m, so it looks like a dense ball |
 | **B2. As B1, and it also gets new nodes and branches (recommended since 2026-12-31)** | Truest to life: a sapling with few branches that becomes a full crown | As B1, one more gene, and two sentences in the shared language that both teams have to agree on |
 | C. Give it a few more stems | It fills out like Winterwake | No longer a tree with one trunk |
 
@@ -248,3 +248,19 @@ All others     as in shrub-01, with every hidden trait asleep
 First the groundwork, if 6.C, 8.D and 13.B2 are chosen: catalogue version 4 with three new genes (`HFF`, `NFF`, `BDW`), the ceiling with its notice and the migration, and requests 0008 and 0009 to the front end. **Rules version 5 isn't needed after all:** the genes' defaults leave every plant as it is, and the ceiling is something the place tells the plant. Then the tree: the founder file, its line in `shelf/seed-shelf.json`, tests of its life like Winterwake's, and new samples in `contract/`. The migration runner loads a new founder without a migration, but it does write to the real database, so that step waits for Colin's go-ahead. The API won't start with the new shelf before the founder is loaded.
 
 Ten years of its life are worked out in 0.2 seconds. One-person test: no new service, dependency, rule or job.
+
+## The groundwork, as built (2026-12-31)
+
+| | What was built |
+| --- | --- |
+| Genes | `gene-catalogue.v0004.json` is version 3 with `HFF`, `NFF` and `BDW`. They don't mutate yet (P2 of ADR 0039) and aren't sent to the page. A test shows that a Winterwake written under it lives exactly as under version 3 |
+| **U1.** How long it grows on | The leafy time of 40% of its grown life, as its stems do. A plant that flowers once has no such time, so for it the genes count for nothing |
+| **U2.** What waits | Height and nodes both, from the first bud to the last seed. So the number of flowers, which follows the height, stays the same in a flowering too |
+| **U3.** The ceiling | 180 cm, in `rules/garden-rules.json`, with the notice at 150. It may be raised later but not lowered. The environment tells the plant, so the plant core knows of no greenhouse |
+| **U4.** Above it already | It stays as tall as it is |
+| **U5.** New nodes at the ceiling | **They wait too** (Colin, 2026-12-31). At 1.8 m a tree would otherwise get its whole crown of about 1,100 leaves there, against about 95, and its topmost shoots would come to half a metre above its stem |
+| Database | Migration 0025: two columns and the notice kind. **Not applied to the real database** |
+
+**What 180 cm means for the tree.** Sown in the greenhouse it gets the notice on day 119 and stands at the ceiling from day 136, a sapling about 30 days sooner. Its first flower comes on day 200, so it flowers at its real size of 3.2 m only outdoors. One that is left inside flowers all the same, at 1.8 m with 48 flowers, and lives as long. Winterwake and the annuals never reach 150 cm. A tall seedling of Winterwake can get to 155 cm, and then gets the notice without need.
+
+The front end has agreed to requests 0008 and 0009. The shared examples now hold the tree at three ages.

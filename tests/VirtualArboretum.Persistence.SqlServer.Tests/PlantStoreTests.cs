@@ -60,7 +60,7 @@ public class PlantStoreTests(TestDatabase database)
         Assert.InRange((decimal)kept[0], 0.5m, 0.999m);
         Assert.True((short)kept[1] > 0);
 
-        await database.RowsAsync("UPDATE dbo.plant SET size_share = NULL, pruned_heads = 0, new_heads = 0 OUTPUT inserted.plant_id WHERE public_id = @id;", ("@id", plant));
+        await database.RowsAsync("UPDATE dbo.plant SET size_share = NULL, pruned_heads = 0, new_heads = 0, height_seconds = NULL OUTPUT inserted.plant_id WHERE public_id = @id;", ("@id", plant));
         Assert.True((await Store().ReplayAsync(plant, Token))!.IsExact);
         _clock.Now += TimeSpan.FromHours(1);
         await Store().CatchUpAsync(plant, Token);

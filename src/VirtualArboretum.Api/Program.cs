@@ -34,12 +34,13 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = Required("ConnectionStrings:VirtualArboretum");
 var signIn = new SignIn(Required("Gardener:PasswordHash"));
 var timeZone = TimeZoneInfo.FindSystemTimeZoneById(Required("Plants:TimeZone"));
+var gardenRules = ReadFiles("rules", "garden-rules.json", GardenRules.Parse).Single();
 var world = new PlantWorld(
     ReadFiles("catalogue", "*.json", GeneCatalogue.Parse),
     ReadFiles("rules", "core-rules.*.json", CoreRules.Parse),
     builder.Configuration.GetValue<double>("Plants:CompressionFactor"),
-    new FixedEnvironment(new FixedEnvironmentSettings { TimeZone = timeZone }),
-    ReadFiles("rules", "garden-rules.json", GardenRules.Parse).Single(),
+    new FixedEnvironment(new FixedEnvironmentSettings { TimeZone = timeZone, HeadroomCentimetres = gardenRules.Greenhouse.CeilingCm }),
+    gardenRules,
     timeZone);
 var shelf = ReadFiles("shelf", "*.json", SeedShelf.Parse).Single();
 var pushSettings = PushSettings.Read(builder.Configuration);

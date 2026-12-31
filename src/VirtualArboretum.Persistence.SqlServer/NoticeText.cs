@@ -33,7 +33,7 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     [
         PlantEventKinds.NeedsWater, PlantEventKinds.NeedsFood, PlantEventKinds.Stressed, Wilting, PlantEventKinds.Dying,
         PlantEventKinds.Recovered, PlantEventKinds.Died, PlantEventKinds.StageChanged, PlantEventKinds.Dormant,
-        PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed, FrostComing, NewSeed,
+        PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed, FrostComing, NewSeed, PlantEventKinds.Outgrowing,
     ];
 
     /// <summary>The notice that backups have stopped.</summary>
@@ -129,6 +129,9 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
             PlantEventKinds.TraitDiscovered => Say("has shown a hidden trait", detail.ContainsKey("branch_key")
                 ? $"{nameTrait(Text("trait"))}, on its mutated branch."
                 : $"{nameTrait(Text("trait"))}."),
+            PlantEventKinds.Outgrowing => Say("is outgrowing the greenhouse", string.Create(
+                CultureInfo.InvariantCulture,
+                $"There is room until it is {detail["ceiling_cm"]!.GetValue<double>() / 100:0.##} m tall. Then it gets no taller until you move it outdoors.")),
             PlantEventKinds.SportArose => Say("has grown a mutated branch", "One branch now differs from the rest of the plant."),
             _ => throw new InvalidOperationException($"There is no notice text for '{item.Kind}'."),
         };

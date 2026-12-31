@@ -37,6 +37,15 @@ public sealed record PlantCheckpoint
     /// <summary>How many new heads have grown in place of pruned ones in this flowering. A fraction is one that is still growing (ADR 0040).</summary>
     public double NewHeads { get; init; }
 
+    /// <summary>
+    /// How far its height has come, in biological seconds: along with its age up to the first full bloom, and then only while it
+    /// has leaves alone (ADR 0043). Null for a plant saved before this was kept, whose height goes by its age.
+    /// </summary>
+    public long? HeightSeconds { get; init; }
+
+    /// <summary>For how many biological seconds it has grown nodes since its first flowering. It does so while it has leaves alone (ADR 0043).</summary>
+    public long NodeSeconds { get; init; }
+
     /// <summary>Whether a branch has ever mutated, cut or not.</summary>
     public required bool HasSport { get; init; }
 
