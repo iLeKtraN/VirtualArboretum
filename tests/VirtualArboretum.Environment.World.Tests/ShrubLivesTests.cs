@@ -11,7 +11,7 @@ namespace VirtualArboretum.Environment.World.Tests;
 public class ShrubLivesTests
 {
     private static readonly DateTimeOffset April = new(2027, 4, 15, 9, 0, 0, TimeSpan.Zero);
-    private static readonly CoreRules RealRules = ReviewedFiles.ReadRules(3);
+    private static readonly CoreRules RealRules = ReviewedFiles.ReadRules(4);
 
     // Without the small differences between plants, so that days can be named.
     private static readonly CoreRules Rules = RealRules with { Individuality = new IndividualityRules(Spread: 0) };
@@ -23,9 +23,9 @@ public class ShrubLivesTests
 
         var flowerings = shrub.DaysOf("stage_changed", "\"to\":\"flowering\"");
         Assert.InRange(flowerings[0], 74, 76);
-        Assert.Equal(23, flowerings.Count);
+        Assert.Equal(22, flowerings.Count); // its gene CYC
         Assert.All(flowerings.Zip(flowerings.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, 58, 60));
-        Assert.InRange(shrub.DaysOf("stage_changed", "\"to\":\"seeding\"")[0] - flowerings[0], 20, 22);
+        Assert.InRange(shrub.DaysOf("stage_changed", "\"to\":\"seeding\"")[0] - flowerings[0], 21, 23);
 
         Assert.Equal((LifeStage.Senescent, false), (shrub.Now.Stage, shrub.Now.IsAlive));
         Assert.InRange(shrub.Days / 365.25, 3.9, 4.1);
@@ -158,7 +158,7 @@ public class ShrubLivesTests
         cut.LookAfter(315);
 
         var (first, second) = (Lengths(plain), Lengths(cut));
-        Assert.InRange(second[0] - first[0], 2, 6.4);
+        Assert.InRange(second[0] - first[0], 2, 7);
         Assert.Equal(first[1], second[1], 0.1);
         Assert.Equal(0, cut.Now.State.Development.DeadheadOffsetSeconds);
 

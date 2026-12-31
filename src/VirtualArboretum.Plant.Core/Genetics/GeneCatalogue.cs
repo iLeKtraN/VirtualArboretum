@@ -12,8 +12,10 @@ public sealed class GeneCatalogue
 
     private readonly Dictionary<string, Locus> _lociByCode;
 
-    private GeneCatalogue(int version, IReadOnlyList<Locus> loci, IReadOnlyList<Trait> traits, double sportChance, double activationShare, SeedMutations? seedMutations)
+    private GeneCatalogue(int version, IReadOnlyList<Locus> loci, IReadOnlyList<Trait> traits, double sportChance, double activationShare, SeedMutations? seedMutations,
+        IReadOnlyList<string> retiredLoci)
     {
+        RetiredLoci = retiredLoci;
         SeedMutations = seedMutations;
         SportChance = sportChance;
         ActivationShareOfSports = activationShare;
@@ -34,6 +36,9 @@ public sealed class GeneCatalogue
 
     /// <summary>How often genes change on their way into a seed. Null in version 1, which no seed is bred under.</summary>
     public SeedMutations? SeedMutations { get; }
+
+    /// <summary>Genes of older versions that this one no longer has. A seed doesn't get them.</summary>
+    public IReadOnlyList<string> RetiredLoci { get; }
 
     /// <summary>Every locus, in genome order.</summary>
     public IReadOnlyList<Locus> Loci { get; }
@@ -69,7 +74,8 @@ public sealed class GeneCatalogue
                 ReadTraits(root.GetProperty("traits"), loci),
                 ReadShare(tuning, "somatic_sport_per_plant_life"),
                 ReadShare(tuning, "latent_activation_share_of_sports"),
-                tuning.TryGetProperty("seed_mutations", out var rates) ? ReadSeedMutations(rates) : null);
+                tuning.TryGetProperty("seed_mutations", out var rates) ? ReadSeedMutations(rates) : null,
+                root.TryGetProperty("retired_loci", out var retired) ? [.. retired.EnumerateArray().Select(code => code.GetString()!)] : []);
         }
         // What JsonDocument throws for bad text, a missing property and a value of the wrong type.
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
@@ -105,6 +111,7 @@ public sealed class GeneCatalogue
         var code = ReadText(element, "code");
         var name = ReadText(element, "name");
         var kind = ReadText(element, "kind");
+        var sortOrder = element.GetProperty("sort_order").GetInt32();
         var isSomatic = element.GetProperty("somatic").GetBoolean();
         var isSteady = element.TryGetProperty("mutates_in_seeds", out var mutates) && !mutates.GetBoolean();
         var fromOlderParents = element.TryGetProperty("from_older_parents", out var older) ? older.GetString() : null;
@@ -130,7 +137,7 @@ public sealed class GeneCatalogue
                 Require(alleles.Count > 0, $"{code} has no alleles");
                 RequireUnique(alleles.Select(allele => allele.Symbol), $"{code} allele");
                 RequireUnique(alleles.Select(allele => allele.DominanceRank), $"{code} dominance rank");
-                return new DiscreteLocus(code, name, alleles) { Role = role, IsSomatic = isSomatic, MutatesInSeeds = !isSteady, FromOlderParents = fromOlderParents };
+                return new DiscreteLocus(code, name, alleles) { SortOrder = sortOrder, Role = role, IsSomatic = isSomatic, MutatesInSeeds = !isSteady, FromOlderParents = fromOlderParents };
 
             case "continuous":
                 var range = element.GetProperty("range");
@@ -139,6 +146,7 @@ public sealed class GeneCatalogue
                 Require(minimum < maximum, $"{code} has an empty range");
                 return new ContinuousLocus(code, name, minimum, maximum, range.GetProperty("decimals").GetInt32())
                 {
+                    SortOrder = sortOrder,
                     Role = role,
                     IsSomatic = isSomatic,
                     MutatesInSeeds = !isSteady,

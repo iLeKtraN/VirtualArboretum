@@ -17,18 +17,22 @@ public class AnnualLivesTests
     private static readonly string[] Kinds = ["annual-01", "annual-02", "annual-03", "annual-04", "annual-05", "annual-06", "annual-07"];
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void TheirLivesAreStillTheSame(int rulesVersion)
+    [InlineData(2, 2)]
+    [InlineData(3, 2)]
+    [InlineData(4, 2)]
+    [InlineData(3, 3)]
+    [InlineData(4, 4)]
+    public void TheirLivesAreStillTheSame(int rulesVersion, int lifeRulesVersion)
     {
         var rules = ReviewedFiles.ReadRules(rulesVersion);
+        var lifeRules = ReviewedFiles.ReadRules(lifeRulesVersion);
         var lived = new StringBuilder();
         foreach (var kind in Kinds)
         {
             for (var seed = 0; seed < 6; seed++)
             {
-                lived.Append(Live(kind, seed, rules, new FixedEnvironment()));
-                lived.Append(Live(kind, seed, rules, seed % 2 == 0 ? Places.Seattle.Outdoors() : Places.Phoenix.Outdoors()));
+                lived.Append(Live(kind, seed, rules, lifeRules, new FixedEnvironment()));
+                lived.Append(Live(kind, seed, rules, lifeRules, seed % 2 == 0 ? Places.Seattle.Outdoors() : Places.Phoenix.Outdoors()));
             }
         }
 
@@ -36,10 +40,10 @@ public class AnnualLivesTests
     }
 
     // Some are well looked after, some are fed too much, and some are left alone after a while.
-    private static string Live(string kind, int seed, CoreRules rules, IEnvironment environment)
+    private static string Live(string kind, int seed, CoreRules rules, CoreRules lifeRules, IEnvironment environment)
     {
         var planted = new DateTimeOffset(2027, 9, 14, 9, 0, 0, TimeSpan.Zero);
-        var life = new PlantLife(ReviewedFiles.Founder(kind), seed, planted, rules, ReviewedFiles.ReadRules(2), compressionFactor: 9);
+        var life = new PlantLife(ReviewedFiles.Founder(kind), seed, planted, rules, lifeRules, compressionFactor: 9);
         var care = Enumerable.Range(1, 60)
             .Where(day => seed % 3 != 2 || day < 14)
             .SelectMany(day => new (int Every, CareAction Action)[]
@@ -54,7 +58,7 @@ public class AnnualLivesTests
         foreach (var lived in new[] { middle, end })
         {
             var plant = lived.Checkpoint;
-            text.Append($"{plant.AsOf:O} {plant.Stage} {plant.IsAlive} {plant.BiologicalAgeSeconds} {plant.HasSport} {plant.RestedSteps} {plant.State.Write()}\n");
+            text.Append($"{plant.AsOf:O} {plant.Stage} {plant.IsAlive} {plant.BiologicalAgeSeconds} {plant.HasSport} {plant.RestedSteps} {plant.State.Write().Replace($"\"life_rules_version\":{lifeRules.Version}", "\"life_rules_version\":2")}\n");
             text.AppendJoin('\n', lived.Events.Select(item => $"{item.OccurredAt:O} {item.Kind} {item.Detail}"));
             text.Append(life.PredictNext(plant, [], environment));
         }

@@ -59,14 +59,23 @@ public sealed class Phenotype
             ? value
             : throw new KeyNotFoundException($"{locusCode} is not a continuous locus of this genome.");
 
+    /// <summary>The expressed value of a continuous locus, or null if the genome is from before that gene.</summary>
+    internal decimal? FindValue(string locusCode) => _values.TryGetValue(locusCode, out var value) ? value : null;
+
+    /// <summary>The growth form that genomes had before the plant language (ADR 0039), or null.</summary>
+    internal string? GrowthForm => _alleles.TryGetValue("GF", out var allele) ? allele.Symbol : null;
+
+    // Every plant from before the gene belongs to the first genus, Horanthus.
+    private string PollenGroup => _alleles.TryGetValue("KIN", out var allele) ? allele.Symbol : "Ho";
+
     /// <summary>Whether its own pollen can give it a pod (ADR 0036, Decision 4). Version 1 has no gene for it, and accepts it.</summary>
     public bool AcceptsOwnPollen => !_alleles.TryGetValue("SLF", out var allele) || allele.Symbol != "r";
 
-    /// <summary>Whether the pollen of one can give the other a pod: only within a genus, which for now is a growth form (ADR 0037, S6).</summary>
+    /// <summary>Whether the pollen of one can give the other a pod: only within a genus, which is a gene of its own (ADR 0039, Decision 5).</summary>
     public bool CanCrossWith(Phenotype other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return GetAllele("GF").Symbol == other.GetAllele("GF").Symbol;
+        return PollenGroup == other.PollenGroup;
     }
 
     /// <summary>Whether the genome carries this trait in full.</summary>
@@ -81,5 +90,5 @@ public sealed class Phenotype
         _ => throw new NotSupportedException($"Unknown requirement {requirement}."),
     };
 
-    private static decimal ParseValue(string value) => decimal.Parse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+    private static decimal ParseValue(string value) => decimal.Parse(value, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
 }

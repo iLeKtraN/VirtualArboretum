@@ -5,6 +5,9 @@ namespace VirtualArboretum.Plant.Core.Genetics;
 /// <summary>One gene in a catalogue version.</summary>
 public abstract record Locus(string Code, string Name)
 {
+    /// <summary>Its place among all genes there ever were, in steps of 10. It stays the same in every version.</summary>
+    public required int SortOrder { get; init; }
+
     /// <summary>What the locus is for.</summary>
     public required LocusRole Role { get; init; }
 
@@ -64,7 +67,8 @@ public sealed record ContinuousLocus(string Code, string Name, decimal Minimum, 
 
     internal override string? FindProblem(string value)
     {
-        if (!decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number)
+        if (!decimal.TryParse(value, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
+            || (number == 0 && value[0] == '-')
             || number.ToString($"F{Decimals}", CultureInfo.InvariantCulture) != value)
         {
             return $"{Code}={value} is not written with {Decimals} decimal place(s)";

@@ -127,13 +127,26 @@ public sealed class InheritanceTests
     public void TheNextCatalogueBreedsAnnualsAsThisOneDoes()
     {
         var kinds = Array.ConvertAll(Kinds, TestGenetics.Kind);
+        var otherHeights = 0;
         for (var number = 0; number < 5_000; number++)
         {
             var (one, other) = (kinds[number % 7], kinds[number / 7 % 7]);
             var now = Inheritance.Cross(one, other, Catalogue, number);
             var next = Inheritance.Cross(one, other, TestShrub.Catalogue, number);
-            Assert.Equal(now.CanonicalText.Replace(" C2", " C3"), next.CanonicalText);
+            foreach (var locus in Catalogue.Loci.Where(locus => locus.Code is not ("GF" or "HGT")))
+            {
+                Assert.Equal(now.ValuesAt(IndexOf(locus.Code)), next.ValuesAt(NextIndexOf(locus.Code)));
+            }
+
+            // Its body is the one that annuals always had, and only a change of height is of another size (P2, P3).
+            Assert.All(TestShrub.Catalogue.Loci.Skip(Catalogue.Loci.Count - 1), locus =>
+                Assert.Equal((locus.FromOlderParents, locus.FromOlderParents), next.ValuesAt(NextIndexOf(locus.Code))));
+            otherHeights += now.ValuesAt(IndexOf("HGT")) == next.ValuesAt(NextIndexOf("HGT")) ? 0 : 1;
         }
+
+        Assert.InRange(otherHeights, 1, 100);
+
+        static int NextIndexOf(string code) => TestShrub.Catalogue.Loci.TakeWhile(locus => locus.Code != code).Count();
     }
 
     [Fact]
@@ -148,7 +161,7 @@ public sealed class InheritanceTests
         AssertShare(0.25, seeds.Count(seed => seed.GetAllele("FLD").Symbol == "d"));
         AssertShare(0.25, seeds.Count(seed => seed.GetAllele("LFC").Symbol == "c"));
         AssertShare(0.25, seeds.Count(seed => !seed.AcceptsOwnPollen));
-        Assert.All(seeds, seed => Assert.Equal("s", seed.GetAllele("GF").Symbol));
+        Assert.All(seeds, seed => Assert.Equal(("Hi", 1m, 22m), (seed.GetAllele("KIN").Symbol, seed.GetValue("WOD"), seed.GetValue("CYC"))));
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 {
   "version": 3,
   "format_version": 1,
-  "description": "Gene catalogue version 3: as version 2, with room for plants of several years in MAT and LONG, where a change is a share of the value (ADR 0037). Every bred seed is written under it. Never edit once loaded; copy to a new version instead (ADR 0013).",
+  "description": "Gene catalogue version 3: the plant language, version 1 (ADR 0039, contract/plant-language.md). Every property of a plant has a gene of its own, so there is no growth form any more. MAT, LONG and HGT have room for plants of any size and age, where a change is a share of the value. Every bred seed is written under it. Never edit once loaded; copy to a new version instead (ADR 0013).",
   "tuning": {
     "seed_mutations": {
       "nudge": 0.01,
@@ -14,20 +14,9 @@
     "latent_activation_share_of_sports": 0.02,
     "carnivory_trichome_threshold": 0.8
   },
-  "growth_forms": {
-    "a": {
-      "name": "Annual",
-      "note": "Flowers once. The length of its stages is in the core rules"
-    },
-    "s": {
-      "name": "Shrub",
-      "note": "Flowers again and again and rests in the cold (ADR 0037). The length of its stages is in the core rules"
-    },
-    "t": {
-      "name": "Tree",
-      "note": "Set when the first tree founder is authored (ADR 0010)"
-    }
-  },
+  "retired_loci": [
+    "GF"
+  ],
   "loci": [
     {
       "code": "PACE",
@@ -44,34 +33,7 @@
       },
       "mutation_spread": 0.05,
       "mutation_scale": "log",
-      "note": "Multiplies the global compression factor (ADR 0002). Annual 1.00."
-    },
-    {
-      "code": "GF",
-      "name": "Growth form",
-      "kind": "discrete",
-      "role": "ordinary",
-      "sort_order": 20,
-      "somatic": false,
-      "mutates_in_seeds": false,
-      "alleles": [
-        {
-          "symbol": "a",
-          "name": "Annual",
-          "rank": 10
-        },
-        {
-          "symbol": "s",
-          "name": "Shrub",
-          "rank": 20
-        },
-        {
-          "symbol": "t",
-          "name": "Tree",
-          "rank": 30
-        }
-      ],
-      "note": "ADR 0010"
+      "note": "Multiplies the global compression factor (ADR 0002)."
     },
     {
       "code": "MAT",
@@ -113,12 +75,13 @@
       "sort_order": 50,
       "somatic": false,
       "range": {
-        "min": 20,
-        "max": 150,
+        "min": 2,
+        "max": 4000,
         "decimals": 0
       },
-      "mutation_spread": 6.5,
-      "unit": "cm"
+      "mutation_spread": 0.5,
+      "unit": "cm",
+      "mutation_spread_share": 0.1
     },
     {
       "code": "VIG",
@@ -960,6 +923,705 @@
         }
       ],
       "note": "ADR 0036, Decision 4. With two copies of r a plant bears no pod from its own pollen"
+    },
+    {
+      "code": "THK",
+      "name": "Thickness",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 470,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.020",
+      "range": {
+        "min": 0.005,
+        "max": 0.5,
+        "decimals": 3
+      },
+      "mutation_spread": 0.002,
+      "note": "At the base, as a share of the shoot's length"
+    },
+    {
+      "code": "WOD",
+      "name": "Woodiness",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 480,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.00",
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "0 is green, 1 is bark. Woody plants eat, dry and suffer more slowly and age later"
+    },
+    {
+      "code": "PHY",
+      "name": "Leaf order",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 490,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "O",
+      "alleles": [
+        {
+          "symbol": "O",
+          "name": "Opposite",
+          "rank": 10
+        },
+        {
+          "symbol": "A",
+          "name": "Alternate",
+          "rank": 20
+        },
+        {
+          "symbol": "W",
+          "name": "Whorl",
+          "rank": 30
+        }
+      ],
+      "note": "Leaves and buds at a node: 2, 1 or 3"
+    },
+    {
+      "code": "BRP",
+      "name": "Branching",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 500,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.60",
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "Share of buds that grow into a side shoot"
+    },
+    {
+      "code": "BRA",
+      "name": "Branch angle",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 510,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "40",
+      "range": {
+        "min": 5,
+        "max": 95,
+        "decimals": 0
+      },
+      "mutation_spread": 3,
+      "unit": "degrees",
+      "note": "Between a side shoot and its parent"
+    },
+    {
+      "code": "BLR",
+      "name": "Branch length",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 520,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.40",
+      "range": {
+        "min": 0.2,
+        "max": 0.8,
+        "decimals": 2
+      },
+      "mutation_spread": 0.03,
+      "note": "As a share of its parent's"
+    },
+    {
+      "code": "API",
+      "name": "Leader strength",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 530,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.50",
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "How much shorter side shoots are towards the top"
+    },
+    {
+      "code": "GRV",
+      "name": "Bend",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 540,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.25",
+      "range": {
+        "min": -2,
+        "max": 2,
+        "decimals": 2
+      },
+      "mutation_spread": 0.1,
+      "note": "Above 0 upwards, below 0 hanging"
+    },
+    {
+      "code": "LEN",
+      "name": "Lean",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 550,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "20",
+      "range": {
+        "min": 0,
+        "max": 60,
+        "decimals": 0
+      },
+      "mutation_spread": 3,
+      "unit": "degrees",
+      "note": "How far stems beside the first lean outwards"
+    },
+    {
+      "code": "LFL",
+      "name": "Leaf length",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 560,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "6.0",
+      "range": {
+        "min": 0,
+        "max": 300,
+        "decimals": 1
+      },
+      "mutation_spread": 0.4,
+      "unit": "cm",
+      "note": "0 is no leaves"
+    },
+    {
+      "code": "LFW",
+      "name": "Leaf width",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 570,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.45",
+      "range": {
+        "min": 0.02,
+        "max": 1.2,
+        "decimals": 2
+      },
+      "mutation_spread": 0.03,
+      "note": "As a share of the length"
+    },
+    {
+      "code": "LFN",
+      "name": "Leaflets",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 580,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "1",
+      "range": {
+        "min": 1,
+        "max": 41,
+        "decimals": 0
+      },
+      "mutation_spread": 1,
+      "note": "Along a leaf. 1 is a simple leaf"
+    },
+    {
+      "code": "LOB",
+      "name": "Lobes",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 590,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.00",
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "How deeply a leaf is lobed"
+    },
+    {
+      "code": "LFT",
+      "name": "Leaf thickness",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 600,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.00",
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "0 is thin, 1 a succulent"
+    },
+    {
+      "code": "LFP",
+      "name": "Leaf angle",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 610,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "60",
+      "range": {
+        "min": 0,
+        "max": 120,
+        "decimals": 0
+      },
+      "mutation_spread": 4,
+      "unit": "degrees",
+      "note": "Between a leaf and its shoot"
+    },
+    {
+      "code": "LVS",
+      "name": "Leafy length",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 620,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "1.00",
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "Share of a shoot's nodes, from the tip, that keep their leaves"
+    },
+    {
+      "code": "FLN",
+      "name": "Flowering tips",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 630,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.70",
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "Share of shoots that end in a flower"
+    },
+    {
+      "code": "FLZ",
+      "name": "Flower width",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 640,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "5.0",
+      "range": {
+        "min": 0.2,
+        "max": 40,
+        "decimals": 1
+      },
+      "mutation_spread": 0.3,
+      "unit": "cm",
+      "note": "Of an open flower"
+    },
+    {
+      "code": "PTN",
+      "name": "Petals",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 650,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "5",
+      "range": {
+        "min": 3,
+        "max": 40,
+        "decimals": 0
+      },
+      "mutation_spread": 1,
+      "note": "Of a single flower"
+    },
+    {
+      "code": "LCH",
+      "name": "Leaf colour at the base",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 660,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "99",
+      "range": {
+        "min": 0,
+        "max": 360,
+        "decimals": 0
+      },
+      "mutation_spread": 8,
+      "unit": "degrees",
+      "note": "A hue"
+    },
+    {
+      "code": "LCT",
+      "name": "Leaf colour at the tip",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 670,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "99",
+      "range": {
+        "min": 0,
+        "max": 360,
+        "decimals": 0
+      },
+      "mutation_spread": 8,
+      "unit": "degrees",
+      "note": "A hue"
+    },
+    {
+      "code": "BKC",
+      "name": "Bark colour",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 680,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "27",
+      "range": {
+        "min": 0,
+        "max": 360,
+        "decimals": 0
+      },
+      "mutation_spread": 8,
+      "unit": "degrees",
+      "note": "A hue. The bark is the surface of any shoot"
+    },
+    {
+      "code": "SWL",
+      "name": "Swelling",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 690,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.00",
+      "range": {
+        "min": -1,
+        "max": 2,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "How much a shoot swells"
+    },
+    {
+      "code": "SWP",
+      "name": "Place of the swelling",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 700,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.00",
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "Along the shoot"
+    },
+    {
+      "code": "ORT",
+      "name": "Growth at a tip",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 710,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "f",
+      "alleles": [
+        {
+          "symbol": "f",
+          "name": "Flower",
+          "rank": 10
+        },
+        {
+          "symbol": "n",
+          "name": "None",
+          "rank": 20
+        }
+      ],
+      "note": "What it means for a life has to be settled before a plant gets n"
+    },
+    {
+      "code": "ORN",
+      "name": "Growth at a node",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 720,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "n",
+      "alleles": [
+        {
+          "symbol": "n",
+          "name": "None",
+          "rank": 10
+        }
+      ],
+      "note": "Room for later growths"
+    },
+    {
+      "code": "ORB",
+      "name": "Growth on the bark",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 730,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "n",
+      "alleles": [
+        {
+          "symbol": "n",
+          "name": "None",
+          "rank": 10
+        }
+      ],
+      "note": "Room for later growths"
+    },
+    {
+      "code": "ORU",
+      "name": "Growth under a branch",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 740,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "n",
+      "alleles": [
+        {
+          "symbol": "n",
+          "name": "None",
+          "rank": 10
+        }
+      ],
+      "note": "Room for later growths"
+    },
+    {
+      "code": "ORF",
+      "name": "Growth at the foot",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 750,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "n",
+      "alleles": [
+        {
+          "symbol": "n",
+          "name": "None",
+          "rank": 10
+        }
+      ],
+      "note": "Room for later growths"
+    },
+    {
+      "code": "INT",
+      "name": "Node distance",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 760,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "1.00",
+      "range": {
+        "min": 0.2,
+        "max": 5,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "Against 10 cm"
+    },
+    {
+      "code": "BAS",
+      "name": "Stems",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 770,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "1",
+      "range": {
+        "min": 1,
+        "max": 40,
+        "decimals": 0
+      },
+      "mutation_spread": 1,
+      "note": "From the ground at full growth"
+    },
+    {
+      "code": "CLR",
+      "name": "Clear stem",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 780,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.25",
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.03,
+      "note": "Share of the main stem without side shoots, from the ground"
+    },
+    {
+      "code": "CYC",
+      "name": "Flowerings",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 790,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "1",
+      "range": {
+        "min": 1,
+        "max": 60,
+        "decimals": 0
+      },
+      "mutation_spread": 0.3,
+      "note": "In a life"
+    },
+    {
+      "code": "LFY",
+      "name": "Leafy time",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 800,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.00",
+      "range": {
+        "min": 0,
+        "max": 0.9,
+        "decimals": 2
+      },
+      "mutation_spread": 0.03,
+      "note": "Share of each cycle with leaves only, before it flowers again"
+    },
+    {
+      "code": "NBD",
+      "name": "New buds",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 810,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "1.00",
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "How many new heads follow each pruned one while it flowers (ADR 0040)"
+    },
+    {
+      "code": "RST",
+      "name": "Rest temperature",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 820,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.0",
+      "range": {
+        "min": 0,
+        "max": 12,
+        "decimals": 1
+      },
+      "mutation_spread": 0.4,
+      "unit": "degrees C",
+      "note": "Days below it send the plant to its winter rest. 0 is never"
+    },
+    {
+      "code": "EVG",
+      "name": "Evergreen",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 830,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.00",
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "Share of its leaves that it keeps while it rests"
+    },
+    {
+      "code": "HRD",
+      "name": "Hardiness",
+      "kind": "continuous",
+      "role": "ordinary",
+      "sort_order": 840,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "0.00",
+      "range": {
+        "min": 0,
+        "max": 1,
+        "decimals": 2
+      },
+      "mutation_spread": 0.05,
+      "note": "0 can freeze to death, 1 never does"
+    },
+    {
+      "code": "KIN",
+      "name": "Pollen group",
+      "kind": "discrete",
+      "role": "ordinary",
+      "sort_order": 850,
+      "somatic": false,
+      "mutates_in_seeds": false,
+      "from_older_parents": "Ho",
+      "alleles": [
+        {
+          "symbol": "Ho",
+          "name": "Horanthus",
+          "rank": 10
+        },
+        {
+          "symbol": "Hi",
+          "name": "Hibernanthus",
+          "rank": 20
+        }
+      ],
+      "note": "Only plants of the same one can be crossed"
     }
   ],
   "traits": [

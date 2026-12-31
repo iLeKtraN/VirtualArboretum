@@ -1,6 +1,6 @@
 # 0039. One genetic language for all flora
 
-Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-30 as recommended (1C, 2A, 3A, 4A, 5A, 6A, P1 to P8). No code is written until the front-end team has answered on the formulas (`contract/plant-language.md`) · Amends ADR 0002 (lifespans by growth form), ADR 0010 Decision 2 (the `GF` gene), ADR 0023 and 0024 (what the page is sent) and ADR 0037 (Winterwake's genes, S6)
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-30 as recommended (1C, 2A, 3A, 4A, 5A, 6A, P1 to P8). Both teams agreed on the formulas on 2026-12-31 (`contract/plant-language.md`), and the plant core is built (Order 2, see "As built") · Amends ADR 0002 (lifespans by growth form), ADR 0010 Decision 2 (the `GF` gene), ADR 0023 and 0024 (what the page is sent) and ADR 0037 (Winterwake's genes, S6)
 
 ## Context
 
@@ -132,3 +132,30 @@ The shrub's life in the plant core is reworked: the rules file, `LifePlan`, `Pla
 3. The genes that show in the API, with samples and worked examples in the contract. Then migration 0021, with Colin's go-ahead.
 4. The front end draws from them.
 5. The first tree, as a new founder, to prove that no code is needed for it.
+
+## As built in the plant core (2026-12-31)
+
+`rules/core-rules.v0004.json` has one set of numbers for all plants, and `catalogue/gene-catalogue.v0003.json` is written anew: `GF` is gone and 39 genes are new, each with the value that old genomes are read with. Winterwake is written in them. The older rules files still work, for plants that were planted by them.
+
+**The annuals live exactly as before.** 84 lives of the seven annuals, indoors and outdoors, are the same to the last digit under rules versions 2, 3 and 4, also when a plant is sown under one and lives on under another. A test keeps it so.
+
+**Winterwake measured again** (sown in April; in brackets, before):
+
+| | Greenhouse | Seattle | Oslo | Phoenix | Singapore |
+| --- | --- | --- | --- | --- | --- |
+| First flower, day | 75 (75) | 63 (63) | 73 (73) | 64 (64) | 71 (71) |
+| Times in flower | 22 (23) | 22 (22) | 24 (24 to 25) | 22 (23) | 22 (23) |
+| Lived, years | 4.0 (4.0) | 5.5 (5.5 to 5.9) | 6.5 (6.5 to 6.9) | 4.0 (4.0) | 3.9 (3.9) |
+| Watered | every 6 days | 19 times a year | 10 times a year | every week | every 3 weeks |
+
+It now flowers as often as its gene `CYC` says. In Oslo it gets two more, because cold cuts some flowerings short.
+
+Small rules that came up while building it, all easy to change until migration 0021 is applied:
+
+| | Built (recommended) | Instead |
+| --- | --- | --- |
+| **K1.** How fast flowers fade | As today in a flowering of up to 60 biological days, which covers every annual, and slower in a longer one. Winterwake's flowers fade about twice as fast as before | The same rate for all: Winterwake's would fade within two days. *Or* a gene for it |
+| **K2.** Hardiness `HRD` | Frost can kill up to 0.5. Above that it only weakens, and the less the hardier | Only a plant with exactly 1 is safe, as the table in the language reads at first sight |
+| **K3.** Waking | 3 °C above the temperature at which it falls asleep, for every plant. Winterwake: asleep below 7, awake above 10, as before | A gene of its own |
+| **K4.** Today's colours as hues | Leaves 99°, bark 27°, read off the Journal's drawing. The front end can still name others | |
+| **K5.** What `looks.bush` is sent for | A plant that is at least half woody, has several stems or rests. Until the front end draws from the genes (P4) | |

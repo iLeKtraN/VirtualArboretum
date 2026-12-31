@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Fixed
+- Two gardeners in one place could block each other when frost was coming, and one of the visits then failed (a deadlock). Found by a test that failed now and then; a test now reproduces it.
 - A neglected plant no longer shrinks and loses leaves: it stops growing. Pruned flowers are gone instead of open again, the looks count them in `flowers.pruned`, and new ones grow in their place while the plant flowers. How plants live is unchanged. ADR `docs/adr/0040-growth-stays.md`, migration `0022_growth_stays.sql`, **not applied to the real database yet**; the API won't start without it. Closes G22, G23 and G26. Spec v1.1.8, Architecture v0.38.
 - The seed shelf still said that a seed can be planted only without a living plant.
 - Before something final (cutting a branch, deleting a note, taking a plant out), "Keep it" now has the focus, so that a second Enter can't do harm.
@@ -14,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- The plant language in the plant core (ADR 0039): genes for each property in place of the growth form. `rules/core-rules.v0004.json` (format 4), `gene-catalogue.v0003.json` and `shrub-01.json` written anew before anything loaded them. The annuals live exactly as before; Winterwake nearly so, measured again in the ADR. No migration of its own. Not sent to the page yet. Closes W10, raises G30. Spec v1.1.10, Phase 3 spec v1.3.1, Architecture v0.39.
 - The looks tell of the eight traits that only bred plants can have: iridescent petals, crystal sap, full-moon bloom, turning after the sun, rattling and popping pods, weeping and corkscrew stems. Request 0002 asks the front end to draw them. Flowers that open for the full moon take and give pollen only while they are open. No migration. Closes G24 and G27. Spec v1.1.9, Phase 3 spec v1.2.7.
 - `environment` in `GET /api/garden`, asked for by the front-end team: the server's time, the hexagon, the moon, day or night in the greenhouse and outdoors, and the weather at the gardener's place even when nothing stands outdoors. The API now keeps the weather of a gardener's place at hand too. No migration. Phase 2 spec v1.0.4.
 - Two teams (ADR 0038, accepted 2026-12-30): the front end owns `web/` and all drawing, the back end the rest. New folder `contract/` with what holds for every answer, a list of changes, requests, and real sample answers that a database test and the page's typecheck both check. The first samples showed that `api.ts` lacked `parents.isPollenUnknown`; it has it now. `docs/UI-TRIAL-BRIEF.md` is replaced by `web/docs/WORKING-ON-THE-PAGE.md`. Raises G22 to G24. Architecture v0.37.

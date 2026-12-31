@@ -1,6 +1,6 @@
 # Specification: Phase 3, A Garden
 
-Version 1.3 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
+Version 1.3.1 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
 
 F14 to F18 were changed on 2026-12-31 (ADR 0041) and the program doesn't do it yet: until then pollen goes to a plant or its branch.
 
@@ -192,6 +192,7 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.3.1 | 2026-12-31 | Part 3: Winterwake written in the genes of the plant language (ADR 0039). Which plants can be crossed is a gene, `KIN` |
 | 1.3 | 2026-12-31 | F14 to F18: pollen goes to one flower, and its pod grows there (Colin; ADR 0041). Not built yet |
 | 1.2.7 | 2026-12-31 | F14, F15: flowers that open for the full moon take and give pollen only near it (Colin; B28 in ADR 0036) |
 | 1.2.6 | 2026-12-26 | Part 3 is built. F16: four pods for each flowering, which changes nothing for an annual. F20: pods of a shrub. C9 is met. Small rules N1 to N8 in ADR 0037 |
