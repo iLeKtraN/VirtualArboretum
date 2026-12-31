@@ -146,7 +146,7 @@ How leaves, bark and petals look in detail, movement, light and simpler versions
 
 ## 5. Room for fantasy features (proposed, P6 to P8)
 
-Would be part of version 1, so that later features are new values and not a new structure.
+A **growth** is what a shoot bears besides leaves and flowers, such as a cap, a lantern or a thorn (Colin chose the word, 2026-12-30). This would be part of version 1, so that later features are new values and not a new structure.
 
 | Gene | Meaning | Values | Default |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ Would be part of version 1, so that later features are new values and not a new 
 | `ORT` | What a tip bears | `flower`, `none` | flower |
 | `ORN`, `ORB`, `ORU`, `ORF` | What a node, the bark, the underside of a branch and the foot bear | `none` | none |
 
-With `SWL` 0 a shoot tapers as in section 4. An organ's number, size and colour come with the first organ that needs them.
+With `SWL` 0 a shoot tapers as in section 4. A growth's number, size and colour come with the first growth that needs them.
 
 | Feature | How it would come in |
 | --- | --- |
@@ -169,7 +169,7 @@ With `SWL` 0 a shoot tapers as in section 4. An organ's number, size and colour 
 | Caps, pods, lanterns, orbs, tendrils, hanging strings, bristles, thorns | New words for the five places |
 | A blossom on a trunk | `flower` as a word for the bark |
 
-Most would sleep in a genome and be found, as hidden traits are now, and arrive in `genes` only then. They are looks: an organ does nothing for the plant's life unless a rule says so.
+Most would sleep in a genome and be found, as hidden traits are now, and arrive in `genes` only then. They are looks: a growth does nothing for the plant's life unless a rule says so.
 
 ## 6. Open points for both teams
 
@@ -178,4 +178,4 @@ Most would sleep in a genome and be found, as hidden traits are now, and arrive 
 3. Buds, spent heads and pods are numbered in today's `looks.flowers`. Which shoot bears which has to be settled before a flower can be tapped in the drawing.
 4. SHA-256 in a browser is asynchronous. A small synchronous version of our own is about 40 lines; is that acceptable?
 5. Are the five places and the two colours in section 5 right for the fantasy features you have in mind? Which three would you want first?
-6. What is the most that one plant may cost to draw? With organs, a limit by number of shoots alone isn't enough.
+6. What is the most that one plant may cost to draw? With growths, a limit by number of shoots alone isn't enough.

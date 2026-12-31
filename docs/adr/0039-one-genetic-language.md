@@ -113,7 +113,7 @@ Colin asked on 2026-12-30 whether the plan leaves room for the "Color and surfac
 
 | | Proposed | Instead |
 | --- | --- | --- |
-| **P6.** Places for organs | Version 1 names **five places** that can bear something: the tip of a shoot, a node, along the bark, under a branch, and the foot. Each has a gene for what grows there, which today is only a flower at a tip or nothing. A new organ is then a new word in a list | Flowers at tips only. Every organ later changes the structure and the formulas |
+| **P6.** Places for growths | Version 1 names **five places** that can bear something: the tip of a shoot, a node, along the bark, under a branch, and the foot. Each has a gene for what grows there, which today is only a flower at a tip or nothing. A new growth is then a new word in a list | Flowers at tips only. Every growth later changes the structure and the formulas |
 | **P7.** Colours and outline | Genes for the **colour of leaves and of bark**, which the draft lacked, and for how a shoot's thickness runs from foot to tip, which was a fixed taper | The page picks the colours of leaves and bark. A bottle trunk needs a new formula |
 | **P8.** Rarity | Sleeping traits share one chance, so each new one makes the others rarer. Fifteen more would make today's nearly four times as rare. **Add them in small groups, and settle the chance again with each** | Keep the shared chance and let all grow rarer |
 
