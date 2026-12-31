@@ -67,6 +67,26 @@ public class IndividualityTests
         Assert.Equal(new TestLife().DescribeSeed().LifeDays, packet.LifeDays);
     }
 
+    // SPEC §6.5: every plant of the kind fits in it, and another height gives the same one.
+    [Theory]
+    [InlineData("HGT=130", 110, 150)]
+    [InlineData("HGT=131", 110, 160)]
+    [InlineData("HGT=65", 55, 75)]
+    [InlineData("HGT=64", 50, 75)]
+    public void ThePacketTellsARangeOfHeights(string height, int from, int to)
+    {
+        var packet = new TestLife(TestShrub.AnnualWith(height), rules: RealRules).DescribeSeed();
+        Assert.Equal((new HeightRange(from, to), false), (packet.GrowsToCm, packet.GrowsOnAfterFlowering));
+    }
+
+    [Fact]
+    public void ThePacketOfAPlantThatGrowsOnSaysSo()
+    {
+        var packet = new TestLife(TestTree.Genome, rules: RealRules).DescribeSeed();
+        Assert.Equal((new HeightRange(650, 950), true, 320), (packet.GrowsToCm, packet.GrowsOnAfterFlowering, packet.Looks.HeightCm));
+        Assert.Equal(packet.GrowsToCm, new TestLife(TestTree.With("HGT=790"), rules: RealRules).DescribeSeed().GrowsToCm);
+    }
+
     [Fact]
     public void ALargeSpreadIsRefused() =>
         Assert.Throws<FormatException>(() => CoreRules.Parse(RulesJson.Replace("\"spread\": 0.05", "\"spread\": 0.4", StringComparison.Ordinal)));

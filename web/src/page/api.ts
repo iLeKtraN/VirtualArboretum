@@ -254,12 +254,19 @@ export interface Place {
   seasonStarts: string | null;
 }
 
+/** In centimetres. */
+export interface HeightRange {
+  from: number;
+  to: number;
+}
+
 /** A seed on the shelf, now or later in the year. Dates are such as "2027-06-01". */
 export interface Seed {
   code: string;
   name: string;
   latinName: string;
-  packet: { looks: Looks; lifeDays: number };
+  /** `growsToCm` is how tall such plants can get, in rounded steps. Some flower long before that: `growsOnAfterFlowering`. */
+  packet: { looks: Looks; lifeDays: number; growsToCm: HeightRange; growsOnAfterFlowering: boolean };
   /** Null for one that is always there. */
   season: 'spring' | 'summer' | 'autumn' | 'winter' | null;
   isOnShelf: boolean;
@@ -356,7 +363,10 @@ export interface Guess {
 
 /** What the seed packet said, or null for a bred seed, and how the gardener's last few plants did, newest first. */
 export interface GuessHelp {
+  /** At its first flower. Tell `growsToCm` instead. */
   heightCm: number | null;
+  /** Always sent. Optional here only until the page tells it (request 0012). Null for a bred seed. */
+  growsToCm?: HeightRange | null;
   lifeDays: number | null;
   earlier: { name: string | null; plantedAt: string; diedAt: string; firstFlowerAt: string | null; greatestHeightCm: number }[];
 }

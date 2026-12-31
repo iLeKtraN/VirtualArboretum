@@ -13,6 +13,7 @@ public sealed class PlantLife
 {
     private readonly DateTimeOffset _plantedAt;
     private readonly int _lifeRulesVersion;
+    private readonly double _spread;
     private readonly PlantStart _start;
     private readonly Func<PlantLife> _typical;
 
@@ -40,6 +41,7 @@ public sealed class PlantLife
         _plantedAt = plantedAt;
         _lifeRulesVersion = lifeRules.Version;
         _start = start;
+        _spread = lifeRules.Individuality.Spread;
         Catalogue = genome.Catalogue;
         Phenotype = Phenotype.Express(genome);
         Rules = rules;
@@ -269,10 +271,10 @@ public sealed class PlantLife
     public SeedPacket DescribeSeed(IEnvironment environment)
     {
         ArgumentNullException.ThrowIfNull(environment);
-        return _typical().DescribeItself(environment);
+        return _typical().DescribeItself(environment, _spread);
     }
 
-    private SeedPacket DescribeItself(IEnvironment environment)
+    private SeedPacket DescribeItself(IEnvironment environment, double spread)
     {
         // Start is healthy, with no branch and nothing discovered, which is all the packet may show.
         var inBloom = Start() with { Stage = LifeStage.Flowering, BiologicalAgeSeconds = Portrait.FullBloom };
@@ -280,7 +282,8 @@ public sealed class PlantLife
 
         var growthSteps = Enumerable.Range(0, 24).Count(hour => environment.Sample(_plantedAt.AddHours(hour)).GrowthPermitted);
         var lifeDays = (double)Plan.EndOf(LifeStage.Senescent) / (GrowthSecondsPerStep * growthSteps);
-        return new SeedPacket(looks, Math.Round(lifeDays, 1));
+        return new SeedPacket(
+            looks, Math.Round(lifeDays, 1), HeightRange.Of(Phenotype.GetValue("HGT"), (decimal)spread), GrowsOnAfterFlowering: looks.HeightCm < Math.Round(FullHeightCm, 1));
     }
 
     /// <summary>Whether the moon is near enough to full for flowers that wait for it.</summary>

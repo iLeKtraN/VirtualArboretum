@@ -163,9 +163,36 @@ public sealed record GlowLooks(double Hue, double Strength, bool IsPulsing);
 public sealed record MimicryLooks(MimicryPattern Pattern, double Fidelity);
 
 /// <summary>What a seed says about itself before it is planted (SPEC §6.5): only what shows on an ordinary plant.</summary>
-/// <param name="Looks">The plant well kept and in full flower, as tall as it gets.</param>
+/// <param name="Looks">The plant well kept and in its first full flower.</param>
 /// <param name="LifeDays">About how many days it lives if well kept.</param>
-public sealed record SeedPacket(PlantLooks Looks, double LifeDays);
+/// <param name="GrowsToCm">How tall such plants can get.</param>
+/// <param name="GrowsOnAfterFlowering">Whether it flowers well before it is as tall as that.</param>
+public sealed record SeedPacket(PlantLooks Looks, double LifeDays, HeightRange GrowsToCm, bool GrowsOnAfterFlowering);
+
+/// <summary>
+/// The full heights that well-kept plants of one kind can have, in centimetres. It is rounded outward to simple steps, so
+/// that it doesn't tell the exact value of the gene (SPEC §6.5).
+/// </summary>
+/// <param name="From">The least.</param>
+/// <param name="To">The greatest.</param>
+public sealed record HeightRange(int From, int To)
+{
+    /// <param name="height">What the genes say.</param>
+    /// <param name="spread">The standard deviation between plants. None is further off than three times this (ADR 0025).</param>
+    internal static HeightRange Of(decimal height, decimal spread)
+    {
+        // The largest of 1, 2, 5, 10, 20, 50 ... that is no more than a tenth of the height.
+        var step = 1;
+        foreach (var next in new[] { 2, 5, 10, 20, 50, 100, 200, 500 })
+        {
+            step = next * 10 <= height ? next : step;
+        }
+
+        return new HeightRange(
+            (int)Math.Floor(height * (1 - (3 * spread)) / step) * step,
+            (int)Math.Ceiling(height * (1 + (3 * spread)) / step) * step);
+    }
+}
 
 /// <summary>The shape of a leaf.</summary>
 public enum LeafForm

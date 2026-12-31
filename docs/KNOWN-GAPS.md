@@ -13,7 +13,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): version 1 is agreed, and the plant core and the API have it (2026-12-31). Open: the first tree, and the front end's drawing (request 0005) | Trees, new drawing | ADR 0039, `contract/plant-language.md` |
 | G30 | A hue is a circle, but a plant of two parents gets the plain mean of both: 350° and 10°, both red, would give 180°, a green. Harmless while every plant has the same hues. Settle it with the first plant of another leaf or bark colour. Until then founders keep their hues within half a circle of their relatives' (ADR 0043, 12A, accepted) | Leaf and bark colours | `contract/plant-language.md`, section 5; ADR 0043 |
 | G31 | Every plant has its full height and all its nodes at its first full bloom. One with a single stem, such as the first tree, then looks the same for the rest of its life. A gene for growth in height after the first flower would need code in the plant core and a catalogue version; new nodes too would change two sentences of the shared language, not its formulas | Nothing | ADR 0043, 13 B2 (accepted; the plant core can do it, and the first tree will be the first to use it) |
-| G32 | A seed packet shows a plant as it is at its first flower. For the first tree that is 3.2 m, and nothing on it says that it grows to 8 m. A field for the full height would tell the gardener before planting. Colin suggests a range, so that no exact value shows (2026-12-31): the height it can reach, rounded outward to simple steps, for every seed. Not decided | Nothing | Colin, asked 2026-12-31 |
 
 ## Open: World layer (Phases 2–5, deferred)
 
@@ -60,6 +59,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | # | Gap | Resolved in | Date |
 | --- | --- | --- | --- |
 | G28 | A tap acts on one flower: how pruning, insects and the number of pods go with it. Built (migration 0023) | ADR 0041 | 2026-12-31 |
+| G32 | How tall a seed packet says a plant gets: a range, rounded outward, for every seed, and whether it grows on after its first flower | SPEC §6.5 | 2026-12-31 |
 | G27 | Flowers that open for the full moon only take and give pollen only while they are open | ADR 0036, B28 | 2026-12-31 |
 | G24 | Eight looks that bred plants can have were found but not sent to the page. They are sent now; the front end draws them | `contract/requests/0002-eight-new-looks.md`, SPEC §6.3 | 2026-12-31 |
 | G26 | Deadheading brings new buds, as a default for every plant. How many becomes the gene `NBD` with the genetic language (G25) | ADR 0040 | 2026-12-31 |

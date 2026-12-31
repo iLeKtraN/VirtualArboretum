@@ -47,7 +47,12 @@ export const shelf = [
         "branch": null,
         "bush": null
       },
-      "lifeDays": 26.7
+      "lifeDays": 26.7,
+      "growsToCm": {
+        "from": 55,
+        "to": 75
+      },
+      "growsOnAfterFlowering": false
     },
     "season": null,
     "isOnShelf": true,
@@ -101,7 +106,12 @@ export const shelf = [
         "branch": null,
         "bush": null
       },
-      "lifeDays": 24.4
+      "lifeDays": 24.4,
+      "growsToCm": {
+        "from": 28,
+        "to": 42
+      },
+      "growsOnAfterFlowering": false
     },
     "season": null,
     "isOnShelf": true,
@@ -155,7 +165,12 @@ export const shelf = [
         "branch": null,
         "bush": null
       },
-      "lifeDays": 32.4
+      "lifeDays": 32.4,
+      "growsToCm": {
+        "from": 100,
+        "to": 150
+      },
+      "growsOnAfterFlowering": false
     },
     "season": null,
     "isOnShelf": true,
@@ -209,7 +224,12 @@ export const shelf = [
         "branch": null,
         "bush": null
       },
-      "lifeDays": 18.9
+      "lifeDays": 18.9,
+      "growsToCm": {
+        "from": 22,
+        "to": 30
+      },
+      "growsOnAfterFlowering": false
     },
     "season": "spring",
     "isOnShelf": true,
@@ -263,7 +283,12 @@ export const shelf = [
         "branch": null,
         "bush": null
       },
-      "lifeDays": 33.8
+      "lifeDays": 33.8,
+      "growsToCm": {
+        "from": 75,
+        "to": 105
+      },
+      "growsOnAfterFlowering": false
     },
     "season": "summer",
     "isOnShelf": false,
@@ -317,7 +342,12 @@ export const shelf = [
         "branch": null,
         "bush": null
       },
-      "lifeDays": 28.4
+      "lifeDays": 28.4,
+      "growsToCm": {
+        "from": 55,
+        "to": 85
+      },
+      "growsOnAfterFlowering": false
     },
     "season": "autumn",
     "isOnShelf": false,
@@ -371,7 +401,12 @@ export const shelf = [
         "branch": null,
         "bush": null
       },
-      "lifeDays": 33.3
+      "lifeDays": 33.3,
+      "growsToCm": {
+        "from": 20,
+        "to": 28
+      },
+      "growsOnAfterFlowering": false
     },
     "season": "winter",
     "isOnShelf": false,
@@ -430,7 +465,12 @@ export const shelf = [
           "isAsleep": false
         }
       },
-      "lifeDays": 1463.9
+      "lifeDays": 1463.9,
+      "growsToCm": {
+        "from": 110,
+        "to": 150
+      },
+      "growsOnAfterFlowering": false
     },
     "season": null,
     "isOnShelf": true,
@@ -492,7 +532,12 @@ export const shelf = [
           "isAsleep": false
         }
       },
-      "lifeDays": 3533.3
+      "lifeDays": 3533.3,
+      "growsToCm": {
+        "from": 650,
+        "to": 950
+      },
+      "growsOnAfterFlowering": true
     },
     "season": null,
     "isOnShelf": true,
