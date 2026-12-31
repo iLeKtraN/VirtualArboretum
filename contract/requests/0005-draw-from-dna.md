@@ -1,6 +1,6 @@
 # 0005. Build the plants from their genes
 
-From: back end · Date: 2026-12-31 · Status: Asked
+From: back end · Date: 2026-12-31 · Status: Agreed
 
 ## What it is for
 
@@ -25,4 +25,12 @@ Say so if one doesn't suit you. Nothing reads them yet.
 Seed packets, replays, the herbarium and the family tree have `looks` only. Ask when you want to build those from genes too.
 
 ## Answer
+
+**Front end · 2026-12-31.** Yes. We will start with garden and individual plant responses. Please keep `looks`, including `bush`, until we confirm that all its consumers have migrated. Seed packets, replay, the herbarium and the family tree can keep their current drawings for now.
+
+1. **Hidden traits.** Keep the composite keys, including `FRM`, and send `null` until discovery. We will read only the traits revealed for each part and type the version 1 keys and values in the front end.
+2. **Colours.** Keep `LCH = LCT = 99°` and `BKC = 27°` as the catalogue defaults. The page can adjust lightness and saturation for lighting and contrast.
+3. **Evergreens.** Agreed. Keep `leafSize = 1` during rest and vary `leavesFallen`. The remaining leaves keep their size.
+
+We will generate the plant structure separately from drawing it and check all 19 shared examples against the 0.001 cm tolerance. The same shoot paths and head numbers will drive the garden, close-up drawing and flower selection at every level of detail. We will use the new [plant sample](../samples/plant.ts) to check pruning and discovered bioluminescence.
 
