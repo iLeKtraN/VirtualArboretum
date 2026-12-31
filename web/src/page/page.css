@@ -421,6 +421,13 @@ details p {
   grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
 }
 
+.flower-pages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+}
+
+.flower-pages,
 .nearby p {
   grid-column: 1 / -1;
 }

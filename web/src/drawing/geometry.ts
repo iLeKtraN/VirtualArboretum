@@ -40,9 +40,14 @@ const perpendicular = (v: Point, t: Point) =>
 const rotate = (a: Point, b: Point, angle: number) =>
   add(scale(a, Math.cos(angle)), scale(b, Math.sin(angle)));
 
+const pathParts = (path: string) => path.split(/[/.]/).map(Number);
+
 export function pathOrder(a: string, b: string): number {
-  const left = a.split(/[/.]/).map(Number);
-  const right = b.split(/[/.]/).map(Number);
+  return compareParts(pathParts(a), pathParts(b));
+}
+
+function compareParts(left: number[], right: number[]): number {
+  // Stem number first within a depth, then numeric node and place pairs.
   if (left.length !== right.length) return left.length - right.length;
   const first = left.findIndex((value, i) => value !== right[i]);
   return first < 0 ? 0 : left[first]! - right[first]!;
@@ -144,8 +149,10 @@ export function generate(id: string, dna: Growth, flowers: Flowers) {
       state.nodes * grown, 0, flowering && b <= (state.floweringStems ?? 0), false);
   }
 
-  shoots.sort((a, b) => pathOrder(a.path, b.path));
-  tips.sort(pathOrder);
+  // Parse each path once. Tips share their numeric sort keys with shoots.
+  const parts = new Map(shoots.map(s => [s.path, pathParts(s.path)]));
+  shoots.sort((a, b) => compareParts(parts.get(a.path)!, parts.get(b.path)!));
+  tips.sort((a, b) => compareParts(parts.get(a)!, parts.get(b)!));
   const heads: Site[] = [], cuts: Site[] = [], branchHeads: Site[] = [];
   if (flowering) {
     const count = tips.length || 1;

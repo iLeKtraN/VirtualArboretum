@@ -3,6 +3,9 @@ import { inFlower, late, sown } from '../../../contract/samples/garden';
 import { twoFlowerings } from '../../../contract/samples/replay-pods';
 import { outgrowing, underTheCeiling } from '../../../contract/samples/tree';
 import { discovered } from '../../../contract/samples/plant';
+import { Canopy } from './canopy';
+import { Palette } from './organs';
+import { describe } from './describe';
 import { liveLooks, replayMoments } from '../page/liveLooks';
 import { drawPlace } from './garden';
 import { generate } from './geometry';
@@ -89,6 +92,30 @@ test('Goldenbough previews retain each age and the same mutated branch', () => {
     expect(dna.branch?.genes?.GRV).toBe(-0.6);
     expect(restingPlant(id, dna, looks.flowers).branchHeads.map(h => h.path)).toEqual(['1/6.0', '1/6.0']);
   }
+});
+
+test.each([2, 8, 9, 41])('a close compound leaf has %i leaflets, including a terminal only for odd counts', LFN => {
+  const canopy = new Canopy({ ...outgrowing.dna.genes, LFN }, false);
+  canopy.add({ x: 0, y: 0, angle: 0 }, 70, 0, .7);
+  const d = canopy.paint(new Palette(0), 0, 0, true).match(/class="foliage" d="([^"]+)"/)?.[1];
+  // Two quadratic sides per blade. The tip of the terminal blade is at 70 px.
+  expect(d?.match(/Q/g)).toHaveLength(2 * LFN);
+  expect(d?.includes(' 700 0Q')).toBe(LFN % 2 === 1);
+});
+
+test('compound foliage keeps its branch and refreshes with light, pose, flower state and detail', () => {
+  const { id, looks } = largeSpecimens.find(s => s.looks.heightCm === 800)!;
+  const dna = looks.dna!;
+  const close = drawPlant(looks, id);
+  expect(describe(looks)).toContain('nine leaflets');
+  expect(close).toContain('sport-foliage');
+  expect(drawPlant(structuredClone(looks), id)).toBe(close);
+  expect(drawPlant(looks, id, 1)).not.toBe(close);
+  expect(drawPlant({ ...looks, dna: { ...dna, state: { ...dna.state, droop: .15 } } }, id)).not.toBe(close);
+  expect(drawPlant({ ...looks, flowers: { ...looks.flowers, opened: 0 } }, id)).not.toBe(close);
+  const tile = drawPlantAlone(looks, id, 0, false, true);
+  expect(tile).not.toBe(drawPlantAlone(looks, id, 0, false));
+  expect(drawPlant(looks, id)).toBe(close);
 });
 
 test('an emerging stem below the first node tolerance has no invalid projection', () => {

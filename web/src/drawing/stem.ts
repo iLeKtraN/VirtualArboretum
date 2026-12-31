@@ -299,7 +299,7 @@ export class StemDrawing {
       + (this.looks.plant.sapHue === null ? '' : place(8, 0, 0, this.crystals())) + '</g>', ' class="cut-stalk"');
   }
 
-  protected drawHead(head: Head, at: StemPoint, part: Part, scale: number, petals?: number): string {
+  protected drawHead(head: Head, at: StemPoint, part: Part, scale: number, petals?: number, small = false): string {
     if (head.cut) {
       return this.cutStalk(at, at.angle, scale);
     }
@@ -324,6 +324,15 @@ export class StemDrawing {
       return place(at.x, at.y, upright, bud(palette, part, 13 * scale, browning), ` class="head moon-closed"${identity}`);
     }
     const radius = 27 * scale * (0.4 + 0.6 * head.open) * (1 - 0.3 * wilt) * (1 - head.pod);
+    if (small && petals === 5 && part.petalForm === 'single' && !part.iridescence && !part.mimicry) {
+      // At garden scale individual veins and anthers are subpixel. Keep the
+      // five lobes, a lit rim and a contrasting centre in one local frame.
+      const colour = palette.petal(part.flowerColour, wilt);
+      const rim = palette.lit(mix(colour, rgb('#fff8cd'), .52));
+      return `<g class="head${wilt > .5 ? ' spent' : ''}"${identity} transform="translate(${n(at.x)} ${n(at.y)}) rotate(${n(upright * .6 + head.turn)}) scale(${n(radius / 10)})">`
+        + `<path d="M-3 -4C-6 -12 6 -12 3 -4C11 -8 13 2 5 2C11 8 2 12 0 5C-2 12 -11 8 -5 2C-13 2 -11 -8 -3 -4Z" fill="${palette.lit(colour)}" stroke="${palette.ink(wilt)}" stroke-width=".8"/>`
+        + `<circle r="3.2" fill="${palette.lit(mix(colour, rgb('#732b0d'), .66))}" stroke="${rim}" stroke-width="1.6"/></g>`;
+    }
     return place(at.x, at.y, upright * 0.6 + head.turn, `<g transform="scale(1 .84)">${flower(palette, part, radius, wilt, petals)}</g>`, ` class="head${wilt > 0.5 ? ' spent' : ''}"${identity}`);
   }
 

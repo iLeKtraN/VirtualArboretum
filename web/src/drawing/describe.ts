@@ -37,12 +37,15 @@ function describePlant(looks: Looks): string {
   const buds = Math.max(0, Math.floor(flowers.buds) - Math.floor(flowers.opened));
   const pairs = Math.max(0, Math.ceil(looks.leafPairs) - Math.round(looks.fallenLeafPairs));
   const isBushy = looks.bush !== null && looks.bush.stems > 1;
-  const kind = isBushy ? 'A shrub' : 'A plant';
+  const leaflets = looks.dna?.genes.LFN ?? 1;
+  const tree = looks.bush?.stems === 1 && looks.dna?.genes.WOD === 1;
+  const kind = isBushy ? 'A shrub' : tree ? 'A tree' : 'A plant';
 
   const parts = [
     looks.heightCm < 1 ? `${kind} less than 1 cm tall` : `${kind} about ${Math.round(looks.heightCm)} cm tall`,
     ...(isBushy ? [count(Math.ceil(looks.bush!.stems), 'woody stem'), foliage(looks, looks.bush!)]
       : looks.bush?.isAsleep ? ['bare, with winter buds']
+      : leaflets > 1 && hasLeaves(looks) ? ['compound leaves with ' + count(leaflets, 'leaflet') + ' each']
       : [looks.leafPairs === 0 ? 'two seed leaves' : count(pairs, 'pair of leaves', 'pairs of leaves')]),
   ];
   const add = (value: number, one: string, many?: string) => value > 0 && parts.push(count(value, one, many));

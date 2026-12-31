@@ -26,31 +26,24 @@ export class FlowerPicker {
     this.list.addEventListener('change', () => this.choose(this.options.get(this.list.value)));
     picture.element.addEventListener('click', event => {
       if (event.cancelBubble) return; // Dry pods handle their own taps.
-      const heads = this.heads().filter(head => withinReach(head.getBoundingClientRect(), event.clientX, event.clientY));
+      const heads = this.heads().flatMap(head => {
+        const rect = head.getBoundingClientRect();
+        if (!withinReach(rect, event.clientX, event.clientY)) return [];
+        const distance = Math.hypot(event.clientX - rect.x - rect.width / 2, event.clientY - rect.y - rect.height / 2);
+        return [{ head, distance }];
+      }).sort((a, b) => a.distance - b.distance);
       if (!heads.length) return;
       event.stopPropagation();
       // A new head may have appeared partway through a growth animation.
-      if (heads.some(head => !this.options.has(keyOf(flowerOf(head))))) this.sync();
-      const matches = heads.map(head => this.options.get(keyOf(flowerOf(head)))!);
+      if (heads.some(({ head }) => !this.options.has(keyOf(flowerOf(head))))) this.sync();
+      const matches = heads.map(({ head }) => this.options.get(keyOf(flowerOf(head)))!);
       if (matches.length === 1) {
         this.choose(matches[0]);
       } else {
         this.choose(undefined);
         this.link.hidden = true;
-        this.nearby.hidden = false;
-        this.nearby.replaceChildren(make('p', {}, 'Which nearby flower?'), ...matches.map(f =>
-          make('button', {
-            type: 'button',
-            onfocus: () => this.highlight(f),
-            onmouseenter: () => this.highlight(f),
-            onblur: () => this.highlight(),
-            onmouseleave: () => this.highlight(),
-            onclick: () => {
-              this.choose(f);
-              this.list.focus({ preventScroll: true });
-            },
-          }, this.description(f))));
-        this.nearby.querySelector('button')?.focus({ preventScroll: true });
+        this.showNearby(matches, 0);
+        return;
       }
       this.element.scrollIntoView({ block: 'nearest' });
     });
@@ -58,6 +51,37 @@ export class FlowerPicker {
       if (settled) this.sync();
       else this.highlight();
     };
+  }
+
+  // Keep the nearest candidates in reach without discarding any overlap.
+  private showNearby(matches: Target[], first: number): void {
+    const limit = 4;
+    const next = Math.min(matches.length, first + limit);
+    const title = matches.length <= limit ? 'Which nearby flower?'
+      : `Nearest flowers · ${first + 1}–${next} of ${matches.length}`;
+    const choices = matches.slice(first, next).map(f => make('button', {
+      type: 'button',
+      onfocus: () => this.highlight(f),
+      onmouseenter: () => this.highlight(f),
+      onblur: () => this.highlight(),
+      onmouseleave: () => this.highlight(),
+      onclick: () => {
+        this.choose(f);
+        this.list.focus({ preventScroll: true });
+      },
+    }, this.description(f)));
+    this.nearby.hidden = false;
+    this.nearby.replaceChildren(make('p', {}, title), ...choices);
+    if (matches.length > limit) {
+      const step = (label: string, index: number) => make('button', {
+        type: 'button', disabled: index < 0 || index >= matches.length,
+        onclick: () => this.showNearby(matches, index),
+      }, label);
+      this.nearby.append(make('div', { class: 'flower-pages' },
+        step('Previous', first - limit), step('Next', next)));
+    }
+    choices[0]?.focus({ preventScroll: true });
+    this.nearby.scrollIntoView({ block: 'nearest' });
   }
 
   show(plant: Plant, looks = plant.looks): void {

@@ -1,4 +1,4 @@
-# Front-end state at FE.4a review
+# Front-end state at FE.4b review
 
 Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING-ON-THE-PAGE.md)
 
@@ -29,13 +29,21 @@ Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING
 
 313 tests across 12 files, both TypeScript checks and production build passed. Edge checks with intercepted responses covered mobile touch, keyboard, reduced motion, a successful retry, a branch conflict, an empty recipient list, stale links, animated refresh and flowering reset. See [manual checks](WORKING-ON-THE-PAGE.md#fe4--one-flower-at-a-time). Colin accepted FE.4 at `54461ec` after testing the Netlify demo (`frontend/fe4-mobile-demo`, `dfd4ed8`) on a phone. Overlap choices and the simulated insect conflict worked. The demo used local data. Live pollen submission remains unverified.
 
-## FE.4a Goldenbough
+## FE.4a Goldenbough accepted
 
 Main at `f2d3af9` includes #71, #70 and #72. [0008](../../contract/requests/0008-grow-on.md) and [0009](../../contract/requests/0009-greenhouse-height.md) are delivered. All 330 tests, both TypeScript checks and production build passed. All 22 examples match, using 0.001 cm where coordinates are supplied. The new ages have structural expectations only. Both branch heads stay on `1/6.0`.
 
 [Review procedure](WORKING-ON-THE-PAGE.md#goldenbough-review). Recommend holding shelf release. The renderer shows simple blades for nine-leaflet foliage. The crown hides the trunk and auto-fit masks growth. The two greenhouse samples fit the proposed clearance at rest. The 180 cm tile has 0.3 CSS px right margin on the test phone viewport. The live picker selected flower 12 and each structural branch flower 1 with fixture data. At 360 px the busiest tested head centres yielded 6, 10, 13 and 17 choices. The last menu exceeds the viewport. No physical phone, live pollen submission or spatial transplant tested.
 
 Headless Edge 159 on this host. Median fresh / cached SVG redraws including layout in ms were 2.5 / 1.8, 7.7 / 6.7, 8.5 / 6.2, 20.5 / 12.9 and 46.4 / 22.2 in ascending height. The mixed row cost 78.2 / 34.6 ms and four mature trees 137.3 / 64.2 ms. The mature pose change completed 37.6 redraws per second. Preserve existing identities when simplifying distant foliage or shortening the overlap menu.
+
+## FE.4b Goldenbough ready for review
+
+[Compound leaves](../src/drawing/canopy.ts) follow LFN, including even counts. A distant silhouette replaces small blades. [Projection](../src/drawing/dnaDrawing.ts) separates the mutated branch, reduces occlusion, scales the tree with height and reuses the last SVG per cached compound plant. Generation rules and flower identities are unchanged. The [picker](../src/page/flowerPicker.ts) sorts all 44 px hits by distance and shows four at a time with Previous and Next. Keep the native list and eligibility checks.
+
+335 tests, both TypeScript checks and the production build passed. All 22 reference examples passed at 0.001 cm where coordinates are supplied. The five static views fit at 360 × 740 and 1366 × 900. The phone-sized test reached all 14 choices in the mature cluster. Its menu took 294 CSS px vertically. The dense selection path and the final keyboard choice matched the intended pollen target.
+
+Three Edge 159 runs pooled per [review procedure](WORKING-ON-THE-PAGE.md#goldenbough-review). Median fresh / cached ms by height were 1.3 / 0.6, 4.1 / 2.1, 6.2 / 2.7, 14.8 / 6.0 and 34.0 / 6.2. Mixed row 51.2 / 9.1 and four mature 103.3 / 17.2. Mature motion delivered 56.8–62.2 callbacks/s. Full row rebuilds still exceed a frame. Verify on a physical phone before shelf release. No spatial layout changes.
 
 ## Contract review
 
