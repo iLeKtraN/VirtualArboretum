@@ -1,6 +1,7 @@
+import { shelf } from '../../../contract/samples/seeds';
 import { describe, expect, test } from 'vitest';
 import { newRequestId, type HistoryLine, type Meter, type PastPlant, type Place, type Plant } from './api';
-import { describeCall, describeCareForAll, describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeOrigin, describeSeason, describeNeed, describePast, describeShelfTime, describeSize, describeStage, describeWeather, describeWinter, describeSapling, partOfDay } from './words';
+import { describeCall, describeCareForAll, describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeOrigin, describeSeason, describeNeed, describePast, describeShelfTime, describeSize, describeStage, describeWeather, describeWinter, describeSeed, describeSapling, formatDateAndYear, partOfDay } from './words';
 
 // A Thursday, in the time zone of whoever runs the tests.
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute);
@@ -212,8 +213,20 @@ test('a life of years is told in years', () => {
   expect(describeSize(past, 120, now)).toMatch(/^It lived 5 years and 1?\d days and reached 120 cm\.$/);
 });
 
-test('a sapling is there in spring', () => {
+test.each(['2027-03-01', '2027-09-01'])('sapling availability uses the date %s without assuming a season', comesOn => {
+  const date = new Date(comesOn + 'T00:00:00');
+  const words = describeSapling({ sapling: { comesOn, leavesAfter: null } }, now);
+  expect(words).toBe(`A sapling is available from ${formatDateAndYear(date)}.`);
+});
+
+test('saplings have a head start that varies by plant', () => {
   expect(describeSapling({ sapling: null }, now)).toBe('');
-  expect(describeSapling({ sapling: { comesOn: '2027-03-01', leavesAfter: null } }, now)).toMatch(/^There is a sapling in spring, from .*2027\.$/);
-  expect(describeSapling({ sapling: { comesOn: null, leavesAfter: '2026-12-31' } }, now)).toMatch(/^Until .*31.* there is a sapling too\./);
+  const words = describeSapling({ sapling: { comesOn: null, leavesAfter: '2026-12-31' } }, now);
+  expect(words).toMatch(/^Until .*31.* there is a sapling too\. It has its first leaves and is some weeks ahead of a seed\.$/);
+});
+
+test.each(shelf)('the packet for $name distinguishes woody plants from annuals', seed => {
+  const words = describeSeed(seed);
+  expect(words.includes('A woody plant that flowers again and again.')).toBe(seed.packet.looks.bush !== null);
+  expect(words).not.toMatch(/shrub/i);
 });

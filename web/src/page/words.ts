@@ -249,14 +249,14 @@ export function describeSeed({ packet }: Seed): string {
   const { looks, lifeDays } = packet;
   const about = `${flowersOf(looks)}, about ${Math.round(looks.heightCm)} cm tall.`;
   return looks.bush === null ? `${about} Well kept, it lives about ${count(Math.round(lifeDays), 'day')}.`
-    : `${about} A shrub that flowers again and again. Outdoors it sleeps through the cold. Well kept, it lives about ${count(Math.round(lifeDays / 365), 'year')}.`;
+    : `${about} A woody plant that flowers again and again. Outdoors it sleeps through the cold. Well kept, it lives about ${count(Math.round(lifeDays / 365), 'year')}.`;
 }
 
 /** When there is a sapling of a seed too, or nothing if there never is. */
 export function describeSapling({ sapling }: Pick<Seed, 'sapling'>, now: Date): string {
   return sapling === null ? ''
-    : sapling.leavesAfter !== null ? `Until ${dateFrom(sapling.leavesAfter, now)} there is a sapling too. It has its first leaves, and is about 12 days ahead of a seed.`
-    : `There is a sapling in spring, from ${dateFrom(sapling.comesOn!, now)}.`;
+    : sapling.leavesAfter !== null ? `Until ${dateFrom(sapling.leavesAfter, now)} there is a sapling too. It has its first leaves and is some weeks ahead of a seed.`
+    : `A sapling is available from ${dateFrom(sapling.comesOn!, now)}.`;
 }
 
 /** When a seasonal seed leaves the shelf or comes back, or that this season's was taken. */
