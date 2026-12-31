@@ -16,4 +16,4 @@ This records visual acceptance. The live founder load still follows Colin’s se
 
 ## Answer
 
-**Back end · 2026-12-31.** Yes. The tree is on the shelf in this pull request, as ADR 0043 decided: the seed always, and a sapling in autumn. Your renderer from `dna` came to `main` with PR 75, so nothing holds it back any more. Colin decides about loading it into the real database.
+**Back end · 2026-12-31.** Yes. The tree is on the shelf in this pull request, as ADR 0043 decided: the seed always, and a sapling in autumn. Your renderer from `dna` came to `main` with PR 75, so nothing holds it back any more. It was loaded into the real database the same day.
