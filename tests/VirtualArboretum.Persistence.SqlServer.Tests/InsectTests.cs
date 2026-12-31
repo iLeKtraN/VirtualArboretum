@@ -112,6 +112,69 @@ public class InsectTests(TestDatabase database)
         Assert.Equal(PollinationWay.ByItself, Assert.Single((await Garden.ListPodsAsync(gardener, plants[2], Token))[plants[2]]).Way);
     }
 
+    // B28: flowers that open for the full moon only take and give pollen while they are open, by insects and by hand.
+    [Fact]
+    public async Task MoonFlowersArePollinatedOnlyWhileTheyAreOpen()
+    {
+        var rules = TestDatabase.GardenRules.Insects with { VisitsPerHour = 0.06, OwnPollenShare = 0 };
+        _world = new PlantWorld([TestGenetics.Catalogue, TestGenetics.BreedingCatalogue, TestShrub.Catalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment(), new GardenRules(rules));
+        _clock.Now = new DateTimeOffset(2027, 5, 8, 8, 20, 0, TimeSpan.Zero); // the moon is full on May 21, and they flower from about May 22
+        await database.AddFounderAsync("moon", TestGenetics.FounderWith("MNB=M"));
+
+        // The same two gardens, but for the moon flowers.
+        var (moon, ordinary) = (await GardenOfAsync("moon"), await GardenOfAsync("annual-01"));
+        var (asked, refused, given) = (false, false, false);
+        for (var step = 0; step < 150 && (await Store.CatchUpAsync(moon.Plants[0], Token))!.Plant.Stage <= LifeStage.Flowering; step++)
+        {
+            foreach (var (gardener, plants) in new[] { moon, ordinary })
+            {
+                await Store.CareForAllAsync(gardener, CareAction.Water, Guid.NewGuid(), Token);
+                await Store.CareForAllAsync(gardener, CareAction.Feed, Guid.NewGuid(), Token);
+            }
+
+            var visit = (await Store.CatchUpAsync(moon.Plants[0], Token))!;
+            if (visit.Seen.Stage == LifeStage.Flowering && !visit.HasOpenFlower)
+            {
+                asked = true;
+                Assert.Equal(PollinationOutcome.NoOpenFlower, await ByHandAsync(moon.Plants[0], moon.Plants[1]));
+                if ((await Store.CatchUpAsync(moon.Plants[2], Token))!.HasOpenFlower)
+                {
+                    refused = true;
+                    Assert.Equal(PollinationOutcome.NoPollen, await ByHandAsync(moon.Plants[2], moon.Plants[1]));
+                }
+            }
+            else if (visit.HasOpenFlower && !given)
+            {
+                given = true;
+                Assert.Equal(PollinationOutcome.Pollinated, await ByHandAsync(moon.Plants[0], moon.Plants[1]));
+            }
+
+            _clock.Now += TimeSpan.FromHours(8);
+        }
+
+        Assert.Equal((true, true, true), (asked, refused, given));
+        var closed = (await Store.ReplayAsync(moon.Plants[0], Token))!.Moments
+            .Where(moment => moment is { Stage: LifeStage.Flowering, Looks.Plant.MoonBloom.IsOpen: false }).Select(moment => moment.At).ToHashSet();
+        Assert.NotEmpty(closed);
+        Assert.DoesNotContain(await VisitsAsync(moon), closed.Contains);
+        Assert.Contains(await VisitsAsync(ordinary), closed.Contains);
+
+        async Task<(long Gardener, List<Guid> Plants)> GardenOfAsync(string founder)
+        {
+            var gardener = await AddGardenerAsync();
+            List<Guid> plants = [await PlantAsync(gardener, founder), await PlantAsync(gardener, founder), await PlantAsync(gardener, "annual-01", Spot.Greenhouse)];
+            await database.RowsAsync("UPDATE dbo.garden SET random_seed = 3 OUTPUT inserted.gardener_id WHERE gardener_id = @gardener;", ("@gardener", gardener));
+            return (gardener, plants);
+        }
+
+        Task<PollinationOutcome> ByHandAsync(Guid to, Guid from) => Store.PollinateAsync(moon.Gardener, new FlowerChoice(to), new FlowerChoice(from), Guid.NewGuid(), Token);
+
+        async Task<List<DateTimeOffset>> VisitsAsync((long Gardener, List<Guid> Plants) garden) => [.. (await database.RowsAsync("""
+            SELECT DATEADD(HOUR, -1, o.pollinated_at) FROM dbo.pollination AS o JOIN dbo.plant AS p ON p.plant_id = o.plant_id
+            WHERE p.gardener_id = @gardener AND o.way_code = 'by_insects';
+            """, ("@gardener", garden.Gardener))).Select(row => (DateTimeOffset)row[0])];
+    }
+
     // F24: only the gardener names a cross, and only once they know of it.
     [Fact]
     public async Task ACrossByInsectsWaitsToBeIdentified()

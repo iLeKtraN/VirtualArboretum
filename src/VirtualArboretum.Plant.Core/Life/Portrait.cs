@@ -222,7 +222,7 @@ internal sealed class Portrait(PlantLife life)
             ThornLength = Has("THN") ? Value("THNL") : null,
             FrostPattern = Has("FRS") ? Value("FRSD") : null,
             Iridescence = Has("IRI") ? Value("IRII") : null,
-            MoonBloom = Has("MNB") ? new MoonBloomLooks(isFullMoon && isAwake && plant.Stage == LifeStage.Flowering) : null,
+            MoonBloom = Has("MNB") ? new MoonBloomLooks(isFullMoon && plant.IsAlive && plant.Stage == LifeStage.Flowering) : null,
             SapHue = Has("XSP") ? Value("XSPH") : null,
             FollowsSun = Has("SUN") && isAwake,
             PodSound = Has("PODR") ? PodSound.Rattling : Has("PODX") ? PodSound.Popping : null,

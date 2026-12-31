@@ -1,6 +1,6 @@
 # 0036. Pollen, insects and seeds
 
-Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1A, 2A, 3B, 4B with the gene of C1, B1 to B9; then 5a A, 5b A, 5c D and B10 to B15; then B16 to B20; then 6a A, 6b A with a count, 6c A, 6d A, 6e A, 6f C and B21 to B27)
+Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1A, 2A, 3B, 4B with the gene of C1, B1 to B9; then 5a A, 5b A, 5c D and B10 to B15; then B16 to B20; then 6a A, 6b A with a count, 6c A, 6d A, 6e A, 6f C and B21 to B27; B28 on 2026-12-31)
 
 The Phase 3 spec (`docs/spec/phase-3.md`, F14 to F29) says what breeding does. This asks how it is worked out and kept, and two things the spec left open: how busy the insects are, and how often a plant pollinates itself. Decisions 1 to 3 weren't built when this was written. How a seed gets its genes is built (the last section), because the spec had settled it.
 
@@ -152,6 +152,7 @@ Small rules:
 - **B25.** A variety's name can be changed at any time, can't be empty and is used only once by a gardener. *Instead:* fixed once given.
 - **B26.** An insects' cross has to be identified before its line can be named, and an unknown parent stays unknown in the family tree, seen from either plant. *Instead:* let the family tree tell it, which would give away what identifying is for.
 - **B27.** Finding frost patterns needs no new version of the plants' rules: no seed of the seven kinds shows the trait, so no life so far changes. *Instead:* a new version, which asks for G21 first.
+- **B28.** Flowers that open for the full moon only (`MNB`) take and give pollen only while they are open, by hand and by insects. Until a full moon has shown the trait they are like any others, because nothing may give a hidden trait away. A plant that has no pod when its flowers end still uses its own pollen (F16). *Instead:* pollen at any time in flower. (Colin, 2026-12-31)
 
 ## Tables (migration 0020)
 

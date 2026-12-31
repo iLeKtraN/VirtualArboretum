@@ -27,6 +27,7 @@ For example, a weeping plant with shimmering petals:
 
 - **Must:** `stemHabit`, `iridescence` and `moonBloom`, which change how the plant looks most.
 - **Nice:** the other three. Rattling and popping need a movement or a sound, and it is yours to choose which. Nothing should sound without a tap.
+- While `moonBloom.isOpen` is `false`, `openFlowers` is `false` too, though the plant is in flower: nobody can pollinate it then. A line that says it waits for the full moon would help.
 - In words too (SPEC §6.7), like the other traits.
 - What a hue of 0 or 1 means for `sapHue` is yours to choose. Write it into `looks.ts`.
 
