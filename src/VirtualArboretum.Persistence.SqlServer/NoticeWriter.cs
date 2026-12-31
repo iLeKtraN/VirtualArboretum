@@ -136,8 +136,10 @@ internal static class NoticeWriter
     public static async Task<List<long>> TellFrostAsync(
         Work work, long gardenerId, long plantId, string? plantName, DateTimeOffset frostAt, PlantWorld world, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        // The plant is locked, so nobody else is writing about it. Notices of others that are being written don't matter here, and
+        // waiting for one could be a deadlock: its writer may be waiting for the weather that this visit has settled.
         await using (var select = work.Command(
-            "SELECT TOP (1) 1 FROM dbo.notice WHERE plant_id = @plant_id AND kind_code = @kind AND occurred_at > @since;"))
+            "SELECT TOP (1) 1 FROM dbo.notice WITH (READPAST) WHERE plant_id = @plant_id AND kind_code = @kind AND occurred_at > @since;"))
         {
             select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
             select.Parameters.Add("@kind", SqlDbType.VarChar, 32).Value = NoticeText.FrostComing;
