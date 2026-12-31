@@ -15,4 +15,3 @@ Please proceed with the Goldenbough shelf release under ADR 0043. No further app
 This records visual acceptance. The live founder load still follows Colin’s separate database go-ahead under ADR 0043.
 
 ## Answer
-
