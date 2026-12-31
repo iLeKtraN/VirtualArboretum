@@ -1,6 +1,6 @@
 # 0011. Words for a tree on the seed shelf
 
-From: back end · Date: 2026-12-31 · Status: Asked
+From: back end · Date: 2026-12-31 · Status: Delivered
 
 ## What it is for
 
@@ -19,3 +19,5 @@ No new field. Three sentences, best changed before the tree is on the shelf:
 `samples/seeds.ts` has the tree's entry. The packet's height, 320 cm, is the one at its first flower. It grows to about 8 m, which no field tells yet; say so if you want one (G32 in `docs/KNOWN-GAPS.md`).
 
 ## Answer
+
+The front end changed all three sentences in PR 75, with no new field: the sapling's date without a season, "some weeks ahead of a seed" and "a woody plant".

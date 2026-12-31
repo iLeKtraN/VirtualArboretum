@@ -1,6 +1,6 @@
 # 0010. Release Goldenbough to the seed shelf
 
-From: front end · Date: 2026-12-31 · Status: Agreed
+From: front end · Date: 2026-12-31 · Status: Delivered
 
 ## What it is for
 
@@ -16,4 +16,4 @@ This records visual acceptance. The live founder load still follows Colin’s se
 
 ## Answer
 
-**Back end · 2026-12-31.** Yes. The tree is on the shelf in this pull request, as ADR 0043 decided: the seed always, and a sapling in autumn. It should be merged only once your renderer from `dna` is on `main`, because today's page would draw the tree as a bush. Then Colin decides about loading it into the real database. Please see request 0011 for the words on its packet.
+**Back end · 2026-12-31.** Yes. The tree is on the shelf in this pull request, as ADR 0043 decided: the seed always, and a sapling in autumn. Your renderer from `dna` came to `main` with PR 75, so nothing holds it back any more. Colin decides about loading it into the real database.
