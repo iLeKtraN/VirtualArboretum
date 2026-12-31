@@ -230,7 +230,7 @@ public sealed class GardenStore
             SELECT {PlantKind.ColumnsOf("other")}, p.public_id, o_pod.public_id, o_pod.pod_number, o_pod.branch_key, other.public_id, other.name, o_pod.pollen_branch_key,
                    o_pod.way_code, o_pod.pollinated_at,
                    (SELECT STRING_AGG(b.seed_number, ',') WITHIN GROUP (ORDER BY b.seed_number) FROM dbo.bred_seed AS b WHERE b.pollination_id = o_pod.pollination_id),
-                   o_pod.flowering, {PlantKind.ColumnsOf("o")}
+                   o_pod.flowering, {PlantKind.ColumnsOf("o")}, o_pod.head_number
             FROM dbo.pollination AS o_pod
             JOIN dbo.plant AS p ON p.plant_id = o_pod.plant_id
             JOIN dbo.plant AS other ON other.plant_id = o_pod.pollen_plant_id
@@ -242,12 +242,13 @@ public sealed class GardenStore
             reader =>
             {
                 var (plant, pollen, seeds) = (reader.GetGuid(10), reader.GetGuid(14), PlantKind.Read(reader, 21));
+                var headAt = reader.FieldCount - 1;
                 var isHidden = seeds.HidesPollenOf(pollen, plant);
                 return (Plant: plant, Pod: new PlantPod(
                     reader.GetGuid(11),
                     reader.GetInt16(20),
                     reader.IsDBNull(12) ? null : reader.GetByte(12),
-                    !reader.IsDBNull(13),
+                    new PodSite(!reader.IsDBNull(13), reader.IsDBNull(headAt) ? null : reader.GetInt16(headAt)),
                     isHidden ? null : new PlantLabel(pollen, Work.TextOrNull(reader, 15) ?? PlantKind.Read(reader, 0).Name),
                     !isHidden && !reader.IsDBNull(16),
                     Pods.WayOf(reader.GetString(17)),
@@ -390,7 +391,7 @@ public sealed record PlantSummary(
 /// <param name="Id">Names it outside the database.</param>
 /// <param name="Flowering">In which of the plant's flowerings, from 1.</param>
 /// <param name="Number">Which of that flowering's pods it became, from 1, or null if it became none.</param>
-/// <param name="IsOnBranch">Whether the pod is on the mutated branch.</param>
+/// <param name="Site">On which flower the pod grows.</param>
 /// <param name="Pollen">The plant the pollen came from, which can be the same one. Null while an insects' cross isn't identified.</param>
 /// <param name="IsPollenFromBranch">Whether it came from that plant's mutated branch.</param>
 /// <param name="Way">How it got there.</param>
@@ -398,7 +399,7 @@ public sealed record PlantSummary(
 /// <param name="Kept">The numbers of the seeds that were kept.</param>
 /// <param name="Seeds">What kind of plant its seeds are.</param>
 public sealed record PlantPod(
-    Guid Id, int Flowering, int? Number, bool IsOnBranch, PlantLabel? Pollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt, IReadOnlyList<int> Kept,
+    Guid Id, int Flowering, int? Number, PodSite Site, PlantLabel? Pollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt, IReadOnlyList<int> Kept,
     PlantKind Seeds);
 
 /// <summary>Where a bred seed comes from (F21). All of it was known to the gardener before the seed was.</summary>

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-31 · Phase 1 (One plant) running, Phase 2 (seasons, weather, place) built, Phase 3 (a garden): parts 1 to 3 of 4 built, part 3 not in use until migrations 0021 and 0022 are applied
+Last updated: 2026-12-31 · Phase 1 (One plant) running, Phase 2 (seasons, weather, place) built, Phase 3 (a garden): parts 1 to 3 of 4 built, part 3 not in use until migrations 0021 to 0023 are applied
 
 This is the living status file and the project's ground truth. It outranks anything a chat or agent assumes. Update it at the end of every working session. **(Assumption)** It fills the role the original handoff called `PROJECT-STATUS.md`; rename it if Colin prefers that name.
 
@@ -37,8 +37,8 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. The front-end team answered on the formulas of ADR 0039 (request 0003), and the draft has the outcome. Both teams agreed on version 1 (`contract/plant-language.md`, request 0004). ADR 0041 (a tap acts on one flower, migration 0023) is accepted and is built after the plant core. Then the plant core is next (ADR 0039, Order 2). The front end also has requests 0001 (numbers of flower heads) and 0002 (eight new looks). G22 to G24 are done. The environment block in `GET /api/garden` is built. Left for a second step, for the look only: clouds, wind, humidity and visibility from Open-Meteo, and the place's time zone (a small migration).
-2. **Migrations 0021 and 0022 wait** (0022 only adds three columns, ADR 0040). 0021 waits until Winterwake is written in the new language. Then, with Colin's own go-ahead ("apply 0021"): backup, scratch copies, dry run, apply. It loads catalogue version 3 and `shrub-01` too. An API built from `main` since PR 50 **won't start without it**, so don't rebuild before. Afterwards rebuild the page and restart the API.
+1. The plant language is version 1 and agreed (`contract/plant-language.md`), and the plant core and the API have it (ADR 0039, `dna`). Single flowers are built (ADR 0041). **The front end** has requests 0001, 0002, 0005 (draw from the genes) and 0006 (let a flower be tapped). Next in the back end: the second step of the environment block, for the look only: clouds, wind, humidity and visibility from Open-Meteo, and the place's time zone (a small migration). Then the first tree, as a new founder.
+2. **Migrations 0021, 0022 and 0023 wait** for Colin's own go-ahead, one for all three (0022 only adds three columns, ADR 0040; 0023 one column and an index, ADR 0041). Winterwake is written in the new language, so nothing else holds them back. Then: backup, scratch copies, dry run, apply. It loads catalogue version 3 and `shrub-01` too. An API built from `main` since PR 50 **won't start without it**, so don't rebuild before. Afterwards rebuild the page and restart the API.
    Then Phase 3, part 4 (soil, shade, self-sown seedlings), starting with its ADR.
 3. Notices to devices on Colin's PC: store the three `Push` settings (`DEPLOYMENT.md`). The API and page run there since 2026-12-24.
    **The first real plant is alive** (planted 2026-12-24, sprouted 2026-12-25). `core-rules.v0001.json` and `Plants:TimeZone` must not change any more: new rules go in a new version file.
@@ -197,3 +197,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-31 | Claude | PR 56 merged. The front end said yes to the five rules (requests 0001, 0002 and 0004) and found two mistakes in the trial. Both mended, and the plant language is version 1 in `contract/`. No program code, nothing done on the PC |
 | 2026-12-31 | Claude | PR 59 merged. Built the plant language into the plant core (ADR 0039, Order 2): rules version 4, catalogue 3 and Winterwake written anew. All seven annuals live as before, to the last digit. Found and mended a deadlock between two gardeners in one place when frost is coming. Colin had the fading of flowers and waking from winter made genes too (`FDE`, `WKE`). Next: send the genes that show, then ask for migrations 0021 and 0022. Nothing done on the PC |
 | 2026-12-31 | Claude | PR 60 merged. The API sends each garden plant's genes that show and its state (`dna`, ADR 0039, Order 3), and the 19 shared examples are a test. Request 0005 asks the front end to draw from it. Next: single flowers (ADR 0041, migration 0023), then ask for migrations 0021 to 0023 together. Nothing done on the PC |
+| 2026-12-31 | Claude | PR 61 merged. Built single flowers (ADR 0041) with migration 0023, not applied: pollen goes to one flower, a cut leaves those with a pod, insects choose a flower. Request 0006 asks the front end to let a flower be tapped. Next: Colin's go-ahead for migrations 0021 to 0023. Nothing done on the PC |

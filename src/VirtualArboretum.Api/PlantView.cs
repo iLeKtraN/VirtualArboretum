@@ -129,7 +129,7 @@ internal sealed record PlantView
             Rest = visit.Spot.IsResting ? new RestView(visit.Spot.SproutsFrom) : null,
             Looks = ShownLooks.Of(summary, visit.Looks, visit.Dna.HasBudded),
             Dna = summary.Kind.Generation == 0 || visit.Dna.HasBudded ? visit.Dna : visit.Dna.WithoutFlowers(),
-            OpenFlowers = new OpenFlowersView(visit.HasOpenFlower, visit.HasOpenFlowerOnBranch),
+            OpenFlowers = OpenFlowersView.Create(visit, [.. pollinations.Where(item => item.Number is not null && item.Flowering == visit.Flowering).Select(item => item.Site)]),
             Flowering = visit.Flowering,
             Pods = [.. pollinations.Where(item => item.Number is not null)
                 .Select(pod => PodView.Create(pod, summary.PublicId, visit.HasRipePods(pod.Flowering)))],
@@ -200,13 +200,26 @@ internal static class ShownLooks
 /// <summary>Which flowers of a plant are open.</summary>
 /// <param name="Plant">Its own.</param>
 /// <param name="Branch">Those on its mutated branch.</param>
-internal sealed record OpenFlowersView(bool Plant, bool Branch);
+/// <param name="ForPollen">Those that can get pollen now, one by one (ADR 0041). None once it bears four pods from this flowering.</param>
+internal sealed record OpenFlowersView(bool Plant, bool Branch, IReadOnlyList<FlowerView> ForPollen)
+{
+    public static OpenFlowersView Create(PlantVisit visit, IReadOnlyList<PodSite> pods) => new(
+        visit.HasOpenFlower,
+        visit.HasOpenFlowerOnBranch,
+        pods.Count >= PlantStore.MostPods ? [] : [.. new[] { false, true }.SelectMany(onBranch => visit.FlowersForPollen(onBranch, pods).Select(head => new FlowerView(onBranch, head)))]);
+}
+
+/// <summary>One flower.</summary>
+/// <param name="IsOnBranch">Whether it is on the mutated branch.</param>
+/// <param name="Number">Its number in the flowering, from 0, counted apart for the branch (contract/plant-language.md).</param>
+internal sealed record FlowerView(bool IsOnBranch, int Number);
 
 /// <summary>A pod on a plant (ADR 0036, B5). What its seeds will become isn't told, not even that something is hidden.</summary>
 /// <param name="Id">Names it.</param>
 /// <param name="Flowering">In which of the plant's flowerings the pollen came, from 1.</param>
 /// <param name="IsRipe">Whether it can be opened.</param>
 /// <param name="IsOnBranch">Whether it is on the mutated branch.</param>
+/// <param name="Flower">The flower that it grows on, or null for a pod from before that was kept.</param>
 /// <param name="Pollen">The plant the pollen came from. Null while the cross that insects made isn't identified.</param>
 /// <param name="IsOwnPollen">Whether that is the same plant.</param>
 /// <param name="IsPollenFromBranch">Whether it came from a mutated branch.</param>
@@ -215,11 +228,11 @@ internal sealed record OpenFlowersView(bool Plant, bool Branch);
 /// <param name="Kept">Which of its three seeds were kept, from 1.</param>
 /// <param name="SeedsAre">What cross or variety its seeds are called, or null if they are simply of a kind from the shelf.</param>
 internal sealed record PodView(
-    Guid Id, int Flowering, bool IsRipe, bool IsOnBranch, PlantLabel? Pollen, bool IsOwnPollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt,
+    Guid Id, int Flowering, bool IsRipe, bool IsOnBranch, FlowerView? Flower, PlantLabel? Pollen, bool IsOwnPollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt,
     IReadOnlyList<int> Kept, string? SeedsAre)
 {
     public static PodView Create(PlantPod pod, Guid plant, bool isRipe) =>
-        new(pod.Id, pod.Flowering, isRipe, pod.IsOnBranch, pod.Pollen, pod.Pollen?.Id == plant, pod.IsPollenFromBranch, pod.Way, pod.PollinatedAt, pod.Kept,
+        new(pod.Id, pod.Flowering, isRipe, pod.Site.IsOnBranch, pod.Site.Head is { } head ? new FlowerView(pod.Site.IsOnBranch, head) : null, pod.Pollen, pod.Pollen?.Id == plant, pod.IsPollenFromBranch, pod.Way, pod.PollinatedAt, pod.Kept,
             pod.Seeds is { Cross: null, Variety: null } ? null : pod.Seeds.Name);
 }
 

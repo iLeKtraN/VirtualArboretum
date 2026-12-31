@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using Microsoft.Data.SqlClient;
@@ -288,6 +289,11 @@ public sealed partial class PlantStore
         Guid publicId, CareAction action, Guid requestId, bool onlyIfRoom, CancellationToken cancellationToken)
     {
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        if (action == CareAction.PruneSpentFlowers)
+        {
+            await SettleForCutAsync(work, publicId, cancellationToken);
+        }
+
         if (await LockAsync(work, publicId, cancellationToken) is not { Place: not null } stored)
         {
             return null;
@@ -307,7 +313,8 @@ public sealed partial class PlantStore
         {
             await InsertCareAsync(work, stored, action, now, requestId, cancellationToken);
             await NoticeWriter.CancelCareAsync(work, stored.PlantId, isMove: false, cancellationToken);
-            visit = Look(stored, visit.Plant, [.. visit.PendingCare, new CareEvent(now, action)], visit.NewEvents, now);
+            var given = (await ReadCareAsync(work, stored.PlantId, now, cancellationToken))[^1]; // with the pods that a cut leaves
+            visit = Look(stored, visit.Plant, [.. visit.PendingCare, given], visit.NewEvents, now);
         }
 
         // New care changes what happens next, even when the plant hasn't moved on.
@@ -319,6 +326,33 @@ public sealed partial class PlantStore
         await CommitAsync(work, cancellationToken);
         await SettleGardenAsync(stored.GardenerId, cancellationToken);
         return new CareResult(outcome, visit);
+    }
+
+    // A cut leaves the flowers with a pod, so all pods of the hours before have to be there first: those that insects made, and the one that the
+    // plant made by itself (ADR 0041).
+    private async Task SettleForCutAsync(Work work, Guid publicId, CancellationToken cancellationToken)
+    {
+        await using var select = work.Command("SELECT gardener_id FROM dbo.plant WHERE public_id = @public_id;");
+        select.Parameters.Add("@public_id", SqlDbType.UniqueIdentifier).Value = publicId;
+        if (await select.ExecuteScalarAsync(cancellationToken) is not long gardenerId)
+        {
+            return;
+        }
+
+        var garden = await LockGardenAsync(work, gardenerId, cancellationToken);
+        if (await LockAsync(work, publicId, cancellationToken) is not { Place: not null } stored)
+        {
+            return;
+        }
+
+        var now = NoEarlierThanSaved(Now(), stored);
+        var visit = await LiveAsync(work, stored, now, cancellationToken);
+        if (visit.Plant.AsOf != stored.Checkpoint.AsOf)
+        {
+            await SaveCheckpointAsync(work, stored, visit, cancellationToken);
+        }
+
+        await SettleGardenAsync(work, gardenerId, garden, now, cancellationToken);
     }
 
     // Up to the line where water starts to overflow, and as much food as one feed gives without becoming too much.
@@ -609,10 +643,14 @@ public sealed partial class PlantStore
     private static async Task<List<CareEvent>> ReadCareAsync(Work work, long plantId, DateTimeOffset from, CancellationToken cancellationToken)
     {
         await using var select = work.Command("""
-            SELECT occurred_at, action, CAST(parameters AS nvarchar(max))
-            FROM dbo.care_event WITH (FORCESEEK)
-            WHERE plant_id = @plant_id AND occurred_at >= @from
-            ORDER BY occurred_at, care_event_id;
+            SELECT c.occurred_at, c.action, CAST(c.parameters AS nvarchar(max)), IIF(c.action = 'prune', (
+                -- The pod that it makes by itself comes when the hour is over in which its flowers end.
+                SELECT STRING_AGG(CONCAT(o.flowering, ':', o.head_number), ',') FROM dbo.pollination AS o WITH (FORCESEEK)
+                WHERE o.plant_id = c.plant_id AND o.pod_number IS NOT NULL AND o.head_number IS NOT NULL AND o.branch_key IS NULL
+                    AND o.pollinated_at <= c.occurred_at AND (o.way_code <> 'by_itself' OR o.pollinated_at < DATETRUNC(HOUR, c.occurred_at))), NULL)
+            FROM dbo.care_event AS c WITH (FORCESEEK)
+            WHERE c.plant_id = @plant_id AND c.occurred_at >= @from
+            ORDER BY c.occurred_at, c.care_event_id;
             """);
         select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
         Work.AddTime(select, "@from", from);
@@ -622,7 +660,11 @@ public sealed partial class PlantStore
         while (await reader.ReadAsync(cancellationToken))
         {
             var parameters = await reader.IsDBNullAsync(2, cancellationToken) ? null : reader.GetString(2);
-            care.Add(new CareEvent(reader.GetDateTimeOffset(0), CareCodes.Read(reader.GetString(1), parameters)));
+            var pods = Work.TextOrNull(reader, 3)?.Split(',').Select(pod => pod.Split(':').Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToArray());
+            care.Add(new CareEvent(reader.GetDateTimeOffset(0), CareCodes.Read(reader.GetString(1), parameters))
+            {
+                Pods = pods is null ? [] : [.. pods.Select(pod => new PodHead(pod[0], pod[1]))],
+            });
         }
 
         return care;

@@ -84,14 +84,15 @@ public sealed partial class PlantStore
             var stays = await Surroundings.ReadStaysAsync(work, plant.PlantId, cancellationToken);
             if (stays.Any(stay => stay.Zone is not null))
             {
-                var (branchHours, closedHours) = plant.HasSport || plant.Phenotype.HasTrait("MNB") ? await FindHoursAsync(work, plant, cancellationToken) : ([], []);
-                plants.Add(plant with
+                var known = plant with { Stays = stays, Pods = await ReadPodsAsync(work, plant, cancellationToken) };
+                if (plant.HasSport || plant.Phenotype.HasTrait("MNB"))
                 {
-                    Stays = stays,
-                    BranchHours = branchHours,
-                    ClosedHours = closedHours,
-                    Pods = await CountPodsAsync(work, plant, cancellationToken),
-                });
+                    // When the branch had an open flower depends on how fast it grew, and when flowers waited for the full moon on when that was found.
+                    var life = await known.ReadLifeAsync(ReadLifeAsync);
+                    known = known with { BranchHours = HoursWhen(life, PlantVisit.HasOpenBranch), ClosedHours = HoursWhen(life, looks => PlantVisit.IsWaitingForMoon(looks.Plant)) };
+                }
+
+                plants.Add(known);
             }
         }
 
@@ -102,7 +103,8 @@ public sealed partial class PlantStore
             foreach (var plant in open)
             {
                 var flowering = plant.FloweringAt(hour);
-                if (plant.Pods.GetValueOrDefault(flowering) >= Pods.Most)
+                var pods = plant.Pods[flowering];
+                if (pods.Count >= Pods.Most)
                 {
                     continue;
                 }
@@ -122,7 +124,24 @@ public sealed partial class PlantStore
                 }
 
                 var giver = open.Single(other => other.Number == visit.From.Number);
-                var (to, pollen) = (new Flower(plant.PlantId, KeyOf(visit.IsToBranch)), new Flower(giver.PlantId, KeyOf(visit.IsFromBranch)));
+                // The flowers at the end of the hour, so that none is chosen that was cut in it. Living the plant again is slow, so only a plant that is
+                // visited does. That locks it too, before anyone can wait for its new pod.
+                var looks = (await plant.ReadLifeAsync(ReadLifeAsync))[hour + StepGrid.Step];
+                var isToBranch = visit.IsToBranch;
+                var heads = FlowersFor(isToBranch);
+                if (heads.Count == 0)
+                {
+                    isToBranch = !isToBranch;
+                    heads = FlowersFor(isToBranch);
+                }
+
+                if (heads.Count == 0)
+                {
+                    continue; // all that are open bear a pod
+                }
+
+                var to = new Flower(plant.PlantId, KeyOf(isToBranch), insects.ChooseFlower(hour, plant.Number, heads));
+                var pollen = new Flower(giver.PlantId, KeyOf(visit.IsFromBranch));
                 if (giver == plant && !await AcceptsOwnPollenAsync(work, to, cancellationToken))
                 {
                     continue;
@@ -130,26 +149,35 @@ public sealed partial class PlantStore
 
                 // Dated at the end of the hour, so that pollen put on by hand in the same hour came first, as it does here.
                 var at = hour + StepGrid.Step;
-                var number = plant.Pods[flowering] = plant.Pods.GetValueOrDefault(flowering) + 1;
-                await Pods.AddAsync(work, to, flowering, pollen, PollinationWay.ByInsects, at, number, insects.PodSeed(hour, plant.Number), requestId: null, cancellationToken);
+                pods.Add(new PodSite(isToBranch, to.Head));
+                await Pods.AddAsync(work, to, flowering, pollen, PollinationWay.ByInsects, at, pods.Count, insects.PodSeed(hour, plant.Number), requestId: null, cancellationToken);
+
+                IReadOnlyList<int> FlowersFor(bool onBranch)
+                {
+                    var (open, withPod) = (plant.At(hour), PodSite.HeadsOf(pods, onBranch));
+                    return onBranch
+                        ? open.HasOpenBranch ? FlowerHeads.ForPollenOnBranch(looks, withPod) : []
+                        : open.HasOpenFlower ? FlowerHeads.ForPollen(looks.Flowers, withPod) : [];
+                }
             }
         }
 
         static string? KeyOf(bool isBranch) => isBranch ? SportBranch.OnlyKey : null;
+
+        static HashSet<DateTimeOffset> HoursWhen(Dictionary<DateTimeOffset, PlantLooks> life, Func<PlantLooks, bool> isSo) => [.. life.Where(hour => isSo(hour.Value)).Select(hour => hour.Key)];
+
+        Task<Dictionary<DateTimeOffset, PlantLooks>> ReadLifeAsync(Guid plant) => this.ReadLifeAsync(work, plant, cancellationToken);
     }
 
-    // When the branch of a plant had an open flower, and when the plant's own flowers waited for the full moon. The first depends on how fast
-    // it grew and the second on when that was found, which only living the plant again can tell.
-    private async Task<(HashSet<DateTimeOffset> Branch, HashSet<DateTimeOffset> Closed)> FindHoursAsync(Work work, FloweringPlant plant, CancellationToken cancellationToken)
+    // How a plant looked at the start of every hour so far, which only living it again can tell.
+    private async Task<Dictionary<DateTimeOffset, PlantLooks>> ReadLifeAsync(Work work, Guid plant, CancellationToken cancellationToken)
     {
-        var stored = (await LockAsync(work, plant.PublicId, cancellationToken))!;
-        var care = await ReadCareAsync(work, plant.PlantId, DateTimeOffset.MinValue, cancellationToken);
+        var stored = (await LockAsync(work, plant, cancellationToken))!;
+        var care = await ReadCareAsync(work, stored.PlantId, DateTimeOffset.MinValue, cancellationToken);
         var surroundings = await Surroundings.LoadAsync(
-            work, _world, plant.PlantId, from: stored.Life.Start().AsOf, to: stored.Checkpoint.AsOf, rests: stored.Life.Rest is not null, cancellationToken);
+            work, _world, stored.PlantId, from: stored.Life.Start().AsOf, to: stored.Checkpoint.AsOf, rests: stored.Life.Rest is not null, cancellationToken);
         var (moments, _) = stored.Life.Replay(stored.Checkpoint.AsOf, care, surroundings.Environment);
-        return (HoursWhen(PlantVisit.HasOpenBranch), HoursWhen(looks => PlantVisit.IsWaitingForMoon(looks.Plant)));
-
-        HashSet<DateTimeOffset> HoursWhen(Func<PlantLooks, bool> isSo) => [.. moments.Where(moment => isSo(moment.Looks)).Select(moment => moment.At)];
+        return moments.ToDictionary(moment => moment.At, moment => moment.Looks);
     }
 
     // The plants of a garden that were in flower at some time after an hour, wherever they stood and even if they are gone now.
@@ -189,12 +217,12 @@ public sealed partial class PlantStore
         return plants;
     }
 
-    private static async Task<Dictionary<int, int>> CountPodsAsync(Work work, FloweringPlant plant, CancellationToken cancellationToken)
+    private static async Task<Dictionary<int, List<PodSite>>> ReadPodsAsync(Work work, FloweringPlant plant, CancellationToken cancellationToken)
     {
-        var pods = new Dictionary<int, int>();
+        var pods = new Dictionary<int, List<PodSite>>();
         for (var flowering = 1; flowering <= plant.Flowerings.Count; flowering++)
         {
-            pods.Add(flowering, await Pods.CountAsync(work, plant.PlantId, flowering, cancellationToken));
+            pods.Add(flowering, await Pods.ReadSitesAsync(work, plant.PlantId, flowering, cancellationToken));
         }
 
         return pods;
@@ -233,26 +261,36 @@ public sealed partial class PlantStore
     // come in the last hours of its flowers.
     private async Task MakeOwnPodsAsync(Work work, long gardenerId, Insects insects, CancellationToken cancellationToken)
     {
-        var plants = new List<(long PlantId, int Number)>();
-        await using (var select = work.Command($"SELECT p.plant_id, p.number FROM ({NumberedPlants}) AS p WHERE {NeedsOwnPod} ORDER BY p.number;"))
+        var plants = new List<(long PlantId, Guid PublicId, int Number)>();
+        await using (var select = work.Command($"SELECT p.plant_id, p.public_id, p.number FROM ({NumberedPlants}) AS p WHERE {NeedsOwnPod} ORDER BY p.number;"))
         {
             select.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
             await using var reader = await select.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
             {
-                plants.Add((reader.GetInt64(0), (int)reader.GetInt64(1)));
+                plants.Add((reader.GetInt64(0), reader.GetGuid(1), (int)reader.GetInt64(2)));
             }
         }
 
-        foreach (var (plantId, number) in plants)
+        foreach (var (plantId, publicId, number) in plants)
         {
+            await LockAsync(work, publicId, cancellationToken); // before anyone can wait for its new pod
+            Dictionary<DateTimeOffset, PlantLooks>? life = null;
             var tried = await ReadOwnTriesAsync(plantId);
             foreach (var (index, flowering) in (await ReadFloweringsAsync(work, plantId, cancellationToken)).Index())
             {
                 if (flowering.IsOver && !tried.Contains(index + 1))
                 {
                     var endedAt = flowering.ClosedAt!.Value;
-                    await PollinateItselfAsync(work, plantId, index + 1, endedAt, insects.PodSeed(endedAt, number), cancellationToken);
+                    if ((await Pods.ReadSitesAsync(work, plantId, index + 1, cancellationToken)).Count > 0)
+                    {
+                        continue;
+                    }
+
+                    // The pod grows on the youngest flower (ADR 0041, T4).
+                    life ??= await ReadLifeAsync(work, publicId, cancellationToken);
+                    var open = life.TryGetValue(endedAt, out var looks) ? FlowerHeads.Open(looks.Flowers, withPod: []) : [];
+                    await PollinateItselfAsync(work, new Flower(plantId, Head: open.Count > 0 ? open[^1] : null), index + 1, endedAt, insects.PodSeed(endedAt, number), cancellationToken);
                 }
             }
         }
@@ -331,8 +369,13 @@ public sealed partial class PlantStore
         /// <summary>When its own flowers waited for the full moon.</summary>
         public HashSet<DateTimeOffset> ClosedHours { get; init; } = [];
 
-        /// <summary>How many it bears from each flowering.</summary>
-        public Dictionary<int, int> Pods { get; init; } = [];
+        /// <summary>Those that it bears from each flowering.</summary>
+        public Dictionary<int, List<PodSite>> Pods { get; init; } = [];
+
+        private Dictionary<DateTimeOffset, PlantLooks>? Life { get; set; }
+
+        /// <summary>How it looked at the start of each hour. Read once, when it is first asked for.</summary>
+        public async Task<Dictionary<DateTimeOffset, PlantLooks>> ReadLifeAsync(Func<Guid, Task<Dictionary<DateTimeOffset, PlantLooks>>> read) => Life ??= await read(PublicId);
 
         /// <summary>Whether it had a flower outdoors for the whole of an hour.</summary>
         public bool IsOpen(DateTimeOffset hour) => FloweringAt(hour) > 0 && hour + StepGrid.Step <= GoneAt && ZoneAt(hour) is not null

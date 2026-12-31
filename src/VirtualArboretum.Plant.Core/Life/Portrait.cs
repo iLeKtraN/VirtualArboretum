@@ -47,11 +47,18 @@ internal sealed class Portrait(PlantLife life)
         double Kept(Func<long, double> grownAt) => grownAt(from) is > 0 and var before ? before / grownAt(to) : 0;
     }
 
-    /// <summary>How many heads one cut of the spent flowers takes: as many as are more spent than not, and at least one.</summary>
-    public int CountSpentHeads(PlantCheckpoint plant)
+    /// <summary>
+    /// How many heads one cut of the spent flowers takes: as many as are more spent than not and bear no pod, and at least one if there
+    /// is any without a pod (ADR 0041).
+    /// </summary>
+    public int CountSpentHeads(PlantCheckpoint plant, IReadOnlyCollection<int> withPod)
     {
         var flowers = Draw(plant, isDaylight: true, autumn: 0).Flowers;
-        return Math.Min((int)Math.Ceiling(flowers.Opened), Math.Max(1, (int)Math.Round(flowers.Spent, MidpointRounding.AwayFromZero)));
+        var opened = FlowerHeads.Left((int)Math.Ceiling(flowers.Opened), flowers.Pruned, withPod);
+        var spent = opened.Take((int)Math.Round(flowers.Spent, MidpointRounding.AwayFromZero)).Count(IsFree);
+        return Math.Min(opened.Count(IsFree), Math.Max(1, spent));
+
+        bool IsFree(int head) => !withPod.Contains(head);
     }
 
     /// <summary>How many new heads there are after some more growth in flower: in the end one for each that was pruned, or fewer by the gene NBD.</summary>

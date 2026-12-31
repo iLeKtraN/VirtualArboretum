@@ -158,7 +158,8 @@ export const sown = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [],
@@ -320,7 +321,8 @@ export const sown = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [],
@@ -482,7 +484,8 @@ export const sown = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [],
@@ -644,7 +647,8 @@ export const sown = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [],
@@ -831,7 +835,37 @@ export const inFlower = {
       },
       "openFlowers": {
         "plant": true,
-        "branch": false
+        "branch": false,
+        "forPollen": [
+          {
+            "isOnBranch": false,
+            "number": 13
+          },
+          {
+            "isOnBranch": false,
+            "number": 14
+          },
+          {
+            "isOnBranch": false,
+            "number": 15
+          },
+          {
+            "isOnBranch": false,
+            "number": 16
+          },
+          {
+            "isOnBranch": false,
+            "number": 17
+          },
+          {
+            "isOnBranch": false,
+            "number": 18
+          },
+          {
+            "isOnBranch": false,
+            "number": 19
+          }
+        ]
       },
       "flowering": 1,
       "pods": [],
@@ -993,7 +1027,13 @@ export const inFlower = {
       },
       "openFlowers": {
         "plant": true,
-        "branch": false
+        "branch": false,
+        "forPollen": [
+          {
+            "isOnBranch": false,
+            "number": 4
+          }
+        ]
       },
       "flowering": 1,
       "pods": [
@@ -1002,6 +1042,10 @@ export const inFlower = {
           "flowering": 1,
           "isRipe": false,
           "isOnBranch": false,
+          "flower": {
+            "isOnBranch": false,
+            "number": 3
+          },
           "pollen": {
             "id": "00000000-0000-4000-8000-000000000001",
             "name": "Bert"
@@ -1259,7 +1303,37 @@ export const inFlower = {
       },
       "openFlowers": {
         "plant": true,
-        "branch": true
+        "branch": true,
+        "forPollen": [
+          {
+            "isOnBranch": false,
+            "number": 3
+          },
+          {
+            "isOnBranch": false,
+            "number": 4
+          },
+          {
+            "isOnBranch": false,
+            "number": 5
+          },
+          {
+            "isOnBranch": false,
+            "number": 6
+          },
+          {
+            "isOnBranch": false,
+            "number": 7
+          },
+          {
+            "isOnBranch": false,
+            "number": 8
+          },
+          {
+            "isOnBranch": true,
+            "number": 1
+          }
+        ]
       },
       "flowering": 1,
       "pods": [],
@@ -1421,7 +1495,8 @@ export const inFlower = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [],
@@ -1596,7 +1671,8 @@ export const inFlower = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [],
@@ -1764,7 +1840,8 @@ export const inFlower = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [],
@@ -1949,7 +2026,8 @@ export const late = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [
@@ -1958,6 +2036,10 @@ export const late = {
           "flowering": 1,
           "isRipe": true,
           "isOnBranch": false,
+          "flower": {
+            "isOnBranch": false,
+            "number": 19
+          },
           "pollen": {
             "id": "00000000-0000-4000-8000-000000000001",
             "name": "Bert"
@@ -2128,7 +2210,8 @@ export const late = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [
@@ -2137,6 +2220,10 @@ export const late = {
           "flowering": 1,
           "isRipe": true,
           "isOnBranch": false,
+          "flower": {
+            "isOnBranch": false,
+            "number": 3
+          },
           "pollen": {
             "id": "00000000-0000-4000-8000-000000000001",
             "name": "Bert"
@@ -2314,7 +2401,8 @@ export const late = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [
@@ -2323,6 +2411,10 @@ export const late = {
           "flowering": 1,
           "isRipe": true,
           "isOnBranch": false,
+          "flower": {
+            "isOnBranch": false,
+            "number": 9
+          },
           "pollen": {
             "id": "00000000-0000-4000-8000-000000000003",
             "name": "First annual"
@@ -2493,7 +2585,8 @@ export const late = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [],
@@ -2668,7 +2761,8 @@ export const late = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [],
@@ -2834,7 +2928,8 @@ export const late = {
       },
       "openFlowers": {
         "plant": false,
-        "branch": false
+        "branch": false,
+        "forPollen": []
       },
       "flowering": 1,
       "pods": [],

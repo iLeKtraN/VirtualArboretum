@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Fixed
+- Naming a line twice at the same moment, such as by a double tap, could answer that it can't be named, though it was.
 - Two gardeners in one place could block each other when frost was coming, and one of the visits then failed (a deadlock). Found by a test that failed now and then; a test now reproduces it.
 - A neglected plant no longer shrinks and loses leaves: it stops growing. Pruned flowers are gone instead of open again, the looks count them in `flowers.pruned`, and new ones grow in their place while the plant flowers. How plants live is unchanged. ADR `docs/adr/0040-growth-stays.md`, migration `0022_growth_stays.sql`, **not applied to the real database yet**; the API won't start without it. Closes G22, G23 and G26. Spec v1.1.8, Architecture v0.38.
 - The seed shelf still said that a seed can be planted only without a living plant.
@@ -15,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- Pollen goes to one flower and its pod grows there. Cutting spent flowers leaves those with a pod, insects choose a flower, and the API says which flowers can get pollen (`openFlowers.forPollen`, `pods[].flower`). ADR `docs/adr/0041-one-flower-at-a-time.md`, migration `0023_single_flowers.sql`, not applied to the real database yet. Request 0006 asks the front end to let a flower be tapped. Spec v1.1.12, Phase 3 spec v1.3.2, architecture v0.40.
 - `dna` for every plant in the garden: the genes that show and how far the plant has grown, from which the page can build it (ADR 0039, Order 3; `contract/plant-language.md`). The 19 shared examples are now a test here too. Request 0005 asks the front end to draw from it. No migration. Spec v1.1.11.
 - The plant language in the plant core (ADR 0039): genes for each property in place of the growth form. `rules/core-rules.v0004.json` (format 4), `gene-catalogue.v0003.json` and `shrub-01.json` written anew before anything loaded them. The annuals live exactly as before; Winterwake nearly so, measured again in the ADR. No migration of its own. Not sent to the page yet. Closes W10, raises G30. Spec v1.1.10, Phase 3 spec v1.3.1, Architecture v0.39.
 - The looks tell of the eight traits that only bred plants can have: iridescent petals, crystal sap, full-moon bloom, turning after the sun, rattling and popping pods, weeping and corkscrew stems. Request 0002 asks the front end to draw them. Flowers that open for the full moon take and give pollen only while they are open. No migration. Closes G24 and G27. Spec v1.1.9, Phase 3 spec v1.2.7.

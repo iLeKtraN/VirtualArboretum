@@ -47,6 +47,12 @@ internal sealed class Insects(long gardenSeed, InsectRules rules)
         string Purpose(string what) => PurposeOf(what, plant.Number);
     }
 
+    /// <summary>Which of the flowers that can get pollen the visit is to.</summary>
+    /// <param name="hour">The start of the hour.</param>
+    /// <param name="plantNumber">The plant that is visited.</param>
+    /// <param name="heads">The flowers' numbers.</param>
+    public int ChooseFlower(DateTimeOffset hour, int plantNumber, IReadOnlyList<int> heads) => heads[_random.NextIndex(StepOf(hour), PurposeOf("flower", plantNumber), heads.Count)];
+
     /// <summary>The hidden number of a pod that nobody made by hand.</summary>
     /// <param name="hour">When the pollen came.</param>
     /// <param name="plantNumber">The plant that bears it.</param>

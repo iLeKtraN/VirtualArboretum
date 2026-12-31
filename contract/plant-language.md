@@ -199,7 +199,7 @@ Whether a tip can flower doesn't depend on how much detail is drawn. A page that
 
 **The mutated branch** bears two flowers of its own, at the plant's pace, which aren't in the count. They are its heads 0 and 1, and both sit on the branch's own tip, as stalks 1 and 2. They don't use its side twigs, because the branch may still grow in flower and a flower would move. Cutting spent flowers leaves them. Two is for the start: Colin wants to look at the number again later (G29), so don't build on it being fixed.
 
-**Pods** will each come with their flowering, branch or not, and head number (ADR 0041, not built yet).
+**Pods** each come with their flowering, branch or not, and head number (`flowering` and `flower`, request 0006).
 
 ### Checked
 

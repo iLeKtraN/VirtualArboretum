@@ -9,6 +9,9 @@ namespace VirtualArboretum.Persistence.SqlServer;
 // Pollen, pods and the seeds in them (docs/spec/phase-3.md, F14 to F23; ADR 0036).
 public sealed partial class PlantStore
 {
+    /// <summary>How many pods a plant bears from one flowering (F16).</summary>
+    public const int MostPods = Pods.Most;
+
     /// <summary>Puts pollen on one of the gardener's plants by hand (F14). Both plants are caught up first.</summary>
     /// <param name="gardenerId">Whose garden.</param>
     /// <param name="to">The flower that gets it.</param>
@@ -45,19 +48,23 @@ public sealed partial class PlantStore
         var bearing = await CatchUpAsync(bearer);
         var giving = giver == bearer ? bearing : await CatchUpAsync(giver);
 
-        var (seed, pollen) = (new Flower(bearer.PlantId, KeyOf(to)), new Flower(giver.PlantId, KeyOf(from)));
+        var pollen = new Flower(giver.PlantId, KeyOf(from));
         var flowering = bearing.Flowering;
-        var pods = await Pods.CountAsync(work, bearer.PlantId, flowering, cancellationToken);
-        var outcome = !HasOpen(bearing, to) ? PollinationOutcome.NoOpenFlower
+        var pods = await Pods.ReadSitesAsync(work, bearer.PlantId, flowering, cancellationToken);
+        var free = bearing.FlowersForPollen(to.IsOnBranch, pods);
+        var seed = new Flower(bearer.PlantId, KeyOf(to), to.Head ?? (free.Count > 0 ? free[0] : null));
+        var isFree = seed.Head is { } head && free.Contains(head);
+        var outcome = !HasOpen(bearing, to) || to.Flowering is { } meant && meant != flowering ? PollinationOutcome.NoOpenFlower
             : !HasOpen(giving, from) ? PollinationOutcome.NoPollen
-            : pods >= Pods.Most ? PollinationOutcome.PodsAreFull
+            : pods.Count >= Pods.Most ? PollinationOutcome.PodsAreFull
+            : !isFree ? to.Head is null || pods.Contains(new PodSite(to.IsOnBranch, to.Head)) ? PollinationOutcome.FlowerHasPod : PollinationOutcome.NoOpenFlower
             : !Phenotype.Express(bearer.Genome).CanCrossWith(Phenotype.Express(giver.Genome)) ? PollinationOutcome.NotRelated
             : giver == bearer && !await AcceptsOwnPollenAsync(work, seed, cancellationToken) ? PollinationOutcome.OwnPollenRejected
             : PollinationOutcome.Pollinated;
         if (outcome is PollinationOutcome.Pollinated or PollinationOutcome.OwnPollenRejected or PollinationOutcome.NotRelated)
         {
             await Pods.AddAsync(
-                work, seed, flowering, pollen, PollinationWay.ByHand, now, outcome == PollinationOutcome.Pollinated ? pods + 1 : null, NewPodSeed(), requestId, cancellationToken);
+                work, seed, flowering, pollen, PollinationWay.ByHand, now, outcome == PollinationOutcome.Pollinated ? pods.Count + 1 : null, NewPodSeed(), requestId, cancellationToken);
         }
 
         await CommitAsync(work, cancellationToken);
@@ -183,7 +190,7 @@ public sealed partial class PlantStore
                 (plantId, at) = (reader.GetInt64(0), reader.IsDBNull(1) ? Now() : reader.GetDateTimeOffset(1));
             }
 
-            if (await PollinateItselfAsync(work, plantId, flowering: 1, at, NewPodSeed(), cancellationToken) is { } pod)
+            if (await PollinateItselfAsync(work, new Flower(plantId), flowering: 1, at, NewPodSeed(), cancellationToken) is { } pod)
             {
                 await Pods.KeepAsync(work, pod, Enumerable.Range(1, Pods.SeedsInEach), _world, Now(), cancellationToken);
             }
@@ -194,14 +201,13 @@ public sealed partial class PlantStore
 
     // A plant whose flowers end without a pod uses its own pollen, or notes that it rejects it (F16). Null without a new pod.
     private async Task<long?> PollinateItselfAsync(
-        Work work, long plantId, int flowering, DateTimeOffset at, long podSeed, CancellationToken cancellationToken)
+        Work work, Flower flower, int flowering, DateTimeOffset at, long podSeed, CancellationToken cancellationToken)
     {
-        if (await Pods.CountAsync(work, plantId, flowering, cancellationToken) > 0)
+        if ((await Pods.ReadSitesAsync(work, flower.PlantId, flowering, cancellationToken)).Count > 0)
         {
             return null;
         }
 
-        var flower = new Flower(plantId);
         var isAccepted = await AcceptsOwnPollenAsync(work, flower, cancellationToken);
         var pollination = await Pods.AddAsync(
             work, flower, flowering, flower, PollinationWay.ByItself, at, isAccepted ? 1 : null, podSeed, requestId: null, cancellationToken);
@@ -217,7 +223,9 @@ public sealed partial class PlantStore
 /// <summary>A flower that the gardener chose.</summary>
 /// <param name="Plant">On which plant.</param>
 /// <param name="IsOnBranch">Whether it is on the mutated branch (F18).</param>
-public sealed record FlowerChoice(Guid Plant, bool IsOnBranch = false);
+/// <param name="Head">Its number, for one that gets pollen, or null for the oldest that can (ADR 0041).</param>
+/// <param name="Flowering">In which of the plant's flowerings it was seen, so that a flower of the next one isn't taken for it. Null to not check.</param>
+public sealed record FlowerChoice(Guid Plant, bool IsOnBranch = false, int? Head = null, int? Flowering = null);
 
 /// <summary>What came of putting pollen on a flower.</summary>
 public enum PollinationOutcome
@@ -231,8 +239,11 @@ public enum PollinationOutcome
     /// <summary>The two are of different genera, which never cross (ADR 0037, S6).</summary>
     NotRelated,
 
-    /// <summary>The plant, or its branch, has no open flower.</summary>
+    /// <summary>The plant, or its branch, has no open flower, or the one that was chosen isn't open any more or is withered.</summary>
     NoOpenFlower,
+
+    /// <summary>The flower that was chosen bears a pod already, or all that are open do.</summary>
+    FlowerHasPod,
 
     /// <summary>The flower it was to come from isn't open.</summary>
     NoPollen,

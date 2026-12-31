@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.11 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.12 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -366,6 +366,7 @@ Status: **Approved** 2026-12-24 (Colin)
 | `dormancy` | object or null | `{ reason, since }`, reason `drought` (Phase 1) |
 | `discovered_traits` | string array | Trait codes already announced |
 - **Growth (ADR 0040, migration 0022):** three columns beside the document: `size_share`, the share of its full size the plant was given, `pruned_heads`, the heads cut in this flowering, and `new_heads`, those that grew in their place.
+- **Single flowers (ADR 0041, migration 0023):** `pollination.head_number` tells which flower bears a pod, from 0 in each flowering. A cut of spent flowers reads which bore one by then, so before it is recorded all pods of the hours before are settled.
 - **Load and catch-up:** read the plant row and its care events at or after `state_as_of` (all of them for a plant still at its start, ADR 0022); the core advances on the step grid (ADR 0001); every write path (care, catch-up save, notice job) first takes an update lock on the plant row and stamps world time inside it (ADR 0017); save the new checkpoint (`row_version` kept as a guard) and insert the `plant_event` rows produced. `next_event_at` is when a catch-up can first produce the event, the end of its step (ADR 0022). The view projects from the checkpoint to now without saving. A read-only advance saves nothing.
 - **Notices:** living plants with `next_event_at` due are found through a filtered index. **Accepted 2026-12-10** (`adr/0016-notices.md`, migration 0008): channels `in_app`, `web_push` (Phase 1) and `email` (after G10); 12 notice kinds, each with a category (`care`, `growth`, `discovery`) and a fixed level (`info`, `notable`, `important`, `urgent`); `notice_subscription` rules by channel, scope (all my plants, one plant), category or kind and minimum level, most specific wins, channel defaults when no rule matches; `notice` per recipient (in-app list, read state, unique dedupe key) and `notice_delivery` per email or push device, written in the catch-up transaction and sent by an in-process sender woken by a `Channel<long>`, with retries and `failed` rows as dead letters.
 - **Care:** `occurred_at` is the server's world time at receipt, never earlier than what is already saved for the plant (ADR 0022); `client_request_id` makes retries safe.
@@ -504,3 +505,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.9 | 2026-12-31 | §6.3: the eight looks that only bred plants can have are sent to the page |
 | 1.1.10 | 2026-12-31 | §3.2 and §3.3: genes for each property in place of the growth form (ADR 0039). No change to the annuals |
 | 1.1.11 | 2026-12-31 | §6.1 and §7: the page also gets each plant's genes that show, in the plant language (ADR 0039) |
+| 1.1.12 | 2026-12-31 | §8: which flower bears a pod (ADR 0041) |

@@ -31,6 +31,7 @@ public class InsectTests(TestDatabase database)
         var random = new Random(number);
         var (watched, other) = (await PlantGardenAsync(number), await PlantGardenAsync(number));
         var (care, moveAt, clearAt) = (Start, Start.AddDays(random.Next(5, 20)), Start.AddDays(random.Next(20, 30)));
+        var cutAt = Start.AddDays(17);
         while (_clock.Now < Start.AddDays(60))
         {
             // Both get the same, and the other one nothing else.
@@ -40,6 +41,13 @@ public class InsectTests(TestDatabase database)
                 if (isCare)
                 {
                     await Store.CareForAllAsync(gardener, CareAction.Water, Guid.NewGuid(), Token);
+                }
+
+                // Cutting depends on which flowers bear a pod, and insects on which are cut.
+                if (_clock.Now >= cutAt)
+                {
+                    await Store.RecordCareAsync(plants[2], CareAction.PruneSpentFlowers, Guid.NewGuid(), Token);
+                    await Store.RecordCareAsync(plants[3], CareAction.PruneSpentFlowers, Guid.NewGuid(), Token);
                 }
 
                 if (_clock.Now >= moveAt)
@@ -53,6 +61,7 @@ public class InsectTests(TestDatabase database)
                 }
             }
 
+            cutAt = _clock.Now >= cutAt ? _clock.Now.AddHours(random.Next(20, 60)) : cutAt;
             care = isCare ? _clock.Now.AddHours(random.Next(36, 60)) : care;
             moveAt = _clock.Now >= moveAt ? DateTimeOffset.MaxValue : moveAt;
             clearAt = _clock.Now >= clearAt ? DateTimeOffset.MaxValue : clearAt;
@@ -81,7 +90,7 @@ public class InsectTests(TestDatabase database)
         }
 
         async Task<List<string>> PollinationsAsync(long gardener) => [.. (await database.RowsAsync("""
-            SELECT CONCAT_WS(' ', o.way_code, o.pollinated_at, o.pod_number, o.random_seed, o.branch_key, 'from', o.pollen_branch_key, o.kind_code, c.made_up_name,
+            SELECT CONCAT_WS(' ', o.way_code, o.pollinated_at, o.pod_number, o.random_seed, o.branch_key, o.flowering, o.head_number, 'from', o.pollen_branch_key, o.kind_code, c.made_up_name,
                 (SELECT COUNT(*) FROM dbo.plant WHERE gardener_id = p.gardener_id AND plant_id <= p.plant_id),
                 (SELECT COUNT(*) FROM dbo.plant WHERE gardener_id = p.gardener_id AND plant_id <= o.pollen_plant_id))
             FROM dbo.pollination AS o JOIN dbo.plant AS p ON p.plant_id = o.plant_id LEFT JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
@@ -239,8 +248,18 @@ public class InsectTests(TestDatabase database)
         Assert.True((await Crossings.FindNewAsync(white, second, Token))!.IsIdentified);
         Assert.Null(await Crossings.FindNewAsync(white, third, Token));
 
-        async Task PollinateAsync(Guid request) => Assert.Equal(
-            PollinationOutcome.Pollinated, await Store.PollinateAsync(gardener, new FlowerChoice(white), new FlowerChoice(amber), request, Token));
+        // Each time on another flower. Cutting the withered ones brings new ones.
+        async Task PollinateAsync(Guid request)
+        {
+            var pods = (await Garden.ListPodsAsync(gardener, white, Token))[white].Select(pod => pod.Site).ToList();
+            if ((await Store.CatchUpAsync(white, Token))!.FlowersForPollen(onBranch: false, pods).Count == 0)
+            {
+                await Store.RecordCareAsync(white, CareAction.PruneSpentFlowers, Guid.NewGuid(), Token);
+                await LiveUntilAsync(gardener, [white], visit => visit.FlowersForPollen(onBranch: false, pods).Count > 0);
+            }
+
+            Assert.Equal(PollinationOutcome.Pollinated, await Store.PollinateAsync(gardener, new FlowerChoice(white), new FlowerChoice(amber), request, Token));
+        }
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

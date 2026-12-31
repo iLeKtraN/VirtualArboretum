@@ -104,7 +104,12 @@ export interface Plant {
   /** The same in the plant language: its genes that show, and how far it has grown. */
   dna: Dna;
   /** Which flowers are open: the plant's own and those on its mutated branch. */
-  openFlowers: { plant: boolean; branch: boolean };
+  openFlowers: {
+    plant: boolean;
+    branch: boolean;
+    /** The flowers that can get pollen now, one by one. None once the plant bears four pods from this flowering. */
+    forPollen: Flower[];
+  };
   /** Which of its flowerings it is in, or comes to next, from 1. */
   flowering: number;
   /** In the order the pollen came, those of earlier flowerings too. */
@@ -121,6 +126,12 @@ export interface PlantLabel {
   name: string | null;
 }
 
+/** One flower. Its number counts from 0 in each flowering, apart for the mutated branch (`contract/plant-language.md`). */
+export interface Flower {
+  isOnBranch: boolean;
+  number: number;
+}
+
 /** A pod with three seeds. What they will become isn't told. */
 export interface Pod {
   id: string;
@@ -129,6 +140,8 @@ export interface Pod {
   /** Whether it can be opened. */
   isRipe: boolean;
   isOnBranch: boolean;
+  /** The flower that it grows on, or null for a pod from before that was kept. */
+  flower: Flower | null;
   /** Null while a cross that insects made isn't identified. */
   pollen: PlantLabel | null;
   isOwnPollen: boolean;
