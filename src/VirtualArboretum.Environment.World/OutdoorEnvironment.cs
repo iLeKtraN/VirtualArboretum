@@ -42,6 +42,9 @@ public sealed class OutdoorEnvironment : IEnvironment
         _madeUp = new MadeUpWeather(place, climate);
     }
 
+    /// <summary>The hexagon.</summary>
+    public Hexagon Place => _place;
+
     /// <summary>Whether an hour's weather is settled.</summary>
     public bool IsKnown(DateTimeOffset hour) => _known.ContainsKey(hour);
 

@@ -1,6 +1,6 @@
 # Specification: Phase 2, Real Time and Place
 
-Version 1.0.3 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.0.4 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 Choices behind it: `../adr/0029-seasons-rain-and-place.md`, `../adr/0030-place-and-weather-in-the-database.md` and `../adr/0031-real-weather.md` for how parts 1 and 2 are built, and `../adr/0018-seed-seasons-and-wild-hotspots.md` for the seed shelf. It adds to the approved Phase 1 spec (`../SPEC.md`). Still one gardener and one living plant at a time.
 
@@ -74,7 +74,7 @@ A plant put out in an Oslo January died after about 2 to 3 days, and never in th
 
 | # | Rule |
 | --- | --- |
-| R17 | Weather is kept by the hour for each hexagon that has a plant outdoors: temperature, rain, and how fast things dry. Everyone in the hexagon has the same |
+| R17 | Weather is kept by the hour for each hexagon that has a plant outdoors: temperature, rain, and how fast things dry. Everyone in the hexagon has the same. The page also shows the weather at the gardener's place while nothing stands outdoors there; that isn't kept |
 | R18 | **Part 1, made up.** Worked out from the hexagon's climate, the date and a fixed seed: the same every time it is asked. It has warm and cold spells and wet and dry ones, not a steady average |
 | R19 | **Part 2, real.** From Open-Meteo, for the middle of the hexagon, about four times a day in one request: the past days and the coming 16 |
 | R20 | Coming hours may change with each forecast. **An hour that has passed never changes again**, whether it was real or made up |
@@ -133,6 +133,7 @@ Each migration needs Colin's go-ahead for the real database.
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1 | 2026-12-25 | First draft |
+| 1.0.4 | 2026-12-31 | R17: the weather at the gardener's place is shown without a plant outdoors too, as agreed in the review of the front end's proposal |
 | 1.0 | 2026-12-25 | Approved by Colin, with six new plants |
 | 1.0.3 | 2026-12-25 | Part 3 built. The plants are in ADR 0032, the small rules in ADR 0033 (K1 to K9) |
 | 1.0.2 | 2026-12-25 | Part 2 built. Its small rules are in ADR 0031 (W1 to W7) |

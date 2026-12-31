@@ -26,7 +26,7 @@ What each field means stands beside it in `web/src/page/api.ts` and `web/src/dra
 - **`null` means "nothing to tell"**, for a reason the field's comment gives. A field is never left out: a missing one is a mistake.
 - **Hidden stays hidden.** What nobody could have seen on the plant isn't sent: silent genes, a trait that isn't discovered, the flower colour of a bred plant without buds, the full genome, a random seed, stress as a number. The page never guesses at them and may say "not seen yet".
 - **Counts have fractions.** 3.4 pairs of leaves are three full ones and a fourth that is 40% grown.
-- **Parts are numbered from the oldest**, and a part keeps its number for life. Counts of parts go down only when something happened that the answer also tells. Two known mistakes break this today: G22 and G23 in `docs/KNOWN-GAPS.md`.
+- **Parts are numbered from the oldest**, and a part keeps its number for life. Counts of parts go down only when something happened that the answer also tells. For flowers, `pruned` tells how many of the oldest were cut (ADR 0040).
 - **New words can appear.** The page copes with a trait, notice, event or trouble it doesn't know, by leaving it out or by showing the name the API sends with it.
 - **The page doesn't work out how a plant lives.** It can compute what is only for the eye, such as the sky. When a plant's own day and the sky differ, `looks.isDaylight` decides what the plant does.
 

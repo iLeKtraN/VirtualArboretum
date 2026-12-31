@@ -133,11 +133,26 @@ export interface BredSeeds {
   inDrawer: number;
 }
 
+/** The hour that the plants live in. Day and moon are what the plants go by, which can differ a little from the real sky. */
+export interface Environment {
+  /** The server's time. */
+  worldTime: string;
+  /** The number of the gardener's place, an H3 cell of size 4. Null without one. */
+  hexagon: string | null;
+  /** 0 up to 1: 0 is new and 0.5 is full. */
+  moonPhase: number;
+  /** Its day has fixed hours, and there is no weather. */
+  greenhouse: { isDaylight: boolean };
+  /** There without a plant outdoors too. Null without a place. */
+  outdoors: { isDaylight: boolean; weather: Weather } | null;
+}
+
 /** What stands in the garden: the greenhouse first, then by place. */
 export interface Garden {
   plants: Plant[];
   /** Whether there is a place on the map, without which nothing can be outdoors. */
   hasPlace: boolean;
+  environment: Environment;
 }
 
 /** A place on the map and what is usual there, in °C and millimetres. */

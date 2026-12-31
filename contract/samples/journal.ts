@@ -479,7 +479,8 @@ export const family = {
           "buds": 20,
           "opened": 20,
           "spent": 7.8,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0.195,
         "browning": 0,
@@ -531,7 +532,8 @@ export const family = {
           "buds": 5,
           "opened": 5,
           "spent": 1.725,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -632,7 +634,8 @@ export const herbarium = [
         "buds": 20,
         "opened": 20,
         "spent": 7.8,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0.195,
       "browning": 0,
@@ -687,7 +690,8 @@ export const herbarium = [
         "buds": 0,
         "opened": 0,
         "spent": 0,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,
@@ -742,7 +746,8 @@ export const herbarium = [
         "buds": 5,
         "opened": 5,
         "spent": 1.725,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,
@@ -797,7 +802,8 @@ export const herbarium = [
         "buds": 0,
         "opened": 0,
         "spent": 0,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,
@@ -857,7 +863,8 @@ export const herbarium = [
         "buds": 20,
         "opened": 20,
         "spent": 7.8,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0.195,
       "browning": 0,
@@ -912,7 +919,8 @@ export const herbarium = [
         "buds": 5,
         "opened": 5,
         "spent": 1.725,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,
@@ -967,7 +975,8 @@ export const herbarium = [
         "buds": 10,
         "opened": 10,
         "spent": 3.3,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,
@@ -1039,7 +1048,8 @@ export const herbarium = [
         "buds": 20,
         "opened": 20,
         "spent": 7.8,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0.195,
       "browning": 0,
@@ -1094,7 +1104,8 @@ export const herbarium = [
         "buds": 20,
         "opened": 20,
         "spent": 7.8,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0.195,
       "browning": 0,
@@ -1149,7 +1160,8 @@ export const herbarium = [
         "buds": 10,
         "opened": 10,
         "spent": 3.3,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,

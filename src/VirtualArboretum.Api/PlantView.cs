@@ -1,3 +1,4 @@
+using VirtualArboretum.Environment.World;
 using System.Text.Json.Nodes;
 using VirtualArboretum.Persistence.SqlServer;
 using VirtualArboretum.Plant.Core.Genetics;
@@ -120,7 +121,7 @@ internal sealed record PlantView
             Spot = visit.Spot.Spot,
             Number = summary.Place?.Number ?? 0,
             FrostAt = visit.Spot.FrostAt,
-            Weather = visit.Spot.Weather is { } weather ? new WeatherView(weather.Temperature, weather.RainMillimetres, visit.Spot.IsRealWeather) : null,
+            Weather = visit.Spot.Weather is { } weather ? WeatherView.Create(weather, visit.Spot.IsRealWeather) : null,
             Winter = visit.Spot.Winter is { } winter ? new WinterView(visit.IsAsleep, winter.SleepsOn, winter.WakesOn) : null,
             Rest = visit.Spot.IsResting ? new RestView(visit.Spot.SproutsFrom) : null,
             Looks = ShownLooks.Of(summary, visit.Looks),
@@ -175,7 +176,7 @@ internal static class ShownLooks
     /// Holds the flowers of a bred plant back until it has buds: they are a surprise, and something to guess (F21, F22). Those of a plant
     /// from the shelf are on its packet.
     /// </summary>
-    public static PlantLooks Of(PlantSummary plant, PlantLooks looks) => plant.Kind.Generation == 0 || looks.Flowers.Buds > 0
+    public static PlantLooks Of(PlantSummary plant, PlantLooks looks) => plant.Kind.Generation == 0 || looks.Flowers.Buds + looks.Flowers.Pruned > 0
         ? looks
         : looks with
         {
@@ -236,7 +237,10 @@ internal sealed record MeterView(double Level, double NeedBelow, bool IsNeededNo
 /// <param name="Temperature">In °C.</param>
 /// <param name="RainMillimetres">What falls in the hour, as rain or snow.</param>
 /// <param name="IsReal">Whether it comes from the weather service, or is made up.</param>
-internal sealed record WeatherView(decimal Temperature, decimal RainMillimetres, bool IsReal);
+internal sealed record WeatherView(decimal Temperature, decimal RainMillimetres, bool IsReal)
+{
+    public static WeatherView Create(WeatherHour hour, bool isReal) => new(hour.Temperature, hour.RainMillimetres, isReal);
+}
 
 /// <summary>A plant's winters where it stands.</summary>
 /// <param name="IsAsleep">Whether it sleeps now.</param>

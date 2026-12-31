@@ -24,7 +24,8 @@ internal static class GardenRequests
     }
 
     private static async Task<GardenView> GetAllAsync(
-        Gardener gardener, GardenStore garden, PlantStore plants, PlaceStore places, PlantWorld world, SeedShelf shelf, CancellationToken stop)
+        Gardener gardener, GardenStore garden, PlantStore plants, PlaceStore places, PlantWorld world, SeedShelf shelf, TimeProvider clock,
+        CancellationToken stop)
     {
         var visits = new Dictionary<Guid, PlantVisit>();
         foreach (var plant in await garden.ListGardenAsync(gardener.Id, stop))
@@ -42,7 +43,9 @@ internal static class GardenRequests
             .OrderBy(plant => plant.Place!.Value.Spot)
             .ThenBy(plant => plant.Place!.Value.Number)
             .Select(plant => PlantView.Create(plant, visits[plant.PublicId], pods[plant.PublicId], world.CurrentRules, world.NameTrait, shelf));
-        return new GardenView([.. standing], await places.FindAsync(gardener.Id, stop) is not null);
+        var now = clock.GetUtcNow();
+        var outdoors = await places.FindOutdoorsAsync(gardener.Id, world, now, stop);
+        return new GardenView([.. standing], outdoors is not null, EnvironmentView.Create(world, outdoors, now));
     }
 
     private static async Task<IResult> GetAsync(
@@ -264,7 +267,8 @@ internal sealed record CareRequest(CareAction Action, Guid RequestId);
 /// <summary>What stands in the garden, the greenhouse first and then by place.</summary>
 /// <param name="Plants">The plants, dead ones that haven't been cleared included.</param>
 /// <param name="HasPlace">Whether the gardener has set a place on the map, without which nothing can be outdoors.</param>
-internal sealed record GardenView(IReadOnlyList<PlantView> Plants, bool HasPlace);
+/// <param name="Environment">The hour that the plants live in.</param>
+internal sealed record GardenView(IReadOnlyList<PlantView> Plants, bool HasPlace, EnvironmentView Environment);
 
 /// <summary>One plant in the garden.</summary>
 internal sealed record StandingPlant(PlantView Plant);

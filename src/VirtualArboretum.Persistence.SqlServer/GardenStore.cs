@@ -70,6 +70,11 @@ public sealed class GardenStore
             throw new InvalidOperationException("The database has no table for how plants start. Has every migration been applied?");
         }
 
+        if ((await Work.ReadAsync(_connectionString, "SELECT COL_LENGTH('dbo.plant', 'size_share');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database's plants have no columns for their growth. Has every migration been applied?");
+        }
+
         await CheckAsync("SELECT code FROM dbo.plant_start;", "ways to start", StartCodes.All);
         await CheckAsync("SELECT code FROM dbo.pollination_way;", "ways of pollination", Pods.Ways);
         await CheckAsync("SELECT code FROM dbo.flower_colour;", "colours of flowers", GuessStore.ColourCodes);

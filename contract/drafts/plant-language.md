@@ -75,6 +75,7 @@ The page never gets these. They are here so that both teams know what `state` co
 | `CLR` | Share of the main stem without side shoots, from the ground | 0 to 1 | 0.25 |
 | `CYC` | Flowerings in a life | 1 to 60 | 1 |
 | `LFY` | Share of each cycle with leaves only, before it flowers again | 0 to 0.9 | 0 |
+| `NBD` | New buds: how many new heads follow each pruned one while it flowers. 0 is none. Added 2026-12-31 on Colin's idea, as a proposal (ADR 0040) | 0 to 1 | 1 |
 | `RST` | Days below this temperature send it to its winter rest. 0 is never | 0 to 12 °C | 0 |
 | `EVG` | Share of its leaves that it keeps while it rests | 0 to 1 | 0 |
 | `HRD` | Hardiness: 0 can freeze to death, 1 never does | 0 to 1 | 0 |

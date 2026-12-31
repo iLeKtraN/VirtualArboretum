@@ -51,7 +51,8 @@ export const sown = {
           "buds": 0,
           "opened": 0,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -131,7 +132,8 @@ export const sown = {
           "buds": 0,
           "opened": 0,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -211,7 +213,8 @@ export const sown = {
           "buds": 0,
           "opened": 0,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -291,7 +294,8 @@ export const sown = {
           "buds": 0,
           "opened": 0,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -325,7 +329,23 @@ export const sown = {
       "causeOfDeath": null
     }
   ],
-  "hasPlace": true
+  "hasPlace": true,
+  "environment": {
+    "worldTime": "2027-03-19T08:20:00+00:00",
+    "hexagon": "8428d55ffffffff",
+    "moonPhase": 0.38251,
+    "greenhouse": {
+      "isDaylight": true
+    },
+    "outdoors": {
+      "isDaylight": false,
+      "weather": {
+        "temperature": 4,
+        "rainMillimetres": 0.2,
+        "isReal": true
+      }
+    }
+  }
 } satisfies Garden;
 
 /** In flower, one with pollen on it and one with a mutated branch; one dead; outdoors a shrub asleep and a seed out of season. */
@@ -372,15 +392,16 @@ export const inFlower = {
       "winter": null,
       "rest": null,
       "looks": {
-        "heightCm": 131,
-        "leafPairs": 13.099,
+        "heightCm": 131.5,
+        "leafPairs": 13.149,
         "fallenLeafPairs": 0,
-        "sideShoots": 7.86,
+        "sideShoots": 7.889,
         "flowers": {
           "buds": 20,
           "opened": 20,
           "spent": 13.3,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0.345,
         "browning": 0,
@@ -460,7 +481,8 @@ export const inFlower = {
           "buds": 5,
           "opened": 5,
           "spent": 3.175,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -557,7 +579,8 @@ export const inFlower = {
           "buds": 10,
           "opened": 9.086,
           "spent": 2.635,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -646,7 +669,7 @@ export const inFlower = {
       "winter": null,
       "rest": null,
       "looks": {
-        "heightCm": 3.4,
+        "heightCm": 5.1,
         "leafPairs": 0.893,
         "fallenLeafPairs": 0,
         "sideShoots": 0,
@@ -654,7 +677,8 @@ export const inFlower = {
           "buds": 0,
           "opened": 0,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 1,
         "browning": 1,
@@ -742,7 +766,8 @@ export const inFlower = {
           "buds": 0,
           "opened": 0,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -833,7 +858,8 @@ export const inFlower = {
           "buds": 0,
           "opened": 0,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -867,7 +893,23 @@ export const inFlower = {
       "causeOfDeath": null
     }
   ],
-  "hasPlace": true
+  "hasPlace": true,
+  "environment": {
+    "worldTime": "2027-04-06T10:20:00+00:00",
+    "hexagon": "8428d55ffffffff",
+    "moonPhase": 0.99487,
+    "greenhouse": {
+      "isDaylight": true
+    },
+    "outdoors": {
+      "isDaylight": false,
+      "weather": {
+        "temperature": 4,
+        "rainMillimetres": 0.2,
+        "isReal": true
+      }
+    }
+  }
 } satisfies Garden;
 
 /** Five days on: a ripe pod, and the branch cut off. */
@@ -912,15 +954,16 @@ export const late = {
       "winter": null,
       "rest": null,
       "looks": {
-        "heightCm": 127,
-        "leafPairs": 12.703,
-        "fallenLeafPairs": 0.326,
-        "sideShoots": 7.622,
+        "heightCm": 131.5,
+        "leafPairs": 13.149,
+        "fallenLeafPairs": 0.338,
+        "sideShoots": 7.889,
         "flowers": {
-          "buds": 19,
-          "opened": 19,
-          "spent": 19,
-          "pods": 3.904
+          "buds": 20,
+          "opened": 20,
+          "spent": 20,
+          "pods": 4.11,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0.084,
@@ -1017,7 +1060,8 @@ export const late = {
           "buds": 5,
           "opened": 5,
           "spent": 5,
-          "pods": 5
+          "pods": 5,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -1114,7 +1158,8 @@ export const late = {
           "buds": 10,
           "opened": 10,
           "spent": 10,
-          "pods": 6.027
+          "pods": 6.027,
+          "pruned": 0
         },
         "droop": 0.027,
         "browning": 0,
@@ -1206,7 +1251,7 @@ export const late = {
       "winter": null,
       "rest": null,
       "looks": {
-        "heightCm": 3.4,
+        "heightCm": 5.1,
         "leafPairs": 0.893,
         "fallenLeafPairs": 0,
         "sideShoots": 0,
@@ -1214,7 +1259,8 @@ export const late = {
           "buds": 0,
           "opened": 0,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 1,
         "browning": 1,
@@ -1302,7 +1348,8 @@ export const late = {
           "buds": 0,
           "opened": 0,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -1391,7 +1438,8 @@ export const late = {
           "buds": 0,
           "opened": 0,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -1425,5 +1473,21 @@ export const late = {
       "causeOfDeath": null
     }
   ],
-  "hasPlace": true
+  "hasPlace": true,
+  "environment": {
+    "worldTime": "2027-04-11T10:20:00+00:00",
+    "hexagon": "8428d55ffffffff",
+    "moonPhase": 0.164186,
+    "greenhouse": {
+      "isDaylight": true
+    },
+    "outdoors": {
+      "isDaylight": false,
+      "weather": {
+        "temperature": 4,
+        "rainMillimetres": 0.2,
+        "isReal": true
+      }
+    }
+  }
 } satisfies Garden;

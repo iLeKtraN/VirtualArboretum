@@ -17,7 +17,8 @@ export const shelf = [
           "buds": 10,
           "opened": 10,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -64,7 +65,8 @@ export const shelf = [
           "buds": 5,
           "opened": 5,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -111,7 +113,8 @@ export const shelf = [
           "buds": 19,
           "opened": 19,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -158,7 +161,8 @@ export const shelf = [
           "buds": 4,
           "opened": 4,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -205,7 +209,8 @@ export const shelf = [
           "buds": 14,
           "opened": 14,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -252,7 +257,8 @@ export const shelf = [
           "buds": 10,
           "opened": 10,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -299,7 +305,8 @@ export const shelf = [
           "buds": 4,
           "opened": 4,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,
@@ -346,7 +353,8 @@ export const shelf = [
           "buds": 20,
           "opened": 20,
           "spent": 0,
-          "pods": 0
+          "pods": 0,
+          "pruned": 0
         },
         "droop": 0,
         "browning": 0,

@@ -15,7 +15,8 @@ export const moments = [
         "buds": 0,
         "opened": 0,
         "spent": 0,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,
@@ -51,7 +52,8 @@ export const moments = [
         "buds": 0,
         "opened": 0,
         "spent": 0,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,
@@ -87,7 +89,8 @@ export const moments = [
         "buds": 0,
         "opened": 0,
         "spent": 0,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0.003,
       "browning": 0,
@@ -123,7 +126,8 @@ export const moments = [
         "buds": 0,
         "opened": 0,
         "spent": 0,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0.083,
       "browning": 0,
@@ -159,7 +163,8 @@ export const moments = [
         "buds": 0,
         "opened": 0,
         "spent": 0,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,
@@ -195,7 +200,8 @@ export const moments = [
         "buds": 0,
         "opened": 0,
         "spent": 0,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,
@@ -231,7 +237,8 @@ export const moments = [
         "buds": 0,
         "opened": 0,
         "spent": 0,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,
@@ -267,7 +274,8 @@ export const moments = [
         "buds": 0,
         "opened": 0,
         "spent": 0,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,
@@ -303,7 +311,8 @@ export const moments = [
         "buds": 0,
         "opened": 0,
         "spent": 0,
-        "pods": 0
+        "pods": 0,
+        "pruned": 0
       },
       "droop": 0,
       "browning": 0,

@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.7 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.8 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -214,8 +214,8 @@ The server works out what can be seen and sends only that, with `GET /api/garden
 
 | Looks | From |
 | --- | --- |
-| Height in cm, now | `HGT`, how well the plant was kept, lasting size loss, and age |
-| Pairs of leaves, side shoots, buds, open flowers, spent flowers, seed pods | Age, flowering, and what was pruned |
+| Height in cm, now | `HGT`, how well the plant was kept while it grew, lasting size loss, and age. Poor care stops growth and takes nothing away; only lasting loss does (ADR 0040) |
+| Pairs of leaves, side shoots, buds, open flowers, spent flowers, seed pods | Age, flowering, and what was pruned: pruned heads are gone, how many is told too, and new ones grow while the plant flowers (ADR 0040) |
 | Leaf form, glands, hairs; flower colour and form | The genes that show |
 | Droop and browning, each from 0 to 1 | Condition, damage, and age in the last stage |
 | The mutated branch, if it has grown: what is different about it, and whether it was cut | The branch's genome |
@@ -365,6 +365,7 @@ Status: **Approved** 2026-12-24 (Colin)
 | `pruning.removed_branches` | string array | Sport `branch_key`s the gardener cut |
 | `dormancy` | object or null | `{ reason, since }`, reason `drought` (Phase 1) |
 | `discovered_traits` | string array | Trait codes already announced |
+- **Growth (ADR 0040, migration 0022):** three columns beside the document: `size_share`, the share of its full size the plant was given, `pruned_heads`, the heads cut in this flowering, and `new_heads`, those that grew in their place.
 - **Load and catch-up:** read the plant row and its care events at or after `state_as_of` (all of them for a plant still at its start, ADR 0022); the core advances on the step grid (ADR 0001); every write path (care, catch-up save, notice job) first takes an update lock on the plant row and stamps world time inside it (ADR 0017); save the new checkpoint (`row_version` kept as a guard) and insert the `plant_event` rows produced. `next_event_at` is when a catch-up can first produce the event, the end of its step (ADR 0022). The view projects from the checkpoint to now without saving. A read-only advance saves nothing.
 - **Notices:** living plants with `next_event_at` due are found through a filtered index. **Accepted 2026-12-10** (`adr/0016-notices.md`, migration 0008): channels `in_app`, `web_push` (Phase 1) and `email` (after G10); 12 notice kinds, each with a category (`care`, `growth`, `discovery`) and a fixed level (`info`, `notable`, `important`, `urgent`); `notice_subscription` rules by channel, scope (all my plants, one plant), category or kind and minimum level, most specific wins, channel defaults when no rule matches; `notice` per recipient (in-app list, read state, unique dedupe key) and `notice_delivery` per email or push device, written in the catch-up transaction and sent by an in-process sender woken by a `Channel<long>`, with retries and `failed` rows as dead letters.
 - **Care:** `occurred_at` is the server's world time at receipt, never earlier than what is already saved for the plant (ADR 0022); `client_request_id` makes retries safe.
@@ -499,3 +500,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.5 | 2026-12-26 | §5: `TenDayTemperature`, by which the shrub rests; §8: what the rebloom offset holds for a shrub. No change to the annuals (ADR 0037) |
 | 1.1.6 | 2026-12-26 | §6.1 and §6.2: how a shrub looks through the year. No change to the annuals (ADR 0037) |
 | 1.1.7 | 2026-12-26 | §6.5 and §7: Winterwake on the shelf, its sapling, winter on the page and in notices, journals by year (ADR 0037, `spec/phase-3.md` F30 to F35) |
+| 1.1.8 | 2026-12-31 | §6.1: what has grown stays, and pruned flowers are gone and followed by new ones (ADR 0040) |

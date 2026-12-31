@@ -1,6 +1,6 @@
 # 0020. Care and stress rates
 
-Date: 2026-12-22 · Status: **Accepted** 2026-12-24 (Colin)
+Date: 2026-12-22 · Status: **Accepted** 2026-12-24 (Colin) · Amended by ADR 0040 (2026-12-31): a plant no longer gets smaller when its average falls
 
 Answers `KNOWN-GAPS.md` G11. ADR 0008 set how care and neglect work and gave targets. ADR 0017 (8B) put the numbers in a versioned rules file. This ADR sets the formulas and the starting numbers. Everything here is a starting value to tune in play; a retune is a new rules file version, not a new ADR.
 

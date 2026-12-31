@@ -35,12 +35,14 @@ export interface Bush {
   isAsleep: boolean;
 }
 
-/** Each number counts from the oldest head up: of the buds formed some have opened, and of those some are spent or are pods. */
+/** Each number counts from the oldest head up: of the buds formed some have opened, and of those some are spent or are pods. Pruned heads are in none of them. */
 export interface Flowers {
   buds: number;
   opened: number;
   spent: number;
   pods: number;
+  /** Heads pruned in this flowering, the oldest ones. The oldest head left has this number, counted from 0. The API always sends it. */
+  pruned?: number;
 }
 
 export interface Branch {

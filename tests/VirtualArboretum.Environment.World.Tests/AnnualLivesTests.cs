@@ -32,7 +32,7 @@ public class AnnualLivesTests
             }
         }
 
-        Assert.Equal("0d995e8e8ead48ab2c9884663f44fbf4", Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(lived.ToString())))[..32]);
+        Assert.Equal("48f716e8d25d7f038d76e49347cb5992", Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(lived.ToString())))[..32]);
     }
 
     // Some are well looked after, some are fed too much, and some are left alone after a while.
@@ -56,8 +56,6 @@ public class AnnualLivesTests
             var plant = lived.Checkpoint;
             text.Append($"{plant.AsOf:O} {plant.Stage} {plant.IsAlive} {plant.BiologicalAgeSeconds} {plant.HasSport} {plant.RestedSteps} {plant.State.Write()}\n");
             text.AppendJoin('\n', lived.Events.Select(item => $"{item.OccurredAt:O} {item.Kind} {item.Detail}"));
-            var looks = life.Look(plant, plant.AsOf, environment);
-            text.Append($"{looks.HeightCm} {looks.LeafPairs} {looks.FallenLeafPairs} {looks.SideShoots} {looks.Flowers} {looks.Droop} {looks.Browning}\n");
             text.Append(life.PredictNext(plant, [], environment));
         }
 

@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-31 · Phase 1 (One plant) running, Phase 2 (seasons, weather, place) built, Phase 3 (a garden): parts 1 to 3 of 4 built, part 3 not in use until migration 0021 is applied
+Last updated: 2026-12-31 · Phase 1 (One plant) running, Phase 2 (seasons, weather, place) built, Phase 3 (a garden): parts 1 to 3 of 4 built, part 3 not in use until migrations 0021 and 0022 are applied
 
 This is the living status file and the project's ground truth. It outranks anything a chat or agent assumes. Update it at the end of every working session. **(Assumption)** It fills the role the original handoff called `PROJECT-STATUS.md`; rename it if Colin prefers that name.
 
@@ -37,8 +37,8 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. The front-end team answers on the formulas of ADR 0039. Meanwhile: the environment block for the page (worldTime, hexagon, daylight and moon as the plants live by them, weather also without a plant outdoors), then G22 to G24.
-2. **Migration 0021 waits** until Winterwake is written in the new language. Then, with Colin's own go-ahead ("apply 0021"): backup, scratch copies, dry run, apply. It loads catalogue version 3 and `shrub-01` too. An API built from `main` since PR 50 **won't start without it**, so don't rebuild before. Afterwards rebuild the page and restart the API.
+1. The front-end team answers on the formulas of ADR 0039. Meanwhile: G24 (G22 and G23 are mended, ADR 0040). The environment block in `GET /api/garden` is built. Left for a second step, for the look only: clouds, wind, humidity and visibility from Open-Meteo, and the place's time zone (a small migration).
+2. **Migrations 0021 and 0022 wait** (0022 only adds three columns, ADR 0040). 0021 waits until Winterwake is written in the new language. Then, with Colin's own go-ahead ("apply 0021"): backup, scratch copies, dry run, apply. It loads catalogue version 3 and `shrub-01` too. An API built from `main` since PR 50 **won't start without it**, so don't rebuild before. Afterwards rebuild the page and restart the API.
    Then Phase 3, part 4 (soil, shade, self-sown seedlings), starting with its ADR.
 3. Notices to devices on Colin's PC: store the three `Push` settings (`DEPLOYMENT.md`). The API and page run there since 2026-12-24.
    **The first real plant is alive** (planted 2026-12-24, sprouted 2026-12-25). `core-rules.v0001.json` and `Plants:TimeZone` must not change any more: new rules go in a new version file.
@@ -49,6 +49,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 | Date | Decision | Where recorded |
 | --- | --- | --- |
+| 2026-12-31 | What has grown stays; pruned flowers are gone and new buds follow, later by a gene; also on the living plant | `adr/0040-growth-stays.md` |
 | 2026-12-30 | One genetic language: a gene for each property in place of annual, shrub and tree; the page gets the genes that show; formulas shared in the contract | `adr/0039-one-genetic-language.md` |
 | 2026-12-30 | Two teams, front end and back end, that agree in `contract/`; the front end draws everything, the Journal too | `adr/0038-two-teams.md` |
 | 2026-12-26 | The first shrub, Winterwake: rests by the weather, flowers in flushes, about 4 years awake; other genera can be tried and give no pod | `adr/0037-the-first-shrub.md` |
@@ -189,3 +190,5 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-26 | Claude | Colin may let another agent try a second design of the page, on a branch of its own and front end only. Wrote `UI-TRIAL-BRIEF.md` and a script that fills a scratch garden; tried two versions of the page side by side on one scratch API. The page itself and the real database were not touched |
 | 2026-12-30 | Claude | Colin asked to bring the documents up to date and merge what was pending: PR 50, which accepted N1 to N8. Migration 0021 still waits for its own go-ahead. The branches `ui-trial/e` and `ui-trial/f` hold another agent's page designs (`UI-TRIAL-BRIEF.md`; `f` contains `e`). They have no pull request and were left as they are until Colin chooses. Nothing done on the PC |
 | 2026-12-31 | Claude | Recorded the split (ADR 0038), started `contract/` with sample answers from the running program, and proposed ADR 0039 (one genetic language) after checking the front end's Addendum A: its calculations are right. A trial drew ten kinds of plants from genes alone. No rules, genes or database changed, nothing done on the PC |
+| 2026-12-31 | Claude | Colin accepted ADR 0039 with P1 to P8 and had PR 52 merged. Built the environment block in `GET /api/garden`. No migration, nothing done on the PC |
+| 2026-12-31 | Claude | Mended G22 and G23 as Colin asked (ADR 0040), with migration 0022, not applied. New buds follow pruned flowers, on Colin's word. Showed that no annual lives a step differently. Request 0001 asks the front end to number flower heads from `pruned`. Nothing done on the PC |

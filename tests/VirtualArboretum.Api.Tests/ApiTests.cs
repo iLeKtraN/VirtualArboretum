@@ -450,6 +450,10 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         await _page.PutAsJsonAsync("/api/place", new { hexagon = phoenix.Code }, Token);
         var plant = (await PostAsync("/api/garden", new { seed = "annual-01" }))["plant"]!;
         Assert.Null(plant["weather"]);
+        var world = (await GetAsync("/api/garden"))["environment"]!; // with nothing outdoors yet
+        Assert.Equal((phoenix.Code, 8.4, true), ((string)world["hexagon"]!, (double)world["outdoors"]!["weather"]!["temperature"]!, (bool)world["outdoors"]!["weather"]!["isReal"]!));
+        Assert.Equal((false, true), ((bool)world["outdoors"]!["isDaylight"]!, (bool)world["greenhouse"]!["isDaylight"]!)); // 1:20 in Phoenix, 8:20 in UTC
+        Assert.Equal(_clock.Now, (DateTimeOffset)world["worldTime"]!);
 
         plant = (await MoveAsync(new { spot = "outdoors" }))["plant"]!;
         Assert.Equal((8.4, 0, true), ((double)plant["weather"]!["temperature"]!, (double)plant["weather"]!["rainMillimetres"]!, (bool)plant["weather"]!["isReal"]!));

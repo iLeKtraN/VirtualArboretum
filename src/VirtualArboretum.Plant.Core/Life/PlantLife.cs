@@ -51,6 +51,7 @@ public sealed class PlantLife
         Plan = new LifePlan(Phenotype, lifeRules.GetGrowthForm(growthForm), individuality);
         Sport = new SportOptions(genome).Draw(randomSeed, Plan, lifeRules.Sports);
         GrowthSecondsPerStep = (long)Math.Round(StepGrid.Step.TotalSeconds * compressionFactor * (double)Phenotype.GetValue("PACE"));
+        Portrait = new Portrait(this);
         _typical = () => new PlantLife(
             genome, randomSeed, plantedAt, rules, lifeRules with { Individuality = new IndividualityRules(Spread: 0) }, compressionFactor, start);
     }
@@ -70,6 +71,8 @@ public sealed class PlantLife
 
     /// <summary>The sport this plant will have if it lives long enough, or null. The same for its whole life.</summary>
     internal Sport? Sport { get; }
+
+    internal Portrait Portrait { get; }
 
     /// <summary>Biological seconds gained in one step of growth.</summary>
     internal long GrowthSecondsPerStep { get; }
@@ -94,6 +97,7 @@ public sealed class PlantLife
             Dormancy = null,
             DiscoveredTraits = [],
         },
+        SizeShare = 1,
     };
 
     /// <summary>Lives the hours from a checkpoint to a later step boundary, or to the plant's death.</summary>
@@ -217,14 +221,13 @@ public sealed class PlantLife
     {
         RequireOnGrid(to, nameof(to));
 
-        var portrait = new Portrait(this);
         var cold = new ColdAhead(this, environment);
         var start = Start();
         var moments = new List<PlantMoment> { Show(start) };
         var end = Walk(start, to, care, environment, stopAtEvent: false, afterStep: walk => moments.Add(Show(walk.ToCheckpoint()))).ToCheckpoint();
         return new PlantReplay(moments, end);
 
-        PlantMoment Show(PlantCheckpoint plant) => new(plant.AsOf, plant.Stage, portrait.Draw(plant, isDaylight: true, cold.AutumnOf(plant)));
+        PlantMoment Show(PlantCheckpoint plant) => new(plant.AsOf, plant.Stage, Portrait.Draw(plant, isDaylight: true, cold.AutumnOf(plant)));
     }
 
     /// <summary>What can be seen of the plant (SPEC §6).</summary>
@@ -235,7 +238,7 @@ public sealed class PlantLife
     {
         ArgumentNullException.ThrowIfNull(plant);
         ArgumentNullException.ThrowIfNull(environment);
-        return new Portrait(this).Draw(plant, environment.Sample(StepGrid.AtOrBefore(now)).IsDaylight, new ColdAhead(this, environment).AutumnOf(plant));
+        return Portrait.Draw(plant, environment.Sample(StepGrid.AtOrBefore(now)).IsDaylight, new ColdAhead(this, environment).AutumnOf(plant));
     }
 
     /// <summary>
@@ -252,27 +255,18 @@ public sealed class PlantLife
     private SeedPacket DescribeItself(IEnvironment environment)
     {
         // Start is healthy, with no branch and nothing discovered, which is all the packet may show.
-        var portrait = new Portrait(this);
-        var inBloom = Start() with { Stage = LifeStage.Flowering, BiologicalAgeSeconds = portrait.FullBloom };
-        var looks = portrait.Draw(inBloom, isDaylight: true, autumn: 0);
+        var inBloom = Start() with { Stage = LifeStage.Flowering, BiologicalAgeSeconds = Portrait.FullBloom };
+        var looks = Portrait.Draw(inBloom, isDaylight: true, autumn: 0);
 
         var growthSteps = Enumerable.Range(0, 24).Count(hour => environment.Sample(_plantedAt.AddHours(hour)).GrowthPermitted);
         var lifeDays = (double)Plan.EndOf(LifeStage.Senescent) / (GrowthSecondsPerStep * growthSteps);
         return new SeedPacket(looks, Math.Round(lifeDays, 1));
     }
 
-    /// <summary>The share of its own full height a plant in this condition reaches when full grown.</summary>
-    public double HeightShare(PlantCondition condition)
+    /// <summary>The share of its own full height, leaves and flowers that a plant with this life average grows to.</summary>
+    internal double SizeShareOf(double average)
     {
-        ArgumentNullException.ThrowIfNull(condition);
-        return FlowerShare(condition) * (1 - condition.SizeLoss);
-    }
-
-    /// <summary>The share of its flowers a plant in this condition bears.</summary>
-    public double FlowerShare(PlantCondition condition)
-    {
-        ArgumentNullException.ThrowIfNull(condition);
-        var quality = Math.Clamp((condition.Average - Rules.Quality.AverageLow) / (Rules.Quality.AverageHigh - Rules.Quality.AverageLow), 0, 1);
+        var quality = Math.Clamp((average - Rules.Quality.AverageLow) / (Rules.Quality.AverageHigh - Rules.Quality.AverageLow), 0, 1);
         return Rules.Quality.ShareLow + ((1 - Rules.Quality.ShareLow) * quality);
     }
 

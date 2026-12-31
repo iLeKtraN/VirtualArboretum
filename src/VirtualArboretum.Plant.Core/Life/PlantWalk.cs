@@ -54,6 +54,9 @@ internal sealed class PlantWalk
     private double _spentFlowers;
     private double _damagedGrowth;
     private PlantDormancy? _dormancy;
+    private double _sizeShare;
+    private int _prunedHeads;
+    private double _newHeads;
     private DateTimeOffset? _wokeAt;
     private ImmutableArray<string> _removedBranches;
     private ImmutableArray<string> _discoveredTraits;
@@ -84,6 +87,9 @@ internal sealed class PlantWalk
         _damagedGrowth = _original.Pruning.DamagedGrowth;
         _dormancy = _original.Dormancy;
         _wokeAt = from.WokeAt;
+        _sizeShare = from.SizeShare ?? PlantState.Round(life.SizeShareOf(_average));
+        _prunedHeads = from.PrunedHeads;
+        _newHeads = from.NewHeads;
         _removedBranches = _original.Pruning.RemovedBranches;
         _discoveredTraits = _original.DiscoveredTraits;
 
@@ -146,6 +152,7 @@ internal sealed class PlantWalk
         _growth = (long)(_life.GrowthSecondsPerStep * share);
         (_wasPruned, _wasTouched) = (false, false);
         SleepOrWake(conditions);
+        var before = _age;
         foreach (var item in care)
         {
             Apply(item.Action);
@@ -173,6 +180,7 @@ internal sealed class PlantWalk
         {
             _average = PlantState.Round(((_average * _stepsLived) + 1 - _stress) / (_stepsLived + 1));
             _stepsLived++;
+            ChangeSizeShare(before);
         }
 
         AsOf += StepGrid.Step;
@@ -187,6 +195,9 @@ internal sealed class PlantWalk
         HasSport = HasSport,
         RestedSteps = _restedSteps,
         WokeAt = _wokeAt,
+        SizeShare = _sizeShare,
+        PrunedHeads = _prunedHeads,
+        NewHeads = _newHeads,
         State = _original with
         {
             Needs = new PlantNeeds(_hydration, _nutrients),
@@ -230,6 +241,7 @@ internal sealed class PlantWalk
                     _deadheadOffset += (long)Math.Round(delay);
                 }
 
+                _prunedHeads += _life.Portrait.CountSpentHeads(ToCheckpoint());
                 _spentFlowers = 0;
                 break;
 
@@ -325,6 +337,8 @@ internal sealed class PlantWalk
         _cycle++;
         _flush = 1;
         _spentFlowers = 0;
+        _prunedHeads = 0;
+        _newHeads = 0;
         _deadheadOffset = 0;
         _rebloomOffset = age + leaves - Plan.EndOf(LifeStage.Vegetative);
     }
@@ -503,6 +517,14 @@ internal sealed class PlantWalk
     private void LoseSize(double share) =>
         _sizeLoss = PlantState.Round(Math.Max(_sizeLoss, Math.Min(_rules.Damage.SizeLossMax, _sizeLoss + share)));
 
+    // It follows the average up at any time, and down only as fast as growth allows. Rounded up, so that rounding takes nothing away.
+    private void ChangeSizeShare(long ageBefore)
+    {
+        const double Unit = 1e6;
+        var kept = Math.Ceiling((_sizeShare * _life.Portrait.ShareKept(ageBefore, _age) * Unit) - 1e-3) / Unit;
+        _sizeShare = PlantState.Round(Math.Max(_life.SizeShareOf(_average), kept));
+    }
+
     // A fast plant can pass through more than one stage in a step, so each is taken in turn.
     private void ChangeStage(long grown)
     {
@@ -551,6 +573,10 @@ internal sealed class PlantWalk
         if (_stage == LifeStage.Flowering)
         {
             _spentFlowers = PlantState.Round(Math.Min(1, _spentFlowers + (_spentFlowersPerBiologicalDay * grown / SecondsPerDay)));
+            if (_newHeads < _prunedHeads)
+            {
+                _newHeads = PlantState.Round(_life.Portrait.GrowNewHeads(ToCheckpoint(), grown / SecondsPerDay));
+            }
         }
     }
 
