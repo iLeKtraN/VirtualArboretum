@@ -1,6 +1,6 @@
 # 0037. The first shrub
 
-Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1B, 2A, 3B, 4A, 5A, 6B, 7A, 8A, 9C, S1 to S11, with S6 changed and S2 as A). Step 1, its life (L1 to L4), and step 2, its drawing (V1 to V4), were accepted the same day with Colin's merge of PR 47 and PR 49. Step 3, the rest, is built; its small rules N1 to N8 wait for Colin
+Date: 2026-12-26 · Status: **Accepted** by Colin 2026-12-26 (1B, 2A, 3B, 4A, 5A, 6B, 7A, 8A, 9C, S1 to S11, with S6 changed and S2 as A). Step 1, its life (L1 to L4), and step 2, its drawing (V1 to V4), were accepted the same day with Colin's merge of PR 47 and PR 49. Step 3, the rest (N1 to N8), was accepted 2026-12-30 with Colin's go-ahead to merge PR 50. Migration 0021 is not applied to the real database yet
 
 Phase 3, part 3 (`docs/spec/phase-3.md`, F30 to F35) asks for one shrub that is always on the seed shelf, flowers after 2 to 3 months, lives for years, rests in winter outdoors, asks for less than an annual and doesn't cross with the annuals. This proposes its genes, numbers, looks and name. It answers W9 and the shrub half of W10. A founder can never be changed once it is in the database (ADR 0014), so nothing is loaded before its numbers are measured with the real engine.
 
