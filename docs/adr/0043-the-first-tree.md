@@ -171,11 +171,12 @@ This came up in the simulation. Every plant reaches its full height with its fir
 
 | Option | For | Against |
 | --- | --- | --- |
-| **A. Accept it for the first tree, and note it as a gap (recommended)** | Needs nothing. The seasons still change it | Year five looks like year two |
-| B. A gene for how much a plant still grows after its first flower | A tree that grows for years, which is much of what makes a tree | **Needs new code, a catalogue version and a change to the shared language.** Flowers must not move while it grows |
+| A. Accept it for the first tree, and note it as a gap | Needs nothing. The seasons still change it | Year five looks like year two |
+| **B1. A gene for how tall it is at its first flower; the rest of its height comes later (recommended since 2026-12-31)** | A tree that grows for years. With 40% it is 3.2 m at its first flower with some 48 flowers, and 8 m with 120 about 3½ years later in the greenhouse, about 5 in Seattle. Its shoots only get longer, so every flower keeps its tip, and the drawing formulas stay as they are. By default a plant grows as now | **Needs new code in the plant core and catalogue version 4**, and one line in the shared language. No migration found so far |
+| B2. As B1, and it also gets new nodes and branches | Truest to life: the crown gets denser too | As B1, and **the shared language changes for both teams**: today all nodes are there before the first bud, so that no flower changes its tip |
 | C. Give it a few more stems | It fills out like Winterwake | No longer a tree with one trunk |
 
-If B is wanted, it is better decided before this founder is loaded, because a founder can't be changed afterwards.
+The first draft recommended A and said that B needs code in both teams. That is true of B2 only. It is better decided before this founder is loaded, because a founder can't be changed afterwards. If B1 is chosen, what follows from "needs no code" in this document holds for everything else.
 
 ## Small rules
 
