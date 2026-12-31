@@ -1,6 +1,6 @@
 # The plant language, version 1
 
-**Agreed by both teams on 2026-12-31** (ADR 0039; requests 0003 and 0004). The API doesn't send it yet. It says what every value in a plant's DNA means and how a plant is built from it. It changes only by a request that both teams answer.
+**Agreed by both teams on 2026-12-31** (ADR 0039; requests 0003 and 0004). The API sends it as `dna` for every plant in the garden (request 0005). It says what every value in a plant's DNA means and how a plant is built from it. It changes only by a request that both teams answer.
 
 One idea covers all flora: **a plant is shoots; a shoot is a row of nodes; a node can bear leaves and further shoots; a shoot can end in a flower.** A palm is one shoot with a few very large leaves at the top, a grass is many shoots without branches, a cactus is a thick shoot without leaves.
 
@@ -8,7 +8,7 @@ One idea covers all flora: **a plant is shoots; a shoot is a row of nodes; a nod
 
 `plant-language-examples.json` holds 19 plants with everything that should come out: growing, a new stem, a mutated branch and its cut, pruning with and without pods, winter. Both teams' tests have to reproduce them to within 0.001 cm. `node contract/plant-language-examples.mjs` writes them. Large plants have only counts, tips and heads.
 
-## 1. What the page would get
+## 1. What the page gets
 
 Beside today's `looks`, for each plant:
 
@@ -69,6 +69,27 @@ Beside today's `looks`, for each plant:
 | `PTN` | Petals | 3 to 40, whole | 5 |
 
 The genes there are already (`FLC`, `FLD`, `LFC`, `GLD`, `TRI`, and hidden traits with their strengths once they are discovered) come in `genes` under their own names too.
+
+### Hidden traits
+
+All of these are always there, and `null` until the trait was seen on the plant. Added 2026-12-31 with the first answers that send them.
+
+| Key | Once seen | How strong, 0 to 1 |
+| --- | --- | --- |
+| `LUM` glowing leaves | `true` | `LUMH` hue, `LUMI` strength; `LUMP` is `steady` or `pulsing` |
+| `MIM` petals like an animal | `eye_spots`, `bee`, `moth_wing` | `MIMF` |
+| `TCH` leaves that close | `true` | `TCHS` speed |
+| `NFR` scent at night | `true` | `NFRI` |
+| `MOOD` leaves that change colour under stress | `true` | `MOODH` hue |
+| `THN` thorns | `true` | `THNL` length |
+| `IRI` shimmering petals | `true` | `IRII` |
+| `XSP` crystal sap | `true` | `XSPH` hue |
+| `FRS` frost patterns | `true` | `FRSD` density |
+| `CARN` sticky traps, `MNB` full-moon bloom, `SUN` turns after the sun | `true` | |
+| `POD` | `rattling`, `popping` | |
+| `FRM` | `weeping`, `corkscrew` | |
+
+`RES`, `RBL`, `WRN` and `ANT` have nothing to draw and are left out. They say what the plant has. Whether a glow, a scent or a closed flower can be seen at this moment stays in `looks`.
 
 ## 3. Genes that don't show
 
@@ -196,8 +217,8 @@ A **growth** is what a shoot bears besides leaves and flowers, such as a cap, a 
 
 | Gene | Meaning | Values | Default |
 | --- | --- | --- | --- |
-| `LCH`, `LCT` | Leaf colour at the base and at the tip, as a hue | 0° to 360° | today's green, both |
-| `BKC` | Bark colour, as a hue | 0° to 360° | today's brown |
+| `LCH`, `LCT` | Leaf colour at the base and at the tip, as a hue | 0° to 360° | 99, today's green, both |
+| `BKC` | Bark colour, as a hue | 0° to 360° | 27, today's brown |
 | `SWL`, `SWP` | How much a shoot swells, and where along it | −1 to 2, 0 to 1 | 0, 0 |
 | `ORT` | What a tip bears | `flower`, `none` | flower |
 | `ORN`, `ORB`, `ORU`, `ORF` | What a node, the bark, the underside of a branch and the foot bear | `none` | none |

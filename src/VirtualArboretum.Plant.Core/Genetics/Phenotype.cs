@@ -62,6 +62,9 @@ public sealed class Phenotype
     /// <summary>The expressed value of a continuous locus, or null if the genome is from before that gene.</summary>
     internal decimal? FindValue(string locusCode) => _values.TryGetValue(locusCode, out var value) ? value : null;
 
+    /// <summary>The allele that shows at a discrete locus, or null if the genome is from before that gene.</summary>
+    internal Allele? FindAllele(string locusCode) => _alleles.GetValueOrDefault(locusCode);
+
     /// <summary>The growth form that genomes had before the plant language (ADR 0039), or null.</summary>
     internal string? GrowthForm => _alleles.TryGetValue("GF", out var allele) ? allele.Symbol : null;
 

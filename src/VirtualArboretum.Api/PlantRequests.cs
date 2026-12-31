@@ -40,10 +40,16 @@ internal static class PlantRequests
             await guesses.ListQuestionsAsync(gardener.Id, id, stop)));
     }
 
-    private static async Task<IResult> GetReplayAsync(Guid id, Gardener gardener, GardenStore garden, PlantStore plants, CancellationToken stop) =>
-        await garden.FindPlantAsync(gardener.Id, id, stop) is { } plant && await plants.ReplayAsync(id, stop) is { } life
-            ? Results.Ok(life with { Moments = [.. Thin(life.Moments).Select(moment => moment with { Looks = ShownLooks.Of(plant, moment.Looks) })] })
-            : Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound);
+    private static async Task<IResult> GetReplayAsync(Guid id, Gardener gardener, GardenStore garden, PlantStore plants, CancellationToken stop)
+    {
+        if (await garden.FindPlantAsync(gardener.Id, id, stop) is not { } plant || await plants.ReplayAsync(id, stop) is not { } life)
+        {
+            return Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var budded = life.Moments.FirstOrDefault(moment => ShownLooks.HasHeads(moment.Looks))?.At ?? DateTimeOffset.MaxValue;
+        return Results.Ok(life with { Moments = [.. Thin(life.Moments).Select(moment => moment with { Looks = ShownLooks.Of(plant, moment.Looks, moment.At >= budded) })] });
+    }
 
     /// <summary>
     /// Leaves out hours of a life of years, or its replay would be many megabytes (F35): what stays is about as much as an annual has. Every

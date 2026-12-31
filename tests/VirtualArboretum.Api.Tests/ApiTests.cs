@@ -663,7 +663,8 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
 
         var text = (await GetAsync("/api/garden")).ToJsonString();
         Assert.Contains("\"closingSpeed\":null", text);
-        Assert.All(["TCH", "stress\"", "genome", "random", "average", "next_event", "sport"], word => Assert.DoesNotContain(word, text));
+        Assert.Contains("\"TCH\":null,\"TCHS\":null", text);
+        Assert.All(["\"T\"", "HGT", "LONG", "CYC", "KIN", "SUN1", "stress\"", "genome", "random", "average", "next_event", "sport"], word => Assert.DoesNotContain(word, text));
         var herbarium = (await GetAsync("/api/herbarium")).ToJsonString();
         Assert.Contains("api-touch", herbarium);
         Assert.All(["TCH", "hidden_trait"], word => Assert.DoesNotContain(word, herbarium));
@@ -734,6 +735,10 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             Assert.All(["\"white\"", "\"yellow\"", "\"red\"", "\"single\"", "\"double\""], word => Assert.DoesNotContain(word, text));
         }
 
+        var unseen = (await GetAsync($"/api/garden/{child}"))["plant"]!["dna"]!["genes"]!.AsObject();
+        Assert.All(["FLN", "FLZ", "PTN", "FLC", "FLD", "IRI", "IRII", "MNB"], gene => Assert.True(unseen.ContainsKey(gene) && unseen[gene] is null));
+        Assert.NotNull(unseen["LEN"]);
+
         // Its family shows its parents in flower, and that it hasn't flowered itself. One plant makes no line.
         var family = await GetAsync($"/api/plants/{child}/family");
         Assert.Equal([amber, white, child], family["plants"]!.AsArray().Select(relative => (string)relative!["plant"]!["id"]!));
@@ -756,7 +761,8 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, await GuessAsync(child, new { kind = "flower_colour", number = 3 }));
         Assert.Equal(HttpStatusCode.Conflict, await GuessAsync(amber, new { kind = "flower_colour", colour = "red" }));
         await LiveUntilAsync(child, plant => (double)plant["looks"]!["flowers"]!["buds"]! > 0);
-        Assert.NotNull((await GetAsync($"/api/garden/{child}"))["plant"]!["looks"]!["plant"]!["flowerColour"]);
+        var budded = (await GetAsync($"/api/garden/{child}"))["plant"]!;
+        Assert.Equal((string)budded["looks"]!["plant"]!["flowerColour"]!, (string)budded["dna"]!["genes"]!["FLC"]!);
 
         // As if insects had made it: once it is in flower the gardener can identify it, and only then name it.
         await database.RowsAsync("UPDATE dbo.bred_cross SET identified_at = NULL WHERE public_id = @id;", ("@id", Guid.Parse((string)made["id"]!)));
@@ -1184,6 +1190,19 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         ContractSamples.Check("seeds",
             ("shelf", "Seed[]", "The seed shelf in spring.", await GetAsync("/api/seeds")),
             ("drawer", "BredSeeds[]", "Seeds that the gardener bred.", await GetAsync("/api/seeds/bred")));
+        // One with a trait that was found and with spent flowers cut, in place of the dead one.
+        await database.AddFounderAsync("sample-traits", TestGenetics.FounderWith("LUM=L", "THN=T"));
+        await _page.DeleteAsync($"/api/garden/{neglected}", Token);
+        var special = await PlantAsync("sample-traits", 7);
+        cared.Add(special);
+        for (var day = 23; day < 45; day++)
+        {
+            await PassADayAsync();
+        }
+
+        await PostAsync($"/api/garden/{special}/care", new { action = "prune_spent_flowers", requestId = Guid.NewGuid() });
+        ContractSamples.Check("plant",
+            ("discovered", "Plant", "In flower with spent ones cut, and a hidden trait that was found.", (await GetAsync($"/api/garden/{special}"))["plant"]!));
         ContractSamples.Check("place", ("place", "Place", "A place on the map.", (await GetAsync("/api/place"))["place"]!));
 
         async Task<string> PlantAsync(string founder, long seed, string? name = null, Spot spot = Spot.Greenhouse, PlantStart start = PlantStart.Seed)

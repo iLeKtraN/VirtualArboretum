@@ -249,6 +249,18 @@ public sealed class PlantLife
         return Portrait.Draw(plant, conditions.IsDaylight, new ColdAhead(this, environment).AutumnOf(plant), IsFullMoon(conditions));
     }
 
+    /// <summary>The genes of the plant that show and how far it has grown (contract/plant-language.md).</summary>
+    /// <param name="plant">A checkpoint, or the plant as projected to this moment.</param>
+    /// <param name="looks">What <see cref="Look"/> says of it at the same moment.</param>
+    /// <param name="environment">The world, already set up for the plant's place.</param>
+    public PlantDna ReadDna(PlantCheckpoint plant, PlantLooks looks, IEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(plant);
+        ArgumentNullException.ThrowIfNull(looks);
+        ArgumentNullException.ThrowIfNull(environment);
+        return Portrait.ReadDna(plant, looks, new ColdAhead(this, environment).AutumnOf(plant));
+    }
+
     /// <summary>
     /// What the seed of such a plant says about itself before it is planted (SPEC §6.5). It tells of the kind, not of how
     /// this plant will differ from it (ADR 0025, I4).

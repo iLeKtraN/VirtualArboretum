@@ -11,6 +11,7 @@ internal sealed class Portrait(PlantLife life)
 {
     private const double CmPerLeafPair = 10; // times the gene INT
     private const double FewestLeafPairs = 3;
+    private const double MostNodes = 64;
     private const double SideShootsPerLeafPair = 0.6;
     private const double FlowersPerCm = 0.15;
     private const double NewHeadsPerFading = 2; // they come twice as fast as heads fade
@@ -79,7 +80,7 @@ internal sealed class Portrait(PlantLife life)
         {
             HeightCm = Math.Round(fullHeight * HeightAt(age), 1),
             LeafPairs = Round(leafPairs),
-            FallenLeafPairs = Round(leafPairs * (FlowersAgain || life.Rest is not null ? ShareFallenFromBush(plant, autumn, ageing) : (0.25 * seeding) + (0.35 * ageing))),
+            FallenLeafPairs = Round(leafPairs * ShareFallen(plant, autumn)),
             SideShoots = Round(SideShootsAt(age) * fullLeafPairs * SideShootsPerLeafPair),
             Flowers = FlowersAgain ? DrawFlowersOfNow(plant, seeding) : DrawFlowers(plant, seeding),
             Droop = Round(DrawDroop(plant)),
@@ -90,6 +91,39 @@ internal sealed class Portrait(PlantLife life)
             Bush = life.Genes is { Woodiness: >= 0.5 } or { Stems: > 1 } || life.Rest is not null ? DrawBush(plant, autumn) : null,
         };
     }
+
+    /// <summary>The same plant in the plant language. The formulas are in contract/plant-language.md, section 4, "How far it is".</summary>
+    public PlantDna ReadDna(PlantCheckpoint plant, PlantLooks looks, double autumn)
+    {
+        var age = plant.BiologicalAgeSeconds;
+        var nodes = LeafPairsAt(age, FullNodes);
+        var budsAt = _budsForming + (FlowersAgain ? plant.State.Development.RebloomOffsetSeconds : 0);
+        return new PlantDna
+        {
+            Genes = ShownGenes.Of(life.Phenotype, plant.State.DiscoveredTraits),
+            State = new DnaState(
+                looks.HeightCm,
+                Round(nodes),
+                Round(StemsAt(age)),
+                nodes > BranchesFrom ? BranchesFrom : null,
+                looks.Flowers.Buds > 0 ? Math.Max(1, (int)StemsAt(Math.Min(age, budsAt))) : null,
+                Round(LeafSizeOf(plant)),
+                Round(ShareFallen(plant, autumn)),
+                looks.Droop),
+            Branch = looks.Branch is { } branch && life.Sport is { } sport
+                ? new DnaBranch(
+                    $"1/{Math.Max(1, ((int)LeafPairsAt(sport.AgeSeconds, FullNodes) + 1) / 2)}.0",
+                    branch.Size,
+                    branch.Part is null ? null : ShownGenes.Of(sport.Phenotype, plant.State.DiscoveredTraits))
+                : null,
+            HasBudded = age > _budsForming,
+        };
+    }
+
+    // By the genes alone: a plant that differs in height or was kept badly has as many nodes, closer together or further apart.
+    private double FullNodes => Math.Clamp((double)life.Phenotype.GetValue("HGT") / (CmPerLeafPair * life.Genes.NodeDistance), FewestLeafPairs, MostNodes);
+
+    private int BranchesFrom => Math.Max(2, (int)Math.Ceiling(Math.Round(life.Genes.ClearShare * FullNodes, 9)));
 
     // How far each part has grown at an age. The share kept and the picture must follow the same lines.
     private double HeightAt(long age) => Along(age, (_germinated, 0), (_secondLeafPair, 0.1), (_halfHeight, 0.5), (_firstFlower, 0.9), (_fullBloom, 1));
@@ -104,19 +138,35 @@ internal sealed class Portrait(PlantLife life)
     {
         var isAsleep = IsAsleep(plant);
         return new BushLooks(
-            Round(StemsOf(plant)),
-            isAsleep ? 0 : plant.WokeAt is { } woke ? Round(Math.Clamp((plant.AsOf - woke).TotalDays / LeafingOutDays, 0, 1)) : 1,
+            Round(StemsAt(plant.BiologicalAgeSeconds)),
+            Round(LeafSizeOf(plant)),
             isAsleep ? 0 : Round(autumn),
             isAsleep);
     }
 
     // It has as many as it ever will after 40% of its grown life, which is about its third year.
-    private double StemsOf(PlantCheckpoint plant) => Along(
-        plant.BiologicalAgeSeconds, (_sideShoots, 1), (_firstFlower, StemsAtFirstFlower), (_firstFlower + (0.4 * (life.Plan.AgesFrom - _firstFlower)), life.Genes.Stems));
+    private double StemsAt(long age) => Along(
+        age, (_sideShoots, 1), (_firstFlower, StemsAtFirstFlower), (_firstFlower + (0.4 * (life.Plan.AgesFrom - _firstFlower)), life.Genes.Stems));
+
+    // After a rest, a plant that lost every leaf gets them all out again at once, small at first. One that kept some gets the others back.
+    private double LeafSizeOf(PlantCheckpoint plant) => life.Genes.EvergreenShare > 0 ? 1 : IsAsleep(plant) ? 0 : LeafedOut(plant);
+
+    private static double LeafedOut(PlantCheckpoint plant) => plant.WokeAt is { } woke ? Math.Clamp((plant.AsOf - woke).TotalDays / LeafingOutDays, 0, 1) : 1;
 
     // Most leaves fall in the last days before its rest, and the others when it begins.
-    private double ShareFallenFromBush(PlantCheckpoint plant, double autumn, double ageing) =>
-        IsAsleep(plant) ? 1 - life.Genes.EvergreenShare : Math.Max(0.35 * ageing, 0.8 * (1 - life.Genes.EvergreenShare) * Along(autumn, (0.6, 0), (1, 1)));
+    private double ShareFallen(PlantCheckpoint plant, double autumn)
+    {
+        var ageing = ShareOf(LifeStage.Senescent, plant);
+        if (!FlowersAgain && life.Rest is null)
+        {
+            return (0.25 * ShareOf(LifeStage.Seeding, plant)) + (0.35 * ageing);
+        }
+
+        var evergreen = life.Genes.EvergreenShare;
+        return IsAsleep(plant) ? 1 - evergreen : Math.Max(
+            0.35 * ageing,
+            (1 - evergreen) * Math.Max(0.8 * Along(autumn, (0.6, 0), (1, 1)), evergreen > 0 ? 1 - LeafedOut(plant) : 0));
+    }
 
     private FlowerLooks DrawFlowers(PlantCheckpoint plant, double seeding)
     {
@@ -137,7 +187,7 @@ internal sealed class Portrait(PlantLife life)
 
         // More stems bear more flowers.
         var most = Math.Max(1, Math.Round(
-            life.FullHeightCm * FlowersPerCm * SizeShareOf(plant) * Math.Max(1, StemsOf(plant) / StemsAtFirstFlower)));
+            life.FullHeightCm * FlowersPerCm * SizeShareOf(plant) * Math.Max(1, StemsAt(age) / StemsAtFirstFlower)));
         var start = _firstFlower + development.RebloomOffsetSeconds;
         var opened = plant.Stage < LifeStage.Flowering ? 0
             : plant.Stage > LifeStage.Flowering || development.Flush > 1 ? most

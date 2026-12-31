@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.10 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.11 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -503,3 +503,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.8 | 2026-12-31 | §6.1: what has grown stays, and pruned flowers are gone and followed by new ones (ADR 0040) |
 | 1.1.9 | 2026-12-31 | §6.3: the eight looks that only bred plants can have are sent to the page |
 | 1.1.10 | 2026-12-31 | §3.2 and §3.3: genes for each property in place of the growth form (ADR 0039). No change to the annuals |
+| 1.1.11 | 2026-12-31 | §6.1 and §7: the page also gets each plant's genes that show, in the plant language (ADR 0039) |
