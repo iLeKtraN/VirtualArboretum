@@ -35,11 +35,10 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-0. **Apply migration 0021 to the real database**, once Colin says so ("apply 0021"): backup, scratch copies, dry run, apply. It loads catalogue version 3 and `shrub-01` too. An API built from `main` since PR 50 **won't start without it**, so don't rebuild before. Afterwards rebuild the page and restart the API.
+1. **Apply migration 0021 to the real database**, once Colin says so ("apply 0021"): backup, scratch copies, dry run, apply. It loads catalogue version 3 and `shrub-01` too. An API built from `main` since PR 50 **won't start without it**, so don't rebuild before. Afterwards rebuild the page and restart the API.
    Then Phase 3, part 4 (soil, shade, self-sown seedlings), starting with its ADR.
-1. Notices to devices on Colin's PC: store the three `Push` settings (`DEPLOYMENT.md`). The API and page run there since 2026-12-24.
+2. Notices to devices on Colin's PC: store the three `Push` settings (`DEPLOYMENT.md`). The API and page run there since 2026-12-24.
    **The first real plant is alive** (planted 2026-12-24, sprouted 2026-12-25). `core-rules.v0001.json` and `Plants:TimeZone` must not change any more: new rules go in a new version file.
-2. Point Spec §3.1 and §8 at the plant state format (ADR 0015 rollout step 3), if not already done.
 3. Try the page and notices on Colin's phone (W6, W7). Then set up the separate PC with `deploy/` (built; see `DEPLOYMENT.md`), move the plant and test a restore of the real database there (U1, K3).
 4. Confirm the stack and the assumptions marked in `ARCHITECTURE.md`, `AGENTS.md` and `DEPLOYMENT.md`.
 
