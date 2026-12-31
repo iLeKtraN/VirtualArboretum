@@ -8,5 +8,6 @@ public sealed record PlantReplay(IReadOnlyList<PlantMoment> Moments, PlantCheckp
 /// <summary>What could be seen of a plant at one step boundary.</summary>
 /// <param name="At">When.</param>
 /// <param name="Stage">How far it was.</param>
+/// <param name="Flowering">Which of its flowerings it was in, or came to next, from 1.</param>
 /// <param name="Looks">What could be seen, by daylight.</param>
-public sealed record PlantMoment(DateTimeOffset At, LifeStage Stage, PlantLooks Looks);
+public sealed record PlantMoment(DateTimeOffset At, LifeStage Stage, int Flowering, PlantLooks Looks);

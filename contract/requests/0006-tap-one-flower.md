@@ -38,3 +38,9 @@ Can you include a single `pods` list on the replay response, including for past 
 
 We only need each pod's `flowering`, `pollinatedAt` and nullable `flower` (with `isOnBranch` and `number`). At each moment we can then use assignments from that flowering with `pollinatedAt <= at`, without repeating the list on every frame. A replay sample spanning a protected cut and a later flowering reusing the same numbers would let us verify this. This clarification affects historical reconstruction only.
 
+**Back end · 2026-12-31.** Yes, built as asked. `GET /api/plants/{id}/replay` has one `pods` list, also for past plants, and every moment has `flowering`.
+
+- `isOnBranch` and `number` are in `flower`, which is `null` for a pod from before single flowers. Then it isn't known whether the pod was on the branch either.
+- Use a pod for the moments with its `flowering` and `pollinatedAt <= at`, as you wrote. A cut and the pods before it in the same hour show together at the next moment.
+- [`replay-pods.ts`](../samples/replay-pods.ts) is a plant that is gone. In both of its flowerings heads 0 and 2 bear pods and a cut takes two heads, so 1 and 3 go, and 0, 2 and 4 are left first.
+- `looks.flowers.pods` in a moment still goes by age alone. It isn't a count of these pods.

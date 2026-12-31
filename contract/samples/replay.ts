@@ -6,6 +6,7 @@ export const moments = [
   {
     "at": "2027-03-19T09:00:00+00:00",
     "stage": "seed",
+    "flowering": 1,
     "looks": {
       "heightCm": 0,
       "leafPairs": 0,
@@ -49,6 +50,7 @@ export const moments = [
   {
     "at": "2027-03-20T09:00:00+00:00",
     "stage": "seedling",
+    "flowering": 1,
     "looks": {
       "heightCm": 0.5,
       "leafPairs": 0,
@@ -92,6 +94,7 @@ export const moments = [
   {
     "at": "2027-03-21T09:00:00+00:00",
     "stage": "seedling",
+    "flowering": 1,
     "looks": {
       "heightCm": 1.5,
       "leafPairs": 0.247,
@@ -135,6 +138,7 @@ export const moments = [
   {
     "at": "2027-03-22T09:00:00+00:00",
     "stage": "vegetative",
+    "flowering": 1,
     "looks": {
       "heightCm": 2.5,
       "leafPairs": 0.611,
@@ -178,6 +182,7 @@ export const moments = [
   {
     "at": "2027-03-23T09:00:00+00:00",
     "stage": "vegetative",
+    "flowering": 1,
     "looks": {
       "heightCm": 3.4,
       "leafPairs": 0.975,
@@ -221,6 +226,7 @@ export const moments = [
   {
     "at": "2027-03-24T09:00:00+00:00",
     "stage": "vegetative",
+    "flowering": 1,
     "looks": {
       "heightCm": 6.1,
       "leafPairs": 1.311,
@@ -264,6 +270,7 @@ export const moments = [
   {
     "at": "2027-03-25T09:00:00+00:00",
     "stage": "vegetative",
+    "flowering": 1,
     "looks": {
       "heightCm": 8.9,
       "leafPairs": 1.646,
@@ -307,6 +314,7 @@ export const moments = [
   {
     "at": "2027-03-26T09:00:00+00:00",
     "stage": "vegetative",
+    "flowering": 1,
     "looks": {
       "heightCm": 11.7,
       "leafPairs": 1.981,
@@ -350,6 +358,7 @@ export const moments = [
   {
     "at": "2027-03-27T09:00:00+00:00",
     "stage": "vegetative",
+    "flowering": 1,
     "looks": {
       "heightCm": 14.5,
       "leafPairs": 2.316,

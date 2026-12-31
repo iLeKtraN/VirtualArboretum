@@ -83,12 +83,12 @@ public class PathIndependenceTests
             var replay = life.Replay(end, care);
 
             var now = life.Now;
-            var seen = new List<PlantMoment> { new(now.AsOf, now.Stage, life.LookByDay(now)) };
+            var seen = new List<PlantMoment> { new(now.AsOf, now.Stage, now.State.Development.Cycle, life.LookByDay(now)) };
             while (now.AsOf < end && now.IsAlive)
             {
                 CareEvent[] recorded = [.. care.Where(item => item.OccurredAt >= now.AsOf && item.OccurredAt < now.AsOf.AddHours(1))];
                 now = life.Advance(now, now.AsOf.AddHours(1), recorded).Checkpoint;
-                seen.Add(new PlantMoment(now.AsOf, now.Stage, life.LookByDay(now)));
+                seen.Add(new PlantMoment(now.AsOf, now.Stage, now.State.Development.Cycle, life.LookByDay(now)));
             }
 
             Assert.Equal(seen, replay.Moments);

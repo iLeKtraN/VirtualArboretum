@@ -233,7 +233,7 @@ public sealed class PlantLife
         {
             // Few plants look at the moon, so it is only asked for those.
             var isFullMoon = plant.State.DiscoveredTraits.Contains("MNB") && IsFullMoon(environment.Sample(plant.AsOf));
-            return new(plant.AsOf, plant.Stage, Portrait.Draw(plant, isDaylight: true, cold.AutumnOf(plant), isFullMoon));
+            return new(plant.AsOf, plant.Stage, plant.State.Development.Cycle, Portrait.Draw(plant, isDaylight: true, cold.AutumnOf(plant), isFullMoon));
         }
     }
 

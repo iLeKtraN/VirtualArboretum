@@ -85,14 +85,14 @@ Only new fields, so the page of today keeps working. `CHANGES.md`, the samples a
 - **Memory:** nine more numbers for each hour of the forecast. The few months held for each place stay small.
 - **One person can run it:** no new service, dependency or job.
 
-## Still to be tried with the real service
+## Tried with the real service
 
-Trial requests on 2026-12-31, before and while building, were refused, because the daily limit for the shared address of the development machine was used up. So these come from the documentation or are assumptions, and are tried only with a stand-in:
+On 2026-12-31, from Colin's PC, with two public cities:
 
-1. How often each value is missing, and how far ahead visibility reaches. E1 and E2 cope with either.
-2. That a request with `timezone=auto` gives the name for several places. It is a request of its own: in the weather request it could shift the hours in zones that are half an hour off, and `OpenMeteo.cs` refuses hours that don't start at :00.
+1. All values come in the units expected. For London every value was missing for the last 23 of 648 hours, for Delhi none. So the last forecast day can be incomplete, which E1 and E2 cope with.
+2. `timezone=auto` gives a name for each of several places. It is a request of its own: in the weather request it could shift the hours in zones that are half an hour off, and `OpenMeteo.cs` refuses hours that don't start at :00.
 
-If the second fails, the log says "No time zone for a new place yet" and the page uses the device's. The weather isn't affected.
+If the time zone fails, the log says "No time zone for a new place yet" and the page uses the device's. The weather isn't affected.
 
 ## As built
 
