@@ -176,7 +176,7 @@ internal static class ShownLooks
     /// Holds the flowers of a bred plant back until it has buds: they are a surprise, and something to guess (F21, F22). Those of a plant
     /// from the shelf are on its packet.
     /// </summary>
-    public static PlantLooks Of(PlantSummary plant, PlantLooks looks) => plant.Kind.Generation == 0 || looks.Flowers.Buds > 0
+    public static PlantLooks Of(PlantSummary plant, PlantLooks looks) => plant.Kind.Generation == 0 || looks.Flowers.Buds + looks.Flowers.Pruned > 0
         ? looks
         : looks with
         {

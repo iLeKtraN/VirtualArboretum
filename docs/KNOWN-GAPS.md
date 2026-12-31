@@ -9,10 +9,9 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G10 | Email sending: which SMTP relay, which sending domain (SPF, DKIM), how addresses are verified (needs auth) | Email notices | ADR 0016 |
 | G20 | Nobody is told when the API or the whole computer is down; the page not opening is the only sign. An outside service could tell (ADR 0027, option 1C). Failed backups are covered | Hosting | ADR 0026, ADR 0027 |
 | G21 | A new rules version, a change to the environment or a new compression factor would change how a past life is worked out again. Before the first such change, record per plant when it takes effect | Phase 1b | ADR 0028 |
-| G22 | A neglected plant gets shorter and loses leaf pairs and side shoots without being cut, because `Portrait` multiplies its size by its condition. In a test an annual went from 52.7 to 41.5 cm. A part that has grown should stay, and neglect should show in growth that doesn't come | Drawing from numbered parts | Found in the review of the front end's proposal, 2026-12-30. Changes what the living plant looks like, so it needs Colin's yes |
-| G23 | Pruned spent flowers count as open again: `opened` stays at 10 while `spent` goes from 4 to 0, so old heads turn fresh. The removed ones should be told apart | Drawing from numbered parts | As G22 |
-| G24 | Eight looks can be bred from the annuals and found, but the API sends nothing to draw them: iridescent petals, crystal sap, full-moon bloom, sun tracking, rattling and popping pods, weeping and corkscrew stems | New drawing | As G22. Needs `looks` fields and then a drawing |
+| G24 | Eight looks can be bred from the annuals and found, but the API sends nothing to draw them: iridescent petals, crystal sap, full-moon bloom, sun tracking, rattling and popping pods, weeping and corkscrew stems | New drawing | Found in the review of the front end's proposal. Needs `looks` fields and then a drawing |
 | G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): ADR 0039 is accepted. Open: the front-end team's answers to the draft. Migration 0021 waits, because Winterwake is written anew first | Migration 0021, trees, new drawing | ADR 0039, `contract/drafts/plant-language.md` |
+| G26 | Should deadheading bring new buds, as it does on many real plants? Now it makes the flowering longer with fewer heads, and only the last one is replaced | Nothing | Raised by ADR 0040. A rule of the game, so Colin's to choose |
 
 ## Open: World layer (Phases 2–5, deferred)
 
@@ -58,6 +57,8 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 
 | # | Gap | Resolved in | Date |
 | --- | --- | --- | --- |
+| G22 | A neglected plant got shorter and lost leaves without being cut: growth now stays (migration 0022, not applied yet) | ADR 0040, SPEC §6.1 | 2026-12-31 |
+| G23 | Pruned flowers were open again: they are gone, and `flowers.pruned` counts them | ADR 0040, `contract/` | 2026-12-31 |
 | W14 | Frost-patterned leaves had no drawing or discovery | Built with families, ADR 0036 Decision 6f | 2026-12-26 |
 | G1 | Compression factor | ADR 0002, SPEC §2.1 | 2026-12-09 |
 | G2 | Ageing while away | ADR 0001, SPEC §2.2 | 2026-12-09 |

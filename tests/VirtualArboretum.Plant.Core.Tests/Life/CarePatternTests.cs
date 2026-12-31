@@ -53,7 +53,7 @@ public class CarePatternTests
 
         Assert.True(life.Events.Count(e => e.Kind == "stressed") >= 4);
         Assert.False(life.Had("wilted"));
-        Assert.Equal(0.95, life.HeightShare, 0.01);
+        Assert.Equal(0.97, life.HeightShare, 0.01);
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public class CarePatternTests
 
         Assert.True(life.Events.Count(e => e.Kind == "wilted") >= 4);
         Assert.False(life.Had("dying"));
-        Assert.Equal(0.85, life.HeightShare, 0.01);
+        Assert.Equal(0.88, life.HeightShare, 0.01);
         Assert.Equal(29, life.DayOf("died", "old_age"), 0.5);
     }
 

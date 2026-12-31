@@ -38,6 +38,36 @@ public class PlantStoreTests(TestDatabase database)
         await AssertMatchesOneWalkAsync(plant);
     }
 
+    /// <summary>A plant from before migration 0022 gets what its life has grown and lost at its next catch-up (ADR 0040).</summary>
+    [Fact]
+    public async Task AnOlderPlantFindsItsGrowthAgain()
+    {
+        var plant = await PlantAsync(seed: 7);
+        for (var day = 1; day <= 21; day++)
+        {
+            _clock.Now += TimeSpan.FromDays(1);
+            if (day % 4 == 0 || day > 14)
+            {
+                await CareAsync(plant, CareAction.Water);
+                await CareAsync(plant, day % 8 == 0 ? CareAction.Feed : CareAction.PruneSpentFlowers);
+            }
+        }
+
+        _clock.Now += TimeSpan.FromHours(1);
+        await Store().CatchUpAsync(plant, Token); // so that the last cut is in it
+        async Task<object[]> GrowthAsync() => (await database.RowsAsync("SELECT size_share, pruned_heads FROM dbo.plant WHERE public_id = @id;", ("@id", plant)))[0];
+        var kept = await GrowthAsync();
+        Assert.InRange((decimal)kept[0], 0.5m, 0.999m);
+        Assert.True((short)kept[1] > 0);
+
+        await database.RowsAsync("UPDATE dbo.plant SET size_share = NULL, pruned_heads = 0 OUTPUT inserted.plant_id WHERE public_id = @id;", ("@id", plant));
+        Assert.True((await Store().ReplayAsync(plant, Token))!.IsExact);
+        _clock.Now += TimeSpan.FromHours(1);
+        await Store().CatchUpAsync(plant, Token);
+        Assert.Equal(kept[1], (await GrowthAsync())[1]);
+        await AssertMatchesOneWalkAsync(plant); // compares the share too
+    }
+
     [Fact]
     public async Task AReplayUnderOtherRulesSaysSo()
     {

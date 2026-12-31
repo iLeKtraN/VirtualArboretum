@@ -48,7 +48,7 @@ internal sealed class TestLife
     /// <summary>The exact mean that <c>condition.average</c> keeps rounded.</summary>
     public double ExactAverage { get; private set; }
 
-    public double HeightShare => _life.HeightShare(Now.State.Condition);
+    public double HeightShare => Now.SizeShare!.Value * (1 - Now.State.Condition.SizeLoss);
 
     /// <summary>Lives an hour at a time until the day given, or death.</summary>
     public TestLife Live(double days, Func<int, PlantCheckpoint, IEnumerable<CareAction>>? care = null)

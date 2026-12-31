@@ -53,9 +53,11 @@ public sealed record BushLooks(double Stems, double LeafSize, double Autumn, boo
 
 /// <summary>
 /// The flower heads. Each number counts from the oldest head up and is part of the one before it: of the buds formed some
-/// have opened, and of those some are spent or have become pods. A pod is no longer a flower, spent or not.
+/// have opened, and of those some are spent or have become pods. A pod is no longer a flower, spent or not. Pruned heads
+/// are in none of these.
 /// </summary>
-public sealed record FlowerLooks(double Buds, double Opened, double Spent, double Pods);
+/// <param name="Pruned">How many heads were pruned in this flowering. They were the oldest, so the oldest one left has this number, counted from 0.</param>
+public sealed record FlowerLooks(double Buds, double Opened, double Spent, double Pods, int Pruned);
 
 /// <summary>The branch that mutated.</summary>
 /// <param name="Size">0 to 1, where 1 is a full-grown side shoot.</param>

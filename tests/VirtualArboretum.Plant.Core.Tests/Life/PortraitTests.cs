@@ -31,7 +31,7 @@ public class PortraitTests
             Assert.InRange(looks.SideShoots - before.SideShoots, 0, 0.2);
             Assert.InRange(looks.Flowers.Opened - before.Flowers.Opened, 0, 1.2);
             Assert.InRange(looks.Browning - before.Browning, 0, 0.06);
-            Assert.True(looks.Flowers is var (buds, opened, spent, pods) && buds >= opened && opened >= spent && opened >= pods);
+            Assert.True(looks.Flowers is var (buds, opened, spent, pods, _) && buds >= opened && opened >= spent && opened >= pods);
             before = looks;
         }
 
@@ -94,9 +94,90 @@ public class PortraitTests
         var life = new TestLife().Live(21, WhenNeeded);
         Assert.InRange(life.Look().Flowers.Spent, 1, 10);
 
+        var before = life.Look().Flowers;
         life.Live(21 + (1 / 24.0), (_, _) => [CareAction.PruneSpentFlowers]);
-        Assert.InRange(life.Look().Flowers.Spent, 0, 0.2);
-        Assert.True(life.Look().Flowers.Opened > 5);
+        var after = life.Look().Flowers;
+        Assert.InRange(after.Spent, 0, 0.2);
+
+        // They are gone, not fresh again.
+        Assert.Equal(Math.Round(before.Spent), after.Pruned);
+        Assert.InRange(after.Opened, before.Opened - after.Pruned, before.Opened - after.Pruned + 0.2);
+        Assert.InRange(after.Buds, before.Buds - after.Pruned, before.Buds - after.Pruned + 0.2);
+    }
+
+    [Theory]
+    [InlineData(2, 1)]
+    [InlineData(2, 3)]
+    [InlineData(3.5, 2)]
+    public void APlantDeadheadedOftenStillHasFlowers(double waterDays, double deadheadDays)
+    {
+        var life = new TestLife();
+        for (var hour = 1; life.Now.Stage < LifeStage.Seeding; hour++)
+        {
+            life.Live(hour / 24.0, Every(waterDays, 7, deadheadDays));
+            var flowers = life.Look().Flowers;
+            Assert.True(life.Now.Stage != LifeStage.Flowering || flowers.Opened >= 1, $"{hour / 24.0:0.0} {flowers}");
+        }
+    }
+
+    /// <summary>What has grown stays, however the plant is cared for (ADR 0040).</summary>
+    [Fact]
+    public void NothingThatHasGrownIsLostUnlessItIsCutOrDies()
+    {
+        var pruned = 0;
+        for (var seed = 0; seed < 40; seed++)
+        {
+            var random = new Random(seed);
+            var life = new TestLife(rules: RealRules, seed: seed);
+            var (waterDays, deadheadDays) = (1.5 + (random.NextDouble() * 5), 1 + random.Next(6));
+            var (looks, loss) = (life.Look(), 0.0);
+            for (var hour = 1; hour <= 24 * 40 && life.Now.IsAlive; hour++)
+            {
+                life.Live(hour / 24.0, Every(waterDays, 7, deadheadDays));
+                var (before, lost) = (looks, loss);
+                (looks, loss) = (life.Look(), life.Now.State.Condition.SizeLoss);
+                Assert.True(looks.Flowers.Pruned >= before.Flowers.Pruned);
+                Assert.True(looks.Flowers.Buds + looks.Flowers.Pruned >= before.Flowers.Buds + before.Flowers.Pruned);
+                Assert.True(looks.Flowers.Opened + looks.Flowers.Pruned >= before.Flowers.Opened + before.Flowers.Pruned);
+                if (loss == lost)
+                {
+                    Assert.True(looks.HeightCm >= before.HeightCm, $"Seed {seed}, hour {hour}: {before.HeightCm} to {looks.HeightCm} cm");
+                    Assert.True(looks.LeafPairs >= before.LeafPairs && looks.SideShoots >= before.SideShoots, $"Seed {seed}, hour {hour}");
+                }
+            }
+
+            pruned += looks.Flowers.Pruned;
+        }
+
+        Assert.True(pruned > 40);
+    }
+
+    [Fact]
+    public void ANeglectedPlantStopsGrowingInsteadOfShrinking()
+    {
+        var life = new TestLife().Live(12, WhenNeeded);
+        while (life.Now.State.Condition.Band < ConditionBand.Wilting)
+        {
+            life.Live(((life.Now.AsOf - life.PlantedAt).TotalHours + 1) / 24);
+        }
+
+        var wilted = life.Look();
+        while (life.Now.State.Condition.Band < ConditionBand.Dying)
+        {
+            Assert.Equal((wilted.HeightCm, wilted.LeafPairs, wilted.SideShoots), (life.Look().HeightCm, life.Look().LeafPairs, life.Look().SideShoots));
+            life.Live(((life.Now.AsOf - life.PlantedAt).TotalHours + 1) / 24);
+        }
+    }
+
+    /// <summary>A plant saved before this was kept goes on from its average.</summary>
+    [Fact]
+    public void AnOlderPlantGoesOnFromItsAverage()
+    {
+        var life = new TestLife().Live(16, Every(4, 7));
+        var old = life.Now with { SizeShare = null };
+        var next = life.Advance(old, old.AsOf.AddHours(12)).Checkpoint;
+        Assert.InRange(life.LookByDay(old).HeightCm, 1, life.LookByDay(life.Now).HeightCm);
+        Assert.True(life.LookByDay(next).HeightCm >= life.LookByDay(old).HeightCm);
     }
 
     [Fact]
