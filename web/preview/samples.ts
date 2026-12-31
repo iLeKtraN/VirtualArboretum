@@ -3,6 +3,7 @@ import type { ShownGenes } from '../src/page/api';
 import type { Plant } from '../src/page/api';
 import type { Looks, Part } from '../src/drawing/looks';
 import { inFlower, late } from '../../contract/samples/garden';
+import { outgrowing, underTheCeiling } from '../../contract/samples/tree';
 import { discovered } from '../../contract/samples/plant';
 import { liveLooks } from '../src/page/liveLooks';
 
@@ -48,6 +49,8 @@ const protectedHeads = (plant: Looks, pruned: number, buds: number): Looks => ({
 });
 
 export const specimens: Record<string, Plant> = {
+  'Goldenbough · warning (150.1 cm)': outgrowing,
+  'Goldenbough · ceiling (180 cm)': underTheCeiling,
   'API sample · pod on 8': discovered,
   'DNA · Tall amber': inFlower.plants[0]!,
   'DNA · mutated branch': inFlower.plants[2]!,
@@ -56,25 +59,29 @@ export const specimens: Record<string, Plant> = {
   'DNA · young Winterwake': inFlower.plants[4]!,
 };
 
-// The large structural fixtures omit appearance. Use Winterwake's visible
-// traits and the shrub preview's 22 heads wherever no count was supplied.
+// Structural fixtures take only missing appearance traits from the API.
+const goldenAges = new Set([320, 560, 800]);
 export const largeSpecimens = examples.filter(e => !e.expected.shoots).map(e => {
+  const golden = goldenAges.has(e.state.heightCm) && e.genes.LFN === 9;
+  const appearance = golden ? underTheCeiling.looks : shrubInBloom;
   function complete(genes: typeof e.genes): ShownGenes {
     const { PHY } = genes;
     if (PHY !== 'opposite' && PHY !== 'alternate' && PHY !== 'whorl') throw Error(PHY);
+    if (golden) return { ...underTheCeiling.dna.genes, ...genes, PHY };
     return { ...inFlower.plants[4]!.dna.genes, ...genes, PHY, FLC: 'white', FLD: 'single', PTN: 5, FLZ: 3 };
   }
   const buds = e.flowers?.count ?? shrubInBloom.flowers.buds;
   const looks: Looks = {
-    ...shrubInBloom, heightCm: e.state.heightCm,
+    ...appearance, heightCm: e.state.heightCm,
     flowers: { ...shrubInBloom.flowers, buds, opened: buds },
-    branch: e.branch && { size: e.branch.size, part: shrub },
+    branch: e.branch && { size: e.branch.size, part: appearance.plant },
     dna: {
       language: 1, state: { ...e.state, droop: 0 }, genes: complete(e.genes),
       branch: e.branch && { ...e.branch, genes: e.branch.genes && complete(e.branch.genes) },
     },
   };
-  const name = e.branch ? 'DNA · Winterwake ' + Math.round(e.branch.size * 100) + '%' : 'DNA · Broad tree';
+  const name = golden ? `Goldenbough · ${e.state.heightCm} cm (structural)`
+    : e.branch ? 'DNA · Winterwake ' + Math.round(e.branch.size * 100) + '%' : 'DNA · Broad tree';
   return { name, id: e.id, looks };
 });
 

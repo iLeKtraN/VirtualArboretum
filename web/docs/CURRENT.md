@@ -1,4 +1,4 @@
-# Front-end state after FE.4 acceptance
+# Front-end state at FE.4a review
 
 Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING-ON-THE-PAGE.md)
 
@@ -29,12 +29,16 @@ Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING
 
 313 tests across 12 files, both TypeScript checks and production build passed. Edge checks with intercepted responses covered mobile touch, keyboard, reduced motion, a successful retry, a branch conflict, an empty recipient list, stale links, animated refresh and flowering reset. See [manual checks](WORKING-ON-THE-PAGE.md#fe4--one-flower-at-a-time). Colin accepted FE.4 at `54461ec` after testing the Netlify demo (`frontend/fe4-mobile-demo`, `dfd4ed8`) on a phone. Overlap choices and the simulated insect conflict worked. The demo used local data. Live pollen submission remains unverified.
 
+## FE.4a Goldenbough
+
+Main at `f2d3af9` includes #71, #70 and #72. [0008](../../contract/requests/0008-grow-on.md) and [0009](../../contract/requests/0009-greenhouse-height.md) are delivered. All 330 tests, both TypeScript checks and production build passed. All 22 examples match, using 0.001 cm where coordinates are supplied. The new ages have structural expectations only. Both branch heads stay on `1/6.0`.
+
+[Review procedure](WORKING-ON-THE-PAGE.md#goldenbough-review). Recommend holding shelf release. The renderer shows simple blades for nine-leaflet foliage. The crown hides the trunk and auto-fit masks growth. The two greenhouse samples fit the proposed clearance at rest. The 180 cm tile has 0.3 CSS px right margin on the test phone viewport. The live picker selected flower 12 and each structural branch flower 1 with fixture data. At 360 px the busiest tested head centres yielded 6, 10, 13 and 17 choices. The last menu exceeds the viewport. No physical phone, live pollen submission or spatial transplant tested.
+
+Headless Edge 159 on this host. Median fresh / cached SVG redraws including layout in ms were 2.5 / 1.8, 7.7 / 6.7, 8.5 / 6.2, 20.5 / 12.9 and 46.4 / 22.2 in ascending height. The mixed row cost 78.2 / 34.6 ms and four mature trees 137.3 / 64.2 ms. The mature pose change completed 37.6 redraws per second. Preserve existing identities when simplifying distant foliage or shortening the overlap menu.
+
 ## Contract review
 
-Main at `7217f3a` includes ADR 0043 via [#68](https://github.com/iLeKtraN/VirtualArboretum/pull/68). [#69](https://github.com/iLeKtraN/VirtualArboretum/pull/69) remains open. [PR #71](https://github.com/iLeKtraN/VirtualArboretum/pull/71) answers 0008 and 0009. Only 0007 awaits a reply.
-
-- [0009](https://github.com/iLeKtraN/VirtualArboretum/blob/main/contract/requests/0009-greenhouse-height.md) requires [#70](https://github.com/iLeKtraN/VirtualArboretum/pull/70) to replace 300 cm with 180 cm and keep the five-sixths warning.
-- [0008](https://github.com/iLeKtraN/VirtualArboretum/blob/main/contract/requests/0008-grow-on.md) fits the v1 formulas. The cache already includes nodes and height. Verify the promised three ages, branch continuity and stable flower sites from first bud through last seed alongside the existing 19 examples.
 - [0007](../../contract/requests/0007-draw-the-sky.md) already has sky and time zone data on main. Agree how to draw unknown values and hourly changes. Precipitation follows plant weather.
 
 ## Greenhouse clearance proposal

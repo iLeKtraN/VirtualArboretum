@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { inFlower, late, sown } from '../../../contract/samples/garden';
 import { twoFlowerings } from '../../../contract/samples/replay-pods';
+import { outgrowing, underTheCeiling } from '../../../contract/samples/tree';
 import { discovered } from '../../../contract/samples/plant';
 import { liveLooks, replayMoments } from '../page/liveLooks';
 import { drawPlace } from './garden';
@@ -10,7 +11,7 @@ import { restingPlant } from './restingPlant';
 import { between } from './picture';
 import { drawPlant, drawPlantAlone, drawPressed } from './plant';
 
-test.each([...sown.plants, ...inFlower.plants, ...late.plants, discovered])('live $stage $id', plant => {
+test.each([...sown.plants, ...inFlower.plants, ...late.plants, discovered, outgrowing, underTheCeiling])('live $stage $id', plant => {
   const looks = liveLooks(plant);
   const svg = drawPlantAlone(looks, plant.id, 0, false);
   expect(svg).not.toMatch(/NaN|Infinity|undefined/);
@@ -75,6 +76,18 @@ test.each(largeSpecimens)('$name keeps every shoot and flower at both drawing si
       .toEqual([...model.heads.map(s => ({ ...s, branch: false })), ...model.branchHeads.map(s => ({ ...s, branch: true }))]);
     const bands = [...svg.matchAll(/class="foliage" d="([^"]+)"/g)];
     expect(bands.flatMap(b => b[1]!.match(/M/g) ?? [])).toHaveLength(model.leaves.filter(l => !l.mutated).length);
+  }
+});
+
+test('Goldenbough previews retain each age and the same mutated branch', () => {
+  const trees = largeSpecimens.filter(s => s.name.startsWith('Goldenbough'));
+  expect(new Set(trees.map(t => t.name)).size).toBe(3);
+  expect(trees.map(t => t.looks.heightCm)).toEqual([320, 560, 800]);
+  for (const { id, looks } of trees) {
+    const dna = looks.dna!;
+    expect(dna.genes).toMatchObject({ FLC: 'yellow', FLZ: 14, LFN: 9 });
+    expect(dna.branch?.genes?.GRV).toBe(-0.6);
+    expect(restingPlant(id, dna, looks.flowers).branchHeads.map(h => h.path)).toEqual(['1/6.0', '1/6.0']);
   }
 });
 
