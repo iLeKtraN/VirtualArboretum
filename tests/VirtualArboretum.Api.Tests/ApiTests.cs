@@ -453,6 +453,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         var world = (await GetAsync("/api/garden"))["environment"]!; // with nothing outdoors yet
         Assert.Equal((phoenix.Code, 8.4, true), ((string)world["hexagon"]!, (double)world["outdoors"]!["weather"]!["temperature"]!, (bool)world["outdoors"]!["weather"]!["isReal"]!));
         Assert.Equal((false, true), ((bool)world["outdoors"]!["isDaylight"]!, (bool)world["greenhouse"]!["isDaylight"]!)); // 1:20 in Phoenix, 8:20 in UTC
+        Assert.Equal(180, (double)world["greenhouse"]!["ceilingCm"]!);
         Assert.Equal(_clock.Now, (DateTimeOffset)world["worldTime"]!);
 
         // Only for the eye (ADR 0042).
@@ -721,9 +722,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     public async Task AnUnknownPlantGrowsFromABredSeed()
     {
         await SignInAsync(_page, Password);
-        var amber = await PlantAsync("annual-03", "Bert");
+        var amber = await PlantAsync("annual-03", "Bert", 1);
         await LiveUntilAsync(amber, plant => (string)plant["stage"]! == "vegetative");
-        var white = await PlantAsync("annual-02", null);
+        var white = await PlantAsync("annual-02", null, 101);
         Assert.Equal(HttpStatusCode.Conflict, await PollinateAsync(white, amber));
         await LiveUntilAsync(white, plant => (bool)plant["openFlowers"]!["plant"]!);
         await LiveUntilAsync(amber, plant => (bool)plant["openFlowers"]!["plant"]!);
@@ -823,7 +824,14 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         async Task<HttpStatusCode> IdentifyAsync(string plant) =>
             (await _page.PostAsync(new Uri($"/api/garden/{plant}/identify", UriKind.Relative), null, Token)).StatusCode;
 
-        async Task<string> PlantAsync(string seed, string? name) => (string)(await PostAsync("/api/garden", new { seed, name }))["plant"]!["id"]!;
+        // With a chance of their own that is always the same, so that both bloom at once and White has two open flowers.
+        async Task<string> PlantAsync(string founder, string? name, long chance)
+        {
+            var before = (await GetAsync("/api/garden"))["plants"]!.AsArray().Select(plant => (string)plant!["id"]!).ToHashSet();
+            await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
+                _program.Services.GetRequiredService<Gardener>().Id, founder, chance, name, cancellationToken: Token);
+            return (await GetAsync("/api/garden"))["plants"]!.AsArray().Select(plant => (string)plant!["id"]!).Single(id => !before.Contains(id));
+        }
 
         async Task<HttpStatusCode> PollinateAsync(string to, string from) =>
             (await _page.PostAsJsonAsync($"/api/garden/{to}/pollen", new { from, requestId = Guid.NewGuid() }, Token)).StatusCode;
@@ -1274,6 +1282,40 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             {
                 await PostAsync($"/api/garden/{plant}/care", new { action = _clock.Now.Day % 7 == 0 ? "feed" : "water", requestId = Guid.NewGuid() });
             }
+        }
+    }
+
+    // Request 0009: the first tree isn't loaded anywhere yet, and the front end checks it against its greenhouse first (ADR 0043, T5).
+    [Fact]
+    public async Task TheContractsSamplesShowTheTreeUnderGlass()
+    {
+        await SignInAsync(_page, Password);
+        await database.AddFounderAsync("goldenbough-01", TestTree.Genome, "Goldenbough");
+        var id = (await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
+            _program.Services.GetRequiredService<Gardener>().Id, "goldenbough-01", 9, cancellationToken: Token)).PublicId!.Value;
+
+        var outgrowing = await LiveUntilAsync(plant => (double)plant["looks"]!["heightCm"]! >= 150);
+        var inFlower = await LiveUntilAsync(plant => (double)plant["looks"]!["flowers"]!["opened"]! >= 40);
+        Assert.Equal(180, (double)inFlower["looks"]!["heightCm"]!, 0.1);
+        ContractSamples.Check("tree",
+            ("outgrowing", "Plant", "The first tree as it gets the notice that it outgrows the greenhouse.", outgrowing),
+            ("underTheCeiling", "Plant", "The same tree in its first flower, held at the ceiling. This is as tall as anything gets there.", inFlower));
+
+        async Task<JsonNode> LiveUntilAsync(Func<JsonNode, bool> isThere)
+        {
+            for (var day = 0; day < 300; day++)
+            {
+                await PostAsync("/api/garden/care", new { action = "water", requestId = Guid.NewGuid() });
+                await PostAsync("/api/garden/care", new { action = "feed", requestId = Guid.NewGuid() });
+                _clock.Now += TimeSpan.FromDays(1);
+                var plant = (await GetAsync($"/api/garden/{id}"))["plant"]!;
+                if (isThere(plant))
+                {
+                    return plant;
+                }
+            }
+
+            throw new InvalidOperationException("It never got there.");
         }
     }
 

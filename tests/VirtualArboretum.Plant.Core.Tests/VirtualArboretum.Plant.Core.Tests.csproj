@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <!-- The reviewed files themselves, so the tests check what ships. -->
-    <None Include="../../catalogue/*.json;../../founders/*.json;../../rules/*.json;../../contract/plant-language-examples.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../catalogue/*.json;../../founders/*.json;../../founders/next/*.json;../../rules/*.json;../../contract/plant-language-examples.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

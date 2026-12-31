@@ -663,7 +663,8 @@ export const sown = {
     "hexagon": "8428d55ffffffff",
     "moonPhase": 0.38251,
     "greenhouse": {
-      "isDaylight": true
+      "isDaylight": true,
+      "ceilingCm": 180
     },
     "outdoors": {
       "isDaylight": false,
@@ -1868,7 +1869,8 @@ export const inFlower = {
     "hexagon": "8428d55ffffffff",
     "moonPhase": 0.99487,
     "greenhouse": {
-      "isDaylight": true
+      "isDaylight": true,
+      "ceilingCm": 180
     },
     "outdoors": {
       "isDaylight": false,
@@ -2968,7 +2970,8 @@ export const late = {
     "hexagon": "8428d55ffffffff",
     "moonPhase": 0.164186,
     "greenhouse": {
-      "isDaylight": true
+      "isDaylight": true,
+      "ceilingCm": 180
     },
     "outdoors": {
       "isDaylight": false,

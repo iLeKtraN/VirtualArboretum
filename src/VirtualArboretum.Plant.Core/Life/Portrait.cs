@@ -36,16 +36,70 @@ internal sealed class Portrait(PlantLife life)
 
     private bool FlowersAgain => life.Plan.LeavesBetween is not null;
 
+    // The time with leaves alone in which it gets the rest of its height and nodes: that of 40% of its grown life, as for its stems.
+    // Without such a time it is full-grown at its first full bloom, whatever its genes say.
+    private readonly long _growsOnFor = life.Plan.LeavesBetween is > 0 and var leaves
+        ? (long)(0.4 * (life.Plan.AgesFrom - life.Plan.EndOf(LifeStage.Vegetative))
+            * leaves / (leaves + life.Plan.EndOf(LifeStage.Seeding) - life.Plan.EndOf(LifeStage.Vegetative)))
+        : 0;
+
     /// <summary>
     /// What a plant's size share may fall to while it grows from one age to another, as a share of what it was, so that
     /// its height, leaves and side shoots all stay at least as they are.
     /// </summary>
-    public double ShareKept(long from, long to)
+    public double ShareKept(Growth from, Growth to)
     {
-        return from == to ? 1 : Math.Max(Kept(HeightAt), Math.Max(Kept(age => LeafPairsAt(age, FewestLeafPairs)), Kept(SideShootsAt)));
+        return from.Age == to.Age ? 1 : Math.Max(
+            Kept(HeightOf),
+            Math.Max(
+                Kept(grown => LeafPairsAt(grown.Age, FewestLeafPairs) * NodeShareOf(grown.NodeSeconds)),
+                Kept(grown => SideShootsAt(grown.Age) * NodeShareOf(grown.NodeSeconds))));
 
-        double Kept(Func<long, double> grownAt) => grownAt(from) is > 0 and var before ? before / grownAt(to) : 0;
+        double Kept(Func<Growth, double> grownAt) => grownAt(from) is > 0 and var before ? before / grownAt(to) : 0;
     }
+
+    /// <summary>
+    /// One step of growth in height and nodes. After the first full bloom both wait while the plant has buds, flowers or seeds, so
+    /// that no flower changes its place and their number stays (ADR 0043).
+    /// </summary>
+    /// <param name="before">Before the step.</param>
+    /// <param name="age">The age after it.</param>
+    /// <param name="hasLeavesAlone">Whether it is between two flowerings and has no buds yet.</param>
+    public Growth Grow(Growth before, long age, bool hasLeavesAlone)
+    {
+        var grown = age - before.Age;
+        var height = before.HeightSeconds;
+        height = height < _fullBloom ? Math.Min(_fullBloom, height + grown)
+            : hasLeavesAlone ? Math.Min(_fullBloom + _growsOnFor, height + grown)
+            : height;
+        return new Growth(age, height, hasLeavesAlone ? Math.Min(_growsOnFor, before.NodeSeconds + grown) : before.NodeSeconds);
+    }
+
+    /// <summary>The height in cm of a plant that has grown so far.</summary>
+    /// <param name="growth">How far it has grown.</param>
+    /// <param name="sizeShare">The share of its full size that its care lets it reach.</param>
+    /// <param name="sizeLoss">The share of it that was lost.</param>
+    public double HeightCm(Growth growth, double sizeShare, double sizeLoss) => life.FullHeightCm * sizeShare * (1 - sizeLoss) * HeightOf(growth);
+
+    /// <summary>The growth at which a plant that is too tall for its place is only just as tall as given. Its nodes stay.</summary>
+    public Growth HoldAt(double heightCm, Growth growth, double sizeShare, double sizeLoss)
+    {
+        var (low, high) = (0L, growth.HeightSeconds);
+        while (high - low > 1)
+        {
+            var middle = low + ((high - low) / 2);
+            (low, high) = HeightCm(growth with { HeightSeconds = middle }, sizeShare, sizeLoss) <= heightCm ? (middle, high) : (low, middle);
+        }
+
+        return growth with { HeightSeconds = low };
+    }
+
+    /// <summary>The growth of a plant as it was saved.</summary>
+    public Growth GrowthOf(PlantCheckpoint plant) => new(
+        plant.BiologicalAgeSeconds, plant.HeightSeconds ?? Math.Min(plant.BiologicalAgeSeconds, _fullBloom), plant.NodeSeconds);
+
+    /// <summary>The age at which the buds of a flowering start to form.</summary>
+    public long BudsFormAt(long rebloomOffsetSeconds) => _budsForming + (FlowersAgain ? rebloomOffsetSeconds : 0);
 
     /// <summary>
     /// How many heads one cut of the spent flowers takes: as many as are more spent than not and bear no pod, and at least one if there
@@ -79,13 +133,14 @@ internal sealed class Portrait(PlantLife life)
     {
         var (age, condition) = (plant.BiologicalAgeSeconds, plant.State.Condition);
         var fullHeight = life.FullHeightCm * SizeShareOf(plant) * (1 - condition.SizeLoss);
-        var fullLeafPairs = Math.Max(FewestLeafPairs, fullHeight / (CmPerLeafPair * life.Genes.NodeDistance));
+        var growth = GrowthOf(plant);
+        var fullLeafPairs = Math.Max(FewestLeafPairs, fullHeight / (CmPerLeafPair * life.Genes.NodeDistance) * NodeShareOf(growth.NodeSeconds));
         var leafPairs = LeafPairsAt(age, fullLeafPairs);
         var (seeding, ageing) = (ShareOf(LifeStage.Seeding, plant), ShareOf(LifeStage.Senescent, plant));
 
         return new PlantLooks
         {
-            HeightCm = Math.Round(fullHeight * HeightAt(age), 1),
+            HeightCm = Math.Round(fullHeight * HeightOf(growth), 1),
             LeafPairs = Round(leafPairs),
             FallenLeafPairs = Round(leafPairs * ShareFallen(plant, autumn)),
             SideShoots = Round(SideShootsAt(age) * fullLeafPairs * SideShootsPerLeafPair),
@@ -103,8 +158,8 @@ internal sealed class Portrait(PlantLife life)
     public PlantDna ReadDna(PlantCheckpoint plant, PlantLooks looks, double autumn)
     {
         var age = plant.BiologicalAgeSeconds;
-        var nodes = LeafPairsAt(age, FullNodes);
-        var budsAt = _budsForming + (FlowersAgain ? plant.State.Development.RebloomOffsetSeconds : 0);
+        var nodes = LeafPairsAt(age, FirstNodes) + ((FullNodes - FirstNodes) * ShareGrownOn(plant.NodeSeconds));
+        var budsAt = BudsFormAt(plant.State.Development.RebloomOffsetSeconds);
         return new PlantDna
         {
             Genes = ShownGenes.Of(life.Phenotype, plant.State.DiscoveredTraits),
@@ -119,7 +174,7 @@ internal sealed class Portrait(PlantLife life)
                 looks.Droop),
             Branch = looks.Branch is { } branch && life.Sport is { } sport
                 ? new DnaBranch(
-                    $"1/{Math.Max(1, ((int)LeafPairsAt(sport.AgeSeconds, FullNodes) + 1) / 2)}.0",
+                    $"1/{Math.Max(1, ((int)LeafPairsAt(sport.AgeSeconds, FirstNodes) + 1) / 2)}.0",
                     branch.Size,
                     branch.Part is null ? null : ShownGenes.Of(sport.Phenotype, plant.State.DiscoveredTraits))
                 : null,
@@ -129,6 +184,18 @@ internal sealed class Portrait(PlantLife life)
 
     // By the genes alone: a plant that differs in height or was kept badly has as many nodes, closer together or further apart.
     private double FullNodes => Math.Clamp((double)life.Phenotype.GetValue("HGT") / (CmPerLeafPair * life.Genes.NodeDistance), FewestLeafPairs, MostNodes);
+
+    private double FirstNodes => _growsOnFor > 0 ? Math.Clamp(life.Genes.NodesAtFirstFlower * FullNodes, FewestLeafPairs, FullNodes) : FullNodes;
+
+    private double NodeShareOf(long nodeSeconds) => double.Lerp(FirstNodes / FullNodes, 1, ShareGrownOn(nodeSeconds));
+
+    private double HeightOf(Growth growth) => HeightAt(growth.HeightSeconds) * FurtherHeightAt(growth.HeightSeconds);
+
+    // Of the height that comes after the first full bloom.
+    private double FurtherHeightAt(long heightSeconds) =>
+        _growsOnFor > 0 ? double.Lerp(life.Genes.HeightAtFirstFlower, 1, ShareGrownOn(heightSeconds - _fullBloom)) : 1;
+
+    private double ShareGrownOn(long seconds) => _growsOnFor > 0 ? Math.Clamp((double)seconds / _growsOnFor, 0, 1) : 1;
 
     private int BranchesFrom => Math.Max(2, (int)Math.Ceiling(Math.Round(life.Genes.ClearShare * FullNodes, 9)));
 
@@ -194,7 +261,7 @@ internal sealed class Portrait(PlantLife life)
 
         // More stems bear more flowers.
         var most = Math.Max(1, Math.Round(
-            life.FullHeightCm * FlowersPerCm * SizeShareOf(plant) * Math.Max(1, StemsAt(age) / StemsAtFirstFlower)));
+            life.FullHeightCm * FlowersPerCm * SizeShareOf(plant) * FurtherHeightAt(GrowthOf(plant).HeightSeconds) * Math.Max(1, StemsAt(age) / StemsAtFirstFlower)));
         var start = _firstFlower + development.RebloomOffsetSeconds;
         var opened = plant.Stage < LifeStage.Flowering ? 0
             : plant.Stage > LifeStage.Flowering || development.Flush > 1 ? most
@@ -331,3 +398,9 @@ internal sealed class Portrait(PlantLife life)
 
     private static double Round(double value) => Math.Round(value, 3);
 }
+
+/// <summary>How far a plant has grown, in biological seconds. Only the age always goes on.</summary>
+/// <param name="Age">How old it is.</param>
+/// <param name="HeightSeconds">How far its height has come, on the same line as its age up to the first full bloom.</param>
+/// <param name="NodeSeconds">How long it has grown nodes since its first flowering.</param>
+internal readonly record struct Growth(long Age, long HeightSeconds, long NodeSeconds);

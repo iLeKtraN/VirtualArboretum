@@ -32,7 +32,7 @@ internal static class NoticeWriter
             PlantEventKinds.Recovered => plant.IsAlive && state.Condition.Band < ConditionBand.Wilting,
             PlantEventKinds.Dormant => plant.IsAlive && state.Dormancy is not null,
             PlantEventKinds.Revived => plant.IsAlive && state.Dormancy is null,
-            PlantEventKinds.StageChanged => plant.IsAlive,
+            PlantEventKinds.StageChanged or PlantEventKinds.Outgrowing => plant.IsAlive,
             _ => true, // a death or a discovery stays news
         };
 

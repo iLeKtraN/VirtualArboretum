@@ -14,6 +14,7 @@ namespace VirtualArboretum.Plant.Core.Life;
 internal sealed class PlantWalk
 {
     private const double SecondsPerDay = 86400;
+    private const double OutgrowingFrom = 5.0 / 6; // of the height that its place allows
 
     private static readonly LifeStageConverter StageCodes = new();
     private static readonly ConditionBandConverter BandCodes = new();
@@ -57,6 +58,8 @@ internal sealed class PlantWalk
     private double _sizeShare;
     private int _prunedHeads;
     private double _newHeads;
+    private long _heightSeconds;
+    private long _nodeSeconds;
     private DateTimeOffset? _wokeAt;
     private ImmutableArray<string> _removedBranches;
     private ImmutableArray<string> _discoveredTraits;
@@ -90,6 +93,7 @@ internal sealed class PlantWalk
         _sizeShare = from.SizeShare ?? PlantState.Round(life.SizeShareOf(_average));
         _prunedHeads = from.PrunedHeads;
         _newHeads = from.NewHeads;
+        (_, _heightSeconds, _nodeSeconds) = life.Portrait.GrowthOf(from);
         _removedBranches = _original.Pruning.RemovedBranches;
         _discoveredTraits = _original.DiscoveredTraits;
 
@@ -151,7 +155,8 @@ internal sealed class PlantWalk
         _growth = (long)(_life.GrowthSecondsPerStep * share);
         (_wasPruned, _wasTouched) = (false, false);
         SleepOrWake(conditions);
-        var before = _age;
+        var before = new Growth(_age, _heightSeconds, _nodeSeconds);
+        var heightBefore = _life.Portrait.HeightCm(before, _sizeShare, _sizeLoss);
         foreach (var item in care)
         {
             Apply(item);
@@ -179,7 +184,14 @@ internal sealed class PlantWalk
         {
             _average = PlantState.Round(((_average * _stepsLived) + 1 - _stress) / (_stepsLived + 1));
             _stepsLived++;
+            if (StayUnder(conditions.HeadroomCentimetres, heightBefore))
+            {
+                _nodeSeconds = before.NodeSeconds;
+            }
+
             ChangeSizeShare(before);
+            StayUnder(conditions.HeadroomCentimetres, heightBefore); // it can also fill out with better care
+            TellOutgrowing(conditions.HeadroomCentimetres, heightBefore);
         }
 
         AsOf += StepGrid.Step;
@@ -197,6 +209,8 @@ internal sealed class PlantWalk
         SizeShare = _sizeShare,
         PrunedHeads = _prunedHeads,
         NewHeads = _newHeads,
+        HeightSeconds = _heightSeconds,
+        NodeSeconds = _nodeSeconds,
         State = _original with
         {
             Needs = new PlantNeeds(_hydration, _nutrients),
@@ -314,8 +328,10 @@ internal sealed class PlantWalk
             Emit(PlantEventKinds.Dormant, new JsonObject { ["reason"] = "winter" });
 
             // It drops its flowers, and pods are ripe. Whatever it was doing, it wakes with leaves to grow first.
-            if (Plan.LeavesBetween is { } leaves)
+            // Buds that wait through the winter have some of that time behind them, or all of it.
+            if (Plan.LeavesBetween is { } usual)
             {
+                var leaves = (long)Math.Round(usual * (1 - _life.Genes.WaitingBuds));
                 if (_stage is LifeStage.Flowering or LifeStage.Seeding)
                 {
                     var from = _stage;
@@ -374,7 +390,10 @@ internal sealed class PlantWalk
             return 0;
         }
 
+        var before = new Growth(_age, _heightSeconds, _nodeSeconds);
         _age += _growth;
+        var hasLeavesAlone = _stage == LifeStage.Vegetative && HasFlowered && _age <= _life.Portrait.BudsFormAt(_rebloomOffset);
+        (_, _heightSeconds, _nodeSeconds) = _life.Portrait.Grow(before, _age, hasLeavesAlone);
         return _growth;
     }
 
@@ -518,11 +537,40 @@ internal sealed class PlantWalk
         _sizeLoss = PlantState.Round(Math.Max(_sizeLoss, Math.Min(_rules.Damage.SizeLossMax, _sizeLoss + share)));
 
     // It follows the average up at any time, and down only as fast as growth allows. Rounded up, so that rounding takes nothing away.
-    private void ChangeSizeShare(long ageBefore)
+    private void ChangeSizeShare(Growth before)
     {
         const double Unit = 1e6;
-        var kept = Math.Ceiling((_sizeShare * _life.Portrait.ShareKept(ageBefore, _age) * Unit) - 1e-3) / Unit;
+        var kept = Math.Ceiling((_sizeShare * _life.Portrait.ShareKept(before, new Growth(_age, _heightSeconds, _nodeSeconds)) * Unit) - 1e-3) / Unit;
         _sizeShare = PlantState.Round(Math.Max(_life.SizeShareOf(_average), kept));
+    }
+
+    // At the ceiling it gets no taller, nor any new nodes after its first flowering, and all else goes on. It never shrinks because of it
+    // (ADR 0043). Returns whether it was held.
+    private bool StayUnder(double? headroom, double heightBefore)
+    {
+        var growth = new Growth(_age, _heightSeconds, _nodeSeconds);
+        var most = Math.Max(headroom ?? double.PositiveInfinity, heightBefore);
+        if (_life.Portrait.HeightCm(growth, _sizeShare, _sizeLoss) <= most)
+        {
+            return false;
+        }
+
+        _heightSeconds = _life.Portrait.HoldAt(most, growth, _sizeShare, _sizeLoss).HeightSeconds;
+        return true;
+    }
+
+    private void TellOutgrowing(double? headroom, double heightBefore)
+    {
+        if (headroom is not { } most || !IsAlive)
+        {
+            return;
+        }
+
+        var height = _life.Portrait.HeightCm(new Growth(_age, _heightSeconds, _nodeSeconds), _sizeShare, _sizeLoss);
+        if (heightBefore < most * OutgrowingFrom && height >= most * OutgrowingFrom)
+        {
+            Emit(PlantEventKinds.Outgrowing, new JsonObject { ["height_cm"] = Math.Round(height, 1), ["ceiling_cm"] = most });
+        }
     }
 
     // A fast plant can pass through more than one stage in a step, so each is taken in turn.
