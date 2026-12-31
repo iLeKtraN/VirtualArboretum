@@ -1,4 +1,4 @@
-# Front-end state after FE.4 implementation
+# Front-end state after FE.4 acceptance
 
 Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING-ON-THE-PAGE.md)
 
@@ -23,13 +23,16 @@ Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING
 
 308 tests pass, including all six draws and 19 cases at 0.001 cm. TypeScript and production build pass. On the same headless Edge host the median warm redraws fell from 38.0/40.8/50.1 ms to 6.1/6.4/9.3 ms for the large shrubs and tree. A four-tile row fell from 132 to 20.6 ms. With fresh flowering numbers the same row took 73 ms. The branch change is subtle at tile size. Close-up flower bounds can still overlap. No physical phone or authenticated actions tested. See [review procedure](WORKING-ON-THE-PAGE.md#fe3a--dense-foliage-and-redraws).
 
-## FE.4 ready for review
+## FE.4 accepted
 
 [0006](../../contract/requests/0006-tap-one-flower.md) and [ADR 0041](../../docs/adr/0041-one-flower-at-a-time.md) govern pollen. The [picker](../src/page/flowerPicker.ts) highlights the live head, disambiguates overlapping 44 CSS pixel targets and offers a native list. The plant page links to [the pollen form](../src/page/pollen.ts) with the [exact selection](../src/page/flowers.ts). The same form accepts a donor first. Only `openFlowers.forPollen` authorizes a recipient. A conflict returns to the refreshed plant with the service explanation. Dry pods still respond locally and seed collection remains separate.
 
-313 tests across 12 files, both TypeScript checks and production build passed. Edge checks with intercepted responses covered mobile touch, keyboard, reduced motion, a successful retry, a branch conflict, an empty recipient list, stale links, animated refresh and flowering reset. See [manual checks](WORKING-ON-THE-PAGE.md#fe4--one-flower-at-a-time). No real pollination or physical phone was used.
+313 tests across 12 files, both TypeScript checks and production build passed. Edge checks with intercepted responses covered mobile touch, keyboard, reduced motion, a successful retry, a branch conflict, an empty recipient list, stale links, animated refresh and flowering reset. See [manual checks](WORKING-ON-THE-PAGE.md#fe4--one-flower-at-a-time). Colin accepted FE.4 at `54461ec` after testing the Netlify demo (`frontend/fe4-mobile-demo`, `dfd4ed8`) on a phone. Overlap choices and the simulated insect conflict worked. The demo used local data. Live pollen submission remains unverified.
 
-## Separate work
+## Contract review
 
-- [0007](../../contract/requests/0007-draw-the-sky.md) awaits a front-end answer. The last request number at handoff was 0007. Check the directory again before allocating another.
-- [PR #68](https://github.com/iLeKtraN/VirtualArboretum/pull/68) proposed a first tree. Check its current status on main before relying on it. It was open during FE.3 verification.
+Main at `7217f3a` includes ADR 0043 via [#68](https://github.com/iLeKtraN/VirtualArboretum/pull/68). [#69](https://github.com/iLeKtraN/VirtualArboretum/pull/69) remains open. All three requests below await a front-end reply.
+
+- [0009](https://github.com/iLeKtraN/VirtualArboretum/blob/main/contract/requests/0009-greenhouse-height.md) blocks [#70](https://github.com/iLeKtraN/VirtualArboretum/pull/70). Measure crown width and vertical clearance at all four positions with pots, upright leaves and flowers. The page compresses height nonlinearly. The proposed 300 cm is provisional. Confirm the five-sixths warning threshold. The ceiling can only be raised later.
+- [0008](https://github.com/iLeKtraN/VirtualArboretum/blob/main/contract/requests/0008-grow-on.md) fits the v1 formulas. The cache already includes nodes and height. Verify the promised three ages, branch continuity and stable flower sites from first bud through last seed alongside the existing 19 examples.
+- [0007](../../contract/requests/0007-draw-the-sky.md) already has sky and time zone data on main. Agree how to draw unknown values and hourly changes. Precipitation follows plant weather.
