@@ -31,14 +31,14 @@ Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING
 
 ## Contract review
 
-Main at `7217f3a` includes ADR 0043 via [#68](https://github.com/iLeKtraN/VirtualArboretum/pull/68). [#69](https://github.com/iLeKtraN/VirtualArboretum/pull/69) remains open. All three requests below await a front-end reply.
+Main at `7217f3a` includes ADR 0043 via [#68](https://github.com/iLeKtraN/VirtualArboretum/pull/68). [#69](https://github.com/iLeKtraN/VirtualArboretum/pull/69) remains open. [PR #71](https://github.com/iLeKtraN/VirtualArboretum/pull/71) answers 0008 and 0009. Only 0007 awaits a reply.
 
-- [0009](https://github.com/iLeKtraN/VirtualArboretum/blob/main/contract/requests/0009-greenhouse-height.md) blocks [#70](https://github.com/iLeKtraN/VirtualArboretum/pull/70). Measure crown width and vertical clearance at all four positions with pots, upright leaves and flowers. The page compresses height nonlinearly. The proposed 300 cm is provisional. Confirm the five-sixths warning threshold. The ceiling can only be raised later.
+- [0009](https://github.com/iLeKtraN/VirtualArboretum/blob/main/contract/requests/0009-greenhouse-height.md) requires [#70](https://github.com/iLeKtraN/VirtualArboretum/pull/70) to replace 300 cm with 180 cm and keep the five-sixths warning.
 - [0008](https://github.com/iLeKtraN/VirtualArboretum/blob/main/contract/requests/0008-grow-on.md) fits the v1 formulas. The cache already includes nodes and height. Verify the promised three ages, branch continuity and stable flower sites from first bud through last seed alongside the existing 19 examples.
 - [0007](../../contract/requests/0007-draw-the-sky.md) already has sky and time zone data on main. Agree how to draw unknown values and hourly changes. Precipitation follows plant weather.
 
 ## Greenhouse clearance proposal
 
-0009 awaits Colin’s review. Proposed 180 cm stem limit and 150 cm warning require one specimen per bench and relocating the pendant lights to the aisle. No layout or contract change yet.
+Colin approved 0009. The 180 cm stem limit and 150 cm warning require one specimen per bench and relocating the pendant lights to the aisle. Layout changes remain pending.
 
 In j3e at `0a60f86`, call `world(60000)` and inspect centre pots 4, 13, 22 and 31 in that order. At x ±202 cm and z 270/680 cm, soil elevations are 104.6, 112.3, 118.1 and 116.3 cm. Test a 125 cm crown radius including foliage. At the outer edge the roof is 369.2 cm high. Subtract 6 cm for framing, soil elevation and 60 cm for upright leaves or flowers above the stem. Limits are 198.6, 190.9, 185.1 and 186.9 cm. The low lamps at 254.1 cm intersect the first and third test volumes. Check side planting, sway and actual crown shape with the future tree samples.
