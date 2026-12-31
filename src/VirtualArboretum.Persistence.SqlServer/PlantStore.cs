@@ -131,12 +131,12 @@ public sealed partial class PlantStore
             INSERT dbo.plant
                 (gardener_id, genome_id, name, random_seed, planted_at, stage, is_alive, biological_age_s, state_as_of,
                  state_format_version, state, next_event_at, next_event_kind, has_sport, rules_version, compression_factor, place_code, pollination_id, variety_id,
-                 start_code, flowering, woke_at, size_share, pruned_heads)
+                 start_code, flowering, woke_at, size_share, pruned_heads, new_heads)
             OUTPUT inserted.public_id, inserted.plant_id
             VALUES
                 (@gardener_id, @genome_id, @name, @random_seed, @planted_at, @stage, @is_alive, @biological_age_s, @state_as_of,
                  @state_format_version, @state, @next_event_at, @next_event_kind, @has_sport, @rules_version, @compression_factor, @place_code, @pollination_id, @variety_id,
-                 @start_code, @flowering, @woke_at, @size_share, @pruned_heads);
+                 @start_code, @flowering, @woke_at, @size_share, @pruned_heads, @new_heads);
             """);
         insert.Parameters.Add("@start_code", SqlDbType.VarChar, 32).Value = StartCodes.ToCode(seed.Start);
         insert.Parameters.Add("@place_code", SqlDbType.VarChar, 32).Value = place.Code;
@@ -559,7 +559,7 @@ public sealed partial class PlantStore
             SELECT p.plant_id, p.row_version, p.random_seed, p.planted_at, p.stage, p.is_alive, p.biological_age_s,
                    p.state_as_of, p.state_format_version, CAST(p.state AS nvarchar(max)), p.has_sport,
                    g.sequence, g.catalogue_version, p.gardener_id, p.name, p.rested_hours, p.place_code, p_variety.looks, p.woke_at, p.start_code,
-                   p.size_share, p.pruned_heads, {PlantKind.ColumnsOf("p")}
+                   p.size_share, p.pruned_heads, p.new_heads, {PlantKind.ColumnsOf("p")}
             FROM dbo.plant AS p WITH (UPDLOCK, ROWLOCK)
             JOIN dbo.genome AS g ON g.genome_id = p.genome_id
             {PlantKind.JoinsOf("p")}
@@ -575,7 +575,7 @@ public sealed partial class PlantStore
 
             plantId = reader.GetInt64(0);
             gardenerId = reader.GetInt64(13);
-            name = Work.TextOrNull(reader, 14) ?? PlantKind.Read(reader, 22).Name;
+            name = Work.TextOrNull(reader, 14) ?? PlantKind.Read(reader, 23).Name;
             variety = Work.TextOrNull(reader, 17) is { } looks ? VarietyLooks.Parse(looks) : null;
             place = Work.TextOrNull(reader, 16) is { } code ? GardenPlace.FromCode(code) : null;
             rowVersion = reader.GetFieldValue<byte[]>(1);
@@ -592,6 +592,7 @@ public sealed partial class PlantStore
                 WokeAt = reader.IsDBNull(18) ? null : reader.GetDateTimeOffset(18),
                 SizeShare = reader.IsDBNull(20) ? null : PlantState.Round((double)reader.GetDecimal(20)),
                 PrunedHeads = reader.GetInt16(21),
+                NewHeads = PlantState.Round((double)reader.GetDecimal(22)),
             };
             genome = Genome.Parse(reader.GetString(11), _world.GetCatalogue(reader.GetInt32(12)));
             life = _world.CreateLife(genome, reader.GetInt64(2), plantedAt, checkpoint.State.Development.LifeRulesVersion, StartCodes.FromCode(reader.GetString(19)));
@@ -641,7 +642,7 @@ public sealed partial class PlantStore
     }
 
     private static PlantCheckpoint KeepGrowth(PlantCheckpoint saved, PlantCheckpoint lived) =>
-        saved with { SizeShare = lived.SizeShare, PrunedHeads = lived.PrunedHeads };
+        saved with { SizeShare = lived.SizeShare, PrunedHeads = lived.PrunedHeads, NewHeads = lived.NewHeads };
 
     private async Task<PlantVisit> LiveAsync(Work work, StoredPlant stored, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -823,7 +824,7 @@ public sealed partial class PlantStore
             SET stage = @stage, is_alive = @is_alive, biological_age_s = @biological_age_s, state_as_of = @state_as_of,
                 state_format_version = @state_format_version, state = @state, next_event_at = @next_event_at,
                 next_event_kind = @next_event_kind, has_sport = @has_sport, rested_hours = @rested_hours, flowering = @flowering, woke_at = @woke_at,
-                size_share = @size_share, pruned_heads = @pruned_heads, rules_version = @rules_version,
+                size_share = @size_share, pruned_heads = @pruned_heads, new_heads = @new_heads, rules_version = @rules_version,
                 compression_factor = @compression_factor, variety_id = IIF(@is_true = 1, variety_id, NULL)
             WHERE plant_id = @plant_id AND row_version = @row_version;
             """);
@@ -858,6 +859,9 @@ public sealed partial class PlantStore
         (share.Precision, share.Scale) = (7, PlantState.Decimals);
         share.Value = plant.SizeShare is { } kept ? (decimal)kept : DBNull.Value;
         command.Parameters.Add("@pruned_heads", SqlDbType.SmallInt).Value = (short)plant.PrunedHeads;
+        var heads = command.Parameters.Add("@new_heads", SqlDbType.Decimal);
+        (heads.Precision, heads.Scale) = (11, PlantState.Decimals);
+        heads.Value = (decimal)plant.NewHeads;
         command.Parameters.Add("@has_sport", SqlDbType.Bit).Value = plant.HasSport;
         command.Parameters.Add("@rules_version", SqlDbType.VarChar, 32).Value = _world.DescribeVersions(genome);
         command.Parameters.Add("@compression_factor", SqlDbType.Float).Value = _world.CompressionFactor;

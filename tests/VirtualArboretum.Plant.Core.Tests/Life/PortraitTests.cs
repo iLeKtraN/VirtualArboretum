@@ -101,8 +101,30 @@ public class PortraitTests
 
         // They are gone, not fresh again.
         Assert.Equal(Math.Round(before.Spent), after.Pruned);
-        Assert.InRange(after.Opened, before.Opened - after.Pruned, before.Opened - after.Pruned + 0.2);
-        Assert.InRange(after.Buds, before.Buds - after.Pruned, before.Buds - after.Pruned + 0.2);
+        Assert.InRange(after.Opened, before.Opened - after.Pruned, before.Opened - after.Pruned + 0.4);
+        Assert.InRange(after.Buds, before.Buds - after.Pruned, before.Buds - after.Pruned + 0.4);
+    }
+
+    [Fact]
+    public void APrunedFlowerIsFollowedByANewOne()
+    {
+        var life = new TestLife().Live(20, WhenNeeded);
+        life.Live(20 + (1 / 24.0), (_, _) => [CareAction.PruneSpentFlowers]);
+        var cut = life.Look().Flowers;
+        Assert.True(cut.Pruned >= 2);
+
+        // They come one after another, not at once.
+        var before = cut;
+        for (var hour = 2; life.Now.NewHeads < cut.Pruned; hour++)
+        {
+            life.Live(20 + (hour / 24.0), WhenNeeded);
+            Assert.InRange(life.Look().Flowers.Opened - before.Opened, 0, 0.6);
+            before = life.Look().Flowers;
+            Assert.True(life.Now.Stage == LifeStage.Flowering);
+        }
+
+        Assert.Equal(10, before.Opened); // as many as before the cut
+        Assert.Equal(cut.Pruned, before.Pruned);
     }
 
     [Theory]
@@ -112,11 +134,12 @@ public class PortraitTests
     public void APlantDeadheadedOftenStillHasFlowers(double waterDays, double deadheadDays)
     {
         var life = new TestLife();
+        var bloom = new LifePlan(Phenotype.Express(TestGenetics.Founder), TestLife.Rules.GetGrowthForm("a"), Individuality.None).AgeOf("full_bloom");
         for (var hour = 1; life.Now.Stage < LifeStage.Seeding; hour++)
         {
             life.Live(hour / 24.0, Every(waterDays, 7, deadheadDays));
             var flowers = life.Look().Flowers;
-            Assert.True(life.Now.Stage != LifeStage.Flowering || flowers.Opened >= 1, $"{hour / 24.0:0.0} {flowers}");
+            Assert.True(life.Now.Stage != LifeStage.Flowering || flowers.Opened >= (life.Now.BiologicalAgeSeconds > bloom ? 5 : 1), $"{hour / 24.0:0.0} {flowers}");
         }
     }
 

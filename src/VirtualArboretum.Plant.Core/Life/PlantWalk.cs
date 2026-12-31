@@ -56,6 +56,7 @@ internal sealed class PlantWalk
     private PlantDormancy? _dormancy;
     private double _sizeShare;
     private int _prunedHeads;
+    private double _newHeads;
     private DateTimeOffset? _wokeAt;
     private ImmutableArray<string> _removedBranches;
     private ImmutableArray<string> _discoveredTraits;
@@ -88,6 +89,7 @@ internal sealed class PlantWalk
         _wokeAt = from.WokeAt;
         _sizeShare = from.SizeShare ?? PlantState.Round(life.SizeShareOf(_average));
         _prunedHeads = from.PrunedHeads;
+        _newHeads = from.NewHeads;
         _removedBranches = _original.Pruning.RemovedBranches;
         _discoveredTraits = _original.DiscoveredTraits;
 
@@ -195,6 +197,7 @@ internal sealed class PlantWalk
         WokeAt = _wokeAt,
         SizeShare = _sizeShare,
         PrunedHeads = _prunedHeads,
+        NewHeads = _newHeads,
         State = _original with
         {
             Needs = new PlantNeeds(_hydration, _nutrients),
@@ -335,6 +338,7 @@ internal sealed class PlantWalk
         _flush = 1;
         _spentFlowers = 0;
         _prunedHeads = 0;
+        _newHeads = 0;
         _deadheadOffset = 0;
         _rebloomOffset = age + leaves - Plan.EndOf(LifeStage.Vegetative);
     }
@@ -569,6 +573,10 @@ internal sealed class PlantWalk
         if (_stage == LifeStage.Flowering)
         {
             _spentFlowers = PlantState.Round(Math.Min(1, _spentFlowers + (_spentFlowersPerBiologicalDay * grown / SecondsPerDay)));
+            if (_newHeads < _prunedHeads)
+            {
+                _newHeads = PlantState.Round(_life.Portrait.GrowNewHeads(ToCheckpoint(), grown / SecondsPerDay));
+            }
         }
     }
 

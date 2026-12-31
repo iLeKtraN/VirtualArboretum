@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 ## [Unreleased]
 
 ### Fixed
-- A neglected plant no longer shrinks and loses leaves: it stops growing. Pruned flowers are gone instead of open again, and the looks count them in `flowers.pruned`. How plants live is unchanged. ADR `docs/adr/0040-growth-stays.md`, migration `0022_growth_stays.sql`, **not applied to the real database yet**; the API won't start without it. Closes G22 and G23, raises G26. Spec v1.1.8, Architecture v0.38.
+- A neglected plant no longer shrinks and loses leaves: it stops growing. Pruned flowers are gone instead of open again, the looks count them in `flowers.pruned`, and new ones grow in their place while the plant flowers. How plants live is unchanged. ADR `docs/adr/0040-growth-stays.md`, migration `0022_growth_stays.sql`, **not applied to the real database yet**; the API won't start without it. Closes G22, G23 and G26. Spec v1.1.8, Architecture v0.38.
 - The seed shelf still said that a seed can be planted only without a living plant.
 - Before something final (cutting a branch, deleting a note, taking a plant out), "Keep it" now has the focus, so that a second Enter can't do harm.
 - The page lost the keyboard's place whenever a view opened, a used button went away or the connection dropped. It now moves to the heading or the plant's condition, and buttons are marked as off instead of disabled. Screen readers can pick up short messages such as "Watered." more reliably, tabs are named after their view, a history says whose it is, and meters show in Windows contrast themes. Spec v0.28.1.

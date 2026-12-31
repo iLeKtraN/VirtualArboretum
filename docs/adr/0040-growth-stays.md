@@ -1,6 +1,6 @@
 # 0040. What has grown stays
 
-Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31 that both mistakes are mended, also for the living plant ("Fix both"). How (Decisions 1 and 2) is **proposed**, and accepted when Colin merges it · Amends ADR 0020 (size after neglect)
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31 that both mistakes are mended, also for the living plant ("Fix both"). How (Decisions 1 to 3) is **proposed**, and accepted when Colin merges it · Amends ADR 0020 (size after neglect)
 
 ## Context
 
@@ -28,16 +28,18 @@ Watered every 3.5 days, the first annual now reaches 97% of its size instead of 
 
 They are gone. The plant remembers how many heads were cut in this flowering, and the looks give that number as `flowers.pruned`. Buds, open, spent and pods count only the heads still there. A cut takes the heads that are more spent than not, and at least one.
 
-A plant in flower is never bare: when its last head is cut, one new one opens. Cutting often leaves fewer flowers for longer. Whether a plant should answer deadheading with more new buds is open (G26).
+**New buds follow** (Colin, 2026-12-31: "as it does on many real plants. That would be a default"). While the plant is in flower, a new head grows for every one that was cut, one after another: 8% of its heads in a biological day, about twice as fast as an annual's flowers fade. They are numbered after the others. Cut after its flowering, a head has no successor. A plant in flower is never bare: when its last head is cut, one is there at once.
+
+How many heads follow is to be a gene, `NBD`, an amount from 0 (none) to 1 (one for each), with 1 as default. A yes/no gene would know two kinds of plant only, and one mutation would switch between them; an amount blends like the other measures. The gene is proposed in `contract/drafts/plant-language.md` and comes with that language (ADR 0039). Until then every plant has the default.
 
 ## Decision 3. Where both are kept
 
 | Option | For | Against |
 | --- | --- | --- |
 | A. In the `state` document, as format version 2 | Beside the rest of the state | A new format, an upgrader and a new check, for the first plant that is alive |
-| **B. Two columns beside it, as `rested_hours` and `woke_at`** | Format version 1 stays as it is. No existing value changes | A small migration |
+| **B. Three columns beside it, as `rested_hours` and `woke_at`** | Format version 1 stays as it is. No existing value changes | A small migration |
 
-**B**, migration `0022_growth_stays.sql`. A living plant from before has no share yet, so at its next catch-up its life is worked out once from its care log, as the replay does, and both numbers are taken from that. If that life doesn't end exactly in the saved plant, it goes on from its average.
+**B**, migration `0022_growth_stays.sql`. A living plant from before has no share yet, so at its next catch-up its life is worked out once from its care log, as the replay does, and the numbers are taken from that. If that life doesn't end exactly in the saved plant, it goes on from its average.
 
 ## Consequences
 

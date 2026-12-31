@@ -13,6 +13,7 @@ internal sealed class Portrait(PlantLife life)
     private const double FewestLeafPairs = 3;
     private const double SideShootsPerLeafPair = 0.6;
     private const double FlowersPerCm = 0.15;
+    private const double NewHeadsPerBiologicalDay = 0.08; // as a share of its heads, about twice as fast as an annual's fade
     private const double StemsAtFirstFlower = 5;
     private const double MostStems = 9;
     private const double LeafingOutDays = 12; // real ones
@@ -49,6 +50,19 @@ internal sealed class Portrait(PlantLife life)
     {
         var flowers = Draw(plant, isDaylight: true, autumn: 0).Flowers;
         return Math.Min((int)Math.Ceiling(flowers.Opened), Math.Max(1, (int)Math.Round(flowers.Spent, MidpointRounding.AwayFromZero)));
+    }
+
+    /// <summary>How many new heads there are after some more growth in flower: in the end one for each that was pruned.</summary>
+    public double GrowNewHeads(PlantCheckpoint plant, double biologicalDays)
+    {
+        if (plant.NewHeads >= plant.PrunedHeads)
+        {
+            return plant.NewHeads;
+        }
+
+        var flowers = Draw(plant, isDaylight: true, autumn: 0).Flowers;
+        var ownHeads = Math.Max(1, flowers.Buds + flowers.Pruned - plant.NewHeads);
+        return Math.Min(plant.PrunedHeads, plant.NewHeads + (ownHeads * NewHeadsPerBiologicalDay * biologicalDays));
     }
 
     public PlantLooks Draw(PlantCheckpoint plant, bool isDaylight, double autumn)
@@ -130,13 +144,13 @@ internal sealed class Portrait(PlantLife life)
         return CountHeads(plant, buds, opened, seeding);
     }
 
-    // Pruned heads are gone, whatever becomes of the others. A plant in flower is never bare: when the last one is cut, a new one opens.
+    // Pruned heads are gone, whatever becomes of the others. A plant in flower is never bare: when the last one is cut, a new one is there at once.
     private static FlowerLooks CountHeads(PlantCheckpoint plant, double formed, double opened, double seeding)
     {
-        var openedEver = opened > 0 ? Math.Max(opened, plant.PrunedHeads + 1) : 0;
+        var openedEver = opened > 0 ? Math.Max(opened + plant.NewHeads, plant.PrunedHeads + 1) : 0;
         var left = Math.Max(0, openedEver - plant.PrunedHeads);
         return new FlowerLooks(
-            Round(Math.Max(0, Math.Max(formed, openedEver) - plant.PrunedHeads)),
+            Round(Math.Max(0, Math.Max(formed + plant.NewHeads, openedEver) - plant.PrunedHeads)),
             Round(left),
             Round(Math.Min(left, opened * plant.State.Pruning.SpentFlowers)),
             Round(left * Math.Min(1, 2 * seeding)),

@@ -218,7 +218,7 @@ public class ShrubTests(TestDatabase database)
     }
 
     private async Task<object[]> RowAsync(Guid plant) => (await database.RowsAsync("""
-        SELECT stage, is_alive, biological_age_s, state_as_of, CAST(state AS nvarchar(max)), next_event_at, next_event_kind, rested_hours, woke_at, size_share, pruned_heads,
+        SELECT stage, is_alive, biological_age_s, state_as_of, CAST(state AS nvarchar(max)), next_event_at, next_event_kind, rested_hours, woke_at, size_share, pruned_heads, new_heads,
                (SELECT STRING_AGG(CAST(CONCAT(kind, ' ', occurred_at) AS nvarchar(max)), ',') WITHIN GROUP (ORDER BY plant_event_id) FROM dbo.plant_event AS e WHERE e.plant_id = p.plant_id)
         FROM dbo.plant AS p WHERE public_id = @id;
         """, ("@id", plant)))[0];

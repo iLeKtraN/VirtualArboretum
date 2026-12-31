@@ -34,6 +34,9 @@ public sealed record PlantCheckpoint
     /// <summary>How many of this flowering's heads were pruned, from the oldest up (ADR 0040).</summary>
     public int PrunedHeads { get; init; }
 
+    /// <summary>How many new heads have grown in place of pruned ones in this flowering. A fraction is one that is still growing (ADR 0040).</summary>
+    public double NewHeads { get; init; }
+
     /// <summary>Whether a branch has ever mutated, cut or not.</summary>
     public required bool HasSport { get; init; }
 

@@ -11,7 +11,6 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | G21 | A new rules version, a change to the environment or a new compression factor would change how a past life is worked out again. Before the first such change, record per plant when it takes effect | Phase 1b | ADR 0028 |
 | G24 | Eight looks can be bred from the annuals and found, but the API sends nothing to draw them: iridescent petals, crystal sap, full-moon bloom, sun tracking, rattling and popping pods, weeping and corkscrew stems | New drawing | Found in the review of the front end's proposal. Needs `looks` fields and then a drawing |
 | G25 | One genetic language in place of annual, shrub and tree (Colin, 2026-12-30): ADR 0039 is accepted. Open: the front-end team's answers to the draft. Migration 0021 waits, because Winterwake is written anew first | Migration 0021, trees, new drawing | ADR 0039, `contract/drafts/plant-language.md` |
-| G26 | Should deadheading bring new buds, as it does on many real plants? Now it makes the flowering longer with fewer heads, and only the last one is replaced | Nothing | Raised by ADR 0040. A rule of the game, so Colin's to choose |
 
 ## Open: World layer (Phases 2–5, deferred)
 
@@ -57,6 +56,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 
 | # | Gap | Resolved in | Date |
 | --- | --- | --- | --- |
+| G26 | Deadheading brings new buds, as a default for every plant. How many becomes the gene `NBD` with the genetic language (G25) | ADR 0040 | 2026-12-31 |
 | G22 | A neglected plant got shorter and lost leaves without being cut: growth now stays (migration 0022, not applied yet) | ADR 0040, SPEC §6.1 | 2026-12-31 |
 | G23 | Pruned flowers were open again: they are gone, and `flowers.pruned` counts them | ADR 0040, `contract/` | 2026-12-31 |
 | W14 | Frost-patterned leaves had no drawing or discovery | Built with families, ADR 0036 Decision 6f | 2026-12-26 |
