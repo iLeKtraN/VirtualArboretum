@@ -1,6 +1,6 @@
 # 0039. One genetic language for all flora
 
-Date: 2026-12-31 · Status: **Proposed**. No code is written until it is accepted · Would amend ADR 0002 (lifespans by growth form), ADR 0010 Decision 2 (the `GF` gene), ADR 0023 and 0024 (what the page is sent) and ADR 0037 (Winterwake's genes, S6)
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-30 as recommended (1C, 2A, 3A, 4A, 5A, 6A, P1, P2, P4, P5), **except P3, which is open**. No code is written until the front-end team has answered on the formulas (`contract/drafts/plant-language.md`) · Amends ADR 0002 (lifespans by growth form), ADR 0010 Decision 2 (the `GF` gene), ADR 0023 and 0024 (what the page is sent) and ADR 0037 (Winterwake's genes, S6)
 
 ## Context
 
@@ -105,7 +105,7 @@ Its reference calculations are right: all four draws, both outcomes and the roun
 | --- | --- | --- |
 | **P1.** Food | Used by the day of the **world**, less by woody plants. The annuals and Winterwake eat as now, and a fast-living tree no longer starves (closes W10) | By the day of the plant's life, with a rate for each kind |
 | **P2.** New genes in seeds | They blend, but **don't mutate** until the drawing is in use | They mutate from the start |
-| **P3.** Height | Up to **40 m** in the catalogue. How a plant of 15 m stands beside one of 30 cm is the front end's question | Keep 150 cm, and no tall trees |
+| **P3.** Height (open) | The gene may say anything from **2 cm to 40 m**, against 20 to 150 cm now. It is a limit on what can be written, not a size any plant gets: today's plants keep theirs. A mutation changes height by a share of itself instead of by about 6.5 cm, which is a third of a moss-sized plant and nothing to a tree. The server sends true centimetres, and how a plant of 15 m stands beside one of 30 cm is the front end's question | Keep 20 to 150 cm: trees no taller than Winterwake, or drawn larger than they are |
 | **P4.** The Journal's drawings | Go on reading `looks` as now, `bush` included, until the front end moves them over | Moved over at once |
 | **P5.** The seven annuals | All read the **same default body**, so in the new drawing they differ in height, colour, petals and leaf form as today. New editions of them with bodies of their own can come later as new founders | Write new genomes for all seven now |
 

@@ -1,6 +1,6 @@
 # The plant language, version 1 (draft)
 
-**Proposed 2026-12-31 with ADR 0039. Not agreed: build nothing on it yet.** It says what every value in a plant's DNA means and how a plant is built from it. When it is agreed it moves up to `contract/`, and changes only by a request that both teams answer.
+**Accepted by Colin 2026-12-30 with ADR 0039, except the range of heights. The front-end team hasn't answered yet (section 5): build nothing on it until then.** It says what every value in a plant's DNA means and how a plant is built from it. When it is agreed it moves up to `contract/`, and changes only by a request that both teams answer.
 
 One idea covers all flora: **a plant is shoots; a shoot is a row of nodes; a node can bear leaves and further shoots; a shoot can end in a flower.** A palm is one shoot with a few very large leaves at the top, a grass is many shoots without branches, a cactus is a thick shoot without leaves.
 
@@ -69,7 +69,7 @@ The page never gets these. They are here so that both teams know what `state` co
 
 | Gene | Meaning | Range | Default |
 | --- | --- | --- | --- |
-| `HGT`, `MAT`, `LONG`, `PACE`, `VIG`, `DRT`, `NUT`, `SLF` | As now. `HGT` goes up to 4,000 cm | | |
+| `HGT`, `MAT`, `LONG`, `PACE`, `VIG`, `DRT`, `NUT`, `SLF` | As now. `HGT` from 2 to 4,000 cm is proposed (P3, open) | | |
 | `INT` | Distance between nodes, against 10 cm | 0.2 to 5 | 1 |
 | `BAS` | Stems from the ground at full growth | 1 to 40 | 1 |
 | `CLR` | Share of the main stem without side shoots, from the ground | 0 to 1 | 0.25 |
