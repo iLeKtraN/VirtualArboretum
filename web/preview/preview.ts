@@ -13,7 +13,7 @@ const weathers: Record<string, Weather | null> = {
   Frost: { temperature: -3, rainMillimetres: 0 },
 };
 
-const picture = new PlantPicture();
+const picture = new PlantPicture(true);
 stage.append(picture.element);
 sample.append(...Object.keys(samples).map((name) => new Option(name)));
 sample.value = 'Full bloom';
@@ -22,6 +22,7 @@ weather.append(...Object.keys(weathers).map((name) => new Option(name)));
 function show(): void {
   const looks = samples[sample.value]!;
   picture.show(looks, plantId.value, weathers[weather.value]);
+  get('tap-pods').hidden = !(looks.plant.podSound || looks.branch?.part?.podSound);
   stage.classList.toggle('is-night', !looks.isDaylight);
   get('words').textContent = picture.element.getAttribute('aria-label');
 }
@@ -30,5 +31,6 @@ sample.addEventListener('change', show);
 weather.addEventListener('change', show);
 plantId.addEventListener('input', show);
 get('touch').addEventListener('click', () => picture.touch());
+get('tap-pods').addEventListener('click', () => picture.tapPods());
 picture.element.addEventListener('click', () => picture.touch());
 show();

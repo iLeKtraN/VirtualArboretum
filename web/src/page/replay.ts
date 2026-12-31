@@ -1,5 +1,5 @@
 import { describe } from '../drawing/describe';
-import { between, PlantPicture } from '../drawing/picture';
+import { PlantPicture, replayFrame } from '../drawing/picture';
 import { api, type HistoryLine, type Journal, type ReplayedLife } from './api';
 import { replayMoments } from './liveLooks';
 import { make } from './html';
@@ -105,7 +105,7 @@ export class Replay {
 
   private currentLooks() {
     const { from, to, share } = this.timeline.looksAt(this.time);
-    return between(from, to, share);
+    return replayFrame(from, to, share);
   }
 
   private show(time: number): void {

@@ -12,6 +12,20 @@
   animation: sway 7s ease-in-out var(--moving-since) infinite alternate;
 }
 
+.picture .sheen {
+  animation: shimmer 3.8s ease-in-out var(--moving-since) infinite alternate;
+}
+
+@keyframes shimmer {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+.picture .dry-pod.highlight path {
+  stroke: #ffe491;
+  stroke-width: 1.5;
+}
+
 .picture .shoot {
   animation-name: sway-shoot;
   animation-duration: 4.3s;

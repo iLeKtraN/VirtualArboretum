@@ -130,6 +130,21 @@ In `/preview/`, choose **Pods on 0 and 2 → After cutting 1 and 3 → Head 5 gr
 
 The garden and plant view use the current flowering's assigned pods. Branch pods have their own numbering. Earlier and unassigned pods remain in the list. Replay and Journal pictures use the [replay assignments](../../contract/samples/replay-pods.ts) for each flowering from the recorded pollination time. Selecting a flower for pollen is separate work.
 
+### FE.2 — traits found by breeding
+
+Run `npm run dev` and open `/preview/`. Keep the plant ID fixed and allow the drawing to settle between samples. These examples use invented traits, so no breeding or garden changes are needed.
+
+| Samples | What to check |
+| --- | --- |
+| Weeping stems, Corkscrew stems, Twisted shrub | Leaves, flowers and stubs stay on the curved stems. |
+| Shimmering petals, Waiting for the full moon, Full moon | The highlights remain visible with reduced motion. Only mature, unspent flowers fold shut. |
+| Moon-sensitive branch, Bred traits together | The branch follows its own traits and shares the plant's daylight. |
+| Crystal sap | Look for crystals at six cut stalks and one branch stub. |
+| Following the sun · morning and evening | The stem leans left in the morning and right in the evening. |
+| Rattling pods, Popping pods | Tap one dry pod or activate **Tap dry pods** by keyboard. With reduced motion, expect a brief highlight. Neither action makes sound or collects seeds. |
+
+The garden and plant views approximate the east-west direction from the server time and the longitude of the garden cell. The greenhouse, night and observations without location context use a neutral pose. Moon opening comes from the service. The Journal and replay retain the recorded traits without inferring a historical sun position. Sap appears only at cuts the drawing can locate.
+
 ## 4. Before asking for a review
 
 In `web/`:

@@ -1,6 +1,6 @@
 # 0002. Draw the eight looks that only bred plants can have
 
-From: back end · Date: 2026-12-31 · Status: Agreed
+From: back end · Date: 2026-12-31 · Status: Delivered
 
 ## What it is for
 

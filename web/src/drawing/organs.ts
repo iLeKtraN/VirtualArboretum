@@ -199,15 +199,17 @@ export interface StemPoint {
 }
 
 /** Follows a stem from 0,0 in its direction of growth. */
-export function followStem(length: number, angle: number, bendAt: (at: number, angle: number) => number): StemPoint[] {
+export function followStem(length: number, angle: number, bendAt: (at: number, angle: number) => number,
+  shape?: (at: number) => number): StemPoint[] {
   const steps = 24;
   const points: StemPoint[] = [{ x: 0, y: 0, angle }];
   let [x, y] = [0, 0];
   for (let i = 0; i < steps; i++) {
     angle += bendAt(i / steps, angle);
-    x += (Math.cos(radians(angle)) * length) / steps;
-    y += (Math.sin(radians(angle)) * length) / steps;
-    points.push({ x, y, angle });
+    const direction = angle + (shape?.((i + 1) / steps) ?? 0);
+    x += (Math.cos(radians(direction)) * length) / steps;
+    y += (Math.sin(radians(direction)) * length) / steps;
+    points.push({ x, y, angle: direction });
   }
   return points;
 }
@@ -249,8 +251,14 @@ export function flower(palette: Palette, part: Part, radius: number, wilt: numbe
   const ring = (count: number, size: number, turn: number, shade: Colour): string => {
     let drawn = '';
     let veins = '';
+    let sheen = '';
+    const strength = (part.iridescence ?? 0) * (1 - wilt) * 0.72;
     for (let i = 0; i < count; i++) {
       const petal = new Turn((360 / count) * i + turn);
+      if (strength > 0) {
+        const tint = palette.lit(hsl(220 + 60 * Math.sin(i * 2 * Math.PI / count), 0.9, 0.8));
+        sheen += `<path fill="${tint}" d="M${petal.at(0, -size * 0.94)}Q${petal.at(size * 0.39, -size * 0.83)} ${petal.at(size * 0.13, -size * 0.36)}Q${petal.at(size * 0.15, -size * 0.77)} ${petal.at(-size * 0.15, -size * 0.83)}Z"/>`;
+      }
       drawn += `M0 0C${petal.at(size * 0.5, -size * 0.2)} ${petal.at(size * 0.55, -size * 0.95)} ${petal.at(0, -size)}`
         + `C${petal.at(-size * 0.55, -size * 0.95)} ${petal.at(-size * 0.5, -size * 0.2)} 0 0Z`;
       for (const [near, far] of [[0, 0], [0.1, 0.18], [-0.1, -0.18]] as const) {
@@ -258,7 +266,8 @@ export function flower(palette: Palette, part: Part, radius: number, wilt: numbe
       }
     }
     return `<path d="${drawn}" fill="${palette.lit(shade)}" stroke="${ink}" stroke-width="1" stroke-linejoin="round"/>`
-      + `<path d="${veins}" stroke="${vein}" stroke-width=".5"/>`;
+      + `<path d="${veins}" stroke="${vein}" stroke-width=".5"/>`
+      + (sheen ? `<g opacity="${strength.toFixed(3)}"><g class="sheen">${sheen}</g></g>` : '');
   };
 
   let drawn: string;
