@@ -16,13 +16,19 @@ public sealed record PlantVisit(
     PlantCheckpoint Plant, IReadOnlyList<CareEvent> PendingCare, IReadOnlyList<PlantEvent> NewEvents, PlantCheckpoint Seen, NeedForecast Needs,
     PlantLooks Looks, SpotVisit Spot)
 {
-    /// <summary>Whether it has an open flower: from its first one until its seeding stage begins (ADR 0036, B1).</summary>
-    public bool HasOpenFlower => Seen is { IsAlive: true, Stage: LifeStage.Flowering };
+    /// <summary>Whether it has an open flower: from its first one until its seeding stage begins (ADR 0036, B1), or in that time only near the full moon (B28).</summary>
+    public bool HasOpenFlower => IsInFlower && !IsWaitingForMoon(Looks.Plant);
 
     /// <summary>The same for its mutated branch, once that is large enough to show.</summary>
-    public bool HasOpenFlowerOnBranch => HasOpenFlower && IsBranchLargeEnough(Looks);
+    public bool HasOpenFlowerOnBranch => IsInFlower && HasOpenBranch(Looks);
 
-    internal static bool IsBranchLargeEnough(PlantLooks looks) => looks.Branch is { Size: > 0.5, Part: not null };
+    private bool IsInFlower => Seen is { IsAlive: true, Stage: LifeStage.Flowering };
+
+    /// <summary>Whether the branch of a plant in flower has an open one too.</summary>
+    internal static bool HasOpenBranch(PlantLooks looks) => looks.Branch is { Size: > 0.5, Part: { } part } && !IsWaitingForMoon(part);
+
+    /// <summary>Whether these flowers open for the full moon only, and it isn't one. Until that has been found they are like any others.</summary>
+    internal static bool IsWaitingForMoon(PartLooks part) => part.MoonBloom is { IsOpen: false };
 
     /// <summary>Which of its flowerings it is in, or comes to next, from 1.</summary>
     public int Flowering => Seen.State.Development.Cycle;

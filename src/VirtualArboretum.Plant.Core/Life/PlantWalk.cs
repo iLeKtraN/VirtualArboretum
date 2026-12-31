@@ -680,7 +680,7 @@ internal sealed class PlantWalk
             "NFR" => inFlower && !conditions.IsDaylight,
             "MOOD" or "THN" => hasLeaves && _band >= ConditionBand.Stressed,
             "MIME" or "MIMB" or "MIMM" or "IRI" => inFlower,
-            "MNB" => inFlower && Math.Abs(conditions.MoonPhase - 0.5) <= _rules.Traits.FullMoon.PhaseWindow,
+            "MNB" => inFlower && _life.IsFullMoon(conditions),
             "XSP" => _wasPruned,
             "SUN" => hasLeaves && conditions.IsDaylight,
             "FRMW" or "FRMK" => _stage >= LifeStage.Vegetative,

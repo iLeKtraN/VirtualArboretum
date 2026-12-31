@@ -84,10 +84,12 @@ public sealed partial class PlantStore
             var stays = await Surroundings.ReadStaysAsync(work, plant.PlantId, cancellationToken);
             if (stays.Any(stay => stay.Zone is not null))
             {
+                var (branchHours, closedHours) = plant.HasSport || plant.Phenotype.HasTrait("MNB") ? await FindHoursAsync(work, plant, cancellationToken) : ([], []);
                 plants.Add(plant with
                 {
                     Stays = stays,
-                    BranchHours = plant.HasSport ? await FindBranchHoursAsync(work, plant, cancellationToken) : [],
+                    BranchHours = branchHours,
+                    ClosedHours = closedHours,
                     Pods = await CountPodsAsync(work, plant, cancellationToken),
                 });
             }
@@ -136,15 +138,18 @@ public sealed partial class PlantStore
         static string? KeyOf(bool isBranch) => isBranch ? SportBranch.OnlyKey : null;
     }
 
-    // When the branch of a plant had an open flower. That depends on how fast it grew, which only living the plant again can tell.
-    private async Task<HashSet<DateTimeOffset>> FindBranchHoursAsync(Work work, FloweringPlant plant, CancellationToken cancellationToken)
+    // When the branch of a plant had an open flower, and when the plant's own flowers waited for the full moon. The first depends on how fast
+    // it grew and the second on when that was found, which only living the plant again can tell.
+    private async Task<(HashSet<DateTimeOffset> Branch, HashSet<DateTimeOffset> Closed)> FindHoursAsync(Work work, FloweringPlant plant, CancellationToken cancellationToken)
     {
         var stored = (await LockAsync(work, plant.PublicId, cancellationToken))!;
         var care = await ReadCareAsync(work, plant.PlantId, DateTimeOffset.MinValue, cancellationToken);
         var surroundings = await Surroundings.LoadAsync(
             work, _world, plant.PlantId, from: stored.Life.Start().AsOf, to: stored.Checkpoint.AsOf, rests: stored.Life.Rest is not null, cancellationToken);
         var (moments, _) = stored.Life.Replay(stored.Checkpoint.AsOf, care, surroundings.Environment);
-        return [.. moments.Where(moment => PlantVisit.IsBranchLargeEnough(moment.Looks)).Select(moment => moment.At)];
+        return (HoursWhen(PlantVisit.HasOpenBranch), HoursWhen(looks => PlantVisit.IsWaitingForMoon(looks.Plant)));
+
+        HashSet<DateTimeOffset> HoursWhen(Func<PlantLooks, bool> isSo) => [.. moments.Where(moment => isSo(moment.Looks)).Select(moment => moment.At)];
     }
 
     // The plants of a garden that were in flower at some time after an hour, wherever they stood and even if they are gone now.
@@ -323,11 +328,15 @@ public sealed partial class PlantStore
 
         public HashSet<DateTimeOffset> BranchHours { get; init; } = [];
 
+        /// <summary>When its own flowers waited for the full moon.</summary>
+        public HashSet<DateTimeOffset> ClosedHours { get; init; } = [];
+
         /// <summary>How many it bears from each flowering.</summary>
         public Dictionary<int, int> Pods { get; init; } = [];
 
         /// <summary>Whether it had a flower outdoors for the whole of an hour.</summary>
-        public bool IsOpen(DateTimeOffset hour) => FloweringAt(hour) > 0 && hour + StepGrid.Step <= GoneAt && ZoneAt(hour) is not null;
+        public bool IsOpen(DateTimeOffset hour) => FloweringAt(hour) > 0 && hour + StepGrid.Step <= GoneAt && ZoneAt(hour) is not null
+            && (!ClosedHours.Contains(hour) || BranchHours.Contains(hour));
 
         /// <summary>Which of its flowerings lasted through an hour, from 1, or 0 for none.</summary>
         public int FloweringAt(DateTimeOffset hour) =>
@@ -335,6 +344,6 @@ public sealed partial class PlantStore
 
         public string? ZoneAt(DateTimeOffset hour) => Stays.LastOrDefault(stay => stay.Since <= hour).Zone;
 
-        public OpenPlant At(DateTimeOffset hour) => new(Number, BranchHours.Contains(hour));
+        public OpenPlant At(DateTimeOffset hour) => new(Number, !ClosedHours.Contains(hour), BranchHours.Contains(hour));
     }
 }

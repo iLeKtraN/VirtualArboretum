@@ -1,3 +1,4 @@
+using VirtualArboretum.Environment.Fixed;
 using VirtualArboretum.Plant.Core.Genetics;
 using VirtualArboretum.Plant.Core.Life;
 using VirtualArboretum.Plant.Core.State;
@@ -270,7 +271,69 @@ public class PortraitTests
         static IEnumerable<object> Hidden(PartLooks part) => new object?[]
         {
             part.HasStickyTraps ? "traps" : null, part.Glow, part.Mimicry, part.ClosingSpeed, part.Scent, part.MoodHue, part.ThornLength, part.FrostPattern,
+            part.Iridescence, part.MoonBloom, part.SapHue, part.FollowsSun ? "sun" : null, part.PodSound, part.StemHabit,
         }.OfType<object>();
+    }
+
+    /// <summary>The eight looks that only bred plants can have: nothing before they are found, then what the genes say.</summary>
+    [Theory]
+    [InlineData("IRI", "iridescence 0.7", "IRI=I", "IRII=0.70")]
+    [InlineData("XSP", "sap 0.3", "XSP=X", "XSPH=0.30")]
+    [InlineData("MNB", "moon", "MNB=M")]
+    [InlineData("SUN", "sun", "SUN1=s", "SUN2=s")]
+    [InlineData("PODR", "Rattling", "PODA=r", "PODD=d")]
+    [InlineData("PODX", "Popping", "PODA=x", "PODD=d")]
+    [InlineData("FRMW", "Weeping", "FRM=w", "STF=f")]
+    [InlineData("FRMK", "Corkscrew", "FRM=k", "STF=f")]
+    public void ATraitOfBredPlantsIsToldOnceFound(string trait, string expected, params string[] genes)
+    {
+        var life = new TestLife(TestGenetics.FounderWith(genes), environment: new FullMoonInFlower());
+        var ordinary = new TestLife(environment: new FullMoonInFlower());
+        for (var hour = 1; ; hour++)
+        {
+            life.Live(hour / 24.0, Care);
+            ordinary.Live(hour / 24.0, Care);
+            if (!life.Now.IsAlive || !ordinary.Now.IsAlive)
+            {
+                break;
+            }
+
+            var isFound = life.Now.State.DiscoveredTraits.Contains(trait);
+            var part = life.Look().Plant;
+            Assert.Equal(isFound ? expected : "", Tell(part));
+            Assert.Equal("", Tell(ordinary.Look().Plant));
+        }
+
+        Assert.Contains(trait, life.Now.State.DiscoveredTraits);
+
+        IEnumerable<CareAction> Care(int hour, PlantCheckpoint plant) => [.. WhenNeeded(hour, plant), .. hour == 24 * 19 ? [CareAction.PruneSpentFlowers] : Array.Empty<CareAction>()];
+
+        static string Tell(PartLooks part) => string.Join(' ', new object?[]
+        {
+            part.Iridescence is { } shimmer ? FormattableString.Invariant($"iridescence {shimmer}") : null,
+            part.SapHue is { } hue ? FormattableString.Invariant($"sap {hue}") : null,
+            part.MoonBloom is null ? null : "moon", part.FollowsSun ? "sun" : null, part.PodSound, part.StemHabit,
+        }.OfType<object>());
+    }
+
+    [Fact]
+    public void MoonFlowersOpenOnlyNearFullMoon()
+    {
+        var life = new TestLife(TestGenetics.FounderWith("MNB=M"), environment: new FullMoonInFlower());
+        var environment = new FullMoonInFlower();
+        var (open, closed) = (0, 0);
+        for (var hour = 1; life.Now.IsAlive; hour++)
+        {
+            life.Live(hour / 24.0, WhenNeeded);
+            if (life.Now.IsAlive && life.Look().Plant.MoonBloom is { } bloom)
+            {
+                var isNear = Math.Abs(environment.Sample(life.Now.AsOf).MoonPhase - 0.5) <= 0.1;
+                Assert.Equal(isNear && life.Now.Stage == LifeStage.Flowering, bloom.IsOpen);
+                (open, closed) = bloom.IsOpen ? (open + 1, closed) : (open, closed + 1);
+            }
+        }
+
+        Assert.True(open > 0 && closed > 0, $"{open} {closed}");
     }
 
     [Fact]
@@ -311,5 +374,17 @@ public class PortraitTests
     {
         var alleles = TestGenetics.Founder.Catalogue.Loci.OfType<DiscreteLocus>().Single(item => item.Code == locus).Alleles;
         Assert.All(alleles, allele => new TestLife(TestGenetics.FounderWith($"{locus}={allele.Symbol}")).Look());
+    }
+
+    /// <summary>The fixed environment with another moon, which is full while the plant is in flower.</summary>
+    private sealed class FullMoonInFlower : IEnvironment
+    {
+        private readonly FixedEnvironment _environment = new();
+
+        public EnvironmentSnapshot Sample(DateTimeOffset worldTime)
+        {
+            var conditions = _environment.Sample(worldTime);
+            return conditions with { MoonPhase = (conditions.MoonPhase + 0.6) % 1 };
+        }
     }
 }

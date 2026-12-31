@@ -37,7 +37,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. The front-end team answers on the formulas of ADR 0039. Meanwhile: G24 (G22 and G23 are mended, ADR 0040). The environment block in `GET /api/garden` is built. Left for a second step, for the look only: clouds, wind, humidity and visibility from Open-Meteo, and the place's time zone (a small migration).
+1. The front-end team answers on the formulas of ADR 0039. It also has requests 0001 (numbers of flower heads) and 0002 (eight new looks). G22 to G24 are done. The environment block in `GET /api/garden` is built. Left for a second step, for the look only: clouds, wind, humidity and visibility from Open-Meteo, and the place's time zone (a small migration).
 2. **Migrations 0021 and 0022 wait** (0022 only adds three columns, ADR 0040). 0021 waits until Winterwake is written in the new language. Then, with Colin's own go-ahead ("apply 0021"): backup, scratch copies, dry run, apply. It loads catalogue version 3 and `shrub-01` too. An API built from `main` since PR 50 **won't start without it**, so don't rebuild before. Afterwards rebuild the page and restart the API.
    Then Phase 3, part 4 (soil, shade, self-sown seedlings), starting with its ADR.
 3. Notices to devices on Colin's PC: store the three `Push` settings (`DEPLOYMENT.md`). The API and page run there since 2026-12-24.
@@ -192,3 +192,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-31 | Claude | Recorded the split (ADR 0038), started `contract/` with sample answers from the running program, and proposed ADR 0039 (one genetic language) after checking the front end's Addendum A: its calculations are right. A trial drew ten kinds of plants from genes alone. No rules, genes or database changed, nothing done on the PC |
 | 2026-12-31 | Claude | Colin accepted ADR 0039 with P1 to P8 and had PR 52 merged. Built the environment block in `GET /api/garden`. No migration, nothing done on the PC |
 | 2026-12-31 | Claude | Mended G22 and G23 as Colin asked (ADR 0040), with migration 0022, not applied. New buds follow pruned flowers, on Colin's word. Showed that no annual lives a step differently. Request 0001 asks the front end to number flower heads from `pruned`. Nothing done on the PC |
+| 2026-12-31 | Claude | Colin had PR 53 merged, and chose to wait with migrations 0021 and 0022 until Winterwake is rewritten. Sent the eight missing looks to the page (G24), and full-moon flowers are now pollinated only while open (G27, Colin). No migration, nothing done on the PC |

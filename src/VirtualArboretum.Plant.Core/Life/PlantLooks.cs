@@ -107,6 +107,48 @@ public sealed record PartLooks
 
     /// <summary>How densely frost flowers cover the leaves, 0 to 1. The first frost draws them and they stay.</summary>
     public required double? FrostPattern { get; init; }
+
+    /// <summary>How strongly the petals shimmer, 0 to 1.</summary>
+    public required double? Iridescence { get; init; }
+
+    /// <summary>Flowers that open for the full moon.</summary>
+    public required MoonBloomLooks? MoonBloom { get; init; }
+
+    /// <summary>The hue of the sap that has set to crystals where it was cut, 0 to 1. The first pruning shows it and it stays.</summary>
+    public required double? SapHue { get; init; }
+
+    /// <summary>Whether it turns after the sun now. False at rest.</summary>
+    public required bool FollowsSun { get; init; }
+
+    /// <summary>What its pods do, from its first seeding on.</summary>
+    public required PodSound? PodSound { get; init; }
+
+    /// <summary>How its stems grow, if not upright.</summary>
+    public required StemHabit? StemHabit { get; init; }
+}
+
+/// <summary>Flowers that open for the full moon.</summary>
+/// <param name="IsOpen">Whether they are open now. At other times those that count as opened are closed.</param>
+public sealed record MoonBloomLooks(bool IsOpen);
+
+/// <summary>What dry pods do.</summary>
+public enum PodSound
+{
+    /// <summary>They rattle when they move.</summary>
+    Rattling,
+
+    /// <summary>They burst with a pop.</summary>
+    Popping,
+}
+
+/// <summary>A way for stems to grow other than upright.</summary>
+public enum StemHabit
+{
+    /// <summary>Hanging down.</summary>
+    Weeping,
+
+    /// <summary>Twisted like a corkscrew.</summary>
+    Corkscrew,
 }
 
 /// <summary>Light from the leaves.</summary>

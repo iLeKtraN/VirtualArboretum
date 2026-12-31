@@ -38,7 +38,9 @@ internal sealed class Insects(long gardenSeed, InsectRules rules)
             ? plant
             : others[_random.NextIndex(step, Purpose("giver"), others.Count)];
         return new InsectVisit(
-            plant.HasOpenBranch && Draw("to_branch") < rules.BranchShare, giver, giver.HasOpenBranch && Draw("from_branch") < rules.BranchShare);
+            IsOnBranch(plant, "to_branch"), giver, IsOnBranch(giver, "from_branch"));
+
+        bool IsOnBranch(OpenPlant on, string what) => on.HasOpenBranch && (!on.HasOpenFlower || Draw(what) < rules.BranchShare);
 
         double Draw(string what) => _random.NextUnit(step, Purpose(what));
 
@@ -62,8 +64,9 @@ internal sealed class Insects(long gardenSeed, InsectRules rules)
 
 /// <summary>A plant that is in flower in some hour.</summary>
 /// <param name="Number">Which of the garden's plants it is, by the order they were planted in. Stays the same for good.</param>
-/// <param name="HasOpenBranch">Whether its mutated branch has a flower too.</param>
-internal sealed record OpenPlant(int Number, bool HasOpenBranch);
+/// <param name="HasOpenFlower">Whether the plant's own flowers are open. If not, those of its branch are.</param>
+/// <param name="HasOpenBranch">Whether its mutated branch has an open flower.</param>
+internal sealed record OpenPlant(int Number, bool HasOpenFlower, bool HasOpenBranch);
 
 /// <summary>Pollen that an insect brings.</summary>
 /// <param name="IsToBranch">Whether it comes to the plant's mutated branch.</param>

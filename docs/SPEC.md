@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.8 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.9 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -258,7 +258,7 @@ Drawn now are those a plant from the first founder can show in Phase 1. All of t
 | Condition-coloured leaves | Leaves change hue while the plant isn't healthy |
 | Stress thorns | Thorns grow on the stem once stressed, and stay |
 
-Every other trait is drawn in the phase, or with the founder, that makes it possible.
+Every other trait is drawn in the phase, or with the founder, that makes it possible. Since Phase 3 plants can be bred, and eight more looks can come up. The page is told of them once they are found, and the front end draws them (`contract/requests/0002-eight-new-looks.md`): iridescent petals, crystal sap, flowers that open only near the full moon, turning after the sun, rattling and popping pods, weeping and corkscrew stems.
 
 ### 6.4 Movement
 
@@ -501,3 +501,4 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.6 | 2026-12-26 | §6.1 and §6.2: how a shrub looks through the year. No change to the annuals (ADR 0037) |
 | 1.1.7 | 2026-12-26 | §6.5 and §7: Winterwake on the shelf, its sapling, winter on the page and in notices, journals by year (ADR 0037, `spec/phase-3.md` F30 to F35) |
 | 1.1.8 | 2026-12-31 | §6.1: what has grown stays, and pruned flowers are gone and followed by new ones (ADR 0040) |
+| 1.1.9 | 2026-12-31 | §6.3: the eight looks that only bred plants can have are sent to the page |

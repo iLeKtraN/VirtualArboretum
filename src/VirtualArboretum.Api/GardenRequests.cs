@@ -168,7 +168,7 @@ internal static class GardenRequests
             return NoSuchPlant();
         }
 
-        if (!visit.HasOpenFlower)
+        if (!visit.HasOpenFlower && !visit.HasOpenFlowerOnBranch)
         {
             return Results.Problem("It can be identified only while it is in flower.", statusCode: StatusCodes.Status409Conflict);
         }

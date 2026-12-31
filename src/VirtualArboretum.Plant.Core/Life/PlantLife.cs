@@ -227,7 +227,12 @@ public sealed class PlantLife
         var end = Walk(start, to, care, environment, stopAtEvent: false, afterStep: walk => moments.Add(Show(walk.ToCheckpoint()))).ToCheckpoint();
         return new PlantReplay(moments, end);
 
-        PlantMoment Show(PlantCheckpoint plant) => new(plant.AsOf, plant.Stage, Portrait.Draw(plant, isDaylight: true, cold.AutumnOf(plant)));
+        PlantMoment Show(PlantCheckpoint plant)
+        {
+            // Few plants look at the moon, so it is only asked for those.
+            var isFullMoon = plant.State.DiscoveredTraits.Contains("MNB") && IsFullMoon(environment.Sample(plant.AsOf));
+            return new(plant.AsOf, plant.Stage, Portrait.Draw(plant, isDaylight: true, cold.AutumnOf(plant), isFullMoon));
+        }
     }
 
     /// <summary>What can be seen of the plant (SPEC §6).</summary>
@@ -238,7 +243,8 @@ public sealed class PlantLife
     {
         ArgumentNullException.ThrowIfNull(plant);
         ArgumentNullException.ThrowIfNull(environment);
-        return Portrait.Draw(plant, environment.Sample(StepGrid.AtOrBefore(now)).IsDaylight, new ColdAhead(this, environment).AutumnOf(plant));
+        var conditions = environment.Sample(StepGrid.AtOrBefore(now));
+        return Portrait.Draw(plant, conditions.IsDaylight, new ColdAhead(this, environment).AutumnOf(plant), IsFullMoon(conditions));
     }
 
     /// <summary>
@@ -262,6 +268,9 @@ public sealed class PlantLife
         var lifeDays = (double)Plan.EndOf(LifeStage.Senescent) / (GrowthSecondsPerStep * growthSteps);
         return new SeedPacket(looks, Math.Round(lifeDays, 1));
     }
+
+    /// <summary>Whether the moon is near enough to full for flowers that wait for it.</summary>
+    internal bool IsFullMoon(EnvironmentSnapshot conditions) => Math.Abs(conditions.MoonPhase - 0.5) <= Rules.Traits.FullMoon.PhaseWindow;
 
     /// <summary>The share of its own full height, leaves and flowers that a plant with this life average grows to.</summary>
     internal double SizeShareOf(double average)

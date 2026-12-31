@@ -1,6 +1,6 @@
 # 0040. What has grown stays
 
-Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31 that both mistakes are mended, also for the living plant ("Fix both"). How (Decisions 1 to 3) is **proposed**, and accepted when Colin merges it · Amends ADR 0020 (size after neglect)
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31 that both mistakes are mended, also for the living plant ("Fix both"). How (Decisions 1 to 3) accepted the same day with PR 53 · Amends ADR 0020 (size after neglect)
 
 ## Context
 

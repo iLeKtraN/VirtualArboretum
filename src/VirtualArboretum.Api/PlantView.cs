@@ -184,7 +184,7 @@ internal static class ShownLooks
             Branch = looks.Branch is { Part: { } part } branch ? branch with { Part = WithoutFlowers(part) } : looks.Branch,
         };
 
-    private static PartLooks WithoutFlowers(PartLooks part) => part with { FlowerColour = null, PetalForm = null };
+    private static PartLooks WithoutFlowers(PartLooks part) => part with { FlowerColour = null, PetalForm = null, Iridescence = null, MoonBloom = null };
 }
 
 /// <summary>Which flowers of a plant are open.</summary>
