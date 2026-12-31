@@ -17,8 +17,11 @@ public class OpenMeteoTests
         var places = await weather.AskAsync([Places.Seattle.Place, Places.Oslo.Place], pastDays: 2, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, places.Count);
-        Assert.All(places, hours =>
+        Assert.All(places, place =>
         {
+            var hours = place.Hours;
+            Assert.Equal(hours.Keys, place.Sky.Keys);
+            Assert.Equal(new SkyHour(0.7, 0.1, 0, 0.65, 3.2, 225, 7.5, 0.58, 24140), place.Sky[Midnight]);
             Assert.Equal((18 * 24) - 1, hours.Count); // the last one's rain isn't known
             Assert.Equal((Midnight.AddDays(-2), Midnight.AddDays(16).AddHours(-2)), (hours.Keys.Min(), hours.Keys.Max()));
             Assert.Equal(new WeatherHour(8.4m, 0, 0.1m), hours[Midnight]);
@@ -34,11 +37,36 @@ public class OpenMeteoTests
     [Fact]
     public void RainAndDryingAreThoseOfTheHourThatFollows()
     {
-        var hours = Assert.Single(OpenMeteo.Read(Answer(temperatures: "[1.04, 2, null, 4, 5]", rain: "[9, 0.12, 0.3, 0.4, 0]", drying: "[9, -0.02, 0.05, null, 0.1]")));
+        var hours = Assert.Single(OpenMeteo.Read(Answer(temperatures: "[1.04, 2, null, 4, 5]", rain: "[9, 0.12, 0.3, 0.4, 0]", drying: "[9, -0.02, 0.05, null, 0.1]"))).Hours;
         Assert.Equal(new WeatherHour(1.0m, 0.12m, 0), hours[Midnight]);
         Assert.Equal(new WeatherHour(2, 0.3m, 0.05m), hours[Midnight.AddHours(1)]);
         Assert.Equal(new WeatherHour(4, 0, 0.1m), hours[Midnight.AddHours(3)]);
         Assert.Equal(3, hours.Count); // no temperature at 2 o'clock, and nothing after the last hour
+    }
+
+    [Fact]
+    public void WhatIsOnlyForTheEyeNeverSpoilsTheRest()
+    {
+        const string Units = "\"cloud_cover\":\"%\",\"wind_direction_10m\":\"°\",\"wind_gusts_10m\":\"m/s\",\"wind_speed_10m\":\"km/h\",\"relative_humidity_2m\":\"%\",\"visibility\":\"m\",";
+        const string Values = "\"cloud_cover\":[40,null,101],\"wind_direction_10m\":[360,\"west\",90],\"wind_gusts_10m\":[1,2.5,null],\"wind_speed_10m\":[1,2,3],\"relative_humidity_2m\":[50],\"visibility\":[-1,null,5],";
+        var place = Assert.Single(OpenMeteo.Read(Answer("[8, 9, 10]", "[0, 0, 0]", "[0, 0, 0]")
+            .Replace("\"hourly_units\":{", "\"hourly_units\":{" + Units, StringComparison.Ordinal)
+            .Replace("\"hourly\":{", "\"hourly\":{" + Values, StringComparison.Ordinal)));
+
+        Assert.Equal(2, place.Hours.Count);
+        var (hour, sky) = Assert.Single(place.Sky); // of the second nothing is left
+        Assert.Equal((Midnight, SkyHour.Unknown with { CloudCover = 0.4, WindFromDegrees = 0, GustMetresPerSecond = 2.5 }), (hour, sky));
+    }
+
+    [Fact]
+    public async Task AsksForTimeZonesByThemselves()
+    {
+        using var service = new StandInWeather(() => Now) { TimeZone = "Europe/Oslo" };
+        using var weather = new OpenMeteo(service);
+        Assert.Equal(["Europe/Oslo", "Europe/Oslo"], await weather.AskTimeZonesAsync([Places.Seattle.Place, Places.Oslo.Place], TestContext.Current.CancellationToken));
+
+        service.TimeZone = "Not a zone";
+        await Assert.ThrowsAsync<WeatherUnavailableException>(() => weather.AskTimeZonesAsync([Places.Oslo.Place], TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -64,7 +92,7 @@ public class OpenMeteoTests
         Assert.All(
             [Answer(temperatures: "[99, 1]"), Answer(rain: "[0, -1]"), Answer(rain: "[0, 700]"), Answer(rain: "[0]"), Answer(unit: "°F"), Answer(step: 1800)],
             answer => Assert.Throws<FormatException>(() => OpenMeteo.Read(answer)));
-        Assert.Single(Assert.Single(OpenMeteo.Read(Answer())));
+        Assert.Single(Assert.Single(OpenMeteo.Read(Answer())).Hours);
     }
 
     // Two hours unless it says otherwise.

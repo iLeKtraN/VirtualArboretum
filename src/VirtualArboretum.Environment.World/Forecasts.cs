@@ -20,5 +20,10 @@ public sealed class Forecasts
 /// <summary>What a weather service said about one hexagon.</summary>
 /// <param name="AskedAt">When it was asked.</param>
 /// <param name="From">From when on it was asked for, whether or not it knew every hour.</param>
-/// <param name="Hours">The hours it knew, by when they start.</param>
-public sealed record Forecast(DateTimeOffset AskedAt, DateTimeOffset From, IReadOnlyDictionary<DateTimeOffset, WeatherHour> Hours);
+/// <param name="Weather">What it knew.</param>
+public sealed record Forecast(DateTimeOffset AskedAt, DateTimeOffset From, PlaceWeather Weather);
+
+/// <summary>The weather of one hexagon, by when each hour starts.</summary>
+/// <param name="Hours">What plants live by. An hour that isn't wholly known is left out.</param>
+/// <param name="Sky">What is only for the eye. An hour of which nothing is known is left out.</param>
+public sealed record PlaceWeather(IReadOnlyDictionary<DateTimeOffset, WeatherHour> Hours, IReadOnlyDictionary<DateTimeOffset, SkyHour> Sky);

@@ -172,6 +172,28 @@ export interface BredSeeds {
   inDrawer: number;
 }
 
+/** Clouds, wind and air in this hour, only for the eye (ADR 0042). A value is null when the weather service doesn't know it. */
+export interface Sky {
+  /** The share of the sky that clouds cover, 0 to 1. */
+  cloudCover: number | null;
+  /** Up to 3 km, fog too. */
+  cloudCoverLow: number | null;
+  /** From 3 to 8 km. */
+  cloudCoverMiddle: number | null;
+  /** Above 8 km. */
+  cloudCoverHigh: number | null;
+  /** At 10 m above the ground. */
+  windMetresPerSecond: number | null;
+  /** Where it blows from: 0 is north and 90 east. Below 360. */
+  windFromDegrees: number | null;
+  /** The strongest gust within the hour. */
+  gustMetresPerSecond: number | null;
+  /** Relative humidity, 0 to 1. */
+  humidity: number | null;
+  /** How far one can see. */
+  visibilityMetres: number | null;
+}
+
 /** The hour that the plants live in. Day and moon are what the plants go by, which can differ a little from the real sky. */
 export interface Environment {
   /** The server's time. */
@@ -183,7 +205,14 @@ export interface Environment {
   /** Its day has fixed hours, and there is no weather. */
   greenhouse: { isDaylight: boolean };
   /** There without a plant outdoors too. Null without a place. */
-  outdoors: { isDaylight: boolean; weather: Weather } | null;
+  outdoors: {
+    isDaylight: boolean;
+    weather: Weather;
+    /** Null when the forecast doesn't know this hour. It is never made up. */
+    sky: Sky | null;
+    /** The place's time zone, such as "America/Los_Angeles", only for a clock. Null until it is known. */
+    timeZone: string | null;
+  } | null;
 }
 
 /** What stands in the garden: the greenhouse first, then by place. */

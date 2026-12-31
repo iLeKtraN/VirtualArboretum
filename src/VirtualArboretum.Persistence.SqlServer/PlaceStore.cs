@@ -30,7 +30,7 @@ public sealed class PlaceStore
     /// Outdoors at the gardener's place in the hour of a moment, whether or not a plant stands there, or null if they haven't
     /// set one. An hour that a plant has lived there is as that plant had it.
     /// </summary>
-    public async Task<OutdoorEnvironment?> FindOutdoorsAsync(
+    public async Task<OutdoorsAtPlace?> FindOutdoorsAsync(
         long gardenerId, PlantWorld world, DateTimeOffset moment, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -42,7 +42,9 @@ public sealed class PlaceStore
 
         var (outdoors, _) = await Surroundings.ReadZoneAsync(
             work, world, place.Hexagon.Code, StepGrid.AtOrBefore(moment) - OutdoorEnvironment.ColdBehind, cancellationToken);
-        return outdoors;
+        await using var select = work.Command("SELECT time_zone FROM dbo.zone WHERE code = @zone;");
+        AddZone(select, place.Hexagon.Code);
+        return new OutdoorsAtPlace(outdoors, await select.ExecuteScalarAsync(cancellationToken) as string);
     }
 
     /// <summary>
@@ -107,6 +109,25 @@ public sealed class PlaceStore
         await work.CommitAsync(cancellationToken);
     }
 
+    /// <summary>The hexagons whose time zone isn't known yet, the oldest first, up to a hundred.</summary>
+    public async Task<IReadOnlyList<Hexagon>> ListWithoutTimeZoneAsync(CancellationToken cancellationToken = default) =>
+        await Work.ReadAsync(
+            _connectionString, "SELECT TOP (100) code FROM dbo.zone WHERE time_zone IS NULL ORDER BY created_at, code;",
+            reader => Hexagon.Parse(reader.GetString(0)), cancellationToken);
+
+    /// <summary>Keeps a hexagon's time zone. One that is there already stays.</summary>
+    public async Task SetTimeZoneAsync(Hexagon hexagon, string timeZone, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(hexagon);
+        ArgumentException.ThrowIfNullOrWhiteSpace(timeZone);
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        await using var update = work.Command("UPDATE dbo.zone SET time_zone = @time_zone WHERE code = @zone AND time_zone IS NULL;");
+        AddZone(update, hexagon.Code);
+        update.Parameters.Add("@time_zone", SqlDbType.VarChar, 64).Value = timeZone;
+        await update.ExecuteNonQueryAsync(cancellationToken);
+        await work.CommitAsync(cancellationToken);
+    }
+
     internal static void AddZone(Microsoft.Data.SqlClient.SqlCommand command, string? code) =>
         command.Parameters.Add("@zone", SqlDbType.Char, 15).Value = (object?)code ?? DBNull.Value;
 
@@ -135,6 +156,11 @@ public sealed class PlaceStore
         return months.Count > 0 ? new Climate(months) : null;
     }
 }
+
+/// <summary>Outdoors at a gardener's place.</summary>
+/// <param name="Environment">The sun and weather there.</param>
+/// <param name="TimeZone">Its time zone, only for the clock on the page, or null until it is known (ADR 0042).</param>
+public sealed record OutdoorsAtPlace(OutdoorEnvironment Environment, string? TimeZone);
 
 /// <summary>A place on the map.</summary>
 /// <param name="Hexagon">Which hexagon.</param>

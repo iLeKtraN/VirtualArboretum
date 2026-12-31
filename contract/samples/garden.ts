@@ -671,7 +671,19 @@ export const sown = {
         "temperature": 4,
         "rainMillimetres": 0.2,
         "isReal": true
-      }
+      },
+      "sky": {
+        "cloudCover": 0.7,
+        "cloudCoverLow": 0.1,
+        "cloudCoverMiddle": 0,
+        "cloudCoverHigh": 0.65,
+        "windMetresPerSecond": 3.2,
+        "windFromDegrees": 225,
+        "gustMetresPerSecond": 7.5,
+        "humidity": 0.58,
+        "visibilityMetres": 24140
+      },
+      "timeZone": "America/Phoenix"
     }
   }
 } satisfies Garden;
@@ -1864,7 +1876,19 @@ export const inFlower = {
         "temperature": 4,
         "rainMillimetres": 0.2,
         "isReal": true
-      }
+      },
+      "sky": {
+        "cloudCover": 0.7,
+        "cloudCoverLow": 0.1,
+        "cloudCoverMiddle": 0,
+        "cloudCoverHigh": 0.65,
+        "windMetresPerSecond": 3.2,
+        "windFromDegrees": 225,
+        "gustMetresPerSecond": 7.5,
+        "humidity": 0.58,
+        "visibilityMetres": 24140
+      },
+      "timeZone": "America/Phoenix"
     }
   }
 } satisfies Garden;
@@ -2952,7 +2976,19 @@ export const late = {
         "temperature": 4,
         "rainMillimetres": 0.2,
         "isReal": true
-      }
+      },
+      "sky": {
+        "cloudCover": 0.7,
+        "cloudCoverLow": 0.1,
+        "cloudCoverMiddle": 0,
+        "cloudCoverHigh": 0.65,
+        "windMetresPerSecond": 3.2,
+        "windFromDegrees": 225,
+        "gustMetresPerSecond": 7.5,
+        "humidity": 0.58,
+        "visibilityMetres": 24140
+      },
+      "timeZone": "America/Phoenix"
     }
   }
 } satisfies Garden;

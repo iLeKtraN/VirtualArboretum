@@ -108,6 +108,7 @@ public class OutdoorTests(TestDatabase database)
         Assert.Equal(51062, await FailAsync(
             "DELETE s FROM dbo.plant_spot AS s JOIN dbo.plant AS p ON p.plant_id = s.plant_id WHERE p.public_id = @id;", ("@id", plant)));
         Assert.Equal(547, await FailAsync("INSERT dbo.zone (code) VALUES ('47.65,-122.2525');"));
+        Assert.Equal(547, await FailAsync("UPDATE dbo.zone SET time_zone = 'Not a zone' WHERE code = @zone;", ("@zone", zone)));
     }
 
     // R4 and R5, with the journal's lines for them.
@@ -126,7 +127,7 @@ public class OutdoorTests(TestDatabase database)
         // Dry for a day and then unknown.
         var start = new DateTimeOffset(2027, 4, 10, 9, 0, 0, TimeSpan.Zero);
         var dry = new WeatherHour(21.5m, 0, 0.2m);
-        world.Forecasts.Put(place, new Forecast(_clock.Now, start, Enumerable.Range(0, 24).ToDictionary(hour => start.AddHours(hour), _ => dry)));
+        world.Forecasts.Put(place, new Forecast(_clock.Now, start, new PlaceWeather(Enumerable.Range(0, 24).ToDictionary(hour => start.AddHours(hour), _ => dry), new Dictionary<DateTimeOffset, SkyHour>())));
         _clock.Now = start.AddHours(23.5);
         var visit = (await store.CatchUpAsync(plant, Token))!;
         Assert.Equal((dry, true), (visit.Spot.Weather, visit.Spot.IsRealWeather));
@@ -140,7 +141,7 @@ public class OutdoorTests(TestDatabase database)
         // A new forecast changes what is to come, and what the plant will need, but nothing it has lived.
         var before = visit.Needs.WaterAt!.Value;
         var rainy = new WeatherHour(21.5m, 1, 0.05m);
-        world.Forecasts.Put(place, new Forecast(_clock.Now, start, Enumerable.Range(0, 24 * 10).ToDictionary(hour => start.AddHours(hour), _ => rainy)));
+        world.Forecasts.Put(place, new Forecast(_clock.Now, start, new PlaceWeather(Enumerable.Range(0, 24 * 10).ToDictionary(hour => start.AddHours(hour), _ => rainy), new Dictionary<DateTimeOffset, SkyHour>())));
         visit = (await store.CatchUpAsync(plant, Token))!;
         Assert.Equal((rainy, true), (visit.Spot.Weather, visit.Spot.IsRealWeather));
         Assert.True(visit.Needs.WaterAt is not { } later || later > before.AddDays(3));

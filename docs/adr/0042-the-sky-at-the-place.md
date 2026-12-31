@@ -1,6 +1,6 @@
 # 0042. The sky at the gardener's place
 
-Date: 2026-12-31 · Status: **Proposed** · Would extend ADR 0031 (real weather) and the environment block of `GET /api/garden`. Nothing is built
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31 as recommended (1B, 2A, 3A, E1 to E8) · Extends ADR 0031 (real weather) and the environment block of `GET /api/garden`. Built in the back end with migration 0024; the page follows
 
 ## Context
 
@@ -62,7 +62,7 @@ With 1B, 2A and 3A, inside `environment.outdoors`:
 
 ```ts
 timeZone: string | null;   // "Europe/London"; null while it isn't known
-sky: {                     // null while the weather is made up
+sky: {                     // null when the forecast doesn't know the hour
   cloudCover: number | null;
   cloudCoverLow: number | null;      // up to 3 km, fog too
   cloudCoverMiddle: number | null;   // 3 to 8 km
@@ -79,22 +79,23 @@ Only new fields, so the page of today keeps working. `CHANGES.md`, the samples a
 
 ## Consequences
 
-- **Database:** migration 0024, one new column that may be empty, `dbo.zone.time_zone`. It would need Colin's own go-ahead and isn't part of what was agreed for 0021 to 0023. The rest needs no migration.
-- **Privacy:** Open-Meteo already gets the middle of each hexagon, with two decimals. It would get nothing more. The time zone says less about a place than the hexagon stored beside it.
-- **The free limit:** the service counts long requests and those with over 10 values as several ([prices](https://open-meteo.com/en/pricing), read 2026-12-31). By that count, one place asked for the longest span four times a day goes from about 31 to about 37 calls, of 10,000 a day.
+- **Database:** migration 0024, one new column that may be empty, `dbo.zone.time_zone`. It needs Colin's own go-ahead and isn't part of what was agreed for 0021 to 0023. The rest needs no migration.
+- **Privacy:** Open-Meteo already gets the middle of each hexagon, with two decimals. It gets nothing more. The time zone says less about a place than the hexagon stored beside it.
+- **The free limit:** the service counts long requests and those with over 10 values as several ([prices](https://open-meteo.com/en/pricing), read 2026-12-31). By that count, one place asked for the longest span four times a day goes from about 31 to about 37 calls, of 10,000 a day. A place looked at often costs about 9. The limit counts by hexagon, not by gardener. What to do with many places is `KNOWN-GAPS.md` W18.
 - **Memory:** nine more numbers for each hour of the forecast. The few months held for each place stay small.
 - **One person can run it:** no new service, dependency or job.
 
-## To be checked first when building
+## Still to be tried with the real service
 
-A trial request on 2026-12-31 was refused, because the daily limit for the shared address of the development machine was used up. So these come from the documentation or are assumptions, and aren't tried yet:
+Trial requests on 2026-12-31, before and while building, were refused, because the daily limit for the shared address of the development machine was used up. So these come from the documentation or are assumptions, and are tried only with a stand-in:
 
 1. How often each value is missing, and how far ahead visibility reaches. E1 and E2 cope with either.
-2. That a request with `timezone=auto` gives the name for several places. It would be a request of its own: in the weather request it could shift the hours in zones that are half an hour off, and `OpenMeteo.cs` refuses hours that don't start at :00.
+2. That a request with `timezone=auto` gives the name for several places. It is a request of its own: in the weather request it could shift the hours in zones that are half an hour off, and `OpenMeteo.cs` refuses hours that don't start at :00.
 
-## Order, once accepted
+If the second fails, the log says "No time zone for a new place yet" and the page uses the device's. The weather isn't affected.
 
-1. The sky values, without a migration.
-2. The time zone, with migration 0024.
+## As built
 
-Both fit in one pull request.
+- `OpenMeteo` reads what plants live by as strictly as before. The rest is read apart from it, so nothing there can spoil an hour for the plants. `Forecast` holds both, and only the first is ever stored.
+- `OutdoorEnvironment.SkyAt` gives the sky. The snapshot that the plant core gets doesn't have it.
+- `WeatherWatch` asks for time zones after the weather is in order, for up to a hundred hexagons without one, places from before included. If that fails it asks again after an hour.
