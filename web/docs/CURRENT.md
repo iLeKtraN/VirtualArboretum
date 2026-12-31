@@ -36,3 +36,9 @@ Main at `7217f3a` includes ADR 0043 via [#68](https://github.com/iLeKtraN/Virtua
 - [0009](https://github.com/iLeKtraN/VirtualArboretum/blob/main/contract/requests/0009-greenhouse-height.md) blocks [#70](https://github.com/iLeKtraN/VirtualArboretum/pull/70). Measure crown width and vertical clearance at all four positions with pots, upright leaves and flowers. The page compresses height nonlinearly. The proposed 300 cm is provisional. Confirm the five-sixths warning threshold. The ceiling can only be raised later.
 - [0008](https://github.com/iLeKtraN/VirtualArboretum/blob/main/contract/requests/0008-grow-on.md) fits the v1 formulas. The cache already includes nodes and height. Verify the promised three ages, branch continuity and stable flower sites from first bud through last seed alongside the existing 19 examples.
 - [0007](../../contract/requests/0007-draw-the-sky.md) already has sky and time zone data on main. Agree how to draw unknown values and hourly changes. Precipitation follows plant weather.
+
+## Greenhouse clearance proposal
+
+0009 awaits Colin’s review. Proposed 180 cm stem limit and 150 cm warning require one specimen per bench and relocating the pendant lights to the aisle. No layout or contract change yet.
+
+In j3e at `0a60f86`, call `world(60000)` and inspect centre pots 4, 13, 22 and 31 in that order. At x ±202 cm and z 270/680 cm, soil elevations are 104.6, 112.3, 118.1 and 116.3 cm. Test a 125 cm crown radius including foliage. At the outer edge the roof is 369.2 cm high. Subtract 6 cm for framing, soil elevation and 60 cm for upright leaves or flowers above the stem. Limits are 198.6, 190.9, 185.1 and 186.9 cm. The low lamps at 254.1 cm intersect the first and third test volumes. Check side planting, sway and actual crown shape with the future tree samples.
