@@ -1,10 +1,10 @@
 # 0043. The first tree
 
-Date: 2026-12-31 · Status: **Proposed**. Nothing is built until Colin has decided
+Date: 2026-12-31 · Status: **Proposed**. Colin has decided 6 (A for this tree, C prepared for another) and 10 (A). Nothing is built until the rest is decided
 
 ADR 0039 (Order, step 5) asks for the first tree as a new founder in the genetic language, "to prove that no code is needed for it". This proposes what it is like. It also looks at G29 (flowers on a mutated branch), G30 (mixing hues) and W11 (the rounded life average).
 
-**Does it need new code, a new rule or a migration? No, not as recommended.** The simulated lives below come from the plant core as it is, with catalogue 3 and rules version 4. What it takes is one founder file and one line on the seed shelf. Some of the other options do need more; each one says so.
+**Does it need new code, a new rule or a migration?** The tree itself doesn't. Three things around it do: growing on after the first flower (13), blossom in spring for a later tree (6.C, asked for by Colin) and a ceiling in the greenhouse (8.D, Colin's idea). The simulated lives below come from the plant core as it is, with catalogue 3 and rules version 4. For the tree alone it takes one founder file and one line on the seed shelf. Every option that needs more says so.
 
 ## What it will be like, as recommended
 
@@ -94,6 +94,16 @@ Colin's target since 2026-12-09 is 6 to 12 months.
 | B. Two or three times a year | More to see and to breed | That is what Winterwake does |
 | C. In spring, on bare twigs, like a cherry | The most beautiful | **Needs a new gene and a new rule:** today the time with leaves only is as long after waking as after seeding, so a plant that flowers right after waking would flower nearly all the time |
 
+**Decided by Colin, 2026-12-31: A for this tree, and C prepared for another one.**
+
+What prepares C, tried in a throwaway copy of the plant core with this tree's genes:
+
+- A new gene, `BDW` (its buds wait through the winter), from 0 to 1. After a winter rest it takes away that share of the time with leaves only. 0 is as today, and every plant there is has 0. It never counts after seeding, so a plant doesn't flower again at once.
+- With `BDW` 1, `CYC` 12 and `LFY` 0.88 it flowers as it wakes: once each spring in Oslo, for about 16 days, all 17 times. After about 3 days 91 of its 120 flowers are open and its leaves have a quarter of their size. After a week the leaves are nearly out. So it blossoms on almost bare twigs, and needs no other gene.
+- Under glass there is no winter to wait for, so it flowers about every nine months there.
+- In Seattle a mild spell can wake it early. The cold then ends the blossom, and it flowers again when spring really comes: 20 times in 14 years. **Proposed: leave that as it is**, as a cherry can be caught by frost too. The other way, only one blossom each year, would leave it without any after a false spring.
+- It needs code in the plant core, catalogue version 4 and rules version 5. No migration found so far, and nothing new for the front end, which only sees flowers and small leaves. It is best made together with Decision 13, so that there is one new catalogue and not two.
+
 ## Decision 7. How it rests in winter
 
 | Option | For | Against |
@@ -107,9 +117,25 @@ Colin's target since 2026-12-09 is 6 to 12 months.
 
 | Option | For | Against |
 | --- | --- | --- |
-| **A. In any place, outdoors or in the greenhouse, as every plant (recommended)** | No rule. A gardener in Oslo can have it in leaf all year | A tree of 8 m under glass, which the front end has to draw somehow. It asks for water every 6 days there, for ten years |
+| A. In any place, outdoors or in the greenhouse, as every plant | No rule. A gardener in Oslo can have it in leaf all year | A tree of 8 m under glass, which the front end has to draw somehow. It asks for water every 6 days there, for ten years |
 | B. Outdoors only | True to life | **Needs a new rule**, for planting and for moving. And it would have to ask how tall a plant is, because no rule may name a kind |
 | C. It takes two places | Its size counts | **Needs new code** and probably a migration |
+
+**Where it is planted never ties it down.** Today every plant can be moved at any time between the greenhouse and outdoors, and keeps its age and its life (F6). If the other place is taken, the two change places.
+
+| Option | For | Against |
+| --- | --- | --- |
+| **D. A ceiling in the greenhouse, 3 m (Colin's idea; recommended since 2026-12-31)** | It goes by how tall the plant is now, so it names no kind and gives away no gene. The greenhouse becomes a nursery, and moving the tree out an event. No 8 m tree under glass to draw | A tree can't live under glass for good, so in Oslo it always has its winter. **Needs new code** in the plant core and the API, rules version 5, a small migration for the new notice, and the front end |
+
+Winterwake, at 1.3 m, never meets the ceiling. Its crosses with the tree can. How D would work:
+
+| | Proposed | Instead |
+| --- | --- | --- |
+| **The notice** | At 2.5 m: it will soon need to go outdoors. If it is full-grown at its first flower (13 A), the tree reaches 3 m under glass on about day 103, and gets from 2.5 to 3 m in 11 days. With 13 B it is there only at about its first flower | Only at 3 m |
+| **If nobody moves it** | It gets no taller, and all else goes on. It is never harmed, and grows on once it is outdoors | It suffers, or it moves by itself |
+| **If all places outdoors are taken** | It changes places with a plant that fits, or waits at 3 m | It can't be planted without a place kept free |
+| **Moving back in** | Refused above 3 m, also when two change places | Allowed, and drawn cut off |
+| **Moving out in winter** | Allowed. It goes to sleep, and frost can't kill it | Refused until spring |
 
 It casts no shade until part 4 of Phase 3.
 
@@ -142,6 +168,8 @@ Every one flowered and died of old age. A few of the second generation can be aw
 
 A sapling is about 30 days ahead of a seed.
 
+**Decided by Colin, 2026-12-31: A.**
+
 ## Decision 11. Flowers on a mutated branch (G29)
 
 The tree shows what G29 expected. A grown mutated branch is 4 m long, has about 32 shoots and bears two flowers, while the whole tree has 120. In the picture above they are the violet dot on the right. By its share of the shoots it would have about 12.
@@ -172,11 +200,23 @@ This came up in the simulation. Every plant reaches its full height with its fir
 | Option | For | Against |
 | --- | --- | --- |
 | A. Accept it for the first tree, and note it as a gap | Needs nothing. The seasons still change it | Year five looks like year two |
-| **B1. A gene for how tall it is at its first flower; the rest of its height comes later (recommended since 2026-12-31)** | A tree that grows for years. With 40% it is 3.2 m at its first flower with some 48 flowers, and 8 m with 120 about 3½ years later in the greenhouse, about 5 in Seattle. Its shoots only get longer, so every flower keeps its tip, and the drawing formulas stay as they are. By default a plant grows as now | **Needs new code in the plant core and catalogue version 4**, and one line in the shared language. No migration found so far |
-| B2. As B1, and it also gets new nodes and branches | Truest to life: the crown gets denser too | As B1, and **the shared language changes for both teams**: today all nodes are there before the first bud, so that no flower changes its tip |
+| B1. A gene for how tall it is at its first flower; the rest of its height comes later | A tree that grows for years. With 40% it is 3.2 m at its first flower with some 48 flowers, and 8 m with 120 about 3½ years later in the greenhouse, about 5 in Seattle | **Needs new code in the plant core and catalogue version 4.** The young tree has its whole crown squeezed into 3 m, so it looks like a dense ball |
+| **B2. As B1, and it also gets new nodes and branches (recommended since 2026-12-31)** | Truest to life: a sapling with few branches that becomes a full crown | As B1, one more gene, and two sentences in the shared language that both teams have to agree on |
 | C. Give it a few more stems | It fills out like Winterwake | No longer a tree with one trunk |
 
-The first draft recommended A and said that B needs code in both teams. That is true of B2 only. It is better decided before this founder is loaded, because a founder can't be changed afterwards. If B1 is chosen, what follows from "needs no code" in this document holds for everything else.
+![The same tree at its first flower, half-way and full-grown: above only taller, below with new branches too](images/0043-tree-growing.png)
+
+**What B2 would change.**
+
+1. **Two genes**, in catalogue version 4: the share of its height at the first flower (0.4 for this tree) and the share of its nodes (0.6). By default both are 1, so every plant there is grows as now. Two, because nodes that simply followed the height would leave only 3 shoots at 3.2 m. With 0.6 it is 12 of 20 nodes and about 34 shoots, against about 290 full-grown.
+2. **New nodes only while it has leaves and no buds.** From the first bud until the last seed the number stands still. Tried on ten trees in 100 small steps each: no shoot vanished or got shorter, but in 780 of 1,000 steps the order of the flowering tips changed. So a node that came during a flowering would move flowers.
+3. **The number of flowers follows its height of now**, fixed when the buds form.
+4. **The shared language:** `state.nodes` is no longer complete before the first buds, and the tips stay the same because no node comes during a flowering. The formulas that build the plant don't change, as they already take the number of nodes as it is sent. It goes to the front end as request 0008, with a new shared example of a tree at three ages.
+5. **Code** in the plant core and the numbers sent in `dna`. No migration found so far.
+
+Earlier drafts said that B2 needs code in both teams. Looking closer, the front end needs none for the shape if it draws from the shared formulas; it has to agree, and to test the new example. That is why B2 is recommended now and no longer B1. A mutated branch on a tree that grows this way is still to be tried.
+
+It has to be decided before this founder is loaded, because a founder can't be changed afterwards.
 
 ## Small rules
 
@@ -205,6 +245,6 @@ All others     as in shrub-01, with every hidden trait asleep
 
 ## What it takes
 
-Once decided: the founder file, its line in `shelf/seed-shelf.json`, tests of its life like Winterwake's, and new samples in `contract/`. The migration runner loads a new founder without a migration, but it does write to the real database, so that step waits for Colin's go-ahead. The API won't start with the new shelf before the founder is loaded.
+First the groundwork, if 6.C, 8.D and 13.B2 are chosen: catalogue version 4 with three new genes, rules version 5, the ceiling with its notice and migration, and request 0008. Then the tree: the founder file, its line in `shelf/seed-shelf.json`, tests of its life like Winterwake's, and new samples in `contract/`. The migration runner loads a new founder without a migration, but it does write to the real database, so that step waits for Colin's go-ahead. The API won't start with the new shelf before the founder is loaded.
 
 Ten years of its life are worked out in 0.2 seconds. One-person test: no new service, dependency, rule or job.
