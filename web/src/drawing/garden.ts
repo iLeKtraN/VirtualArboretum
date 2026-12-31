@@ -13,7 +13,7 @@ export const placeFrame = `30 0 ${width - 60} ${height}`;
  */
 export function drawPlace(spot: 'greenhouse' | 'outdoors', plant: { id: string; looks: Looks } | null, weather: Weather | null, night: number): string {
   return (spot === 'greenhouse' ? drawPot(night) : drawBed(night))
-    + (plant === null ? '' : drawPlantAlone(plant.looks, plant.id, night, showsFrost(weather)))
+    + (plant === null ? '' : drawPlantAlone(plant.looks, plant.id, night, showsFrost(weather), true))
     + (showsFrost(weather) ? drawWeather(weather, night) : '');
 }
 

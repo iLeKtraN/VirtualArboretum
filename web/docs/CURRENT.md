@@ -1,0 +1,56 @@
+# Front-end state after FE.4b acceptance
+
+Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING-ON-THE-PAGE.md)
+
+## Accepted work
+
+| Milestone | Evidence and behaviour to preserve |
+| --- | --- |
+| FE.1 and FE.1a | [PR #67](https://github.com/iLeKtraN/VirtualArboretum/pull/67) merged at `4edb3f5`. [0001](../../contract/requests/0001-pruned-heads.md) delivered. Cuts leave stubs, surviving heads keep their numbers, and replacement buds grow fractionally. Replay and Journal use the pod history from [#65](https://github.com/iLeKtraN/VirtualArboretum/pull/65). |
+| FE.2 | [PR #69](https://github.com/iLeKtraN/VirtualArboretum/pull/69), implementation `603129f`. Colin accepted all eight [0002 appearances](../../contract/requests/0002-eight-new-looks.md). Keep independent branch traits, still and reduced-motion equivalents, accessible descriptions and silent pod taps. Sun tracking uses approximate solar time when place and daylight are available. |
+
+## FE.3 generation accepted
+
+[0005](../../contract/requests/0005-draw-from-dna.md) uses the [v1 rules](../../contract/plant-language.md) and [0004 clarifications](../../contract/requests/0004-plant-language-followup.md). [Geometry](../src/drawing/geometry.ts) builds the resting plant in cm with [GL-1 draws](../src/drawing/draws.ts). [Head slots](../src/drawing/heads.ts) protect assigned pods. Tip order is depth then numeric path. Branch heads stay on the mutated shoot.
+
+[Live observations](../src/page/liveLooks.ts) carry DNA and pod assignments into both views and their redraw comparisons. [SVG projection](../src/drawing/dnaDrawing.ts) applies droop, stem habits and light after generation. Current effects still come from observations. Missing or unsupported DNA, seed packets, replay, herbarium, family and pressed Journal illustrations keep their previous drawing paths. Keep `looks` and `bush`.
+
+299 web tests in 11 files passed, including six exact draws and all 19 shared examples. The 16 detailed examples supply 243 shoots checked to 0.001 cm. The three largest omit shoot coordinates. Both TypeScript checks and the production build passed. Browser checks used preview fixtures. Authenticated actions and large-plant rendering performance remain untested.
+
+## FE.3a accepted
+
+[Resting geometry](../src/drawing/restingPlant.ts) caches six recent models. Pose and opening changes reuse attachments. Growth, branch size, flowering and protected cuts invalidate them. The garden reuses unchanged SVGs while refreshing actions and labels. [Foliage](../src/drawing/canopy.ts) groups ordinary blades by depth and lighting, with lobes in close-up. Leaves with interactive traits stay individual. [Stalks](../src/drawing/stalks.ts) reserve space in head order including cuts. The accepted engine and contract are unchanged.
+
+308 tests pass, including all six draws and 19 cases at 0.001 cm. TypeScript and production build pass. On the same headless Edge host the median warm redraws fell from 38.0/40.8/50.1 ms to 6.1/6.4/9.3 ms for the large shrubs and tree. A four-tile row fell from 132 to 20.6 ms. With fresh flowering numbers the same row took 73 ms. The branch change is subtle at tile size. Close-up flower bounds can still overlap. No physical phone or authenticated actions tested. See [review procedure](WORKING-ON-THE-PAGE.md#fe3a--dense-foliage-and-redraws).
+
+## FE.4 accepted
+
+[0006](../../contract/requests/0006-tap-one-flower.md) and [ADR 0041](../../docs/adr/0041-one-flower-at-a-time.md) govern pollen. The [picker](../src/page/flowerPicker.ts) highlights the live head, disambiguates overlapping 44 CSS pixel targets and offers a native list. The plant page links to [the pollen form](../src/page/pollen.ts) with the [exact selection](../src/page/flowers.ts). The same form accepts a donor first. Only `openFlowers.forPollen` authorizes a recipient. A conflict returns to the refreshed plant with the service explanation. Dry pods still respond locally and seed collection remains separate.
+
+313 tests across 12 files, both TypeScript checks and production build passed. Edge checks with intercepted responses covered mobile touch, keyboard, reduced motion, a successful retry, a branch conflict, an empty recipient list, stale links, animated refresh and flowering reset. See [manual checks](WORKING-ON-THE-PAGE.md#fe4--one-flower-at-a-time). Colin accepted FE.4 at `54461ec` after testing the Netlify demo (`frontend/fe4-mobile-demo`, `dfd4ed8`) on a phone. Overlap choices and the simulated insect conflict worked. The demo used local data. Live pollen submission remains unverified.
+
+## FE.4a Goldenbough accepted
+
+Main at `f2d3af9` includes #71, #70 and #72. [0008](../../contract/requests/0008-grow-on.md) and [0009](../../contract/requests/0009-greenhouse-height.md) are delivered. All 330 tests, both TypeScript checks and production build passed. All 22 examples match, using 0.001 cm where coordinates are supplied. The new ages have structural expectations only. Both branch heads stay on `1/6.0`.
+
+[Review procedure](WORKING-ON-THE-PAGE.md#goldenbough-review). Recommend holding shelf release. The renderer shows simple blades for nine-leaflet foliage. The crown hides the trunk and auto-fit masks growth. The two greenhouse samples fit the proposed clearance at rest. The 180 cm tile has 0.3 CSS px right margin on the test phone viewport. The live picker selected flower 12 and each structural branch flower 1 with fixture data. At 360 px the busiest tested head centres yielded 6, 10, 13 and 17 choices. The last menu exceeds the viewport. No physical phone, live pollen submission or spatial transplant tested.
+
+Headless Edge 159 on this host. Median fresh / cached SVG redraws including layout in ms were 2.5 / 1.8, 7.7 / 6.7, 8.5 / 6.2, 20.5 / 12.9 and 46.4 / 22.2 in ascending height. The mixed row cost 78.2 / 34.6 ms and four mature trees 137.3 / 64.2 ms. The mature pose change completed 37.6 redraws per second. Preserve existing identities when simplifying distant foliage or shortening the overlap menu.
+
+## FE.4b Goldenbough accepted
+
+[Compound leaves](../src/drawing/canopy.ts) follow LFN, including even counts. A distant silhouette replaces small blades. [Projection](../src/drawing/dnaDrawing.ts) separates the mutated branch, reduces occlusion, scales the tree with height and reuses the last SVG per cached compound plant. Generation rules and flower identities are unchanged. The [picker](../src/page/flowerPicker.ts) sorts all 44 px hits by distance and shows four at a time with Previous and Next. Keep the native list and eligibility checks.
+
+335 tests, both TypeScript checks and the production build passed. All 22 reference examples passed at 0.001 cm where coordinates are supplied. The five static views fit at 360 × 740 and 1366 × 900. The phone-sized test reached all 14 choices in the mature cluster. Its menu took 294 CSS px vertically. The dense selection path and the final keyboard choice matched the intended pollen target.
+
+Three Edge 159 runs pooled per [review procedure](WORKING-ON-THE-PAGE.md#goldenbough-review). Median fresh / cached ms by height were 1.3 / 0.6, 4.1 / 2.1, 6.2 / 2.7, 14.8 / 6.0 and 34.0 / 6.2. Mixed row 51.2 / 9.1 and four mature 103.3 / 17.2. Mature motion delivered 56.8–62.2 callbacks/s. Full row rebuilds still exceed a frame. Colin successfully tested the selection trial on a physical phone and accepted FE.4b at `19ea317`. [Request 0010 in PR #73](https://github.com/iLeKtraN/VirtualArboretum/pull/73) advises the back end that Goldenbough is ready for shelf release. Request 0011 in [PR #74](https://github.com/iLeKtraN/VirtualArboretum/pull/74) is implemented in the shared packet wording. Sapling availability follows the supplied date, with a general head start in weeks. Woody plants can be shrubs or trees. No spatial layout changes.
+
+## Contract review
+
+- [0007](../../contract/requests/0007-draw-the-sky.md) already has sky and time zone data on main. Agree how to draw unknown values and hourly changes. Precipitation follows plant weather.
+
+## Greenhouse clearance proposal
+
+Colin approved 0009. The 180 cm stem limit and 150 cm warning require one specimen per bench and relocating the pendant lights to the aisle. Layout changes remain pending.
+
+In j3e at `0a60f86`, call `world(60000)` and inspect centre pots 4, 13, 22 and 31 in that order. At x ±202 cm and z 270/680 cm, soil elevations are 104.6, 112.3, 118.1 and 116.3 cm. Test a 125 cm crown radius including foliage. At the outer edge the roof is 369.2 cm high. Subtract 6 cm for framing, soil elevation and 60 cm for upright leaves or flowers above the stem. Limits are 198.6, 190.9, 185.1 and 186.9 cm. The low lamps at 254.1 cm intersect the first and third test volumes. Check side planting, sway and actual crown shape with the future tree samples.

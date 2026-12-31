@@ -11,6 +11,7 @@ import { lifeOf } from './page/replay';
 import { noticesView } from './page/notices';
 import { noticeSettingsView } from './page/noticeSettings';
 import { PlantView } from './page/plant';
+import { pollenRoute } from './page/flowers';
 import { pollenView } from './page/pollen';
 import { plantingView } from './page/planting';
 import { shelfView } from './page/shelf';
@@ -119,9 +120,10 @@ async function load(hash: string): Promise<View> {
   if (moving !== undefined) {
     return new GardenView(garden, askToSignIn, moving);
   }
-  const receiving = garden.plants.find((plant) => hash === `#pollen-${plant.id}`);
+  const pollen = pollenRoute(hash);
+  const receiving = garden.plants.find(plant => plant.id === pollen?.id);
   if (receiving !== undefined) {
-    return pollenView(receiving, garden, askToSignIn);
+    return pollenView(receiving, garden, askToSignIn, pollen?.target);
   }
   const place = /^#new-(greenhouse|outdoors)-(\d)$/.exec(hash);
   if (place !== null || hash === '#new' || (hash === '' && garden.plants.length === 0)) {

@@ -1,5 +1,7 @@
 # Working on the page
 
+For the next milestone, see the [front-end handoff](HANDOFF.md) and [current state](CURRENT.md). This guide covers preview routes, the scratch environment and manual checks.
+
 For the front-end team (ADR 0038). What the page's code relies on, what the server blocks, and how to try the page without the real arboretum. The team may change this file as it changes the page. It replaces `docs/UI-TRIAL-BRIEF.md` of 2026-12-26, whose limits on what may change no longer hold: everything in `web/` is the team's own. What the API sends is in `contract/README.md`.
 
 ## 1. What the code relies on
@@ -18,7 +20,7 @@ The page is plain TypeScript without a framework. Each view is built by function
 | `data-night` on `<html>` | Night. Every colour needs a night value |
 | `data-condition`, `data-is-problem`, `data-has-new`, `data-level` | States to style |
 | `data-number`, `data-note`, `data-kind` | Where the keyboard's place returns to |
-| Everything in `web/src/drawing/picture.css` | The plants' movement. The code waits for the animation called `fall` |
+| `web/src/drawing/picture.css` and `picture.ts` | Plant movement, including the `fall` animation and local dry-pod responses |
 
 **Keep these behaviours.**
 
@@ -130,6 +132,46 @@ In `/preview/`, choose **Pods on 0 and 2 → After cutting 1 and 3 → Head 5 gr
 
 The garden and plant view use the current flowering's assigned pods. Branch pods have their own numbering. Earlier and unassigned pods remain in the list. Replay and Journal pictures use the [replay assignments](../../contract/samples/replay-pods.ts) for each flowering from the recorded pollination time. Selecting a flower for pollen is separate work.
 
+### FE.3 — plants from DNA
+
+From `web/`, run `npm ci` in a fresh checkout, then `npm test` and `npm run build -- --outDir node_modules/.cache/fe3-build`. Use `npm test -- geometry.test.ts dnaDrawing.test.ts` for the [shared examples](../../contract/plant-language-examples.json) and live drawing checks. Leave the fixtures unchanged.
+
+In PowerShell, set `$env:ARBORETUM_API='http://127.0.0.1:5100'` and run `npm run dev -- --host 127.0.0.1 --port 5221 --strictPort`. Open [the preview](http://127.0.0.1:5221/preview/). Selecting an API specimen restores its original plant ID.
+
+- Compare **DNA · mutated branch** with **DNA · cut branch**. Look for a stub where the branch joined the first stem.
+- Compare **DNA · first leaves** with **DNA · young Winterwake**. The first has seed leaves and a true pair. Winterwake has winter buds and no leaves.
+- Check **DNA · Tall amber** and **API sample · pod on 8**. The latter has discovered bioluminescence but the observation shows no glow. Change the ID and restore it to check repeatability.
+
+### FE.4 — one flower at a time
+
+Run `npm test -- flowers.test.ts heads.test.ts` from `web/`. Use the scratch garden or intercept all API calls in a test browser. The app loads a plant at `#at-{id}` and fetches the garden at `#pollen-{id}`. Use the [discovered plant](../../contract/samples/plant.ts) in both answers, with the third [flowering garden plant](../../contract/samples/garden.ts) as a branch donor.
+
+1. At 360 px with reduced motion, inspect flower 7, the pod on 8 and the emerging bud 9. Only 7 should offer pollen. Tap a crowded cluster and use the nearby buttons. Check the select with keyboard alone. Neither selecting nor tapping a dry pod sends care or collects seeds.
+2. Choose pollen for 7, then the other plant’s mutated branch as donor. Confirm the recipient before submitting. Check the body for `flower: 7`, the current flowering, `onBranch: false`, `fromBranch: true`, donor ID and request ID. Drop the response and retry. The request ID should be identical. Return a plant with a pod assigned to 7 and check its position.
+3. On the other plant open **Put pollen on it** with no selection. Choose the donor first, then branch flower 1. Refuse the POST with 409. Expect a fresh plant GET and the service sentence, with no second POST. Check an older flowering link and an empty `forPollen` list cannot submit.
+4. With motion enabled, refresh during a pose change. The highlight should follow the flower. Advance the flowering number and confirm the selection clears.
+
+### FE.3a — dense foliage and redraws
+
+Use the FE.3 preview above. Compare **DNA · Winterwake 60%** with **DNA · Winterwake 70%** without editing the ID. Watch the two branch heads and their stem near the centre left. **DNA · Broad tree** should have lobed leaves in close-up. The three large examples omit appearance data. The preview uses Winterwake styling, white flowers and 22 ordinary heads on each shrub. The tree has its four supplied heads.
+
+For comparable timings use production-bundled code in headless Edge at 360 × 520, 24 observations following four warm-ups. Time generation separately. Time drawPlant through SVG insertion and getBBox for the total, excluding paint. The 360 px row uses drawPlace with the flowering annual from inFlower.plants[2], both shrubs and the tree, three warm-ups and 20 observations. Compare with new flowering numbers to force cache misses. Count PlantPicture DOM replacements over three 1.2 s transitions for shrub growth and droop on the tree and annual. These counts measure updates, not displayed frames.
+
+### FE.2 — traits found by breeding
+
+For [request 0002](../../contract/requests/0002-eight-new-looks.md), run `npm run dev` and open `/preview/`. Keep the plant ID fixed and allow the drawing to settle between samples. These examples use invented traits, so no breeding or garden changes are needed.
+
+| Samples | What to check |
+| --- | --- |
+| Weeping stems, Corkscrew stems, Twisted shrub | Leaves, flowers and stubs stay on the curved stems. |
+| Shimmering petals, Waiting for the full moon, Full moon | The highlights remain visible with reduced motion. Only mature, unspent flowers fold shut. |
+| Moon-sensitive branch, Bred traits together | The branch follows its own traits and shares the plant's daylight. |
+| Crystal sap | Look for crystals at six cut stalks and one branch stub. |
+| Following the sun · morning and evening | The stem leans left in the morning and right in the evening. |
+| Rattling pods, Popping pods | Tap one dry pod or activate **Tap dry pods** by keyboard. With reduced motion, expect a brief highlight. Neither action makes sound or collects seeds. |
+
+The garden and plant views approximate the east-west direction from the server time and the longitude of the garden cell. The greenhouse, night and observations without location context use a neutral pose. Moon opening comes from the service. The Journal and replay retain the recorded traits without inferring a historical sun position. Sap appears only at cuts the drawing can locate.
+
 ## 4. Before asking for a review
 
 In `web/`:
@@ -163,3 +205,11 @@ Then go through every screen of the built page by hand, at 360 and 412 pixels wi
 | No connection | Stop the API with a plant open: within a minute the page says so and its buttons look off. Start it again: they come back |
 
 Do it once more with the keyboard alone, and once with reduced motion on. If you can run axe, run it on every screen.
+
+## Goldenbough review
+
+Run `npm run dev` in web and open `/preview/`. Choose each Goldenbough entry. The 150.1 and 180 cm plants use [API fixtures](../../contract/samples/tree.ts). The 320, 560 and 800 cm examples use their own shared IDs and structural genes, fill missing appearance from the ceiling plant and open every head for stress testing. Use the preview selector to set the ID. Check j3e Autumn maple for canopy depth and Front bed for flower shading.
+
+At 360 × 740 and 1366 × 900, compare the plant plate and four garden tiles. Use the FE.4 picker with fixture eligibility for structural trees. Check the pollen link for branch flower 1, ceiling flower 12 and spent flower 0. Find the busiest head centres with withinReach. Tap there, then compare all pages with the in-range set at the browser's actual click coordinates. Touch emulation can round the centre to whole CSS pixels. Verify each button is at least 44 px high, page backwards, and select the last candidate by keyboard. Check canopy clearance with resting shoot points and leaf tips, allowing for side planting and lamps separately.
+
+For redraw comparisons, time drawPlant or four drawPlace calls through SVG insertion and getBBox. Run four warm-ups then 24 samples per case with a frame between draws. Vary the flowering number for cache misses and hold it constant for repeat draws. The latter reuse identical compound SVG output in FE.4b. Pool three runs of 24 samples. Record median and p95 separately, excluding final paint. Use a mixed row from 180 to 800 cm and four mature plants with distinct IDs. Separately count PlantPicture redraws over a change of droop from 0 to 0.1 with motion enabled.

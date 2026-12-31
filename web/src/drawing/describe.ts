@@ -37,20 +37,29 @@ function describePlant(looks: Looks): string {
   const buds = Math.max(0, Math.floor(flowers.buds) - Math.floor(flowers.opened));
   const pairs = Math.max(0, Math.ceil(looks.leafPairs) - Math.round(looks.fallenLeafPairs));
   const isBushy = looks.bush !== null && looks.bush.stems > 1;
-  const kind = isBushy ? 'A shrub' : 'A plant';
+  const leaflets = looks.dna?.genes.LFN ?? 1;
+  const tree = looks.bush?.stems === 1 && looks.dna?.genes.WOD === 1;
+  const kind = isBushy ? 'A shrub' : tree ? 'A tree' : 'A plant';
 
   const parts = [
     looks.heightCm < 1 ? `${kind} less than 1 cm tall` : `${kind} about ${Math.round(looks.heightCm)} cm tall`,
     ...(isBushy ? [count(Math.ceil(looks.bush!.stems), 'woody stem'), foliage(looks, looks.bush!)]
       : looks.bush?.isAsleep ? ['bare, with winter buds']
+      : leaflets > 1 && hasLeaves(looks) ? ['compound leaves with ' + count(leaflets, 'leaflet') + ' each']
       : [looks.leafPairs === 0 ? 'two seed leaves' : count(pairs, 'pair of leaves', 'pairs of leaves')]),
   ];
   const add = (value: number, one: string, many?: string) => value > 0 && parts.push(count(value, one, many));
   add(buds, 'bud');
-  add(open, `${flowerWords(plant)} flower`);
+  const closed = plant.moonBloom?.isOpen === false;
+  add(open, `${closed ? 'closed ' : ''}${flowerWords(plant)} flower`);
   add(spent, 'spent flower');
   add(pods, 'seed pod');
   add(flowers.pruned, 'cut flower stalk');
+  if (plant.sapHue !== null && (flowers.pruned > 0 || looks.branch?.part === null)) {
+    parts.push('crystals of sap at the cuts');
+  }
+  if (plant.podSound && pods) parts.push(`pods that ${plant.podSound === 'popping' ? 'pop' : 'rattle'} when tapped`);
+  if (plant.followsSun && looks.isDaylight && looks.sunTurn !== undefined) parts.push('turning towards the sun');
   if (plant.hasGlands && !plant.hasStickyTraps && pairs > 0 && hasLeaves(looks)) {
     parts.push('glands on its leaves');
   }
@@ -101,6 +110,8 @@ function describeBranch(looks: Looks): string {
   const common = hiddenTraits(plant, inFlower, inLeaf);
   const differences = [
     flowers.sites?.branch.length && count(flowers.sites.branch.length, 'seed pod'),
+    part.podSound && (flowers.sites?.branch.length ?? flowers.pods) > 0 && `pods that ${part.podSound === 'popping' ? 'pop' : 'rattle'} when tapped`,
+    part.followsSun && looks.isDaylight && looks.sunTurn !== undefined && 'turning towards the sun',
     inFlower && flowerWords(part) !== flowerWords(plant) && `${flowerWords(part)} flowers`,
     inLeaf && part.leafForm !== plant.leafForm && `${part.leafForm} leaves`,
     inLeaf && !part.hasStickyTraps && part.hasGlands && !plant.hasGlands && 'glands on its leaves',
@@ -113,7 +124,12 @@ function describeBranch(looks: Looks): string {
 const hiddenTraits = (part: Part, inFlower: boolean, inLeaf: boolean): string[] => [
   inLeaf && part.hasStickyTraps && 'sticky traps on its leaves',
   part.glow && 'glowing leaves',
-  inFlower && part.mimicry && likeness[part.mimicry.pattern],
+  part.stemHabit === 'weeping' && 'arching, weeping stems',
+  part.stemHabit === 'corkscrew' && 'corkscrew stems',
+  inFlower && part.moonBloom?.isOpen === false && 'flowers waiting for the full moon',
+  inFlower && part.moonBloom?.isOpen === true && 'flowers open for the full moon',
+  inFlower && part.moonBloom?.isOpen !== false && !!part.iridescence && 'shimmering petals',
+  inFlower && part.moonBloom?.isOpen !== false && part.mimicry && likeness[part.mimicry.pattern],
   part.scent !== null && 'scented flowers',
   part.moodHue !== null && 'leaves in another colour',
   inLeaf && part.frostPattern !== null && 'frost patterns on its leaves',
