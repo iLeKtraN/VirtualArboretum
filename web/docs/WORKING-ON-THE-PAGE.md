@@ -142,6 +142,15 @@ In PowerShell, set `$env:ARBORETUM_API='http://127.0.0.1:5100'` and run `npm run
 - Compare **DNA · first leaves** with **DNA · young Winterwake**. The first has seed leaves and a true pair. Winterwake has winter buds and no leaves.
 - Check **DNA · Tall amber** and **API sample · pod on 8**. The latter has discovered bioluminescence but the observation shows no glow. Change the ID and restore it to check repeatability.
 
+### FE.4 — one flower at a time
+
+Run `npm test -- flowers.test.ts heads.test.ts` from `web/`. Use the scratch garden or intercept all API calls in a test browser. The app loads a plant at `#at-{id}` and fetches the garden at `#pollen-{id}`. Use the [discovered plant](../../contract/samples/plant.ts) in both answers, with the third [flowering garden plant](../../contract/samples/garden.ts) as a branch donor.
+
+1. At 360 px with reduced motion, inspect flower 7, the pod on 8 and the emerging bud 9. Only 7 should offer pollen. Tap a crowded cluster and use the nearby buttons. Check the select with keyboard alone. Neither selecting nor tapping a dry pod sends care or collects seeds.
+2. Choose pollen for 7, then the other plant’s mutated branch as donor. Confirm the recipient before submitting. Check the body for `flower: 7`, the current flowering, `onBranch: false`, `fromBranch: true`, donor ID and request ID. Drop the response and retry. The request ID should be identical. Return a plant with a pod assigned to 7 and check its position.
+3. On the other plant open **Put pollen on it** with no selection. Choose the donor first, then branch flower 1. Refuse the POST with 409. Expect a fresh plant GET and the service sentence, with no second POST. Check an older flowering link and an empty `forPollen` list cannot submit.
+4. With motion enabled, refresh during a pose change. The highlight should follow the flower. Advance the flowering number and confirm the selection clears.
+
 ### FE.3a — dense foliage and redraws
 
 Use the FE.3 preview above. Compare **DNA · Winterwake 60%** with **DNA · Winterwake 70%** without editing the ID. Watch the two branch heads and their stem near the centre left. **DNA · Broad tree** should have lobed leaves in close-up. The three large examples omit appearance data. The preview uses Winterwake styling, white flowers and 22 ordinary heads on each shrub. The tree has its four supplied heads.

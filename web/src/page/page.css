@@ -379,6 +379,77 @@ details p {
   justify-items: start;
 }
 
+.flower-picker,
+.pollen-choices,
+.nearby {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.flower-picker {
+  border-block: 1px solid var(--line);
+  padding-block: 0.75rem;
+}
+
+.flower-picker label,
+.flower-picker p {
+  margin: 0;
+}
+
+.flower-picker label {
+  font: 600 1.25rem var(--plant-name);
+}
+
+.flower-picker p:empty {
+  display: none;
+}
+
+.flower-picker a,
+.flower-picker button,
+.flower-picker select,
+.pollen .options label {
+  min-height: max(44px, 2.75rem);
+}
+
+.flower-picker a {
+  display: flex;
+  align-items: center;
+}
+
+.nearby {
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+}
+
+.nearby p {
+  grid-column: 1 / -1;
+}
+
+.pollen form,
+.pollen-choices,
+.pollen .options {
+  width: 100%;
+  min-width: 0;
+}
+
+.pollen-picture {
+  padding: 0;
+  height: clamp(15rem, 42svh, 25rem);
+  background: var(--paper);
+  border-color: var(--line);
+}
+
+.pollen button:disabled {
+  background: var(--soft-ink);
+  cursor: default;
+}
+
+.picture .selected-flower {
+  outline: 3px solid var(--water);
+  outline-offset: 4px;
+  filter: drop-shadow(0 0 2px var(--panel));
+}
+
 .packet.is-bred {
   grid-template-columns: minmax(0, 1fr);
 }

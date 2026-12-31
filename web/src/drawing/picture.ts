@@ -17,6 +17,8 @@ export class PlantPicture {
   private shown: { id: string; looks: Looks; night: number } | null = null;
   private weather: Weather | null = null;
   private frame = 0;
+  /** Restore a live flower selection after replacing the SVG. */
+  onRedraw?: (settled: boolean) => void;
   private reopening = 0;
   private readonly stillness = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -88,7 +90,7 @@ export class PlantPicture {
         return;
       }
       const eased = passed * passed * (3 - 2 * passed);
-      this.draw(between(before.looks, looks, eased), id, before.night + (night - before.night) * eased);
+      this.draw(between(before.looks, looks, eased), id, before.night + (night - before.night) * eased, false);
       this.frame = requestAnimationFrame(step);
     };
     this.frame = requestAnimationFrame(step);
@@ -118,7 +120,7 @@ export class PlantPicture {
     this.reopening = window.setTimeout(() => this.element.classList.remove('is-touched'), staysClosedMs);
   }
 
-  private draw(looks: Looks, id: string, night: number): void {
+  private draw(looks: Looks, id: string, night: number, settled = true): void {
     this.shown = { id, looks, night };
     this.element.style.setProperty('--moving-since', `${-performance.now() / 1000}s`);
     const falling = this.element.querySelector('.falling');
@@ -126,6 +128,7 @@ export class PlantPicture {
     if (falling !== null) {
       this.element.append(falling);
     }
+    this.onRedraw?.(settled);
   }
 
   // Pruned parts are gone from the next drawing, so copies of them do the falling.

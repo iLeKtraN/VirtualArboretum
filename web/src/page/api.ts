@@ -445,7 +445,9 @@ export interface Device {
 export class SignedOutError extends Error {}
 
 /** The server said no, and why. */
-export class RefusedError extends Error {}
+export class RefusedError extends Error {
+  constructor(message: string, readonly status?: number) { super(message); }
+}
 
 /** No usable answer came, so whether the request was carried out isn't known. */
 export class UnreachableError extends Error {}
@@ -465,7 +467,7 @@ export const api = {
   /** Sows a seed from the drawer, which uses it up. */
   sow: async (pod: string, name: string, spot: Spot, number: number | null): Promise<Plant> =>
     (await read<{ plant: Plant }>('POST', 'garden', { pod, name, spot, number })).plant,
-  pollinate: (id: string, pollen: { from: string; fromBranch: boolean; onBranch: boolean; requestId: string }) =>
+  pollinate: (id: string, pollen: { from: string; fromBranch: boolean; onBranch: boolean; flower: number; flowering: number; requestId: string }) =>
     read<{ outcome: 'pollinated' | 'own_pollen_rejected' | 'not_related'; newCross: { id: string; name: string } | null; plant: Plant }>('POST', `garden/${id}/pollen`, pollen),
   /** Only while it is in flower. `newCross` is null if it was identified before. */
   identify: (id: string) => read<{ newCross: { id: string; name: string } | null; plant: Plant }>('POST', `garden/${id}/identify`),
@@ -578,7 +580,7 @@ async function send(method: string, path: string, body?: unknown, patienceMs = 2
     throw new UnreachableError(`The server answered ${answer.status}.`);
   }
   const problem = (await answer.json().catch(() => null)) as { title?: string; detail?: string } | null;
-  throw new RefusedError(problem?.detail ?? problem?.title ?? `The server answered ${answer.status}.`);
+  throw new RefusedError(problem?.detail ?? problem?.title ?? `The server answered ${answer.status}.`, answer.status);
 }
 
 /** Names one tap or one new note, so that sending it again doesn't count twice. */

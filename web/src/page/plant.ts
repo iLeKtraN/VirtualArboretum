@@ -3,6 +3,7 @@ import { PlantPicture } from '../drawing/picture';
 import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type CareAction, type Meter, type Plant, type Pod, type Spot } from './api';
 import { nameNew } from './crosses';
 import { askName, askSeeds, confirmClear, confirmCut, confirmTakeOut } from './dialogs';
+import { FlowerPicker } from './flowerPicker';
 import { resultsSince } from './guesses';
 import { go, make, moveTo, setText, setTitle, type View } from './html';
 import { kindOf } from './kind';
@@ -21,6 +22,7 @@ export class PlantView implements View {
   readonly element = make('main', { class: 'plant' });
 
   private readonly picture = new PlantPicture(true);
+  private readonly flowers = new FlowerPicker(this.picture);
   private readonly pictureWords = make('p', { id: 'picture-words', class: 'only-spoken' });
   private readonly plate = make('button', { type: 'button', class: 'plate', 'aria-label': 'Touch the plant', 'aria-describedby': 'picture-words', onclick: () => void this.touch() }, this.picture.element);
   private readonly name = make('h1');
@@ -107,7 +109,7 @@ export class PlantView implements View {
         });
       }
     }
-    this.picture.show(looks, plant.id, plant.weather);
+    this.flowers.show(plant, looks);
     this.pictureWords.textContent = describe(looks, plant.weather);
     const { plant: main, branch, flowers } = looks;
     this.tapPods.hidden = !(main.podSound && flowers.sites?.ordinary.length || branch?.part?.podSound && flowers.sites?.branch.length);
@@ -171,7 +173,7 @@ export class PlantView implements View {
       this.stage,
       make('div', { class: 'tending' },
         make('header', {}, this.name, make('button', { type: 'button', class: 'quiet', onclick: () => void this.rename() }, 'Rename')),
-        this.kind, this.summary, this.moon, this.tapPods, this.identifying, this.lookingBack, this.condition, this.status, this.clearPlace, this.standing, this.caring, this.pods, this.discoveriesPart, this.takeOut,
+        this.kind, this.summary, this.status, this.flowers.element, this.moon, this.tapPods, this.identifying, this.lookingBack, this.condition, this.clearPlace, this.standing, this.caring, this.pods, this.discoveriesPart, this.takeOut,
         this.more.element));
   }
 
@@ -333,6 +335,7 @@ export class PlantView implements View {
 
   private watch(replay: Replay): void {
     this.stage.replaceChildren(replay.element);
+    this.flowers.element.inert = true;
     this.lookingBack.hidden = true;
     replay.button.focus({ preventScroll: true });
     scrollTo({ top: 0 });
@@ -341,6 +344,7 @@ export class PlantView implements View {
 
   private showNow(): void {
     this.stage.replaceChildren(this.plate, this.pictureWords);
+    this.flowers.element.inert = false;
     this.lookingBack.hidden = false;
     this.plate.focus({ preventScroll: true });
   }
