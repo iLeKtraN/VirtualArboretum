@@ -1,4 +1,4 @@
-# 0002. Settle the six front-end questions for plant language v1
+# 0003. Settle the six front-end questions for plant language v1
 
 From: front end · Date: 2026-12-31 · Status: Asked
 
