@@ -6,7 +6,7 @@ import { between } from './picture';
 import { drawPlant, drawPlantAlone, drawPressed } from './plant';
 
 const heads = (svg: string) => new Map(Array.from(
-  svg.matchAll(/<g transform="([^"]*)" class="head(?: spent)?" data-head="(\d+)">/g),
+  svg.matchAll(/<g transform="([^"]*)" class="head(?: spent)?" data-head="(\d+)"/g),
   ([, transform, number]) => [Number(number), transform],
 ));
 

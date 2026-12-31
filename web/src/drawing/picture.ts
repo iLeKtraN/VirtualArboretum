@@ -1,5 +1,6 @@
 import './picture.css';
 import { describe } from './describe';
+import { headSlots } from './heads';
 import type { Looks } from './looks';
 import { drawPlant, height, width } from './plant';
 import { drawWeather, showsFrost, type Weather } from './weather';
@@ -35,7 +36,9 @@ export class PlantPicture {
     const night = looks.isDaylight ? 0 : 1;
     const isSameWeather = drawWeather(this.weather, night) === drawWeather(weather, night);
     this.weather = weather;
-    if (before?.id !== id || this.stillness.matches || document.hidden || looks.flowers.pruned < before.looks.flowers.pruned) {
+    if (before?.id !== id || this.stillness.matches || document.hidden
+      || looks.flowers.sites?.flowering !== before.looks.flowers.sites?.flowering
+      || looks.flowers.pruned < before.looks.flowers.pruned) {
       this.element.querySelector('.falling')?.remove();
       this.draw(looks, id, night);
       return;
@@ -102,11 +105,10 @@ export class PlantPicture {
 
   // Pruned parts are gone from the next drawing, so copies of them do the falling.
   private dropCutParts(before: Looks, after: Looks): void {
-    const cut = after.flowers.pruned > before.flowers.pruned
-      ? [...this.element.querySelectorAll<SVGGElement>('.head[data-head]')].filter((head) => {
-        const number = Number(head.dataset.head);
-        return number >= before.flowers.pruned && number < after.flowers.pruned;
-      }) : [];
+    const slots = after.flowers.pruned > before.flowers.pruned ? headSlots(after.flowers) : null;
+    const cut = slots
+      ? [...this.element.querySelectorAll<SVGGElement>('.head[data-head]')].filter((head) =>
+        slots[Number(head.dataset.head)] === null) : [];
     const parts = [
       ...cut,
       ...(before.browning - after.browning >= 0.1 ? this.element.querySelectorAll('.leaf.brown') : []),
@@ -143,13 +145,17 @@ export function between(from: Looks, to: Looks, share: number): Looks {
   if (share <= 0) return from;
   if (share >= 1) return to;
   const frame = interpolate(from, to, share);
-  if (from.flowers.pruned !== to.flowers.pruned) {
+  if (from.flowers.pruned !== to.flowers.pruned || from.flowers.sites?.flowering !== to.flowers.sites?.flowering) {
     frame.flowers = from.flowers;
   }
   return frame;
 }
 
 function interpolate<T>(from: T, to: T, share: number): T {
+  // Head numbers are identifiers, never values partway between two observations.
+  if (Array.isArray(to)) {
+    return to;
+  }
   if (typeof from === 'number' && typeof to === 'number') {
     return (from + (to - from) * share) as T;
   }

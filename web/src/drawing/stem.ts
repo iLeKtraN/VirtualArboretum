@@ -1,4 +1,5 @@
 import { css, mix, rgb } from './colour';
+import { headSlots } from './heads';
 import type { Flowers, Looks, Part } from './looks';
 import {
   along, bud, clamp, flower, followStem, glowColour, leaf, n, Palette, place, pod, seedLeaf, stemOutline, thorns, type StemPoint,
@@ -10,6 +11,7 @@ export const pixels = (cm: number): number => (470 * cm) / (cm + 40);
 
 /** A plant with one green stem, such as every annual. */
 export class StemDrawing {
+  private readonly slots: (number | null)[];
   protected readonly size: number;
   /** Which side the mutated branch is on, also before there is one. */
   protected readonly branchSide: 1 | -1;
@@ -21,6 +23,7 @@ export class StemDrawing {
     protected readonly palette: Palette,
   ) {
     this.size = pixels(looks.heightCm);
+    this.slots = headSlots(looks.flowers);
     this.branchSide = vary('branch side') < 0 ? -1 : 1;
   }
 
@@ -221,34 +224,39 @@ export class StemDrawing {
   }
 
   // Slots and variation keep the original number. The counts start at the first surviving head.
-  protected headAt({ buds, opened, spent, pods, pruned }: Flowers, number: number): Head {
-    const index = number - pruned;
-    if (index < 0) {
+  protected headAt({ buds, opened, spent, pods, sites }: Flowers, number: number): Head {
+    const index = this.slots[number];
+    if (index === null) {
       return { cut: true };
+    }
+    if (index === undefined) {
+      return { cut: false, number, onBranch: false, size: 0, open: 0, wilt: 0, pod: 0, turn: 0 };
     }
     return {
       number,
+      onBranch: false,
       cut: false,
       size: clamp(buds - index),
       open: clamp(opened - index),
       wilt: clamp(spent - index),
-      pod: clamp(pods - index),
+      pod: sites ? Number(sites.ordinary.includes(number)) : clamp(pods - index),
       turn: 9 * this.vary(`head ${number}`),
     };
   }
 
   // The flowers on the mutated branch are its own and come on top of the plant's, at the plant's pace.
   protected branchHead(size: number, place: 0 | 1): Head {
-    const { buds, opened, spent, pods } = this.looks.flowers;
+    const { buds, opened, spent, pods, sites } = this.looks.flowers;
     const grown = clamp((size - 0.25 - 0.2 * place) * 3);
     const share = (count: number, of: number) => (of > 0 ? clamp((count / of) * 2 - place) : 0);
     return {
-      number: null,
+      number: place,
+      onBranch: true,
       cut: false,
       size: buds > 0 ? grown : 0,
       open: opened > 0 ? clamp((size - 0.45 - 0.2 * place) * 4) : 0,
       wilt: share(spent, opened),
-      pod: share(pods, opened),
+      pod: sites ? Number(sites.branch.includes(place)) : share(pods, opened),
       turn: 9 * this.vary(`branch head ${place}`),
     };
   }
@@ -270,9 +278,9 @@ export class StemDrawing {
     const { palette } = this;
     const browning = this.browningAt(1);
     const upright = at.angle + 90;
-    const identity = head.number === null ? '' : ` data-head="${head.number}"`;
+    const identity = head.onBranch ? ` data-branch-head="${head.number}"` : ` data-head="${head.number}"`;
     if (head.pod > 0.5) {
-      return place(at.x, at.y, upright, pod(palette, 10 * scale * (0.5 + 0.5 * head.pod), browning), ` class="head"${identity}`);
+      return place(at.x, at.y, upright, pod(palette, 10 * scale * (0.5 + 0.5 * head.pod), browning), ` class="head"${identity} data-pod="true"`);
     }
     if (head.open <= 0) {
       return place(at.x, at.y, upright, bud(palette, part, 8.5 * scale * (0.35 + 0.65 * head.size), browning), ` class="head"${identity}`);
@@ -296,7 +304,8 @@ export class StemDrawing {
 
 export type Head = { cut: true } | {
   /** The mutated branch has its own heads, outside the pruning count. */
-  number: number | null;
+  onBranch: boolean;
+  number: number;
   cut: false;
   size: number;
   open: number;

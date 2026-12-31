@@ -41,8 +41,10 @@ export interface Flowers {
   opened: number;
   spent: number;
   pods: number;
-  /** Heads pruned in this flowering, the oldest ones. The oldest head left has this number, counted from 0. The API always sends it. */
+  /** How many of the oldest ordinary heads without a pod have been cut in this flowering. */
   pruned: number;
+  /** Added by the page from the plant's pods. Absent in historical pictures that have only aggregate counts. */
+  sites?: { flowering: number; ordinary: number[]; branch: number[] };
 }
 
 export interface Branch {
