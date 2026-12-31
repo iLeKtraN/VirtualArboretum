@@ -252,9 +252,13 @@ export function flower(palette: Palette, part: Part, radius: number, wilt: numbe
     let drawn = '';
     let veins = '';
     let sheen = '';
+    let folds = '';
     const strength = (part.iridescence ?? 0) * (1 - wilt) * 0.72;
     for (let i = 0; i < count; i++) {
       const petal = new Turn((360 / count) * i + turn);
+      if (petals && radius >= 10) {
+        folds += `M${petal.at(0, -size * 0.18)}Q${petal.at(-0.54 * size, -0.88 * size)} ${petal.at(0, -size * 0.95)}Q${petal.at(-0.21 * size, -0.82 * size)} ${petal.at(0, -size * 0.18)}Z`;
+      }
       if (strength > 0) {
         const tint = palette.lit(hsl(220 + 60 * Math.sin(i * 2 * Math.PI / count), 0.9, 0.8));
         sheen += `<path fill="${tint}" d="M${petal.at(0, -size * 0.94)}Q${petal.at(size * 0.39, -size * 0.83)} ${petal.at(size * 0.13, -size * 0.36)}Q${petal.at(size * 0.15, -size * 0.77)} ${petal.at(-size * 0.15, -size * 0.83)}Z"/>`;
@@ -266,7 +270,8 @@ export function flower(palette: Palette, part: Part, radius: number, wilt: numbe
       }
     }
     return `<path d="${drawn}" fill="${palette.lit(shade)}" stroke="${ink}" stroke-width="1" stroke-linejoin="round"/>`
-      + `<path d="${veins}" stroke="${vein}" stroke-width=".5"/>`
+      + (folds ? `<path d="${folds}" fill="#fff4c9" opacity=".35"/>` : '')
+      + `<path d="${veins}" stroke="${vein}" stroke-width=".5"${petals ? ' opacity=".55"' : ''}/>`
       + (sheen ? `<g opacity="${strength.toFixed(3)}"><g class="sheen">${sheen}</g></g>` : '');
   };
 

@@ -5,6 +5,8 @@ import { discovered } from '../../../contract/samples/plant';
 import { liveLooks, replayMoments } from '../page/liveLooks';
 import { drawPlace } from './garden';
 import { generate } from './geometry';
+import { largeSpecimens } from '../../preview/samples';
+import { restingPlant } from './restingPlant';
 import { between } from './picture';
 import { drawPlant, drawPlantAlone, drawPressed } from './plant';
 
@@ -12,7 +14,10 @@ test.each([...sown.plants, ...inFlower.plants, ...late.plants, discovered])('liv
   const looks = liveLooks(plant);
   const svg = drawPlantAlone(looks, plant.id, 0, false);
   expect(svg).not.toMatch(/NaN|Infinity|undefined/);
-  expect(drawPlace(plant.spot, { looks, id: plant.id }, null, 0)).toContain(svg);
+  const tile = drawPlace(plant.spot, { looks, id: plant.id }, null, 0);
+  expect(tile).not.toMatch(/NaN|Infinity|undefined/);
+  const identities = (s: string) => s.match(/data-(?:shoot|tip|stalk|head|branch-head)="[^"]+"/g);
+  expect(identities(tile)).toEqual(identities(svg));
   expect(drawPlant(looks, plant.id, 0)).toContain(svg);
   if (!plant.dna.state.heightCm) {
     expect(svg).toContain('class="seed"');
@@ -54,6 +59,50 @@ test('unknown and missing languages and pressed drawings preserve the original i
   expect(drawPlant({ ...looks, dna: null }, id)).toBe(original);
   expect(drawPlant({ ...looks, dna: { ...dna, language: 2 } }, id)).toBe(original);
   expect(drawPressed({ ...looks, dna }, id)).toEqual(drawPressed(looks, id));
+});
+
+test.each(largeSpecimens)('$name keeps every shoot and flower at both drawing sizes', ({ looks, id }) => {
+  const model = generate(id, looks.dna!, looks.flowers);
+  const close = drawPlant(looks, id);
+  const tile = drawPlace('outdoors', { looks, id }, null, 0);
+  expect(close).not.toEqual(tile);
+  for (const svg of [close, tile]) {
+    expect(svg).not.toMatch(/NaN|Infinity|undefined/);
+    const paths = [...svg.matchAll(/data-shoot="([^"]+)"/g)].map(m => m[1]);
+    expect(paths.sort()).toEqual(model.shoots.map(s => s.path).sort());
+    const sites = [...svg.matchAll(/data-tip="([^"]+)" data-stalk="(\d+)"[^]*?data-(branch-)?head="(\d+)"/g)];
+    expect(sites.map(([, path, stalk, branch, head]) => ({ path, stalk: Number(stalk), head: Number(head), branch: !!branch })))
+      .toEqual([...model.heads.map(s => ({ ...s, branch: false })), ...model.branchHeads.map(s => ({ ...s, branch: true }))]);
+    const bands = [...svg.matchAll(/class="foliage" d="([^"]+)"/g)];
+    expect(bands.flatMap(b => b[1]!.match(/M/g) ?? [])).toHaveLength(model.leaves.filter(l => !l.mutated).length);
+  }
+});
+
+test('an emerging stem below the first node tolerance has no invalid projection', () => {
+  const { id, dna } = discovered;
+  const looks = liveLooks(discovered);
+  const state = { ...dna.state, stems: 1 + Number.EPSILON };
+  expect(drawPlant({ ...looks, dna: { ...dna, state } }, id)).not.toMatch(/NaN|Infinity|undefined/);
+});
+
+test('only pose and appearance changes can reuse the same geometry', () => {
+  const { id, dna } = discovered;
+  const { flowers } = liveLooks(discovered);
+  const model = restingPlant(id, dna, flowers);
+  expect(restingPlant(id, { ...dna, state: { ...dna.state, droop: 1 } }, { ...flowers, opened: 0 })).toBe(model);
+  expect(restingPlant(id, dna, { ...flowers, sites: { flowering: 1, ordinary: [0], branch: [] } })).not.toBe(model);
+  expect(restingPlant(id, dna, { ...flowers, pruned: 0 })).not.toBe(model);
+  expect(restingPlant(id, { ...dna, state: { ...dna.state, nodes: 2 } }, flowers)).not.toBe(model);
+  const [early, late] = largeSpecimens;
+  expect(restingPlant(id, early!.looks.dna!, flowers)).not.toBe(restingPlant(id, late!.looks.dna!, flowers));
+});
+
+test('the broad tree shows lobes in close-up and simplifies them in the bed', () => {
+  const { id, looks } = largeSpecimens.find(s => !s.looks.branch)!;
+  const dna = looks.dna!;
+  const smooth = { ...looks, dna: { ...dna, genes: { ...dna.genes, LOB: 0 } } };
+  expect(drawPlant(looks, id)).not.toBe(drawPlant(smooth, id));
+  expect(drawPlace('outdoors', { looks, id }, null, 0)).toBe(drawPlace('outdoors', { id, looks: smooth }, null, 0));
 });
 
 test('DNA alone changes the drawing, and discovery alone does not switch on a glow', () => {

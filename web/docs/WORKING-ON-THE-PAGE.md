@@ -142,6 +142,12 @@ In PowerShell, set `$env:ARBORETUM_API='http://127.0.0.1:5100'` and run `npm run
 - Compare **DNA · first leaves** with **DNA · young Winterwake**. The first has seed leaves and a true pair. Winterwake has winter buds and no leaves.
 - Check **DNA · Tall amber** and **API sample · pod on 8**. The latter has discovered bioluminescence but the observation shows no glow. Change the ID and restore it to check repeatability.
 
+### FE.3a — dense foliage and redraws
+
+Use the FE.3 preview above. Compare **DNA · Winterwake 60%** with **DNA · Winterwake 70%** without editing the ID. Watch the two branch heads and their stem near the centre left. **DNA · Broad tree** should have lobed leaves in close-up. The three large examples omit appearance data. The preview uses Winterwake styling, white flowers and 22 ordinary heads on each shrub. The tree has its four supplied heads.
+
+For comparable timings use production-bundled code in headless Edge at 360 × 520, 24 observations following four warm-ups. Time generation separately. Time drawPlant through SVG insertion and getBBox for the total, excluding paint. The 360 px row uses drawPlace with the flowering annual from inFlower.plants[2], both shrubs and the tree, three warm-ups and 20 observations. Compare with new flowering numbers to force cache misses. Count PlantPicture DOM replacements over three 1.2 s transitions for shrub growth and droop on the tree and annual. These counts measure updates, not displayed frames.
+
 ### FE.2 — traits found by breeding
 
 For [request 0002](../../contract/requests/0002-eight-new-looks.md), run `npm run dev` and open `/preview/`. Keep the plant ID fixed and allow the drawing to settle between samples. These examples use invented traits, so no breeding or garden changes are needed.

@@ -1,3 +1,5 @@
+import { examples } from '../../contract/plant-language-examples.json';
+import type { ShownGenes } from '../src/page/api';
 import type { Plant } from '../src/page/api';
 import type { Looks, Part } from '../src/drawing/looks';
 import { inFlower, late } from '../../contract/samples/garden';
@@ -54,7 +56,30 @@ export const specimens: Record<string, Plant> = {
   'DNA · young Winterwake': inFlower.plants[4]!,
 };
 
+// The large structural fixtures omit appearance. Use Winterwake's visible
+// traits and the shrub preview's 22 heads wherever no count was supplied.
+export const largeSpecimens = examples.filter(e => !e.expected.shoots).map(e => {
+  function complete(genes: typeof e.genes): ShownGenes {
+    const { PHY } = genes;
+    if (PHY !== 'opposite' && PHY !== 'alternate' && PHY !== 'whorl') throw Error(PHY);
+    return { ...inFlower.plants[4]!.dna.genes, ...genes, PHY, FLC: 'white', FLD: 'single', PTN: 5, FLZ: 3 };
+  }
+  const buds = e.flowers?.count ?? shrubInBloom.flowers.buds;
+  const looks: Looks = {
+    ...shrubInBloom, heightCm: e.state.heightCm,
+    flowers: { ...shrubInBloom.flowers, buds, opened: buds },
+    branch: e.branch && { size: e.branch.size, part: shrub },
+    dna: {
+      language: 1, state: { ...e.state, droop: 0 }, genes: complete(e.genes),
+      branch: e.branch && { ...e.branch, genes: e.branch.genes && complete(e.branch.genes) },
+    },
+  };
+  const name = e.branch ? 'DNA · Winterwake ' + Math.round(e.branch.size * 100) + '%' : 'DNA · Broad tree';
+  return { name, id: e.id, looks };
+});
+
 export const samples: Record<string, Looks> = {
+  ...Object.fromEntries(largeSpecimens.map(({ name, looks }) => [name, looks])),
   'Seed': bare,
   'Sprout': { ...bare, heightCm: 1.5 },
   'First true leaves': { ...bare, heightCm: 4.6, leafPairs: 0.5 },

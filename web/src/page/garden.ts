@@ -171,6 +171,7 @@ class Bed {
   private readonly picture = make('div', { class: 'bed' });
   private readonly credits = make('div');
   private shown = '';
+  private readonly drawings = new Map<number, { key: string; image: SVGSVGElement }>();
 
   constructor(private readonly spot: Spot) {
     this.element = make('section', { class: spot, 'aria-label': spots[spot] },
@@ -187,6 +188,8 @@ class Bed {
     setText(this.weather, weather === null ? '' : describeWeather(weather));
     this.credits.replaceChildren(weather === null ? '' : weatherCredits(weather.isReal));
     if (this.spot === 'outdoors' && !hasPlace) {
+      this.shown = '';
+      this.drawings.clear();
       this.picture.className = '';
       this.picture.replaceChildren(make('p', {}, 'With the real sun and weather of your place. ', make('a', { href: '#place' }, 'Set your place'), ' to plant outdoors.'));
       return;
@@ -219,8 +222,14 @@ class Bed {
   }
 
   private tile(number: number, plant: Plant | null, { href, onTap, name, call, about, isFree, isCalm }: Place, night: number, weather: Plant['weather']): HTMLElement {
+    // Rebuild labels and actions from the current observation, but keep
+    // unchanged SVGs when another plant in the bed changes.
+    const key = JSON.stringify([plant?.id, plant?.looks, weather, night]);
+    const previous = this.drawings.get(number);
+    const image = previous?.key === key ? previous.image : svg(placeFrame, drawPlace(this.spot, plant, weather, night));
+    this.drawings.set(number, { key, image });
     const inside = [
-      svg(placeFrame, drawPlace(this.spot, plant, weather, night)),
+      image,
       make('span', { class: 'name' }, name), ' ',
       make('span', { class: isCalm ? 'call is-calm' : 'call' }, call), ' ',
       make('span', { class: 'only-spoken' }, `${about === undefined || about === '' ? '' : `${about}, `}place ${number}`),

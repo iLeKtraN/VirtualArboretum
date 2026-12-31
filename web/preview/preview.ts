@@ -1,7 +1,7 @@
 // Shows the drawing with made-up looks, without the API: `npm run dev`, then open /preview/.
 import { PlantPicture } from '../src/drawing/picture';
 import type { Weather } from '../src/drawing/weather';
-import { samples, specimens } from './samples';
+import { largeSpecimens, samples, specimens } from './samples';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const [stage, sample, plantId] = [get('stage'), get<HTMLSelectElement>('sample'), get<HTMLInputElement>('plant-id')];
@@ -28,7 +28,7 @@ function show(): void {
 }
 
 sample.addEventListener('change', () => {
-  const specimen = specimens[sample.value];
+  const specimen = specimens[sample.value] ?? largeSpecimens.find(s => s.name === sample.value);
   if (specimen) plantId.value = specimen.id;
   show();
 });

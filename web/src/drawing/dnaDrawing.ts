@@ -1,6 +1,9 @@
 import type { Dna, ShownGenes } from '../page/api';
 import { mix, rgb } from './colour';
-import { generate, type Point } from './geometry';
+import type { Point } from './geometry';
+import { restingPlant } from './restingPlant';
+import { Canopy } from './canopy';
+import { Stalks } from './stalks';
 import type { Part } from './looks';
 import { clamp, dot, n, stemOutline, thorns, type StemPoint } from './organs';
 import { pixels, StemDrawing } from './stem';
@@ -19,14 +22,21 @@ function appearance(observed: Part, g: ShownGenes): Part {
 
 /** Orthographic view of the same structure in the bed and on the plant page. */
 export class DnaDrawing extends StemDrawing {
-  render(id: string, dna: Dna): string {
+  render(id: string, dna: Dna, tile: boolean): string {
     const { looks, palette } = this;
-    const model = generate(id, dna, looks.flowers);
+    const model = restingPlant(id, dna, looks.flowers);
     const main = appearance(looks.plant, dna.genes);
     const sport = dna.branch?.genes && looks.branch?.part ? appearance(looks.branch.part, dna.branch.genes) : null;
     const scale = pixels(dna.state.heightCm) / dna.state.heightCm;
     const nodes = new Map<Point, StemPoint>();
-    const tips = new Map<string, StemPoint>();
+    const tips = new Map<string, { tip: StemPoint; rest: StemPoint }>();
+    const canopy = new Canopy(dna.genes, tile);
+    const dense = model.shoots.length > 40;
+    const sizeFactor = dense ? 1.55 : 1.65;
+    const batchLeaves = (dense || tile || dna.genes.LOB > 0) && main.closingSpeed === null && !main.glow && !main.hasGlands
+      && !main.hasStickyTraps && main.frostPattern === null && main.moodHue === null && !main.stemHabit
+      && (tile || looks.browning === 0);
+    let back = '', front = '', flowers = '';
     let ordinary = '', branch = '';
     let extent = 0, height = 0;
     const append = (mutated: boolean, svg: string) => {
@@ -65,10 +75,21 @@ export class DnaDrawing extends StemDrawing {
         }
         nodes.set(b, projected.at(-1)!);
       }
-      tips.set(path, projected.at(-1)!);
+      // A just-emerging stem can have less than the generator's node tolerance.
+      const prior = points.at(-2) ?? start;
+      const rest = { x: across(end) * scale, y: -end[1] * scale,
+        angle: Math.atan2(prior[1] - end[1], across(end) - across(prior)) / rad };
+      tips.set(path, { tip: projected.at(-1)!, rest });
       const brown = this.browningAt(clamp(end[1] / dna.state.heightCm));
       const outline = stemOutline(projected, widths);
-      let svg = `<path data-shoot="${path}" d="${outline}" fill="${palette.bark(g.WOD, brown)}" stroke="${palette.ink(brown)}" stroke-width=".7" stroke-linejoin="round"/>`;
+      let svg = `<path data-shoot="${path}" d="${outline}" fill="${palette.bark(g.WOD, brown)}" stroke="${palette.ink(brown)}" stroke-width="${dense ? 0.38 : 0.65}" stroke-linejoin="round"/>`;
+      if (mutated && dense) {
+        svg = `<path d="${outline}" stroke="${palette.lit(rgb('#fbe7a6'))}" stroke-width="3" opacity=".65"/>` + svg;
+      }
+      if (!tile && widths[0]! > 3) {
+        const line = projected.map(({ x, y }, i) => n(x - widths[i]! * 0.2) + ' ' + n(y)).join(' ');
+        svg += `<path d="M${line}" fill="none" stroke="#ffe9a9" opacity=".24" stroke-width="${n(widths[0]! * 0.12)}"/>`;
+      }
       if (part.thornLength !== null) svg += thorns(palette, projected, part.thornLength, brown);
       if (looks.bush?.isAsleep && dna.state.leafSize === 0) {
         const buds = points.slice(1).map(point => {
@@ -90,35 +111,63 @@ export class DnaDrawing extends StemDrawing {
       if (!at || !part) continue;
       const g = mutated ? dna.branch!.genes! : dna.genes;
       const x = across(direction), y = direction[1];
-      const size = length * scale * Math.max(0.35, Math.hypot(x, y));
-      const autumn = clamp((looks.bush?.autumn ?? 0) * 3 - 1 - this.vary(path));
-      const light = autumn ? palette.turned(mix(rgb('#b5402c'), rgb('#dd9434'), clamp(0.5 + this.vary(path + ' colour'))), autumn) : palette;
-      const brown = this.browningAt(clamp(base[1] / dna.state.heightCm));
+      // Foreshorten edge-on leaves less than a line. A blade has width
+      // even when its midrib points straight at the viewer.
+      const size = length * scale * Math.max(0.62, Math.hypot(x, y)) * sizeFactor;
+      const depth = (0.86 * base[2] - 0.51 * base[0]) / dna.state.heightCm;
+      const lightness = clamp(0.45 + depth + (0.86 * direction[2] - 0.51 * direction[0]) * 0.21
+        + 0.17 * (base[1] / dna.state.heightCm - 0.5) + 0.14 * this.vary(path));
+      const rise = Math.atan2(y, Math.abs(x));
       extent = Math.max(extent, Math.abs(at.x) + size);
-      append(mutated, this.drawLeaf(path, at, part, size, x < 0 ? -1 : 1, Math.atan2(y, Math.abs(x)) / rad,
-        brown, 0, 0, light, g.LFW));
+      if (batchLeaves && !mutated) {
+        const angle = -rise + dna.state.droop * (rise + 1.15);
+        canopy.add(at, size, x < 0 ? Math.PI - angle : angle, lightness);
+        continue;
+      }
+      if (size < 2) continue;
+      const autumn = clamp((looks.bush?.autumn ?? 0) * 3 - 1 - this.vary(path));
+      const tint = autumn ? mix(rgb('#b5402c'), rgb('#dd9434'), lightness)
+        : lightness < 0.5 ? rgb('#153e34') : rgb('#e2df80');
+      const light = mutated && dense && !autumn
+        ? palette.turned(rgb('#e7e78b'), 0.35)
+        : palette.turned(tint, autumn || Math.abs(lightness - 0.5) * 0.9);
+      const brown = this.browningAt(clamp(base[1] / dna.state.heightCm));
+      const blade = this.drawLeaf(path, at, part, size, x < 0 ? -1 : 1, rise / rad, brown, 0, 0, light, g.LFW);
+      if (mutated) branch += blade;
+      else if (lightness < 0.4) back += blade;
+      else front += blade;
     }
+    if (batchLeaves) {
+      back += canopy.paint(palette, looks.browning, looks.bush?.autumn ?? 0, false);
+      front += canopy.paint(palette, looks.browning, looks.bush?.autumn ?? 0, true);
+    }
+    ordinary = back + ordinary + front;
     for (const stub of model.stubs) ordinary += this.drawStub(nodes.get(stub.base)!);
 
+    const layout = new Stalks();
+    let headExtent = 0, headHeight = 0;
     const drawSites = (sites: typeof model.heads, part: Part, g: ShownGenes, mutated: boolean) => {
       for (const { path, stalk, head } of sites) {
-        const tip = tips.get(path);
-        if (!tip) continue;
+        const target = tips.get(path);
+        if (!target) continue;
+        const { tip, rest } = target;
         const stage = mutated ? this.branchHead(dna.branch!.size, head) : this.headAt(looks.flowers, head);
-        const spread = stalk === 1 ? 0 : (stalk % 2 ? -1 : 1) * (45 + 23 * ((Math.floor(stalk / 2) - 1) % 5));
-        const angle = tip.angle + spread;
-        const reach = stage.cut ? 0 : (stalk === 1 ? 6 : 24 + 6 * Math.floor(stalk / 2)) * stage.size;
-        const at = { x: tip.x + reach * Math.cos(angle * rad), y: tip.y + reach * Math.sin(angle * rad), angle };
-        const stem = reach ? `<path d="M${n(tip.x)} ${n(tip.y)}L${n(at.x)} ${n(at.y)}" stroke="${palette.stem(looks.browning)}" stroke-width="1.6"/>` : '';
-        const size = clamp((g.FLZ ?? 0) * scale / 40, 0.35, 1.1);
-        const bloom = this.drawHead(stage, at, part, size, g.PTN ?? undefined);
+        const size = clamp((g.FLZ ?? 0) * scale / 34, dense ? 0.45 : 0.55, 1.1);
+        const at = layout.place(tip, rest, stalk, size * 32, stage.cut ? 0 : stage.size);
+        const radius = size * 34;
+        headExtent = Math.max(headExtent, Math.abs(at.x) + radius);
+        headHeight = Math.max(headHeight, -at.y + radius);
+        const stem = stage.cut ? '' : `<path d="M${n(tip.x)} ${n(tip.y)}L${n(at.x)} ${n(at.y)}" stroke="${palette.stem(looks.browning)}" stroke-width="1.6"/>`;
+        const bloom = this.drawHead(stage, at, part, tile ? size * 1.22 : size, g.PTN ?? undefined);
         const scent = !stage.cut && stage.open > 0 && part.scent !== null ? this.drawScent(at, part.scent) : '';
-        append(mutated, `<g data-tip="${path}" data-stalk="${stalk}">${stem}${bloom}${scent}</g>`);
+        const group = `<g data-tip="${path}" data-stalk="${stalk}">${stem}${bloom}${scent}</g>`;
+        if (mutated) branch += group;
+        else flowers += group;
       }
     };
-    drawSites([...model.cuts, ...model.heads], main, dna.genes, false);
+    drawSites([...model.cuts, ...model.heads].sort((a, b) => a.head - b.head), main, dna.genes, false);
     if (sport) drawSites(model.branchHeads, sport, dna.branch!.genes!, true);
-    const fit = Math.min(1, 144 / (extent + 28), 435 / (height + 50));
-    return `<g class="sway"><g transform="scale(${fit})">${ordinary}${branch ? '<g class="branch">' + branch + '</g>' : ''}</g></g>`;
+    const fit = Math.min(1, 144 / Math.max(extent + 16, headExtent), 435 / Math.max(height + 34, headHeight));
+    return `<g class="sway"><g transform="scale(${fit})">${ordinary}${flowers}${branch ? '<g class="branch">' + branch + '</g>' : ''}</g></g>`;
   }
 }
