@@ -19,7 +19,7 @@ public class ShrubLivesTests
     [Fact]
     public void InTheGreenhouseItFlowersEveryTwoMonthsForFourYears()
     {
-        var shrub = new Shrub(new FixedEnvironment()).LookAfter(365 * 5);
+        var shrub = new TendedPlant(new FixedEnvironment()).LookAfter(365 * 5);
 
         var flowerings = shrub.DaysOf("stage_changed", "\"to\":\"flowering\"");
         Assert.InRange(flowerings[0], 74, 76);
@@ -40,7 +40,7 @@ public class ShrubLivesTests
     [Fact]
     public void LeftAloneWhileAwakeItLastsTwoWeeks()
     {
-        var shrub = new Shrub(new FixedEnvironment()).LookAfter(40).Care(CareAction.Water, CareAction.Feed);
+        var shrub = new TendedPlant(new FixedEnvironment()).LookAfter(40).Care(CareAction.Water, CareAction.Feed);
         var left = shrub.Days;
 
         shrub.LeaveAlone(60);
@@ -54,7 +54,7 @@ public class ShrubLivesTests
     public void AWinterCostsItNothingButItsFlowers()
     {
         // In flower when the cold comes, with half a year of nobody there and frost every night.
-        var shrub = new Shrub(new Weather(day => day is < 80 or >= 260 ? 15 : day is < 85 or > 230 ? 8 : 2, day => day is > 90 and < 200)).LookAfter(80);
+        var shrub = new TendedPlant(new Weather(day => day is < 80 or >= 260 ? 15 : day is < 85 or > 230 ? 8 : 2, day => day is > 90 and < 200)).LookAfter(80);
         var before = shrub.Now;
         Assert.Equal(LifeStage.Flowering, before.Stage);
 
@@ -86,7 +86,7 @@ public class ShrubLivesTests
     [Fact]
     public void ItsLeavesTurnBeforeItsRestAndComeOutAfterIt()
     {
-        var shrub = new Shrub(new Weather(day => day is < 80 or >= 200 ? 15 : 2, _ => false)).LookAfter(65);
+        var shrub = new TendedPlant(new Weather(day => day is < 80 or >= 200 ? 15 : 2, _ => false)).LookAfter(65);
         Assert.Equal((0, 1, 0), (shrub.Look().Bush!.Autumn, shrub.Look().Bush!.LeafSize, shrub.Look().FallenLeafPairs));
 
         var turning = new List<PlantLooks>();
@@ -112,7 +112,7 @@ public class ShrubLivesTests
     [Fact]
     public void ItGetsFullerEachYear()
     {
-        var shrub = new Shrub(new FixedEnvironment()).LookAfter(12);
+        var shrub = new TendedPlant(new FixedEnvironment()).LookAfter(12);
         Assert.Equal(1, shrub.Look().Bush!.Stems);
         Assert.InRange(shrub.LookAfter(64).Look().Bush!.Stems, 5, 5.1);
         Assert.InRange(shrub.LookAfter(365).Look().Bush!.Stems, 7, 8.5);
@@ -123,7 +123,7 @@ public class ShrubLivesTests
     public void WaterDoesNotWakeItButIndoorsDoes()
     {
         var cold = new Weather(_ => 0, _ => true);
-        var shrub = new Shrub(new MovingEnvironment([(April, new FixedEnvironment()), (April.AddDays(30), cold), (April.AddDays(60), new FixedEnvironment())]));
+        var shrub = new TendedPlant(new MovingEnvironment([(April, new FixedEnvironment()), (April.AddDays(30), cold), (April.AddDays(60), new FixedEnvironment())]));
         shrub.LookAfter(50).Care(CareAction.Water);
         Assert.Equal(DormancyReason.Winter, shrub.Now.State.Dormancy?.Reason);
 
@@ -136,7 +136,7 @@ public class ShrubLivesTests
     [Fact]
     public void FrostHurtsItButNeverKillsIt()
     {
-        var shrub = new Shrub(new Weather(_ => 12, day => day >= 40)).LookAfter(41);
+        var shrub = new TendedPlant(new Weather(_ => 12, day => day >= 40)).LookAfter(41);
         Assert.InRange(shrub.Now.State.Condition.Stress, 0.3, 0.75);
 
         shrub.LookAfter(60, waterBelow: 0.6); // never thirsty, so that this is the frost's doing
@@ -152,8 +152,8 @@ public class ShrubLivesTests
     [Fact]
     public void CuttingSpentFlowersLengthensOnlyThatFlowering()
     {
-        var plain = new Shrub(new FixedEnvironment()).LookAfter(400);
-        var cut = new Shrub(new FixedEnvironment()).LookAfter(85).Care(CareAction.PruneSpentFlowers);
+        var plain = new TendedPlant(new FixedEnvironment()).LookAfter(400);
+        var cut = new TendedPlant(new FixedEnvironment()).LookAfter(85).Care(CareAction.PruneSpentFlowers);
         Assert.True(cut.Now.State.Development.DeadheadOffsetSeconds > 0);
         cut.LookAfter(315);
 
@@ -162,7 +162,7 @@ public class ShrubLivesTests
         Assert.Equal(first[1], second[1], 0.6); // it doesn't grow at night, so the hour it starts at counts
         Assert.Equal(0, cut.Now.State.Development.DeadheadOffsetSeconds);
 
-        static List<double> Lengths(Shrub shrub) =>
+        static List<double> Lengths(TendedPlant shrub) =>
             [.. shrub.DaysOf("stage_changed", "\"to\":\"flowering\"").Zip(shrub.DaysOf("stage_changed", "\"to\":\"seeding\""), (from, to) => to - from)];
     }
 
@@ -175,7 +175,7 @@ public class ShrubLivesTests
     public void ItLivesForYearsInEveryClimate(string name, double earliest, double latest, double fewest, double most, bool rests)
     {
         var place = name switch { "Seattle" => Places.Seattle, "Oslo" => Places.Oslo, "Phoenix" => Places.Phoenix, _ => Places.Singapore };
-        var shrub = new Shrub(place.Outdoors()).LookAfter(365 * 10);
+        var shrub = new TendedPlant(place.Outdoors()).LookAfter(365 * 10);
 
         Assert.InRange(shrub.DaysOf("stage_changed", "\"to\":\"flowering\"")[0], earliest, latest);
         Assert.InRange(shrub.Days / 365.25, fewest, most);
@@ -194,7 +194,7 @@ public class ShrubLivesTests
     [Fact]
     public void ItIsLeftAloneForAWinterOutdoorsInOslo()
     {
-        var shrub = new Shrub(Places.Oslo.Outdoors()).LookAfter(200);
+        var shrub = new TendedPlant(Places.Oslo.Outdoors()).LookAfter(200);
         Assert.NotNull(shrub.Now.State.Dormancy);
 
         shrub.LeaveAlone(165);
@@ -218,7 +218,7 @@ public class ShrubLivesTests
     [Fact]
     public void ASaplingHasItsFirstWeeksBehindIt()
     {
-        var (seed, sapling) = (new Shrub(new FixedEnvironment()).LookAfter(100), new Shrub(new FixedEnvironment(), PlantStart.Sapling));
+        var (seed, sapling) = (new TendedPlant(new FixedEnvironment()).LookAfter(100), new TendedPlant(new FixedEnvironment(), PlantStart.Sapling));
         Assert.Equal((LifeStage.Vegetative, true), (sapling.Now.Stage, sapling.Look().HeightCm > 0));
         sapling.LookAfter(100);
 
@@ -238,57 +238,6 @@ public class ShrubLivesTests
         {
             var day = (int)Math.Floor((worldTime - April).TotalDays);
             return _greenhouse.Sample(worldTime) with { TenDayTemperature = tenDays(day), IsFreezing = freezes(day) };
-        }
-    }
-
-    /// <summary>One shrub, looked at once a day.</summary>
-    private sealed class Shrub(IEnvironment environment, PlantStart start = PlantStart.Seed)
-    {
-        private readonly PlantLife _life = new(ReviewedFiles.Founder("shrub-01"), randomSeed: 0, April, Rules, Rules, compressionFactor: 9, start);
-        private readonly List<CareEvent> _care = [];
-
-        public PlantCheckpoint Now { get => field ?? _life.Start(); private set; }
-
-        public List<PlantEvent> Events { get; } = [];
-
-        public double Days => (Now.AsOf - April).TotalDays;
-
-        public double Waterings => _care.Count(item => item.Action == CareAction.Water);
-
-        public double Feedings => _care.Count(item => item.Action == CareAction.Feed);
-
-        public Shrub LookAfter(int days, double waterBelow = 0.42) => Live(days, plant => plant.State.Dormancy is not null ? [] :
-        [
-            .. plant.State.Needs.Hydration < waterBelow ? [CareAction.Water] : Array.Empty<CareAction>(),
-            .. plant.State.Needs.Nutrients < 0.25 ? [CareAction.Feed] : Array.Empty<CareAction>(),
-        ]);
-
-        public Shrub LeaveAlone(int days) => Live(days, _ => []);
-
-        public Shrub Care(params CareAction[] actions) => Live(1, _ => actions);
-
-        public PlantLooks Look() => _life.Look(Now, Now.AsOf, environment);
-
-        public PlantReplay Replay() => _life.Replay(Now.AsOf, _care, environment);
-
-        public PlantCheckpoint InOneGo(DateTimeOffset to, IEnvironment world) =>
-            _life.Advance(_life.Start(), to, [.. _care.Where(item => item.OccurredAt < to)], world).Checkpoint;
-
-        public List<double> DaysOf(string kind, string detail = "") =>
-            [.. Events.Where(item => item.Kind == kind && (item.Detail ?? "").Contains(detail)).Select(item => (item.OccurredAt - April).TotalDays)];
-
-        private Shrub Live(int days, Func<PlantCheckpoint, CareAction[]> choose)
-        {
-            for (var day = 0; day < days && Now.IsAlive; day++)
-            {
-                List<CareEvent> given = [.. choose(Now).Select(action => new CareEvent(Now.AsOf.AddMinutes(5), action))];
-                _care.AddRange(given);
-                var advance = _life.Advance(Now, Now.AsOf.AddDays(1), given, environment);
-                Now = advance.Checkpoint;
-                Events.AddRange(advance.Events);
-            }
-
-            return this;
         }
     }
 }
