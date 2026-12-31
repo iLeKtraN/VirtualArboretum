@@ -325,7 +325,23 @@ export const sown = {
       "causeOfDeath": null
     }
   ],
-  "hasPlace": true
+  "hasPlace": true,
+  "environment": {
+    "worldTime": "2027-03-19T08:20:00+00:00",
+    "hexagon": "8428d55ffffffff",
+    "moonPhase": 0.38251,
+    "greenhouse": {
+      "isDaylight": true
+    },
+    "outdoors": {
+      "isDaylight": false,
+      "weather": {
+        "temperature": 4,
+        "rainMillimetres": 0.2,
+        "isReal": true
+      }
+    }
+  }
 } satisfies Garden;
 
 /** In flower, one with pollen on it and one with a mutated branch; one dead; outdoors a shrub asleep and a seed out of season. */
@@ -867,7 +883,23 @@ export const inFlower = {
       "causeOfDeath": null
     }
   ],
-  "hasPlace": true
+  "hasPlace": true,
+  "environment": {
+    "worldTime": "2027-04-06T10:20:00+00:00",
+    "hexagon": "8428d55ffffffff",
+    "moonPhase": 0.99487,
+    "greenhouse": {
+      "isDaylight": true
+    },
+    "outdoors": {
+      "isDaylight": false,
+      "weather": {
+        "temperature": 4,
+        "rainMillimetres": 0.2,
+        "isReal": true
+      }
+    }
+  }
 } satisfies Garden;
 
 /** Five days on: a ripe pod, and the branch cut off. */
@@ -1425,5 +1457,21 @@ export const late = {
       "causeOfDeath": null
     }
   ],
-  "hasPlace": true
+  "hasPlace": true,
+  "environment": {
+    "worldTime": "2027-04-11T10:20:00+00:00",
+    "hexagon": "8428d55ffffffff",
+    "moonPhase": 0.164186,
+    "greenhouse": {
+      "isDaylight": true
+    },
+    "outdoors": {
+      "isDaylight": false,
+      "weather": {
+        "temperature": 4,
+        "rainMillimetres": 0.2,
+        "isReal": true
+      }
+    }
+  }
 } satisfies Garden;

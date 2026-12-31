@@ -5,7 +5,7 @@ using VirtualArboretum.Plant.Core;
 namespace VirtualArboretum.Api;
 
 /// <summary>
-/// Keeps real weather at hand for every hexagon with a plant outdoors (docs/spec/phase-2.md, R17 to R21). Plants don't
+/// Keeps real weather at hand for every hexagon with a plant outdoors or that is a gardener's place (docs/spec/phase-2.md, R17 to R21). Plants don't
 /// depend on it: an hour without real weather is made up.
 /// </summary>
 internal sealed partial class WeatherWatch(
@@ -58,7 +58,7 @@ internal sealed partial class WeatherWatch(
         try
         {
             var now = clock.GetUtcNow();
-            var needed = await places.ListPlacesInUseAsync(cancellationToken);
+            var needed = await places.ListPlacesInUseAsync(now, cancellationToken);
             if (newcomer is not null)
             {
                 needed.TryAdd(newcomer, StepGrid.AtOrBefore(now));

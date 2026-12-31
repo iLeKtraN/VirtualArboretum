@@ -37,7 +37,7 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 
 ## Next up
 
-1. The front-end team answers on the formulas of ADR 0039. Meanwhile: the environment block for the page (worldTime, hexagon, daylight and moon as the plants live by them, weather also without a plant outdoors), then G22 to G24.
+1. The front-end team answers on the formulas of ADR 0039. Meanwhile: G22 to G24. The environment block in `GET /api/garden` is built. Left for a second step, for the look only: clouds, wind, humidity and visibility from Open-Meteo, and the place's time zone (a small migration).
 2. **Migration 0021 waits** until Winterwake is written in the new language. Then, with Colin's own go-ahead ("apply 0021"): backup, scratch copies, dry run, apply. It loads catalogue version 3 and `shrub-01` too. An API built from `main` since PR 50 **won't start without it**, so don't rebuild before. Afterwards rebuild the page and restart the API.
    Then Phase 3, part 4 (soil, shade, self-sown seedlings), starting with its ADR.
 3. Notices to devices on Colin's PC: store the three `Push` settings (`DEPLOYMENT.md`). The API and page run there since 2026-12-24.
@@ -189,3 +189,4 @@ The original November 2026 handoff (`archive/Virtual Arboretum — Project Hando
 | 2026-12-26 | Claude | Colin may let another agent try a second design of the page, on a branch of its own and front end only. Wrote `UI-TRIAL-BRIEF.md` and a script that fills a scratch garden; tried two versions of the page side by side on one scratch API. The page itself and the real database were not touched |
 | 2026-12-30 | Claude | Colin asked to bring the documents up to date and merge what was pending: PR 50, which accepted N1 to N8. Migration 0021 still waits for its own go-ahead. The branches `ui-trial/e` and `ui-trial/f` hold another agent's page designs (`UI-TRIAL-BRIEF.md`; `f` contains `e`). They have no pull request and were left as they are until Colin chooses. Nothing done on the PC |
 | 2026-12-31 | Claude | Recorded the split (ADR 0038), started `contract/` with sample answers from the running program, and proposed ADR 0039 (one genetic language) after checking the front end's Addendum A: its calculations are right. A trial drew ten kinds of plants from genes alone. No rules, genes or database changed, nothing done on the PC |
+| 2026-12-31 | Claude | Colin accepted ADR 0039 with P1 to P8 and had PR 52 merged. Built the environment block in `GET /api/garden`. No migration, nothing done on the PC |

@@ -1,5 +1,6 @@
 using System.Data;
 using VirtualArboretum.Environment.World;
+using VirtualArboretum.Plant.Core;
 
 namespace VirtualArboretum.Persistence.SqlServer;
 
@@ -25,8 +26,32 @@ public sealed class PlaceStore
         return await ReadPlaceOfAsync(work, gardenerId, cancellationToken);
     }
 
-    /// <summary>The hexagons with a living plant outdoors, each with the first hour that one there has yet to live.</summary>
-    public async Task<Dictionary<Hexagon, DateTimeOffset>> ListPlacesInUseAsync(CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Outdoors at the gardener's place in the hour of a moment, whether or not a plant stands there, or null if they haven't
+    /// set one. An hour that a plant has lived there is as that plant had it.
+    /// </summary>
+    public async Task<OutdoorEnvironment?> FindOutdoorsAsync(
+        long gardenerId, PlantWorld world, DateTimeOffset moment, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        if (await ReadPlaceOfAsync(work, gardenerId, cancellationToken) is not { } place)
+        {
+            return null;
+        }
+
+        var (outdoors, _) = await Surroundings.ReadZoneAsync(
+            work, world, place.Hexagon.Code, StepGrid.AtOrBefore(moment) - OutdoorEnvironment.ColdBehind, cancellationToken);
+        return outdoors;
+    }
+
+    /// <summary>
+    /// The hexagons that need weather, each with the first hour that does: those with a living plant outdoors from where the
+    /// first of them has yet to live, and every gardener's place from now, since the page shows its weather.
+    /// </summary>
+    /// <param name="now">World time.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<Dictionary<Hexagon, DateTimeOffset>> ListPlacesInUseAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         var places = await Work.ReadAsync(
             _connectionString,
@@ -35,11 +60,13 @@ public sealed class PlaceStore
             FROM dbo.plant AS p
             CROSS APPLY (SELECT TOP (1) zone_code FROM dbo.plant_spot WHERE plant_id = p.plant_id ORDER BY since DESC) AS s
             WHERE p.is_alive = 1 AND p.place_code IS NOT NULL AND s.zone_code IS NOT NULL
-            GROUP BY s.zone_code;
+            GROUP BY s.zone_code
+            UNION ALL
+            SELECT DISTINCT zone_code, NULL FROM dbo.gardener WHERE zone_code IS NOT NULL;
             """,
-            reader => (Hexagon.Parse(reader.GetString(0)), reader.GetDateTimeOffset(1)),
+            reader => (Hexagon: Hexagon.Parse(reader.GetString(0)), From: reader.IsDBNull(1) ? StepGrid.AtOrBefore(now) : reader.GetDateTimeOffset(1)),
             cancellationToken);
-        return places.ToDictionary();
+        return places.GroupBy(place => place.Hexagon, place => place.From).ToDictionary(place => place.Key, place => place.Min());
     }
 
     /// <summary>Whether a hexagon's climate is known, so that it needn't be asked for again.</summary>

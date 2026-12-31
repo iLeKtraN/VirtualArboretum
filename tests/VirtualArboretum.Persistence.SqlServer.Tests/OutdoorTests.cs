@@ -121,7 +121,7 @@ public class OutdoorTests(TestDatabase database)
         var world = new PlantWorld([TestGenetics.Catalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment(), TestDatabase.GardenRules);
         var store = new PlantStore(database.ConnectionString, world, _clock);
         var plant = (await store.PlantFounderAsync(gardener, "annual-01", 0, spot: Spot.Outdoors, cancellationToken: Token)).PublicId!.Value;
-        Assert.Contains(place, (await Places().ListPlacesInUseAsync(Token)).Keys);
+        Assert.Contains(place, (await Places().ListPlacesInUseAsync(_clock.Now, Token)).Keys);
 
         // Dry for a day and then unknown.
         var start = new DateTimeOffset(2027, 4, 10, 9, 0, 0, TimeSpan.Zero);
