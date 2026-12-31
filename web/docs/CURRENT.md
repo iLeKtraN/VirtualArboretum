@@ -1,4 +1,4 @@
-# Front-end state at FE.4b review
+# Front-end state after FE.4b acceptance
 
 Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING-ON-THE-PAGE.md)
 
@@ -37,13 +37,13 @@ Main at `f2d3af9` includes #71, #70 and #72. [0008](../../contract/requests/0008
 
 Headless Edge 159 on this host. Median fresh / cached SVG redraws including layout in ms were 2.5 / 1.8, 7.7 / 6.7, 8.5 / 6.2, 20.5 / 12.9 and 46.4 / 22.2 in ascending height. The mixed row cost 78.2 / 34.6 ms and four mature trees 137.3 / 64.2 ms. The mature pose change completed 37.6 redraws per second. Preserve existing identities when simplifying distant foliage or shortening the overlap menu.
 
-## FE.4b Goldenbough ready for review
+## FE.4b Goldenbough accepted
 
 [Compound leaves](../src/drawing/canopy.ts) follow LFN, including even counts. A distant silhouette replaces small blades. [Projection](../src/drawing/dnaDrawing.ts) separates the mutated branch, reduces occlusion, scales the tree with height and reuses the last SVG per cached compound plant. Generation rules and flower identities are unchanged. The [picker](../src/page/flowerPicker.ts) sorts all 44 px hits by distance and shows four at a time with Previous and Next. Keep the native list and eligibility checks.
 
 335 tests, both TypeScript checks and the production build passed. All 22 reference examples passed at 0.001 cm where coordinates are supplied. The five static views fit at 360 × 740 and 1366 × 900. The phone-sized test reached all 14 choices in the mature cluster. Its menu took 294 CSS px vertically. The dense selection path and the final keyboard choice matched the intended pollen target.
 
-Three Edge 159 runs pooled per [review procedure](WORKING-ON-THE-PAGE.md#goldenbough-review). Median fresh / cached ms by height were 1.3 / 0.6, 4.1 / 2.1, 6.2 / 2.7, 14.8 / 6.0 and 34.0 / 6.2. Mixed row 51.2 / 9.1 and four mature 103.3 / 17.2. Mature motion delivered 56.8–62.2 callbacks/s. Full row rebuilds still exceed a frame. Verify on a physical phone before shelf release. No spatial layout changes.
+Three Edge 159 runs pooled per [review procedure](WORKING-ON-THE-PAGE.md#goldenbough-review). Median fresh / cached ms by height were 1.3 / 0.6, 4.1 / 2.1, 6.2 / 2.7, 14.8 / 6.0 and 34.0 / 6.2. Mixed row 51.2 / 9.1 and four mature 103.3 / 17.2. Mature motion delivered 56.8–62.2 callbacks/s. Full row rebuilds still exceed a frame. Colin successfully tested the selection trial on a physical phone and accepted FE.4b at `19ea317`. [Request 0010 in PR #73](https://github.com/iLeKtraN/VirtualArboretum/pull/73) advises the back end that Goldenbough is ready for shelf release. Coordinate with renderer integration on main. No spatial layout changes.
 
 ## Contract review
 
