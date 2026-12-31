@@ -109,7 +109,7 @@ Its reference calculations are right: all four draws, both outcomes and the roun
 | **P4.** The Journal's drawings | Go on reading `looks` as now, `bush` included, until the front end moves them over | Moved over at once |
 | **P5.** The seven annuals | All read the **same default body**, so in the new drawing they differ in height, colour, petals and leaf form as today. New editions of them with bodies of their own can come later as new founders | Write new genomes for all seven now |
 
-Colin asked on 2026-12-30 whether the plan leaves room for the "Color and surface" and "Organs" of [another project's fantasy plan](https://github.com/bagobor/verdant/blob/main/FANTASY_PLAN.md): gradients, bark skins, translucent leaves, caps, lanterns, tendrils, hanging strings, bristles, thorns, swollen and twisted trunks, blossoms on a trunk. As properties of a leaf or a shoot most of them are simply more genes. Three things are cheaper to settle in version 1 than to change later:
+Colin asked on 2026-12-30 that the plan leave room for fantasy features later: gradients, bark skins, translucent leaves, caps, lanterns, tendrils, hanging strings, bristles, thorns, swollen and twisted trunks, blossoms on a trunk. As properties of a leaf or a shoot most of them are simply more genes. Three things are cheaper to settle in version 1 than to change later:
 
 | | Proposed | Instead |
 | --- | --- | --- |
