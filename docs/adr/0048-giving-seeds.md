@@ -64,7 +64,7 @@ ADR 0045 (3D) and M24 said that a wild find or a seasonal seed can go only to so
 | Option | For | Against |
 | --- | --- | --- |
 | A. The list for a find shows everybody in the region who takes seeds | Nothing to set | Tells where people live without asking them, and can be used to search |
-| **B. It shows only those who allow it: "Gardeners in my region may know that I live here". One has to allow it oneself to see others (recommended)** | Nobody is found who doesn't want to be | A second switch. Few finds are given until both have it on |
+| B. It shows only those who allow it: "Gardeners in my region may know that I live here". One has to allow it oneself to see others (recommended at first) | Nobody is found who doesn't want to be | A second switch. Few finds are given until both have it on |
 | C. Finds and seasonal seeds aren't given at all, only what is bred from them | Nothing to tell, and less to build | Changes M24. A find has to be grown first, which takes weeks |
 | **D. No limit: every seed can go to anybody, in any region (Colin, 2027-01-01)** | Somebody who can't travel gets seeds from friends who do. The first guests live from Southern California to British Columbia, and most would have nobody in their region to give a find to. One rule for all seeds, no second switch, and nobody's region can be guessed | Changes 3D and M24. A friend can send what only a traveller could have brought. Regions differ less, as friends share what grows in theirs. Hard to take back later |
 
@@ -119,7 +119,7 @@ M28 says that news are a first flower and a newly named variety.
 | G2 | Giving is one step in the database, with both gardens locked in a fixed order. The same request sent twice gives once | Z7: a seed is in exactly one drawer |
 | G3 | The notice: "Ada gave you a seed of Quiet Harbour". In the list; on a device only if the gardener turns that on | As with visits |
 | G4 | The giver's pod then says that the seed was given away, without to whom and without a count | M27 |
-| G5 | The label of a wild find keeps the region, the park and the date, and who found it. *(The first G5, that a find could only be given in the region where it was found, fell away with 5D)* | M7. A gift from a journey tells where it is from. The giver chose to show where they found it |
+| G5 | The label of a wild find keeps the region, the park and the date, and who found it. *(The first G5, that a find could only be given in the region where it was found, fell away with 5D)* | M7. A gift from a journey tells where it is from. It usually also tells in which region the giver lives, so the page shows the label before the seed is given |
 | G6 | A cross made by insects and not identified can be given. Its label says that the pollen came with an insect. Once it flowers, the new owner can identify it in the usual way, and the giver isn't told | M25: the giver isn't shown more than they knew |
 | G7 | A plant grown from a gift starts a line of its own (F26): its offspring are the first generation. It doesn't bring along the giver's counted plants | The program can count only plants that are in the garden |
 | G8 | A given variety keeps its name while its offspring look like it (F27). The new owner can't rename a cross or variety that was named by somebody else | M26 |
