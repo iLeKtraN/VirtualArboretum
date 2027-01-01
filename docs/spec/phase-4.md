@@ -1,14 +1,14 @@
 # Specification: Phase 4, Where Gardeners Meet
 
-Version 0.1 · Status: **Draft**, for Colin's approval · Owner: Colin
+Version 1.0 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
 
 Choices behind it: `../adr/0045-where-gardeners-meet.md` and `../adr/0018-seed-seasons-and-wild-hotspots.md`. It adds to the approved specs of Phases 1 to 3 and keeps the principles in `engagement.md`. For people Colin invites, perhaps up to ten.
 
 It is built in five parts, and the phase can stop after any of them: **(1)** the wild; **(2)** gardeners and visits; **(3)** giving seeds; **(4)** pollen from outside; **(5)** a living park and names by poll. Each part starts with a short design of its own. Where this spec says "to start from", that design may change the number.
 
-## 0. Three questions
+## 0. Three questions, answered
 
-The rules below follow the recommended options.
+Colin chose the recommended option of each on 2026-12-31: **Q1 C, Q2 B, Q3 B**.
 
 ### Q1. What does a visitor see?
 
@@ -114,6 +114,21 @@ Can be left out if it no longer appeals. Its design starts with simulated years,
 | M42 | A name that won is final. Polls are told in the list of notices, several in one. Colin can take an unsuitable name off at any time; the made-up name then stands in |
 | M43 | Names in a gardener's own garden are only theirs to give, as now |
 
+### Open: what a cared-for park gives back
+
+Colin, 2026-12-31: consider how a living park may benefit its region, so that people are drawn to visit and care for it. Not decided; the rules above hold until it is. What limits the answer: no speed-ups and no rewards for opening the page (`engagement.md`), the same number of finds in every region, and mutations as rare as anywhere (ADR 0018).
+
+| Option | For | Against |
+| --- | --- | --- |
+| **A. The park itself: watered in dry weeks, it flowers more, bears more crosses to find and name, and has more seed to spare (recommended)** | Follows from the rules there are. Care can be seen | Helps mostly those who visit |
+| **B. It spreads: what thrives in the park turns up among the region's wild plants in later weeks (recommended)** | The whole region slowly takes on the character of its park. Everybody gains, and the number of finds stays the same | The wild plants then depend on the park's past, which has to be kept |
+| **C. It feeds the insects: while the park is in flower, its pollen reaches the region's open gardens, within the 15% of M30 (recommended)** | The park's rare lines can turn up at home. Little to build after part 4 | Luck, not a reward for one's own care |
+| **D. A park journal: what flowered, what was found and by whom, and who cared for it, by name and without numbers (recommended)** | People see that they look after it together | Names are seen by the region, so each can choose to stay out |
+| E. Seed from the park on top of the three finds | The strongest pull | Regions with a good park and few people get more than others, against ADR 0018 |
+| F. Gardens of the region grow or flower better | Felt by everybody | A speed-up, which was left out on purpose. Regions without a park would be worse off |
+
+With A to D, two rules would come with them. A park that nobody visits keeps going more plainly and never fails, so nobody is to blame and nobody has to come. And in a dry spell the region can get one notice, in the list only, that the park could use water. The simulation of part 5 has to show that care makes a difference that can be seen, and that a park without it lives on.
+
 ## 6. What doesn't change
 
 - The lives, replays and seeds there are when a part comes.
@@ -156,4 +171,5 @@ Each migration needs Colin's go-ahead for the real database. The front end gets 
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.0 | 2026-12-31 | Approved by Colin with Q1 C, Q2 B and Q3 B. Open for part 5: what a cared-for park gives back (Colin's question) |
 | 0.1 | 2026-12-31 | First draft |
