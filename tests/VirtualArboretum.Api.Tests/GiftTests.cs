@@ -63,6 +63,8 @@ public sealed partial class ApiTests
         Assert.Contains((await ReadAsync(await ben.GetAsync("/api/notices", Token)))["notices"]!.AsArray(), notice => (string)notice!["kind"]! == "seed_given");
         var planted = await ReadAsync(await ben.PostAsJsonAsync("/api/garden", new { gift = (Guid)gift["id"]!, name = "From Ada" }, Token));
         var plant = (Guid)planted["plant"]!["id"]!;
+        await database.RowsAsync( // what it inherits is left to chance, and the sample should stay the same
+            "UPDATE dbo.plant SET genome_id = (SELECT genome_id FROM dbo.founder WHERE code = 'annual-02'), random_seed = 1 WHERE public_id = @plant;", ("@plant", plant));
         var journal = await ReadAsync(await ben.GetAsync($"/api/plants/{plant}", Token));
         Assert.Equal((Guid)gift["id"]!, (Guid)journal["gift"]!["id"]!);
         Assert.True((bool)journal["plant"]!["isGift"]!);

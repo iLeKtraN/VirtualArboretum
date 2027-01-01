@@ -144,8 +144,8 @@ export const journal = {
     "id": "00000000-0000-4000-8000-000000000006",
     "name": "From Ada",
     "kind": {
-      "name": "Harbour Light",
-      "latinName": null,
+      "name": "White button",
+      "latinName": "Horanthus candidus",
       "cross": {
         "id": "00000000-0000-4000-8000-000000000002",
         "name": "Harbour Light",
@@ -307,8 +307,8 @@ export const family = {
         "id": "00000000-0000-4000-8000-000000000006",
         "name": "From Ada",
         "kind": {
-          "name": "Harbour Light",
-          "latinName": null,
+          "name": "White button",
+          "latinName": "Horanthus candidus",
           "cross": {
             "id": "00000000-0000-4000-8000-000000000002",
             "name": "Harbour Light",
@@ -463,8 +463,8 @@ export const visited = {
   "id": "00000000-0000-4000-8000-000000000006",
   "name": "From Ada",
   "kind": {
-    "name": "Harbour Light",
-    "latinName": null
+    "name": "White button",
+    "latinName": "Horanthus candidus"
   },
   "crossNamedBy": "Ada",
   "varietyNamedBy": null,
@@ -489,7 +489,7 @@ export const visited = {
     "plant": {
       "leafForm": "flat",
       "hasGlands": false,
-      "hairs": 0.36,
+      "hairs": 0.21,
       "flowerColour": null,
       "petalForm": null,
       "hasStickyTraps": false,
@@ -568,7 +568,7 @@ export const visited = {
       "THK": 0.02,
       "THN": null,
       "THNL": null,
-      "TRI": 0.36,
+      "TRI": 0.21,
       "WOD": 0,
       "XSP": null,
       "XSPH": null
