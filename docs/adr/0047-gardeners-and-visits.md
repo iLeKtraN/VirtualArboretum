@@ -28,7 +28,7 @@ A visitor must not see a first flower or a hidden trait before the owner does (Q
 
 With A, a page left open in the background doesn't count: the front end says when the garden is really on the screen. Nor does a notice on a phone count.
 
-A flower held back is drawn as a bud without its colour. A hidden trait or a mutated branch held back isn't sent at all, neither in the looks nor in the genes.
+A flower held back is drawn as a bud without its colour. A hidden trait or a mutated branch held back isn't sent at all, neither in the looks nor in the genes. What shows only in the dark, such as glowing leaves, counts as seen once the owner has had the garden on the screen in the dark. That is a second moment to keep, and without it a visitor at night (Y8) could be first.
 
 ## Decision 2: how a visitor finds a garden
 
@@ -101,7 +101,7 @@ With B:
 | Y5 | A wrong name and a wrong password get the same answer. Five tries a minute for each name and each address | As now, for more people |
 | Y6 | Changing a password signs that person out everywhere, and nobody else. So does ending access, at once | M21 |
 | Y7 | At most ten guests. An unused invitation counts | ADR 0045; the limits of the PC and of Open-Meteo (W18) |
-| Y8 | A visit shows the whole garden, outdoors and greenhouse, in plain daylight. No hour, weather or sky is sent, and a flower that opens only at night is shown as it looks by day | M16, Z4. A bare or sleeping plant still tells that it is winter there |
+| Y8 | A visit shows the whole garden, outdoors and greenhouse, **by the visitor's own time of day** (Colin, 2026-12-31): by day or night at the place the visitor chose, or by the one setting until they have chosen one, under a clear sky with their own sun and moon. So who comes after dark sees leaves glow, night scent and moon blooms. The owner's hour, weather and sky aren't sent | M16, Z4. Night changes only how a plant is drawn, not how it lives. A bare or sleeping plant still tells that it is winter there |
 | Y9 | Seeds lying on the ground, and how full a pod is, aren't shown. Pods are, as part of the plant | M16 |
 | Y10 | The notice: "Ada visited your garden", once a day for each visitor, by the owner's day. In the list; on a device only if the owner turns that on; or off, and then it isn't written at all | M18 |
 | Y11 | One's own garden can be looked at as a visitor sees it, before opening it | To decide with open eyes |
