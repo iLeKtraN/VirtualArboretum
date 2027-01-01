@@ -28,3 +28,9 @@ Everything is in `api.ts` and shown in `samples/wild.ts`.
 ## Answer
 
 Agreed by the front end, 2027-01-01. We will draw daylight plants by region code, weekStarted and plant number in parks and open country. We will show Monday renewal, finds remaining and taken plants without rarity hints. We will send the observed week, retry the same take safely and show conflicts before refreshing. The drawer will show place and date, explain the unknown offspring without a preview and support sowing by find. We will check found before shelf ancestry, keep hidden traits unknown and preserve guessing. No API change requested.
+
+## Changed after the answer
+
+Back end, 2026-12-31. Please review this; it comes with request 0019.
+
+A wild plant **with pods** now sends two of the genes that were `null` before: `FLN`, the share of shoots that end in a flower, and `FLZ`, the width of a flower. Without `FLN` the page can't tell where the pods sit, and draws those of a tree on long bare stalks. Colour, petals and the other flower genes stay `null`, and so does `FLN` on a plant in leaf. No field is new, and `samples/wild.ts` shows it. The sentence in point 5 above is changed to match.
