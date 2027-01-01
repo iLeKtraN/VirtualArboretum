@@ -1,6 +1,6 @@
 # Specification: Phase 3, A Garden
 
-Version 1.6.1 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
+Version 1.6.2 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
 
 F14 to F18 were changed on 2026-12-31 (ADR 0041). The program does it; the page follows when the front end lets a flower be tapped.
 
@@ -195,6 +195,7 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.6.2 | 2026-12-31 | Part 4, step 2 is built: F39, C5 with seedlings, C8 and C10 in Seattle's weather. Left: notices, journal and F40 |
 | 1.6.1 | 2026-12-31 | Part 4, step 1 is built: F36 to F38 and F42, with C5 tested for soil and shade. F39 to F41 and the aim wait for the seedlings |
 | 1.6 | 2026-12-31 | Part 4 decided (Colin; ADR 0044): F7, F36, F38, F39, F42, C8 and the aim. Not built yet |
 | 1.5 | 2026-12-31 | F30: the first tree is on the shelf, with a sapling in autumn (Colin; ADR 0043, 10A) |

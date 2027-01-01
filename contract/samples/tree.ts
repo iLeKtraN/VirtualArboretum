@@ -171,6 +171,7 @@ export const outgrowing = {
   "flowering": 1,
   "pods": [],
   "rejectsOwnPollen": false,
+  "isSelfSown": false,
   "diedAt": null,
   "causeOfDeath": null
 } satisfies Plant;
@@ -466,6 +467,7 @@ export const underTheCeiling = {
   "flowering": 1,
   "pods": [],
   "rejectsOwnPollen": false,
+  "isSelfSown": false,
   "diedAt": null,
   "causeOfDeath": null
 } satisfies Plant;

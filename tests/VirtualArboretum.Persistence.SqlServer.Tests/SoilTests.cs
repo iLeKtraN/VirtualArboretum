@@ -91,6 +91,9 @@ public class SoilTests(TestDatabase database)
             }
 
             plants.Add(await PlantAsync(gardener, "annual-04", Spot.Greenhouse));
+
+            // The same chances for both, or other seeds would come up.
+            await database.RowsAsync("UPDATE dbo.garden SET random_seed = @seed WHERE gardener_id = @id;", ("@seed", (long)number), ("@id", gardener));
             return (gardener, plants);
         }
     }

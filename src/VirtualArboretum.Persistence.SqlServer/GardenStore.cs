@@ -75,6 +75,11 @@ public sealed class GardenStore
             throw new InvalidOperationException("The database's plants have no columns for their growth. Has every migration been applied?");
         }
 
+        if ((await Work.ReadAsync(_connectionString, "SELECT OBJECT_ID('dbo.ground_seed');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database has no table for seeds on the ground. Has every migration been applied?");
+        }
+
         await CheckAsync("SELECT code FROM dbo.plant_start;", "ways to start", StartCodes.All);
         await CheckAsync("SELECT code FROM dbo.pollination_way;", "ways of pollination", Pods.Ways);
         await CheckAsync("SELECT code FROM dbo.flower_colour;", "colours of flowers", GuessStore.ColourCodes);
@@ -163,7 +168,7 @@ public sealed class GardenStore
             _connectionString,
             """
             SELECT e.occurred_at, e.kind, CAST(e.detail AS nvarchar(max))
-            FROM dbo.plant_event AS e JOIN dbo.plant AS p ON p.plant_id = e.plant_id
+            FROM dbo.plant_event AS e WITH (FORCESEEK) JOIN dbo.plant AS p ON p.plant_id = e.plant_id
             WHERE p.public_id = @public_id
             ORDER BY e.occurred_at, e.plant_event_id;
             """,
@@ -199,7 +204,7 @@ public sealed class GardenStore
                 var kind = Work.TextOrNull(reader, 2) == to ? HistoryEntry.PlaceChanged
                     : reader.GetInt32(3) == 1 ? HistoryEntry.PlantedIn
                     : HistoryEntry.Moved;
-                var start = kind == HistoryEntry.PlantedIn && plant.Start == PlantStart.Sapling ? ""","start":"sapling" """.TrimEnd() : "";
+                var start = kind != HistoryEntry.PlantedIn ? "" : plant.IsSelfSown ? ""","start":"self_sown" """.TrimEnd() : plant.Start == PlantStart.Sapling ? ""","start":"sapling" """.TrimEnd() : "";
                 return new HistoryEntry(at, new PlantEvent(at, kind, $$"""{"to":"{{to}}"{{start}}}"""), null);
             },
             cancellationToken,
@@ -353,15 +358,17 @@ public sealed class GardenStore
         cancellationToken,
         ("@public_id", publicId));
 
+    // FORCESEEK on plant_event here and in the other reads without a lock: a scan holds a page of it while it waits for a plant that is being saved,
+    // and that save waits for the page.
     private Task<List<PlantSummary>> ReadSummariesAsync(string where, CancellationToken cancellationToken, params (string Name, object Value)[] parameters) =>
         Work.ReadAsync(
             _connectionString,
             $"""
             SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause'), p.name,
-                   p.place_code, p.cleared_at, p.start_code, {PlantKind.ColumnsOf("p")}
+                   p.place_code, p.cleared_at, p.start_code, p.has_rotted, IIF(p.start_moisture IS NULL, 0, 1), {PlantKind.ColumnsOf("p")}
             FROM dbo.plant AS p
             {PlantKind.JoinsOf("p")}
-            LEFT JOIN dbo.plant_event AS died ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
+            LEFT JOIN dbo.plant_event AS died WITH (FORCESEEK) ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
             WHERE {where}
             ORDER BY ISNULL(died.occurred_at, p.cleared_at) DESC, p.plant_id DESC;
             """,
@@ -373,10 +380,12 @@ public sealed class GardenStore
                 reader.IsDBNull(4) ? null : reader.GetDateTimeOffset(4),
                 Work.TextOrNull(reader, 5),
                 Work.TextOrNull(reader, 6),
-                PlantKind.Read(reader, 10),
+                PlantKind.Read(reader, 12),
                 Work.TextOrNull(reader, 7) is { } place ? GardenPlace.FromCode(place) : null,
                 reader.IsDBNull(8) ? null : reader.GetDateTimeOffset(8),
-                StartCodes.FromCode(reader.GetString(9))),
+                StartCodes.FromCode(reader.GetString(9)),
+                reader.GetBoolean(10),
+                reader.GetInt32(11) == 1),
             cancellationToken,
             parameters);
 }
@@ -393,9 +402,11 @@ public sealed class GardenStore
 /// <param name="Place">Where it stands, or null once it was cleared.</param>
 /// <param name="ClearedAt">When it was, or null.</param>
 /// <param name="Start">Whether it was planted as a seed or a sapling.</param>
+/// <param name="HasRotted">Whether it was dead for so long that it went away by itself (ADR 0044).</param>
+/// <param name="IsSelfSown">Whether it came up by itself.</param>
 public sealed record PlantSummary(
     Guid PublicId, DateTimeOffset PlantedAt, LifeStage Stage, bool IsAlive, DateTimeOffset? DiedAt, string? CauseOfDeath, string? Name,
-    PlantKind Kind, GardenPlace? Place, DateTimeOffset? ClearedAt, PlantStart Start)
+    PlantKind Kind, GardenPlace? Place, DateTimeOffset? ClearedAt, PlantStart Start, bool HasRotted, bool IsSelfSown)
 {
     /// <summary>When it was taken out alive, or null.</summary>
     public DateTimeOffset? TakenOutAt => IsAlive ? ClearedAt : null;
@@ -433,7 +444,7 @@ public sealed record Origin(Guid Pod, PlantKind Kind, PlantLabel SeedParent, Pla
 /// <summary>One line of a plant's history: something that happened, or something the gardener did.</summary>
 public sealed record HistoryEntry(DateTimeOffset OccurredAt, PlantEvent? Event, CareAction? Care)
 {
-    /// <summary>The seed or sapling was planted in the spot in the detail. Not in the log of events, like those below.</summary>
+    /// <summary>The seed or sapling was planted in the spot in the detail, or came up there by itself. Not in the log of events, like those below.</summary>
     public const string PlantedIn = "planted_in";
 
     /// <summary>The gardener moved the plant; the detail says to which spot.</summary>

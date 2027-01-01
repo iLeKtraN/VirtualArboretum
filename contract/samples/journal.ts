@@ -17,7 +17,9 @@ export const journal = {
     "diedAt": null,
     "causeOfDeath": null,
     "takenOutAt": null,
-    "isInGarden": true
+    "isInGarden": true,
+    "isSelfSown": false,
+    "hasRotted": false
   },
   "origin": null,
   "history": [
@@ -295,7 +297,9 @@ export const journalOfDead = {
     "diedAt": "2027-03-26T08:00:00+00:00",
     "causeOfDeath": "neglect",
     "takenOutAt": null,
-    "isInGarden": true
+    "isInGarden": true,
+    "isSelfSown": false,
+    "hasRotted": false
   },
   "origin": null,
   "history": [
@@ -400,7 +404,9 @@ export const journalOfBred = {
     "diedAt": null,
     "causeOfDeath": null,
     "takenOutAt": null,
-    "isInGarden": true
+    "isInGarden": true,
+    "isSelfSown": false,
+    "hasRotted": false
   },
   "origin": {
     "pod": "00000000-0000-4000-8000-000000000006",
@@ -467,7 +473,9 @@ export const family = {
         "diedAt": null,
         "causeOfDeath": null,
         "takenOutAt": null,
-        "isInGarden": true
+        "isInGarden": true,
+        "isSelfSown": false,
+        "hasRotted": false
       },
       "parents": null,
       "looks": {
@@ -526,7 +534,9 @@ export const family = {
         "diedAt": null,
         "causeOfDeath": null,
         "takenOutAt": null,
-        "isInGarden": true
+        "isInGarden": true,
+        "isSelfSown": false,
+        "hasRotted": false
       },
       "parents": null,
       "looks": {
@@ -593,7 +603,9 @@ export const family = {
         "diedAt": null,
         "causeOfDeath": null,
         "takenOutAt": null,
-        "isInGarden": true
+        "isInGarden": true,
+        "isSelfSown": false,
+        "hasRotted": false
       },
       "parents": {
         "seed": {
@@ -635,7 +647,9 @@ export const herbarium = [
       "diedAt": null,
       "causeOfDeath": null,
       "takenOutAt": null,
-      "isInGarden": true
+      "isInGarden": true,
+      "isSelfSown": false,
+      "hasRotted": false
     },
     "looks": {
       "heightCm": 131.5,
@@ -697,7 +711,9 @@ export const herbarium = [
       "diedAt": "2027-03-26T08:00:00+00:00",
       "causeOfDeath": "neglect",
       "takenOutAt": null,
-      "isInGarden": true
+      "isInGarden": true,
+      "isSelfSown": false,
+      "hasRotted": false
     },
     "looks": {
       "heightCm": 4,
@@ -759,7 +775,9 @@ export const herbarium = [
       "diedAt": null,
       "causeOfDeath": null,
       "takenOutAt": null,
-      "isInGarden": true
+      "isInGarden": true,
+      "isSelfSown": false,
+      "hasRotted": false
     },
     "looks": {
       "heightCm": 35,
@@ -821,7 +839,9 @@ export const herbarium = [
       "diedAt": null,
       "causeOfDeath": null,
       "takenOutAt": null,
-      "isInGarden": true
+      "isInGarden": true,
+      "isSelfSown": false,
+      "hasRotted": false
     },
     "looks": {
       "heightCm": 6.5,
@@ -888,7 +908,9 @@ export const herbarium = [
       "diedAt": null,
       "causeOfDeath": null,
       "takenOutAt": null,
-      "isInGarden": true
+      "isInGarden": true,
+      "isSelfSown": false,
+      "hasRotted": false
     },
     "looks": {
       "heightCm": 131.5,
@@ -950,7 +972,9 @@ export const herbarium = [
       "diedAt": null,
       "causeOfDeath": null,
       "takenOutAt": null,
-      "isInGarden": true
+      "isInGarden": true,
+      "isSelfSown": false,
+      "hasRotted": false
     },
     "looks": {
       "heightCm": 35,
@@ -1012,7 +1036,9 @@ export const herbarium = [
       "diedAt": null,
       "causeOfDeath": null,
       "takenOutAt": null,
-      "isInGarden": true
+      "isInGarden": true,
+      "isSelfSown": false,
+      "hasRotted": false
     },
     "looks": {
       "heightCm": 67.5,
@@ -1097,7 +1123,9 @@ export const herbarium = [
       "diedAt": null,
       "causeOfDeath": null,
       "takenOutAt": null,
-      "isInGarden": true
+      "isInGarden": true,
+      "isSelfSown": false,
+      "hasRotted": false
     },
     "looks": {
       "heightCm": 131.5,
@@ -1159,7 +1187,9 @@ export const herbarium = [
       "diedAt": null,
       "causeOfDeath": null,
       "takenOutAt": null,
-      "isInGarden": true
+      "isInGarden": true,
+      "isSelfSown": false,
+      "hasRotted": false
     },
     "looks": {
       "heightCm": 131.5,
@@ -1221,7 +1251,9 @@ export const herbarium = [
       "diedAt": null,
       "causeOfDeath": null,
       "takenOutAt": null,
-      "isInGarden": true
+      "isInGarden": true,
+      "isSelfSown": false,
+      "hasRotted": false
     },
     "looks": {
       "heightCm": 67.5,

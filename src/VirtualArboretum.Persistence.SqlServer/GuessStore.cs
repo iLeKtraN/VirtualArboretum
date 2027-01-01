@@ -105,7 +105,7 @@ public sealed class GuessStore
 
             SELECT @plant = p.plant_id,
                    @is_open = IIF(p.is_alive = 1 AND p.place_code IS NOT NULL AND NOT EXISTS (
-                       SELECT 1 FROM dbo.plant_event AS e
+                       SELECT 1 FROM dbo.plant_event AS e WITH (FORCESEEK)
                        WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.Milestone}' AND JSON_VALUE(e.detail, '$.code') = 'buds_forming'), 1, 0)
             FROM dbo.plant AS p WITH (UPDLOCK)
             WHERE p.gardener_id = @gardener_id AND p.public_id = @plant_id;
@@ -161,9 +161,9 @@ public sealed class GuessStore
             SELECT TOP ({EarlierPlantsShown}) p.public_id, p.name, p.planted_at, died.occurred_at, flowered.occurred_at
             FROM dbo.plant AS p
             JOIN dbo.plant AS this ON this.gardener_id = p.gardener_id AND this.plant_id > p.plant_id
-            JOIN dbo.plant_event AS died ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
+            JOIN dbo.plant_event AS died WITH (FORCESEEK) ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
             OUTER APPLY (
-                SELECT MIN(e.occurred_at) AS occurred_at FROM dbo.plant_event AS e
+                SELECT MIN(e.occurred_at) AS occurred_at FROM dbo.plant_event AS e WITH (FORCESEEK)
                 WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.StageChanged}'
                   AND JSON_VALUE(e.detail, '$.to') = '{LifeStageCodes.ToCode(LifeStage.Flowering)}') AS flowered
             WHERE this.gardener_id = @gardener_id AND this.public_id = @plant_id

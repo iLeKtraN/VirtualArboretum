@@ -1,6 +1,6 @@
 # 0044. Soil, shade and self-sown seedlings
 
-Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31, all as recommended: 1B, 2B, 3B, 4A, 5D, 6A, 7B, 8B, 9B, 10B, 11A and E1 to E14. 2B asks for 60 days, not 80 (Colin, the same day, after "Checked again"). Step 1 is built, see the end
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31, all as recommended: 1B, 2B, 3B, 4A, 5D, 6A, 7B, 8B, 9B, 10B, 11A and E1 to E14. 2B asks for 60 days, not 80 (Colin, the same day, after "Checked again"). Steps 1 and 2 are built, see the end
 
 Phase 3, part 4 (`docs/spec/phase-3.md`, F36 to F43) asks for a first garden that looks after itself, outdoors only. Its numbers were to be found by simulating whole years before anything is built. This does that, and lists what has to be decided. It answers W17 (soil moisture for each place) and says what becomes of G21 (past lives when rules change).
 
@@ -216,3 +216,17 @@ Soil, leaves, shade, roots and shared water, with migration 0026. What the decis
 - **Two migrations, not one.** The table for seeds in the ground, the switch for each place and the moisture a seedling starts with come with step 2, so that nothing is in the database before something uses and tests it.
 - **Checked:** two gardens with the same care, moves, a changed place and a plant taken out come out the same to the last digit, whether someone looks several times a day or hardly ever. Every replay is exact. In Seattle's weather of 2016 to 2023 seven tended plants need about 55 waterings a year in place of 275.
 - **Left alone, a garden still dies**, only later: its plants live about eight times as many days. Winterwake doesn't get through a dry summer by itself either. In the trials it was the seedlings around it that shaded it. They come with step 2.
+
+## As built: step 2 (2026-12-31)
+
+Dead plants that rot, seeds on the ground and seedlings, with migration 0027. What the decisions left open:
+
+- **Once a day:** at the start of a day the garden first looks who has rotted and what comes up, and then settles the soil. A seedling belongs to the garden from its first hour.
+- **Insects come first.** A plant's pods are complete before its seeds fall, so the garden is saved and read again on a day when something changes.
+- **Only ripe pods drop seeds,** those of the last flowering that is over. What a shrub still bore from earlier years is lost when it goes, as Decision 9 limits it to 12.
+- **The greenhouse stays as it was.** Nothing rots or falls there, and the seeds left in the pods of a plant that is cleared are lost.
+- **Older seeds than the newest 24** lie there and can be picked up, and count again once newer ones are gone.
+- **A seed that rots** gives its food to all eight places alike.
+- **E8 is built already:** what came up by itself sends nothing to a device until the gardener names it or cares for it. Its notices are in the list. Otherwise this step would have called all summer.
+- **The aim is met.** With everything as built, winter leaves at three quarters included, 34 of 36 gardens in Seattle's weather of 2016 to 2023 had three living plants on 60 days or more of each of three years alone (94%; the trials said 97%). It is a test now. Oslo and Singapore reached it easily in the trials and weren't tried again.
+- **Speed:** a year away with about 50 seedlings is caught up in about 7 seconds. In daily use it is one day at a time.

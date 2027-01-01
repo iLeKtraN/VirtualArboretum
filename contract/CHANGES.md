@@ -4,6 +4,7 @@ Newest first. **Goes** means that a field is still sent, but will be removed onc
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | **New:** seeds on the ground and plants that come up by themselves (request 0015). `GET /api/garden/ground`, `POST /api/garden/ground/{pod}/seeds`, `PUT /api/garden/soil/{number}`, `seedsComeUp` in `soil`, `isSelfSown` on plants and past plants, `hasRotted` on past plants, and `start: "self_sown"` in a journal's `planted_in`. **New sample:** `ground.ts`. **Changed:** a dead plant outdoors goes away by itself after two weeks, and its address then answers 404 |
 | 2026-12-31 | **New:** `soil` in `GET /api/garden`, one entry for each of the eight places outdoors, empty or not: how moist it is, how much food it holds, how much fallen leaves cover, and how much slower it dries today. Empty list without a place on the map. Request 0014 says more. Plants outdoors now dry more slowly beside taller ones and get food from the soil, so they ask for care less often |
 | 2026-12-31 | **New file:** `scenery.json`, three healthy plants in leaf to draw the scenery around the garden from (request 0013). Nothing changes in the API |
 | 2026-12-31 | **Removed:** `heightCm` in `guess-help`, which the page no longer reads (request 0012). `growsToCm` tells it. `packet.looks.heightCm` stays for the picture |

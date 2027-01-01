@@ -5,8 +5,7 @@ using Climates = VirtualArboretum.Environment.World.Tests.Places;
 namespace VirtualArboretum.Persistence.SqlServer.Tests;
 
 /// <summary>
-/// Whole years of gardens in real weather (docs/spec/phase-3.md, C10; ADR 0044). Seedlings aren't built yet, so the aim for a garden left
-/// alone can't be tried here before they are.
+/// Whole years of gardens in real weather (docs/spec/phase-3.md, C10; ADR 0044).
 /// </summary>
 public class GardenYearsTests
 {
@@ -34,5 +33,18 @@ public class GardenYearsTests
             GardenTrial Live(int number, bool isTended) => new GardenTrial(Climates.Seattle.Outdoors(weather), new Random(number), rules)
                 .Live(new DateTimeOffset(2016 + (number % 7), 4, 15, 9, 0, 0, TimeSpan.Zero), 365, isTended);
         }
+    }
+
+    // The aim of Decision 2: three years alone, and on 60 days or more of each at least three living plants, in 9 of 10 gardens.
+    [Fact]
+    public void AGardenLeftAloneForThreeYearsSowsItself()
+    {
+        var weather = GardenTrial.ReadWeather("seattle");
+        var gardens = Enumerable.Range(0, 36).AsParallel().Select(number => new GardenTrial(Climates.Seattle.Outdoors(weather), new Random(number), TestDatabase.GardenRules.Soil)
+            .Live(new DateTimeOffset(2016 + (number % 5), 4, 15, 9, 0, 0, TimeSpan.Zero), 3 * 365, isTended: false).GoodDays).ToList();
+
+        Assert.All(gardens, garden => Assert.Equal(3, garden.Count));
+        var good = gardens.Count(garden => garden.All(days => days >= 60));
+        Assert.True(good >= 0.9 * gardens.Count, $"{good} of {gardens.Count} gardens: {string.Join(", ", gardens.Select(garden => string.Join("/", garden)))}");
     }
 }

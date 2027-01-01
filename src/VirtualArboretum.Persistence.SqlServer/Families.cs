@@ -290,7 +290,7 @@ public sealed class Families
             $"""
             SELECT p.plant_id, p.public_id, p.stage, p.is_alive, p.biological_age_s, p.state_as_of, p.state_format_version, CAST(p.state AS nvarchar(max)),
                    p.has_sport, p.rested_hours, g.sequence, g.catalogue_version,
-                   (SELECT MIN(e.occurred_at) FROM dbo.plant_event AS e
+                   (SELECT MIN(e.occurred_at) FROM dbo.plant_event AS e WITH (FORCESEEK)
                     WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.StageChanged}' AND JSON_VALUE(e.detail, '$.to') = 'flowering'),
                    ISNULL(own.code, o.kind_code), o.bred_cross_id, o.plant_id, o.pollen_plant_id,
                    IIF(o.branch_key IS NULL, 0, 1), IIF(o.pollen_branch_key IS NULL, 0, 1),

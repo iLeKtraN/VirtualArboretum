@@ -1287,6 +1287,71 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         }
     }
 
+    // Request 0015: seeds on the ground, a switch for each place, and a plant that came up by itself.
+    [Fact]
+    public async Task TheContractsSamplesShowSeedsOnTheGround()
+    {
+        await SignInAsync(_page, Password);
+        var (singapore, climate) = Places.Singapore;
+        await new PlaceStore(database.ConnectionString).AddClimateAsync(singapore, climate, Token);
+        (_weather.IsDown, _weather.Temperature, _weather.Rain) = (false, 26, 0.1);
+        Assert.Equal(HttpStatusCode.Conflict, (await SwitchAsync(1, true)).StatusCode); // no place on the map yet
+        await _page.PutAsJsonAsync("/api/place", new { hexagon = singapore.Code }, Token);
+        Assert.Empty((await GetAsync("/api/garden/ground")).AsArray());
+        var gardener = _program.Services.GetRequiredService<Gardener>().Id;
+        await database.RowsAsync("UPDATE dbo.garden SET random_seed = 5 WHERE gardener_id = @id;", ("@id", gardener)); // for the same chances every time
+        await PassADayAsync();
+        var id = (await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
+            gardener, "annual-01", 1, spot: Spot.Outdoors, number: 2, cancellationToken: Token)).PublicId!.Value;
+        while ((await GetAsync($"/api/garden/{id}"))["plant"]!["diedAt"] is null)
+        {
+            await PostAsync("/api/garden/care", new { action = "water", requestId = Guid.NewGuid() });
+            await PostAsync("/api/garden/care", new { action = "feed", requestId = Guid.NewGuid() });
+            await PassADayAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SwitchAsync(3, false)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SwitchAsync(9, false)).StatusCode);
+        var ground = await GetAsync("/api/garden/ground");
+        while (ground.AsArray().Count == 0)
+        {
+            await PassADayAsync();
+            ground = await GetAsync("/api/garden/ground");
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await _page.GetAsync(new Uri($"/api/garden/{id}", UriKind.Relative), Token)).StatusCode);
+        Assert.True((bool)(await GetAsync("/api/plants")).AsArray().Single()!["hasRotted"]!);
+        var pod = (string)ground[0]!["origin"]!["pod"]!;
+        var left = await PostAsync($"/api/garden/ground/{pod}/seeds", new { seeds = new[] { 2 } });
+        Assert.Equal([1, 3], left[0]!["seeds"]!.AsArray().Select(number => (int)number!));
+        Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync($"/api/garden/ground/{pod}/seeds", new { seeds = new[] { 4 } }, Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _page.PostAsJsonAsync($"/api/garden/ground/{Guid.NewGuid()}/seeds", new { seeds = new[] { 1 } }, Token)).StatusCode);
+
+        var garden = await GetAsync("/api/garden");
+        while (garden["plants"]!.AsArray().Count == 0)
+        {
+            await PassADayAsync();
+            garden = await GetAsync("/api/garden");
+        }
+
+        var seedling = garden["plants"]![0]!;
+        Assert.True((bool)seedling["isSelfSown"]!);
+        Assert.Equal([3], garden["soil"]!.AsArray().Where(place => !(bool)place!["seedsComeUp"]!).Select(place => (int)place!["number"]!));
+        ContractSamples.Check("ground",
+            ("ground", "FallenSeeds[]", "The seeds of a plant that rotted away, before one was picked up.", ground),
+            ("selfSown", "Garden", "A plant that came up by itself. Seeds may not come up in place 3.", garden),
+            ("journalOfSelfSown", "Journal", "Its journal.", await GetAsync($"/api/plants/{(string)seedling["id"]!}")),
+            ("past", "PastPlant[]", "The plant that rotted away.", await GetAsync("/api/plants")));
+
+        async Task PassADayAsync()
+        {
+            _clock.Now += TimeSpan.FromDays(1);
+            await _program.Services.GetRequiredService<WeatherWatch>().RefreshAsync(Token);
+        }
+
+        Task<HttpResponseMessage> SwitchAsync(int number, bool seedsComeUp) => _page.PutAsJsonAsync($"/api/garden/soil/{number}", new { seedsComeUp }, Token);
+    }
+
     // Request 0009: the front end checks its greenhouse against the first tree.
     [Fact]
     public async Task TheContractsSamplesShowTheTreeUnderGlass()

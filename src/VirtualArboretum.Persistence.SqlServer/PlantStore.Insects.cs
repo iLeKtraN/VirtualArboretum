@@ -66,6 +66,17 @@ public sealed partial class PlantStore
                 await SaveCheckpointAsync(work, stored, await LiveAsync(work, stored, now, cancellationToken), cancellationToken);
             }
 
+        }
+
+        await MakePodsAsync(work, gardenerId, insects, from, until, cancellationToken);
+    }
+
+    // Every plant outdoors has to have lived up to then.
+    private async Task MakePodsAsync(
+        Work work, long gardenerId, Insects insects, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken)
+    {
+        if (until > from)
+        {
             await LetInsectsFlyAsync(work, gardenerId, insects, from, until, cancellationToken);
             await using var update = work.Command("UPDATE dbo.garden SET insects_until = @until WHERE gardener_id = @gardener_id;");
             update.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;

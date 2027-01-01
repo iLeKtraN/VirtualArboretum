@@ -49,7 +49,10 @@ public sealed record PlantVisit(
     public bool IsAsleep => Seen is { IsAlive: true, State.Dormancy.Reason: DormancyReason.Winter };
 
     /// <summary>Whether the pods of one of its flowerings can be opened: once that is over. A dead plant's too, if it got that far (F20).</summary>
-    public bool HasRipePods(int flowering) => flowering < Flowering || Seen.Stage >= LifeStage.Seeding;
+    public bool HasRipePods(int flowering) => flowering <= LastRipeFlowering(Seen);
+
+    /// <summary>The last of a plant's flowerings that is over.</summary>
+    internal static int LastRipeFlowering(PlantCheckpoint plant) => plant.State.Development.Cycle - (plant.Stage >= LifeStage.Seeding ? 0 : 1);
 }
 
 /// <summary>On which flower a pod grows.</summary>

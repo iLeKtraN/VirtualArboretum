@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using VirtualArboretum.Environment.Fixed;
 using VirtualArboretum.Environment.World;
 using VirtualArboretum.Plant.Core.Life;
@@ -145,10 +146,20 @@ public class ShrubTests(TestDatabase database)
         }
 
         var visits = await database.RowsAsync("""
-            SELECT IIF(o.plant_id = o.pollen_plant_id, 1, 0), o.way_code FROM dbo.pollination AS o JOIN dbo.plant AS p ON p.plant_id = o.plant_id WHERE p.gardener_id = @id;
+            SELECT bearer.sequence, giver.sequence
+            FROM dbo.pollination AS o
+                JOIN dbo.plant AS p ON p.plant_id = o.plant_id
+                JOIN dbo.genome AS bearer ON bearer.genome_id = p.genome_id
+                JOIN dbo.plant AS q ON q.plant_id = o.pollen_plant_id
+                JOIN dbo.genome AS giver ON giver.genome_id = q.genome_id
+            WHERE p.gardener_id = @id;
             """, ("@id", gardener));
-        Assert.NotEmpty(visits);
-        Assert.All(visits, visit => Assert.Equal(1, visit[0]));
+
+        // The annual may have neighbours of its own genus by now, which came up by themselves.
+        // A genome from before the gene KIN is of the first genus.
+        static string Genus(object genome) => Regex.Match((string)genome, @"\bKIN=(\S+)") is { Success: true } gene ? gene.Groups[1].Value : "Ho";
+        Assert.Equal(2, visits.Select(visit => Genus(visit[0])).Distinct().Count());
+        Assert.All(visits, visit => Assert.Equal(Genus(visit[0]), Genus(visit[1])));
     }
 
     // S9: nobody guesses how many days a shrub lives.

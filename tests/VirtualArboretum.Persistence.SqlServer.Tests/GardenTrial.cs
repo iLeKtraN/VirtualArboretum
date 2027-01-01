@@ -12,7 +12,8 @@ namespace VirtualArboretum.Persistence.SqlServer.Tests;
 
 /// <summary>
 /// A garden outdoors with real weather, without a database: one Winterwake and six annuals, sown in spring (ADR 0044, "How it was tried"). It
-/// uses the same soil as the program. A gardener who is there waters and feeds what needs it, and sows a new annual where one has died.
+/// uses the same soil as the program, and the same rules for seedlings. Only the pods are made simpler: each plant leaves one to three, and two
+/// of five seeds are crosses. A gardener who is there waters and feeds what needs it, and sows a new annual where one has died.
 /// </summary>
 internal sealed class GardenTrial
 {
@@ -27,14 +28,18 @@ internal sealed class GardenTrial
     private readonly OutdoorEnvironment _outdoors;
     private readonly Random _random;
     private readonly Standing?[] _plants = new Standing?[SoilDays.Places];
+    private readonly Seedlings? _seedlings;
+    private readonly List<(Genome Genome, DateTimeOffset FellAt)> _ground = []; // the newest first
 
     /// <param name="outdoors">The weather.</param>
     /// <param name="random">Decides which annuals are sown and how they differ.</param>
     /// <param name="rules">The soil, or null for a garden whose places give each other nothing, as before ADR 0044.</param>
-    public GardenTrial(OutdoorEnvironment outdoors, Random random, SoilRules? rules)
+    /// <param name="sowsItself">Whether seeds fall and come up.</param>
+    public GardenTrial(OutdoorEnvironment outdoors, Random random, SoilRules? rules, bool sowsItself = true)
     {
         (_outdoors, _random, _rules) = (outdoors, random, rules);
         _soil = new SoilDays(rules ?? TestDatabase.GardenRules.Soil, TestDatabase.Rules.Needs);
+        _seedlings = rules is not null && sowsItself ? new Seedlings(random.NextInt64(), Rules) : null;
     }
 
     /// <summary>How often the gardener watered, and fed, once the garden could have been left alone.</summary>
@@ -42,6 +47,9 @@ internal sealed class GardenTrial
 
     /// <summary>The days that plants were alive in that time, added up.</summary>
     public int PlantDays { get; private set; }
+
+    /// <summary>On how many days of each year after that at least three plants were alive.</summary>
+    public List<int> GoodDays { get; } = [];
 
     /// <summary>Lives the first three months and then some more days.</summary>
     /// <param name="start">When the garden is sown.</param>
@@ -62,6 +70,7 @@ internal sealed class GardenTrial
             var today = start.AddDays(day);
             if (_rules is not null)
             {
+                soil = MakeRoom(soil, previous, today, isTended || day < TendedDays);
                 var (settled, given) = _soil.Turn(soil, [.. _plants.Select(plant => plant is null ? null : new SoilPlant(plant.Life, plant.Now, plant.World.LastDay))], previous, today, _outdoors);
                 (soil, previous) = (settled, today);
                 foreach (var (index, gift) in given.Index())
@@ -77,6 +86,12 @@ internal sealed class GardenTrial
             {
                 LiveDay(index, today, counts: day >= TendedDays, isTended: isTended || day < TendedDays);
                 PlantDays += day >= TendedDays && _plants[index]?.Now.IsAlive == true ? 1 : 0;
+            }
+
+            if (day >= TendedDays)
+            {
+                GoodDays.AddRange((day - TendedDays) % 365 == 0 ? [0] : []);
+                GoodDays[^1] += _plants.Count(plant => plant?.Now.IsAlive == true) >= 3 ? 1 : 0;
             }
         }
 
@@ -99,11 +114,63 @@ internal sealed class GardenTrial
         return weather;
     }
 
+    private static SeedlingRules Rules => TestDatabase.GardenRules.Seedlings;
+
+    // As the program does it at the start of a day.
+    private SoilPlace[] MakeRoom(SoilPlace[] soil, DateTimeOffset? previous, DateTimeOffset today, bool isTended)
+    {
+        if (_seedlings is null)
+        {
+            return soil; // then a dead plant stands until another is sown there
+        }
+
+        var rotted = _ground.RemoveAll(seed => _seedlings.HasSeedRotted(seed.FellAt, today));
+        var ground = _ground.ToList();
+        for (var index = 0; index < _plants.Length; index++)
+        {
+            if (_plants[index] is { } plant)
+            {
+                if (!plant.Now.IsAlive && (isTended || _seedlings.HasRotted(plant.Now, today)))
+                {
+                    soil = isTended ? _soil.Leave(soil, index, new SoilPlant(plant.Life, plant.Now, plant.World.LastDay), previous) : soil;
+                    LetFall(plant, today);
+                    _plants[index] = null;
+                }
+            }
+            else if (_outdoors.Sample(today).SeedsMaySprout
+                && _seedlings.ComesUp(index, today, ground.Count, () => _soil.DryOut(soil[index], today, _outdoors).Moisture) is { } which)
+            {
+                var seed = ground[which];
+                ground.RemoveAt(which);
+                _ground.Remove(seed);
+                Sow(index, seed.Genome, today, PlantState.Round(_soil.DryOut(soil[index], today, _outdoors).Moisture));
+            }
+        }
+
+        return SoilDays.RotSeeds(soil, rotted * Rules.FoodOfSeed);
+    }
+
+    private void LetFall(Standing plant, DateTimeOffset today)
+    {
+        if (plant.Now.Stage < LifeStage.Seeding && plant.Now.State.Development.Cycle == 1)
+        {
+            return;
+        }
+
+        var others = _plants.OfType<Standing>()
+            .Where(other => other != plant && other.Now.Stage >= LifeStage.Flowering && Phenotype.Express(other.Genome).CanCrossWith(Phenotype.Express(plant.Genome))).ToList();
+        for (var seed = 0; seed < Math.Min(Rules.MostFromOnePlant, 3 * _random.Next(1, 4)); seed++)
+        {
+            var pollen = others.Count > 0 && _random.NextDouble() < 0.4 ? others[_random.Next(others.Count)] : plant;
+            _ground.Insert(0, (Inheritance.Cross(plant.Genome, pollen.Genome, TestDatabase.World.NewestCatalogue, _random.NextInt64()), today));
+        }
+    }
+
     private void LiveDay(int index, DateTimeOffset today, bool counts, bool isTended)
     {
         if (_plants[index] is not { Now.IsAlive: true } plant)
         {
-            if (isTended && _plants[index] is not null)
+            if (isTended && _plants.Count(standing => standing is { IsWoody: false, Now.IsAlive: true }) < 6)
             {
                 Sow(index, Annuals[_random.Next(Annuals.Length)], today.AddDays(1));
             }
@@ -123,15 +190,19 @@ internal sealed class GardenTrial
         plant.Now = today < plant.Now.AsOf ? plant.Now : plant.Life.Advance(plant.Now, today.AddDays(1), care, plant.World).Checkpoint;
     }
 
-    private void Sow(int index, Genome genome, DateTimeOffset at)
+    private void Sow(int index, Genome genome, DateTimeOffset at, double? water = null)
     {
-        var life = new PlantLife(genome, _random.NextInt64(), at, TestDatabase.Rules, TestDatabase.Rules, compressionFactor: 9);
-        _plants[index] = new Standing(life, new SoilEnvironment(_outdoors, _ => true, [], null), life.Start());
+        var life = new PlantLife(genome, _random.NextInt64(), at, TestDatabase.Rules, TestDatabase.Rules, compressionFactor: 9, startWater: water);
+        _plants[index] = new Standing(genome, life, new SoilEnvironment(_outdoors, _ => true, [], null), life.Start());
     }
 
-    private sealed class Standing(PlantLife life, SoilEnvironment world, PlantCheckpoint start)
+    private sealed class Standing(Genome genome, PlantLife life, SoilEnvironment world, PlantCheckpoint start)
     {
+        public Genome Genome => genome;
+
         public PlantLife Life => life;
+
+        public bool IsWoody => life.Woodiness > 0.5;
 
         public SoilEnvironment World => world;
 

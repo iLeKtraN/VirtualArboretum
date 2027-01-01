@@ -42,5 +42,14 @@
       "half_life_days": 42
     },
     "empty_place_drying": 0.5
+  },
+  "seedlings": {
+    "dead_plant_stays_days": 14,
+    "most_from_one_plant": 12,
+    "seed_lasts_days": 730,
+    "food_of_seed": 0.02,
+    "newest_that_come_up": 24,
+    "chance_per_day": 0.1,
+    "moist_from": 0.6
   }
 }
