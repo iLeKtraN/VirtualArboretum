@@ -1,4 +1,4 @@
-# Front-end state during FE.5
+# Front-end state during FE.5a
 
 Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING-ON-THE-PAGE.md)
 
@@ -50,7 +50,7 @@ Three Edge 159 runs pooled per [review procedure](WORKING-ON-THE-PAGE.md#goldenb
 - [0007](../../contract/requests/0007-draw-the-sky.md) agreed in #76. First pass below.
 - [0012](../../contract/requests/0012-a-range-of-heights.md) uses one formatter for the shelf, planting forms, packet image labels and Journal hints. Only the illustration uses the packet’s first-flower height. Live and past plants retain measured heights. All 348 tests, TypeScript and production build passed. Edge accessibility snapshots matched visible ranges on all nine shelf and nine planting packets.
 
-## FE.5 first pass for review
+## FE.5 accepted
 
 Based on main at `d6c7e8e`. PR #81 retired the exact guess-help height. [0013](../../contract/requests/0013-representative-plant-templates.md) delivered revision 1 in #82. All three `views.inLeaf` draw with stable local variation in tests. Use state height and stem count plus WOD for placement. Vary only local ID, size and rotation. Scenery stays out of the live bundle.
 
@@ -58,7 +58,13 @@ Based on main at `d6c7e8e`. PR #81 retired the exact guess-help height. [0013](.
 
 361 tests including the 22 generation examples, both typechecks and the production build passed. Edge checked ten scenarios at 360 and 1366 px, including sky-only refresh with focus and SVG retention. The sample's Phoenix zone differs from its Seattle-area H3 centre. Preserve both values as supplied.
 
-FE.5a should refine the compact panorama against j3e, especially cloud depth, dawn colour and light on plants. FE.5b should add sustained wind, foliage response and precipitation motion. Currently wind offsets clouds with a gust on the low layer, snow is visible in the sky with frost in the bed, and existing rain continues over the grid. FE.5c needs performance comparisons and physical phone testing. No live service test yet.
+## FE.5a ready for review
+
+Based on FE.5 at `b47d18c`. The compact sky draws on j3e's cloud washes, lit edges and atmospheric perspective. Three seeded masks and three ridge outlines are cached. High cloud transmits more direct light than a low bank. The source follows the brighter visible body. The outdoor bed receives a wash and each illustrated plant gets a directional tint. Keep the filter off soil, labels and greenhouse plants.
+
+364 tests, both TypeScript checks and the production build passed. Edge checked 15 sample scenes at 360 and 1366 px, with reduced motion at 360. Three paired runs compared warmed GardenSky construction plus first show (60 repetitions) and show on an existing instance (10 refreshes per repetition). Median of the run medians went from 2.5 to 1.3 ms for construction and from 0.20 to 0.07 ms per refresh. These are detached DOM timings, excluding cold mask generation, layout and paint. Compressed JS and CSS grew by about 1.1 kB combined.
+
+FE.5b should add sustained wind, foliage response and precipitation motion. Currently wind offsets clouds with a gust on the low layer, snow is visible in the sky with frost in the bed, and existing rain continues over the grid. FE.5c needs performance comparisons and physical phone testing. No live service test yet.
 
 ## Greenhouse clearance proposal
 

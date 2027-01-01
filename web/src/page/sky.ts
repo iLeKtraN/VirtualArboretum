@@ -10,21 +10,27 @@ const height = 112;
 
 // Paint each strip once. Stretch the upper clouds into fine streaks.
 // Coarser washes underneath give the low clouds their weight.
-const strips = new Map<string, ImageData>();
+const strips = new Map<string, HTMLDivElement>();
 
 function clouds(layer: string, stretch: number) {
-  const canvas = make('canvas', { width, height, class: 'vapour ' + layer });
-  const context = canvas.getContext('2d');
-  if (!context) return canvas;
   const cached = strips.get(layer);
-  if (cached) {
-    context.putImageData(cached, 0, 0);
-    return canvas;
-  }
+  if (cached) return cached.cloneNode() as HTMLDivElement;
+  const strip = make('div', { class: 'vapour ' + layer });
+  const mask = paintMask(layer, stretch);
+  if (mask) strip.style.maskImage = mask;
+  else strip.hidden = true;
+  strips.set(layer, strip);
+  return strip.cloneNode() as HTMLDivElement;
+}
+
+function paintMask(layer: string, stretch: number) {
+  const canvas = make('canvas', { width, height });
+  const context = canvas.getContext('2d');
+  if (!context) return null;
   const pixels = context.createImageData(width, height);
   const field = new Float32Array(width * height);
   for (let scale = 64; scale >= 2; scale /= 2) {
-    const rows = Math.ceil(height * stretch / scale) + 1;
+    const rows = Math.ceil((height * stretch + 10) / scale) + 1;
     const columns = width / scale + 1;
     // Seed a short numerical sequence for this octave, avoiding a string hash per pixel.
     let seed = Math.floor(vary(layer + scale) * 0x7fffffff);
@@ -33,11 +39,14 @@ function clouds(layer: string, stretch: number) {
       return seed / 0x80000000 - 1;
     });
     for (let y = 0; y < height; y++) {
-      const v = y * stretch / scale;
-      const f = v % 1;
+      // Compress the washes toward the horizon and soften the lattice edges.
+      const depth = y / height;
+      const row = y * stretch * (0.58 + 0.42 * depth);
       for (let x = 0; x < width; x++) {
+        const v = (row + 5 + 5 * Math.sin(x / 52 + depth * 4)) / scale;
         const u = x / scale;
-        const g = u % 1;
+        const f = (v % 1) ** 2 * (3 - 2 * (v % 1));
+        const g = (u % 1) ** 2 * (3 - 2 * (u % 1));
         const i = Math.floor(v) * columns + Math.floor(u);
         const a = noise[i]! * (1 - g) + noise[i + 1]! * g;
         const b = noise[i + columns]! * (1 - g) + noise[i + columns + 1]! * g;
@@ -47,24 +56,31 @@ function clouds(layer: string, stretch: number) {
     }
   }
   for (let i = 0; i < field.length; i++) {
-    const shade = layer === 'low' ? 104 : 255;
-    pixels.data.fill(shade, i * 4, i * 4 + 3);
-    pixels.data[i * 4 + 3] = 255 * (0.35 + field[i]!);
+    const depth = i / field.length;
+    const wash = field[i]! + (layer === 'low' ? depth - 0.65 : -0.04 - depth * 0.58);
+    pixels.data[i * 4 + 3] = 255 * (0.28 + wash * (layer === 'high' ? 0.65 : 1.32));
   }
   context.putImageData(pixels, 0, 0);
-  strips.set(layer, pixels);
-  return canvas;
+  return 'url(' + canvas.toDataURL() + ')';
 }
+
+const silhouettes: string[] = [];
 
 function hills(depth: number) {
   const ridge = make('div', { class: 'ridge' });
+  ridge.style.clipPath = silhouettes[depth] ??= silhouette(depth);
+  return ridge;
+}
+
+function silhouette(depth: number) {
   const points = Array.from({ length: 401 }, (_, i) => {
-    const y = 83 + 7 * depth + 5 * Math.sin(i / 21 + depth) + 4 * Math.cos(i / 13 + depth * 4)
-      + 2 * Math.sin(i / 4) + 2 * vary('rock' + depth + '/' + i);
+    const peak = Math.abs(Math.sin(i / (38 + depth * 9) + depth * 2));
+    const y = 91 + depth * 4 - (18 - depth * 3) * peak
+      + 5 * Math.sin(i / 49 + depth) + 3 * Math.cos(i / 11 + depth * 3)
+      + 1.7 * Math.sin(i / 3) + (1 + depth) * vary('rock' + depth + '/' + i);
     return i / 4 + '% ' + y.toFixed(1) + '%';
   });
-  ridge.style.clipPath = 'polygon(0 100%, ' + points.join(',') + ', 100% 100%)';
-  return ridge;
+  return 'polygon(0 100%, ' + points.join(',') + ', 100% 100%)';
 }
 
 function precipitation(snow: boolean) {
@@ -117,14 +133,14 @@ export class GardenSky {
   private readonly stars = stars();
   private readonly sun = make('div', { class: 'sun' });
   private readonly moon = make('div', { class: 'moon' });
-  private readonly high = clouds('high', 6);
-  private readonly middle = clouds('middle', 3);
-  private readonly low = clouds('low', 2);
+  private readonly high = clouds('high', 8);
+  private readonly middle = clouds('middle', 4);
+  private readonly low = clouds('low', 2.9);
   private readonly mist = make('div', { class: 'mist' });
   private readonly rain = precipitation(false);
   private readonly snow = precipitation(true);
   readonly element = make('div', { class: 'sky', 'aria-hidden': true, hidden: true },
-    this.stars, this.sun, this.moon, this.high, this.middle, this.low, hills(0), hills(1), this.mist, this.rain, this.snow);
+    this.stars, make('div', { class: 'aureole' }), this.sun, this.moon, this.high, this.middle, this.low, hills(0), hills(1), hills(2), this.mist, this.rain, this.snow);
   private previous?: Environment;
   private bearing = 0;
 
@@ -135,6 +151,11 @@ export class GardenSky {
     this.clock.hidden = this.element.hidden = !state;
     if (!state || !env.outdoors) {
       bed.style.removeProperty('--light');
+      bed.style.removeProperty('--beam');
+      bed.style.removeProperty('--bed-source');
+      bed.style.removeProperty('--direction');
+      bed.style.removeProperty('--warmth');
+      bed.style.removeProperty('--moonlight');
       return;
     }
     const gap = previous ? Date.parse(env.worldTime) - Date.parse(previous.worldTime) : Infinity;
@@ -145,7 +166,19 @@ export class GardenSky {
     const style = this.element.style;
     style.backgroundColor = state.top;
     style.color = state.horizon;
+    style.setProperty('--cloud-light', state.cloudLight);
+    style.setProperty('--cloud-shade', state.cloudShade);
+    style.setProperty('--glow', state.glow);
+    style.setProperty('--source', state.source + '%');
+    style.setProperty('--elevation', state.elevation + '%');
+    style.setProperty('--power', String(state.power));
+    this.mist.style.color = state.mist;
     bed.style.setProperty('--light', state.horizon);
+    bed.style.setProperty('--bed-source', state.source + '%');
+    bed.style.setProperty('--direction', String((state.source - 50) / 50 * state.power));
+    bed.style.setProperty('--beam', state.glow + Math.round(state.power * 108).toString(16).padStart(2, '0'));
+    bed.style.setProperty('--warmth', String(state.warmth));
+    bed.style.setProperty('--moonlight', String(state.moonlight));
     for (const ridge of this.element.querySelectorAll<HTMLElement>('.ridge')) ridge.style.backgroundColor = state.ridge;
     this.mist.style.opacity = String(state.haze);
     this.stars.style.opacity = String(state.stars);
@@ -163,7 +196,7 @@ export class GardenSky {
     this.rain.style.opacity = String(state.precipitation === 'rain' ? state.density : 0);
     this.snow.style.opacity = String(state.precipitation === 'snow' ? state.density : 0);
     for (const key of ['low', 'middle', 'high'] as const) {
-      this[key].style.opacity = String(state[key] * (key === 'low' ? 0.55 : state.vapourLight));
+      this[key].style.opacity = String(state[key] ** 0.73 * (key === 'high' ? 0.5 : 0.96));
     }
     const wind = state.wind;
     if (wind) this.bearing = nearestBearing(this.bearing, wind.towards);

@@ -10,12 +10,29 @@
   margin-bottom: -0.5rem;
   border: 1.5px solid var(--ink);
   border-bottom: none;
-  background-image: linear-gradient(transparent, currentColor);
+  background-image: linear-gradient(transparent, currentColor 94%);
   pointer-events: none;
 }
 
 .outdoors .bed {
-  background-image: linear-gradient(color-mix(in srgb, var(--light) 23%, transparent), transparent 67%);
+  background-image:
+    radial-gradient(ellipse 60% 65% at var(--bed-source) 0%, var(--beam), transparent),
+    linear-gradient(color-mix(in srgb, var(--light) 32%, transparent), transparent 78%);
+}
+
+/* Light the illustration only. Leave text, focus rings and weather overlays alone. */
+.outdoors .bed .place .sunlit {
+  filter: sepia(calc(0.25 * var(--warmth))) brightness(calc(1 + 0.09 * var(--warmth) + 0.18 * var(--moonlight) + var(--side, 0) * var(--direction, 0)));
+}
+
+.outdoors .place:nth-child(4n+1) { --side: -0.09; }
+.outdoors .place:nth-child(4n+2) { --side: -0.03; }
+.outdoors .place:nth-child(4n+3) { --side: 0.03; }
+.outdoors .place:nth-child(4n+4) { --side: 0.09; }
+
+.sky .aureole {
+  background: radial-gradient(ellipse 41% 82% at var(--source) var(--elevation), var(--glow), transparent);
+  opacity: var(--power);
 }
 
 .sky > * {
@@ -37,23 +54,54 @@
   box-shadow: 0 0 12px 5px #fff8bfad, 0 0 42px 20px #ffdb9aab;
 }
 
+.sky .moon {
+  background: radial-gradient(circle at 32% 36%, #fff, #deeaff 72%);
+}
+
 .sky .ridge {
-  opacity: 0.43;
+  background-image: radial-gradient(ellipse 45% 80% at var(--source) 70%,
+    color-mix(in srgb, var(--glow) calc(64% * var(--power)), transparent), transparent);
+  opacity: 0.26;
 }
 
 .sky .ridge + .ridge {
-  opacity: 0.77;
+  opacity: 0.46;
+}
+
+.sky .ridge + .ridge + .ridge {
+  opacity: 0.7;
 }
 
 .sky .mist {
-  background: linear-gradient(transparent, #d2dbddbe 83%);
+  background: linear-gradient(transparent, currentColor 82%);
 }
 
 .sky .vapour {
   inset: -12%;
   width: 124%;
   height: 124%;
-  filter: blur(0.6px);
+  mask-size: 100% 100%;
+  background: radial-gradient(ellipse 40% 80% at var(--source) 58%, var(--glow), var(--cloud-light));
+}
+
+/* Offset the shaded interior to leave a broken, illuminated upper edge. */
+.sky .vapour:not(.high)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  mask-image: inherit;
+  mask-size: inherit;
+  transform: translate(calc((50% - var(--source)) * 0.08), 6%);
+  background: linear-gradient(transparent, var(--cloud-shade) 68%);
+  opacity: 0.75;
+}
+
+.sky .vapour.low::before {
+  opacity: 1;
+}
+
+.sky .low {
+  background: linear-gradient(var(--cloud-light), var(--cloud-shade));
 }
 
 @keyframes sky-gust {
@@ -71,7 +119,16 @@
   }
 
   .sky.ease + .bed {
-    transition: --light 35s;
+    transition: --light 35s, --beam 35s, --bed-source 55s linear;
+  }
+
+  .sky.ease {
+    transition: --source 55s linear, --elevation 55s linear, --power 35s,
+      --cloud-light 35s, --cloud-shade 35s, --glow 35s, color 35s, background-color 35s;
+  }
+
+  .sky.ease + .bed .place .sunlit {
+    transition: filter 35s;
   }
 
   .sky .vapour {
@@ -103,4 +160,61 @@
   syntax: "<color>";
   initial-value: transparent;
   inherits: false;
+}
+@property --source {
+  syntax: "<percentage>";
+  initial-value: 50%;
+  inherits: true;
+}
+
+@property --power {
+  syntax: "<number>";
+  initial-value: 0;
+  inherits: true;
+}
+
+@property --glow {
+  syntax: "<color>";
+  initial-value: transparent;
+  inherits: true;
+}
+
+@property --cloud-light {
+  syntax: "<color>";
+  initial-value: transparent;
+  inherits: true;
+}
+
+@property --cloud-shade {
+  syntax: "<color>";
+  initial-value: transparent;
+  inherits: true;
+}
+
+@property --beam {
+  syntax: "<color>";
+  initial-value: transparent;
+  inherits: false;
+}
+
+@property --warmth {
+  syntax: "<number>";
+  initial-value: 0;
+  inherits: true;
+}
+
+@property --moonlight {
+  syntax: "<number>";
+  initial-value: 0;
+  inherits: true;
+}
+@property --bed-source {
+  syntax: "<percentage>";
+  initial-value: 50%;
+  inherits: false;
+}
+@property --elevation {
+  syntax: "<percentage>";
+  initial-value: 50%;
+  inherits: true;
 }

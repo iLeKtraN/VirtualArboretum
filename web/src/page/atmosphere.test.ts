@@ -70,3 +70,35 @@ test.each([[-1, 1, 'snow'], [0, 1, 'rain'], [10, 0, null]] as const)('water wins
   const sky = { ...outdoor.sky!, cloudCover: 0, cloudCoverLow: 0 };
   expect(atmosphere({ ...env, outdoors: { ...outdoor, weather, sky } }, centre)?.precipitation).toBe(expected);
 });
+
+function light(worldTime: string, high: number, low: number, moonPhase = 0) {
+  const weather = { ...outdoor.weather, rainMillimetres: 0 };
+  const sky = { ...outdoor.sky!, cloudCover: Math.max(high, low), cloudCoverLow: low,
+    cloudCoverMiddle: 0, cloudCoverHigh: high, visibilityMetres: 20000 };
+  return atmosphere({ ...env, worldTime, moonPhase, outdoors: { ...outdoor, weather, sky } }, centre)!;
+}
+
+test('a high veil admits more light than the same amount of low cloud', () => {
+  const thin = light(at, 0.92, 0);
+  const thick = light(at, 0, 0.92);
+  expect(thin.power).toBeGreaterThan(thick.power);
+  expect(thin.top).not.toBe(thick.top);
+  expect(light(at, 1, 1).power).toBe(0);
+});
+
+test('golden light moves from east to west and softens by noon', () => {
+  const morning = light('2027-04-06T14:30Z', 0, 0);
+  const evening = light('2027-04-07T02:20Z', 0, 0);
+  expect(morning.source).toBeLessThan(50);
+  expect(evening.source).toBeGreaterThan(50);
+  expect(morning.warmth).toBeGreaterThan(light(at, 0, 0).warmth);
+});
+
+test('a visible moon lights the garden according to the supplied phase and cloud', () => {
+  const night = '2027-04-21T06:30Z';
+  const full = light(night, 0, 0, 0.5);
+  expect(full.moonlight).toBeGreaterThan(0);
+  expect(full.source).toBe(full.moon?.x);
+  expect(light(night, 0, 0).power).toBe(0);
+  expect(light(night, 0, 1, 0.5).power).toBe(0);
+});
