@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- Phase 4 spec v1.1: what a cared-for living park gives its region (Colin's choice). Documents only.
 - Proposed ADR `docs/adr/0046-the-wild.md`: how the region's map, parks, wild plants, finds and sightings work (Phase 4, part 1), with a count of the parks in Wikidata. Closes W8. Documents only.
 - Approved Phase 4 spec, `docs/spec/phase-4.md` (v1.0): rules for the wild, gardeners and visits, giving seeds, pollen from outside, and a living park, with how each is proved. Documents only.
 - Accepted ADR `docs/adr/0045-where-gardeners-meet.md`: the first choices for Phase 4, on who can join, regions, wild flora, pollen from outside, gifts, names and the order of five parts. Closes W1, W3 and W6. Documents only. Architecture v0.46.

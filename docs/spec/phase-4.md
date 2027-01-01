@@ -1,6 +1,6 @@
 # Specification: Phase 4, Where Gardeners Meet
 
-Version 1.0 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
+Version 1.1 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
 
 Choices behind it: `../adr/0045-where-gardeners-meet.md` and `../adr/0018-seed-seasons-and-wild-hotspots.md`. It adds to the approved specs of Phases 1 to 3 and keeps the principles in `engagement.md`. For people Colin invites, perhaps up to ten.
 
@@ -114,9 +114,9 @@ Can be left out if it no longer appeals. Its design starts with simulated years,
 | M42 | A name that won is final. Polls are told in the list of notices, several in one. Colin can take an unsuitable name off at any time; the made-up name then stands in |
 | M43 | Names in a gardener's own garden are only theirs to give, as now |
 
-### Open: what a cared-for park gives back
+### What a cared-for park gives back
 
-Colin, 2026-12-31: consider how a living park may benefit its region, so that people are drawn to visit and care for it. Not decided; the rules above hold until it is. What limits the answer: no speed-ups and no rewards for opening the page (`engagement.md`), the same number of finds in every region, and mutations as rare as anywhere (ADR 0018).
+Colin, 2026-12-31: consider how a living park may benefit its region, so that people are drawn to visit and care for it. **Colin chose A to D together, the same day.** Part 5's design works out the numbers. What limited the answer: no speed-ups and no rewards for opening the page (`engagement.md`), the same number of finds in every region, and mutations as rare as anywhere (ADR 0018).
 
 | Option | For | Against |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ Colin, 2026-12-31: consider how a living park may benefit its region, so that pe
 | E. Seed from the park on top of the three finds | The strongest pull | Regions with a good park and few people get more than others, against ADR 0018 |
 | F. Gardens of the region grow or flower better | Felt by everybody | A speed-up, which was left out on purpose. Regions without a park would be worse off |
 
-With A to D, two rules would come with them. A park that nobody visits keeps going more plainly and never fails, so nobody is to blame and nobody has to come. And in a dry spell the region can get one notice, in the list only, that the park could use water. The simulation of part 5 has to show that care makes a difference that can be seen, and that a park without it lives on.
+Two rules come with them. A park that nobody visits keeps going more plainly and never fails, so nobody is to blame and nobody has to come. And in a dry spell the region gets one notice, in the list only, that the park could use water. The simulation of part 5 has to show that care makes a difference that can be seen, and that a park without it lives on.
 
 ## 6. What doesn't change
 
@@ -171,5 +171,6 @@ Each migration needs Colin's go-ahead for the real database. The front end gets 
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.1 | 2026-12-31 | Section 5: a cared-for park flowers more, spreads into the region's wild plants, feeds the insects and has a journal (Colin: A to D) |
 | 1.0 | 2026-12-31 | Approved by Colin with Q1 C, Q2 B and Q3 B. Open for part 5: what a cared-for park gives back (Colin's question) |
 | 0.1 | 2026-12-31 | First draft |
