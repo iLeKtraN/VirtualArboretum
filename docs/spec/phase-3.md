@@ -155,7 +155,7 @@ Outdoors only. The numbers are found by simulating whole years, and written in a
 | F42 | The plants outdoors are worked out together, day by day: at the start of a day the garden settles what each place gets, and each plant then lives that day hour by hour. What a plant got is kept with it, so its replay stays exact, and its life before the first such day stays as it was. G21 stays open only for changes to the plants' own rules |
 | F43 | What a garden remembers has a version number, and each influence between plants is a rule of its own, so that roles, pests and helpers can be added later (ADR 0034) |
 
-**The aim for the numbers:** a garden with a shrub and six annuals, sown in spring, tended for three months and then left alone for three years, has at least three living plants on 60 days or more of each year, in 9 of 10 trials in Seattle, Oslo and Singapore. In Phoenix it needs its gardener. (Colin accepted 80 days; a larger trial then showed that Seattle misses that, so 60 is proposed and waits for Colin. ADR 0044, "Checked again".)
+**The aim for the numbers:** a garden with a shrub and six annuals, sown in spring, tended for three months and then left alone for three years, has at least three living plants on 60 days or more of each year, in 9 of 10 trials in Seattle, Oslo and Singapore. In Phoenix it needs its gardener. (Colin, 2026-12-31; ADR 0044.)
 
 ## 5. What doesn't change
 

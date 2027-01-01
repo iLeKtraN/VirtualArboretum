@@ -1,6 +1,6 @@
 # 0044. Soil, shade and self-sown seedlings
 
-Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31, all as recommended: 1B, 2B, 3B, 4A, 5D, 6A, 7B, 8B, 9B, 10B, 11A and E1 to E14. One number in 2B is open again, see "Checked again". Nothing is built yet
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31, all as recommended: 1B, 2B, 3B, 4A, 5D, 6A, 7B, 8B, 9B, 10B, 11A and E1 to E14. 2B asks for 60 days, not 80 (Colin, the same day, after "Checked again"). Nothing is built yet
 
 Phase 3, part 4 (`docs/spec/phase-3.md`, F36 to F43) asks for a first garden that looks after itself, outdoors only. Its numbers were to be found by simulating whole years before anything is built. This does that, and lists what has to be decided. It answers W17 (soil moisture for each place) and says what becomes of G21 (past lives when rules change).
 
@@ -193,7 +193,7 @@ The trials above changed one thing at a time, before water was shared and seeds 
 | **A. Ask for 60 days instead of 80, and keep 50% shade and cover (recommended)** | 97% | 67 | Care keeps the worth that 1B gives it | A lower aim |
 | B. Keep 80 days, with 60% shade and cover | 100% | 37 | A livelier garden when left alone | Nearly half the watering goes |
 
-Oslo and Singapore reach both. The picture at the top shows the 18 gardens of the first trials.
+**Colin chose A** (2026-12-31). Oslo and Singapore reach both. The picture at the top shows the 18 gardens of the first trials.
 
 ## Recommendation
 
