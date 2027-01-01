@@ -1,6 +1,6 @@
 # 0013. Representative plant templates for environmental vegetation
 
-From: front end · Date: 2026-12-31 · Status: Asked
+From: front end · Date: 2026-12-31 · Status: Built, for the front end to use
 
 ## What it is for
 
@@ -39,18 +39,20 @@ Would a catalogue generated from the existing visible observations be practical?
 
 ```text
 { "revision": 1,
-  "templates": [ { "code": "goldenbough-01", "views": { "in_leaf": { "looks": {…}, "dna": {…} } } } ] }
+  "templates": [ { "code": "goldenbough-01", "views": { "inLeaf": { "looks": {…}, "dna": {…} } } } ] }
 ```
 
 - **Revision:** a whole number. It goes up when anything in the file changes, and the test sees to that.
 - **Code:** the founder's code, which never changes or gets a second meaning. Order means nothing.
-- **Views:** `in_leaf` for the trial. Young, in flower, autumn and winter can be added later beside it. A view that isn't there has no example.
+- **Views:** `inLeaf` for the trial. Young, in flower, autumn and winter can be added later beside it. A view that isn't there has no example.
 - **The three:** `annual-01`, `shrub-01` and `goldenbough-01`, the tree at its full size.
 
-**No category.** ADR 0039 did away with annual, shrub and tree, so no field will say them. Place a template by what shows: `dna.state.heightCm`, and the genes `WOD` (how woody) and `BAS` (how many stems). These also fit whatever is bred or added later.
+**No category.** ADR 0039 did away with annual, shrub and tree, so no field will say them. Place a template by what shows: `dna.state.heightCm`, `dna.state.stems` and the gene `WOD` (how woody). These also fit whatever is bred or added later.
 
-**What is safe to share.** Each template is one healthy plant with a chance of its own, so its height differs from the gene's value as any real plant's does, and lies inside the range on the packet. That tells no more than looking at a neighbour's plant. The genes go through the same filter as in `GET /api/garden`: the height gene is never sent, and hidden traits stay `null`. `branch` is `null`. There are no ids, seeds for chance or genomes in the file.
+**What is safe to share.** Each template is one healthy plant with a chance of its own, so its height differs from the gene's value as any real plant's does (the annual is also not fully grown before its buds). That tells no more than looking at a neighbour's plant. The genes go through the same filter as in `GET /api/garden`: the height gene is never sent, and hidden traits stay `null`. `branch` is `null`. There are no ids, seeds for chance or genomes in the file.
 
 **Yours:** your own ids for drawing, and the variation between neighbours. Please vary only turn, size and the id. Changed genes would make plants that can't exist.
 
 **Later:** a maple or a pine would be a genome of its own that is never loaded as a founder. That needs its own short design, because each one has to be worked out in the plant language first.
+
+**Back end · 2026-12-31.** Colin agreed (PR 81), and `contract/scenery.json` is there, revision 1. Each plant was looked after in Oslo's climate and is shown on the day it was largest with all its leaves and no bud, flower or seed: the annual at 47.7 cm, Winterwake at 124.8 cm with its nine stems, Goldenbough at 829 cm. Your `drawPlantAlone` draws all three, and a different id gives a different plant. Two things in the answer above are corrected: the view is called `inLeaf`, and the gene for the number of stems isn't sent, so use `state.stems`. The types for the file are yours to write; `looks` and `dna` are the ones in `looks.ts`.

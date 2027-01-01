@@ -4,6 +4,7 @@ Newest first. **Goes** means that a field is still sent, but will be removed onc
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | **New file:** `scenery.json`, three healthy plants in leaf to draw the scenery around the garden from (request 0013). Nothing changes in the API |
 | 2026-12-31 | **Removed:** `heightCm` in `guess-help`, which the page no longer reads (request 0012). `growsToCm` tells it. `packet.looks.heightCm` stays for the picture |
 | 2026-12-31 | **New:** `packet.growsToCm` (`from`, `to`), how tall such plants can get in rounded steps, and `packet.growsOnAfterFlowering`, on the seed shelf. `growsToCm` is in `guess-help` too, `null` for a bred seed. Request 0012 asks you to tell it in place of one exact height |
 | 2026-12-31 | **New on the shelf:** the first tree, `goldenbough-01`, in `samples/seeds.ts` and now with its Latin name in `samples/tree.ts`. Its sapling comes in autumn, so `sapling.comesOn` isn't always in spring any more. No field changes. Request 0011 asks for new words |

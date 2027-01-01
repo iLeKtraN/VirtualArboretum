@@ -15,6 +15,7 @@ What the back end promises and the page can count on (ADR 0038). `main` holds th
 | `README.md` | What holds for every answer, and how to ask for a change |
 | `CHANGES.md` | Every change to what the API sends, newest first |
 | `samples/` | Real answers of the API, as TypeScript |
+| `scenery.json` | Example plants for the scenery around the garden (request 0013). Its `revision` goes up when a plant in it changes |
 | `plant-language.md` | What a plant's genes mean and how it is built from them, version 1. `plant-language-examples.json` has what both teams' tests must reproduce. The API sends it as `dna` |
 | `requests/` | What one team asks of the other |
 | `drafts/` | Proposals that aren't agreed yet. Build nothing on them |
@@ -43,6 +44,12 @@ They aren't edited by hand. The back end writes them anew after an intended chan
 
 ```
 VIRTUALARBORETUM_WRITE_SAMPLES=1 dotnet test --project tests/VirtualArboretum.Api.Tests -- --filter-method "*TheContractsSamples*"
+```
+
+`scenery.json` is written and checked in the same way, without a database:
+
+```
+VIRTUALARBORETUM_WRITE_SAMPLES=1 dotnet test --project tests/VirtualArboretum.Environment.World.Tests -- --filter-method "*SceneryTests*"
 ```
 
 Numbers in the samples also change when a plant's rules do. That needs no work on the page.

@@ -5,13 +5,18 @@ using VirtualArboretum.Plant.Core.State;
 
 namespace VirtualArboretum.Environment.World.Tests;
 
-/// <summary>One plant, looked at once a day, without the small differences between plants, so that days can be named.</summary>
-internal sealed class TendedPlant(IEnvironment environment, PlantStart start = PlantStart.Seed, string founder = "shrub-01")
+/// <summary>
+/// One plant, looked at once a day. Without a seed of its own it lacks the small differences between plants, so that days can be named.
+/// </summary>
+internal sealed class TendedPlant(IEnvironment environment, PlantStart start = PlantStart.Seed, string founder = "shrub-01", long? seed = null)
 {
     private static readonly DateTimeOffset April = new(2027, 4, 15, 9, 0, 0, TimeSpan.Zero);
-    private static readonly CoreRules Rules = ReviewedFiles.ReadRules(4) with { Individuality = new IndividualityRules(Spread: 0) };
+    private static readonly CoreRules Current = ReviewedFiles.ReadRules(4);
+    private static readonly CoreRules Typical = Current with { Individuality = new IndividualityRules(Spread: 0) };
 
-    private readonly PlantLife _life = new(ReviewedFiles.Founder(founder), randomSeed: 0, April, Rules, Rules, compressionFactor: 9, start);
+    private readonly PlantLife _life = seed is { } own
+        ? new(ReviewedFiles.Founder(founder), own, April, Current, Current, compressionFactor: 9, start)
+        : new(ReviewedFiles.Founder(founder), randomSeed: 0, April, Typical, Typical, compressionFactor: 9, start);
     private readonly List<CareEvent> _care = [];
 
     public PlantCheckpoint Now { get => field ?? _life.Start(); private set; }
@@ -35,6 +40,8 @@ internal sealed class TendedPlant(IEnvironment environment, PlantStart start = P
     public TendedPlant Care(params CareAction[] actions) => Live(1, _ => actions);
 
     public PlantLooks Look() => _life.Look(Now, Now.AsOf, environment);
+
+    public PlantDna ReadDna() => _life.ReadDna(Now, Look(), environment);
 
     public PlantReplay Replay() => _life.Replay(Now.AsOf, _care, environment);
 
