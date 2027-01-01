@@ -7,13 +7,14 @@ namespace VirtualArboretum.Persistence.SqlServer;
 internal sealed class Work : IAsyncDisposable
 {
     private readonly SqlConnection _connection;
+    private readonly string _connectionString;
     private SqlTransaction? _transaction;
 
-    private Work(SqlConnection connection) => _connection = connection;
+    private Work(string connectionString) => (_connectionString, _connection) = (connectionString, new SqlConnection(connectionString));
 
     public static async Task<Work> StartAsync(string connectionString, CancellationToken cancellationToken)
     {
-        var work = new Work(new SqlConnection(connectionString));
+        var work = new Work(connectionString);
         try
         {
             await work._connection.OpenAsync(cancellationToken);
@@ -26,6 +27,11 @@ internal sealed class Work : IAsyncDisposable
             throw;
         }
     }
+
+    /// <summary>
+    /// Another transaction beside this one, for what holds even if this one is undone. Nothing that this one has changed may be touched in it.
+    /// </summary>
+    public Task<Work> StartAnotherAsync(CancellationToken cancellationToken) => StartAsync(_connectionString, cancellationToken);
 
     /// <summary>Notices to send once this is committed.</summary>
     public List<long> Deliveries { get; } = [];

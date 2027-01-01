@@ -1279,6 +1279,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         async Task PassADayAsync()
         {
             _clock.Now += TimeSpan.FromDays(1);
+            await _program.Services.GetRequiredService<WeatherWatch>().RefreshAsync(Token); // as it does every minute
             foreach (var plant in cared)
             {
                 await PostAsync($"/api/garden/{plant}/care", new { action = _clock.Now.Day % 7 == 0 ? "feed" : "water", requestId = Guid.NewGuid() });

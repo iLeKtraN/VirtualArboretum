@@ -84,6 +84,12 @@ public sealed class PlantLife
     /// <summary>When it rests in the cold, for which the weather of the ten days before counts, or null if it never does (ADR 0037).</summary>
     public RestRules? Rest => Pattern.Rest;
 
+    /// <summary>How woody it is, from 0 for a green plant to 1. The soil goes by it (ADR 0044).</summary>
+    public double Woodiness => Genes.Woodiness;
+
+    /// <summary>How much food it takes while it grows older by some biological seconds, in full meters.</summary>
+    public double FoodTakenIn(long biologicalSeconds) => Pattern.NutrientsPerBiologicalDay * biologicalSeconds / 86400;
+
     /// <summary>The plant at the moment its life starts. A sapling has its time as a seedling behind it.</summary>
     public PlantCheckpoint Start() => new()
     {

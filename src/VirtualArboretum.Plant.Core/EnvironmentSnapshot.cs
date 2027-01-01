@@ -57,6 +57,22 @@ public sealed record EnvironmentSnapshot
             : throw new ArgumentOutOfRangeException(nameof(HeadroomCentimetres), value, "Must be more than 0.");
     }
 
+    /// <summary>
+    /// Food that the soil gives in the hour that starts now, 0 to 1 of a full meter. It never fills the meter above full (ADR 0044).
+    /// </summary>
+    public double FoodFromSoil { get; init => field = RequireUpTo(value, 1); }
+
+    /// <summary>
+    /// Water that comes from the soil around in the hour that starts now, or below 0 goes there, -1 to 1 of a full meter (ADR 0044).
+    /// </summary>
+    public double WaterFromNeighbours
+    {
+        get;
+        init => field = value is >= -1 and <= 1
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(WaterFromNeighbours), value, "Must be from -1 to 1.");
+    }
+
     /// <summary>Whether a planted seed may start its life, or rests until its season comes.</summary>
     public bool SeedsMaySprout { get; init; } = true;
 

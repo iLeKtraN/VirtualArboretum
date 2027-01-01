@@ -12,6 +12,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- For the garden simulation, which needs no database. -->
+    <Compile Include="../VirtualArboretum.Environment.World.Tests/ReviewedFiles.cs" LinkBase="Shared" />
+    <None Include="Weather/*.gz" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 

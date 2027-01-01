@@ -9,7 +9,7 @@ Each phase is finished and usable on its own before the next begins. Phase 1 is 
 | 1 | One plant | Full life cycle from a genome, gardener care, fixed test environment behind the port | **In build** (spec approved) |
 | 1b | Looking back | Growth replay, field journal and guesses for one plant (`spec/engagement.md`) | **Built** (`spec/phase-1b.md`); B4 to B6 wait for the first real plant, a restore and a phone |
 | 2 | Real time and place | World clock: seasons and day/night from location, gating the biological clock | **Built** (`spec/phase-2.md`); D4, D6 and D7 wait for the containers, a week of rain and a phone |
-| 3 | A garden | Several plants per gardener, pollination and hybrids in one garden | `spec/phase-3.md` approved; parts 1 to 3 of 4 built: the garden (ADR 0035), pollen, seeds and families (ADR 0036), a shrub (ADR 0037). Part 4 (soil, shade, self-sown seedlings): designed (ADR 0044), not built |
+| 3 | A garden | Several plants per gardener, pollination and hybrids in one garden | `spec/phase-3.md` approved; parts 1 to 3 of 4 built: the garden (ADR 0035), pollen, seeds and families (ADR 0036), a shrub (ADR 0037). Part 4 (soil, shade, self-sown seedlings): designed (ADR 0044); step 1 of 3 built: soil, leaves, shade, roots and shared water (migration 0026) |
 | 4 | A regional arboretum | One H3 region as a shard, shared viewing, in-region pollinators | Not started, re-scope first |
 | 5 | The connected world | Portals, weather and wind carrying pollen, travellers carrying seed | Not started, re-scope first |
 

@@ -44,13 +44,14 @@ public sealed partial class PlantStore
     private async Task SettleGardenAsync(
         Work work, long gardenerId, Dictionary<GardenPlace, Guid> garden, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var (seed, from) = await EnsureGardenAsync(work, gardenerId, now, cancellationToken);
+        await TurnDaysAsync(work, gardenerId, garden, now, cancellationToken);
+        var (seed, from, _, _) = await EnsureGardenAsync(work, gardenerId, now, cancellationToken);
         var insects = new Insects(seed, _world.GardenRules.Insects);
         var until = StepGrid.AtOrBefore(now);
         if (until > from)
         {
             // Every plant that may have been in flower has to be known for all of these hours. One that was moved or cleared since was
-            // caught up then. All are locked before the first one lives, because living locks the weather that others may wait for.
+            // caught up then.
             var outdoors = new List<StoredPlant>();
             foreach (var (_, plant) in garden.Where(entry => entry.Key.Spot == Spot.Outdoors).OrderBy(entry => entry.Key.Number))
             {
@@ -313,21 +314,23 @@ public sealed partial class PlantStore
     }
 
     // Insects come from the hour on in which a garden is first worked out. Never sooner, because pods can't appear in the past.
-    private static async Task<(long Seed, DateTimeOffset InsectsUntil)> EnsureGardenAsync(
+    private static async Task<(long Seed, DateTimeOffset InsectsUntil, DateTimeOffset? DayStartedAt, DateTimeOffset? NextDayAt)> EnsureGardenAsync(
         Work work, long gardenerId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await using var ensure = work.Command("""
             INSERT dbo.garden (gardener_id, random_seed, insects_until)
             SELECT @gardener_id, @random_seed, @now WHERE NOT EXISTS (SELECT 1 FROM dbo.garden WHERE gardener_id = @gardener_id);
 
-            SELECT random_seed, insects_until FROM dbo.garden WHERE gardener_id = @gardener_id;
+            SELECT random_seed, insects_until, day_started_at, next_day_at FROM dbo.garden WHERE gardener_id = @gardener_id;
             """);
         ensure.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
         ensure.Parameters.Add("@random_seed", SqlDbType.BigInt).Value = BitConverter.ToInt64(RandomNumberGenerator.GetBytes(sizeof(long)));
         Work.AddTime(ensure, "@now", StepGrid.AtOrBefore(now));
         await using var reader = await ensure.ExecuteReaderAsync(cancellationToken);
         await reader.ReadAsync(cancellationToken);
-        return (reader.GetInt64(0), reader.GetDateTimeOffset(1));
+        return (reader.GetInt64(0), reader.GetDateTimeOffset(1), TimeOrNull(2), TimeOrNull(3));
+
+        DateTimeOffset? TimeOrNull(int column) => reader.IsDBNull(column) ? null : reader.GetDateTimeOffset(column);
     }
 
     // A garden's plants, those that are gone included, by the order they were planted in.
