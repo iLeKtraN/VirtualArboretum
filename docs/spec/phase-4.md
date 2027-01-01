@@ -51,7 +51,7 @@ The first idea was something rare, such as an unusual bloom. Showing a hidden tr
 | M5 | They grow everywhere, up to twice as densely in parks. How many people live in a region never matters |
 | M6 | A wild plant shows how it looks and which kind it is. Nothing tells what it hides. It can't be tended |
 | M7 | A gardener can take a **find** home: one seed of a wild plant, each plant once, three a week. Finds not taken don't add up. Taking one takes nothing from others. It goes into the drawer, never spoils, and remembers the region, park and date |
-| M8 | One find in 10 is uncommon, and in parks 15 in 100. Each park has a plant that is more common there, which also grows elsewhere in the region. Mutations are as rare as anywhere. Each region has its own shares of colours, forms and heights, within limits (Colin; ADR 0046, 4C) |
+| M8 | One find in 10 is uncommon, and in parks 15 in 100. Each park has a plant that is more common there, which also grows elsewhere in the region. Mutations are as rare as anywhere. Each region has its own shares of colours, forms and heights, within limits (Colin; ADR 0046, 4C). Seven regions, one in the middle and six around it, are a **zone**. Each zone is home to four of the seven annuals, and the others are rare guests there (Colin; ADR 0050, 11B) |
 | M9 | **Sightings:** as Q3. Each lasts about two weeks and returns every year. It can be looked at and noted in the journal, not taken. It stands in the list of notices, and never goes to a device |
 | M10 | A change of place counts at once for the region. Finds already taken that week still count |
 | M11 | **Gathered in person:** if the gardener allows it, the device compares its position with the park and sends only that it is there. The find then has a small mark that only its gardener sees, and nothing else. Built last, and can be left out |
@@ -173,7 +173,7 @@ Each migration needs Colin's go-ahead for the real database. The front end gets 
 
 | Version | Date | Change |
 | --- | --- | --- |
-| 1.6 | 2027-01-01 | ADR 0050 accepted: M31 (the park's pollen), M37 to M41 (the park's size, watering and seed, and polls within the region that end by themselves) |
+| 1.6 | 2027-01-01 | ADR 0050 accepted: M31 (the park's pollen), M37 to M41 (the park's size, watering and seed, and polls within the region that end by themselves) and M8 (zones) |
 | 1.5 | 2027-01-01 | ADR 0049 accepted: M30 (shares in proportion), M31 (when gardens are joined), M32 (a switch for it) and M34 (the other gardener is told) |
 | 1.4 | 2027-01-01 | ADR 0048 accepted: M23 (a switch for taking gifts), M29a (showing a first flower to the giver) and M29b (letting a seed go) |
 | 1.3 | 2027-01-01 | M24: wild finds and seasonal seeds can be given in any region too (Colin; ADR 0048, 5D) |

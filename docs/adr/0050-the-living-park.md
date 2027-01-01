@@ -1,6 +1,6 @@
 # 0050. The living park (Phase 4, part 5)
 
-Date: 2027-01-01 · Status: **Accepted** by Colin 2027-01-01: 1C, 2C, 3B, 4B, 5A, 6C, 7B, 8A, 9A, 10B, R1, R2 and R4 to R13. R3 has become Decision 11, which is **proposed**
+Date: 2027-01-01 · Status: **Accepted** by Colin 2027-01-01: 1C, 2C, 3B, 4B, 5A, 6C, 7B, 8A, 9A, 10B, 11B, R1 to R13
 
 A garden in each region that nobody owns, tended by everybody, and names by poll. The rules are M37 to M43 of `docs/spec/phase-4.md`, and what a cared-for park gives back (A to D, chosen by Colin 2026-12-31). This asks what they leave open. It is the last part of Phase 4.
 
@@ -215,7 +215,7 @@ Tests: a park comes out the same in whichever order people look at it and water,
 
 ## Decision
 
-**Accepted by Colin, 2027-01-01: 1C, 2C, 3B, 4B, 5A, 6C, 7B, 8A, 9A, 10B.** Colin's own: 6C, 8A with a poll that ends by itself, 9A, and the idea of zones.
+**Accepted by Colin, 2027-01-01: 1C, 2C, 3B, 4B, 5A, 6C, 7B, 8A, 9A, 10B, 11B.** Colin's own: 6C, 8A with a poll that ends by itself, 9A, and the idea of zones.
 
 ## What was recommended
 
