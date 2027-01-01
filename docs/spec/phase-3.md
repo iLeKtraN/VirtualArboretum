@@ -1,6 +1,6 @@
 # Specification: Phase 3, A Garden
 
-Version 1.5 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
+Version 1.6 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
 
 F14 to F18 were changed on 2026-12-31 (ADR 0041). The program does it; the page follows when the front end lets a flower be tapped.
 
@@ -72,7 +72,7 @@ The rules below follow the recommended options.
 | F5 | **Water all** waters every plant that has room for it, not only the thirsty ones: each that is at three quarters or less, the line below which water never overflows (SPEC §4.2). **Feed all** feeds every plant that can take a full feed without having too much. Both say how many plants got some, and stand in each plant's journal |
 | F6 | A plant can be moved to any free place, or change places with another. Between outdoors and the greenhouse that counts as a move (Phase 2, R5) |
 | F6a | **The greenhouse has a ceiling** (Colin; ADR 0043, 8D), for every plant by its height at that moment. At five sixths of it the gardener gets a notice. At the ceiling the plant gets no taller, nor any new branches after its first flowering; all else goes on and nothing harms it; outdoors it grows on. A plant above it can't be moved in, nor change places with one inside. It is 180 cm high, as the front end measured it (request 0009), so the notice comes at 150 |
-| F7 | A dead plant stays in its place, with its cause of death, until the gardener clears it. It is then among the past plants |
+| F7 | A dead plant stays in its place, with its cause of death, until the gardener clears it. It is then among the past plants. From part 4 on, one outdoors rots away by itself after two weeks (F39) |
 | F8 | Taking out a living plant: as Q3 |
 | F9 | Several plants with the same news make one message on a device, such as "3 plants need water". The list of notices names each plant |
 | F10 | Seasonal seeds in the drawer can be planted whenever there is a free place |
@@ -146,16 +146,16 @@ Outdoors only. The numbers are found by simulating whole years, and written in a
 
 | # | Rule |
 | --- | --- |
-| F36 | **Soil.** Each place outdoors has its own, and it remembers how much food it holds. Plants feed from it first. Feeding by the gardener works as before |
+| F36 | **Soil.** Each place outdoors has its own, and it remembers how much food and water it holds. Each day it tops up the food of the plant on it, never above full. Feeding by the gardener works as before. The plant's water meter is the moisture of its place, which goes on with the weather when the place is empty. Water moves between neighbouring places until they are equally moist, but only what a place holds above half (ADR 0044) |
 | F37 | **Leaves and dead plants** left in place turn into food for that place and its neighbours over some weeks, and cover the ground meanwhile |
-| F38 | **Shade and cover** slow drying. The shrub shades the places beside it. Shade never slows growth, because the world only opens and shuts the gate |
-| F39 | **Self-sown seedlings.** Seeds the gardener doesn't pick fall when their plant is cleared or has rotted. In the growing season they can come up in a free place outdoors, or in one whose dead plant has rotted away, but never on their own in the greenhouse. The gardener can turn this off |
+| F38 | **Shade and cover** slow drying, by up to half each. A plant in leaf shades the places next to it where something shorter stands, or nothing. Tall woody plants have deep roots, and their own place dries up to 70% slower. Shade never slows growth, because the world only opens and shuts the gate |
+| F39 | **Self-sown seedlings.** A dead plant outdoors rots away after two weeks and frees its place, if it isn't cleared before. Seeds the gardener doesn't pick fall when their plant is cleared or has rotted, at most 12 from one plant. They can be picked up from the ground until they come up, and rot after two years. In the growing season the newest 24 can come up in a free place outdoors with moist soil, but never on their own in the greenhouse. The gardener can turn this off for each place |
 | F40 | A trait that warns its neighbours can be found from now on |
 | F41 | The gardener stays welcome but not needed. A tended garden flowers more and holds rarer lines. An untended one keeps going where the climate allows |
-| F42 | The plants outdoors are worked out together, hour by hour. The new rules count for a plant from a recorded hour, and its life and replay before it stay as they were. This closes G21 |
+| F42 | The plants outdoors are worked out together, day by day: at the start of a day the garden settles what each place gets, and each plant then lives that day hour by hour. What a plant got is kept with it, so its replay stays exact, and its life before the first such day stays as it was. G21 stays open only for changes to the plants' own rules |
 | F43 | What a garden remembers has a version number, and each influence between plants is a rule of its own, so that roles, pests and helpers can be added later (ADR 0034) |
 
-**The aim for the numbers:** a garden with a shrub and six annuals, tended for three months and then left alone for a year, still has at least three living plants in 9 of 10 trials in Seattle and in Singapore. In Phoenix it needs its gardener. If the trials show that this can't be reached without making care pointless, the ADR says so and offers options.
+**The aim for the numbers:** a garden with a shrub and six annuals, sown in spring, tended for three months and then left alone for three years, has at least three living plants on 60 days or more of each year, in 9 of 10 trials in Seattle, Oslo and Singapore. In Phoenix it needs its gardener. (Colin, 2026-12-31; ADR 0044.)
 
 ## 5. What doesn't change
 
@@ -177,7 +177,7 @@ Outdoors only. The numbers are found by simulating whole years, and written in a
 | C5 | A garden comes out the same whether it is looked at every hour or once a month, with insects, and later with soil and shade | Random-schedule test |
 | C6 | Seeds follow the rules of inheritance: the shares of 20,000 seedlings match the expected ones, and hidden traits stay within the rates of Q1 and Q2 | Test |
 | C7 | Nothing the page receives gives away a hidden gene, in seeds, families, herbarium or varieties | Test |
-| C8 | Seeds in ripe pods aren't lost when the gardener is away | Test |
+| C8 | Seeds in ripe pods aren't lost when the gardener is away. From part 4 on, those of a plant that rotted away can be picked up for two years, unless they have come up | Test |
 | C9 | The shrub lives through a winter without care, and two years of it are worked out in under a second | Test |
 | C10 | The aim for an untended garden is met in simulated years | Simulation, kept in the repository |
 | C11 | Every part works by keyboard, at phone size and with a screen reader's rules | As in Phase 1 |
@@ -195,6 +195,7 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.6 | 2026-12-31 | Part 4 decided (Colin; ADR 0044): F7, F36, F38, F39, F42, C8 and the aim. Not built yet |
 | 1.5 | 2026-12-31 | F30: the first tree is on the shelf, with a sapling in autumn (Colin; ADR 0043, 10A) |
 | 1.4 | 2026-12-31 | F6a, F35a and F35b: the greenhouse's ceiling, growth after the first flower, blossom in spring (Colin; ADR 0043) |
 | 1.3.2 | 2026-12-31 | F14 to F18 built as written (ADR 0041); no rule changed. Small rules T7 to T9 there |

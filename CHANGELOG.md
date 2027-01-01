@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- Accepted ADR `docs/adr/0044-soil-shade-and-seedlings.md`: how a garden outdoors can look after itself (Phase 3, part 4), with simulated years in four cities. Documents only. Phase 3 spec v1.6, architecture v0.42.
 - `contract/scenery.json`: three plants in leaf from which the page can draw the scenery around the garden, written and checked by a test (request 0013). They are not in the database and nobody tends them.
 - The seed packet tells a range of heights (`growsToCm`) and whether the plant grows on after its first flower, and so does the help for guesses. The page shows it in place of one exact number (request 0012), and the exact one is gone from the help for guesses. Spec v1.1.16.
 - The first tree, Goldenbough, on the seed shelf (ADR 0043; asked for in request 0010): `founders/goldenbough-01.json`, a sapling in autumn, tests of its life in the greenhouse, Seattle and Oslo, and samples in `contract/samples/`. Loaded into the real database on 2026-12-31. Phase 3 spec v1.5.
