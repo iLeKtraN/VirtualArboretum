@@ -40,6 +40,8 @@ TBD once the solution exists. Expected shape:
 #   (the runner calls dbo.load_gene_catalogue, so it also needs EXECUTE ON SCHEMA::dbo; granted as sa
 #    2026-12-10 before 0005. On a rebuilt server, before the first run:
 #    GRANT EXECUTE ON SCHEMA::dbo TO [Claude.ai]; ADR 0013 Decision 3)
+#   (0032 also needs ALTER on the database, for snapshot isolation. On 2027-01-01 it was granted as sa for that run and revoked:
+#    GRANT ALTER ON DATABASE::VirtualArboretum TO [Claude.ai]; later REVOKE ... FROM)
 #   (after the scripts the runner loads catalogue/gene-catalogue.vNNNN.json in order; a loaded
 #    version file is never edited: copy it to the next version number instead)
 #   (--database is required and must match the connection string's database; the runner prints the
@@ -52,7 +54,7 @@ dotnet run --project src/VirtualArboretum.Migrations -- --database VirtualArbore
 #   dotnet run --project src/VirtualArboretum.Api -- hash-password      (asks for a password, prints the hash to store)
 #   dotnet user-secrets set Gardener:PasswordHash "<the hash>" --project src/VirtualArboretum.Api
 #   dotnet user-secrets set ConnectionStrings:VirtualArboretum "<connection string>" --project src/VirtualArboretum.Api
-#   (it needs db_datareader and db_datawriter only; it stops at start-up if a migration is missing)
+#   (it needs db_datareader, db_datawriter and EXECUTE ON dbo.remove_gardener only; it stops at start-up if a migration is missing)
 #   for notices on a phone, three more. Without them everything else works:
 #   dotnet run --project src/VirtualArboretum.Api -- push-keys          (prints a pair of keys; make them once)
 #   dotnet user-secrets set Push:PublicKey "<public key>" --project src/VirtualArboretum.Api
@@ -100,7 +102,7 @@ Tailscale has to be on to open the page, but not to get notices. `tailscale serv
 - On the host the API needs `ConnectionStrings__VirtualArboretum` and `Gardener__PasswordHash`, and for web push `Push__PublicKey`, `Push__PrivateKey` and `Push__Contact`, outgoing HTTPS to the push services, and a page served over HTTPS. Outside development its sign-in cookie is sent over HTTPS only.
 - To set a gardener's place the API asks `power.larc.nasa.gov` over HTTPS, once for each new hexagon. No key is needed. If that is blocked or down, setting a new place fails with a message and everything else works.
 - With a plant outdoors it also asks `api.open-meteo.com` over HTTPS, about 4 times a day and at start. It asks once more for the time zone of each new place. No key is needed. If that is blocked or down, weather is made up, and the log says "No new weather". A start can then take up to a minute.
-- Only on the host: `Host__KeysFolder` keeps the keys that protect the sign-in cookie, so that an update doesn't sign every device out. `Host__LogsFolder` writes log files. `Host__BackupsFolder` is where to look for the last good backup; the API's user has to be able to read it. `Host__IsBehindProxy` takes the visitor's address from the program in front, so that visitors don't share one limit on password tries; only use it where nothing else can reach the API.
+- Only on the host: `Host__KeysFolder` keeps the keys that protect the sign-in cookie, so that an update doesn't sign every device out. `Host__LogsFolder` writes log files. `Host__BackupsFolder` is where to look for the last good backup; the API's user has to be able to read it. `Host__RemovedFolder` is where the numbers of removed gardens are kept, beside the backups; the API's user has to be able to write there. `Host__IsBehindProxy` takes the visitor's address from the program in front, so that visitors don't share one limit on password tries; only use it where nothing else can reach the API.
 
 ## Database migrations
 
@@ -115,7 +117,7 @@ Everything is in `deploy/` (ADR 0026): `compose.yaml` describes the containers, 
 | Container | Does |
 | --- | --- |
 | `database` | SQL Server 2025 Express. Can't be reached from outside |
-| `migrations`, `login` | Run at each `up` and end: apply migrations as `sa`, then give the API a login that only reads and writes data |
+| `migrations`, `login` | Run at each `up` and end: apply migrations as `sa`, then give the API a login that only reads and writes data and can remove a guest who left |
 | `api` | The API and the page, on this computer's port 5000 only |
 | `backup` | Backs up every night and checks each backup |
 
@@ -131,7 +133,7 @@ Everything is in `deploy/` (ADR 0026): `compose.yaml` describes the containers, 
 ### Moving the plant here
 
 1. Stop the API on the old computer, so that nothing changes any more, and back up its database.
-2. Copy the `.bak` file to `deploy/backups/` here.
+2. Copy the `.bak` file to `deploy/backups/` here, and `removed/removed-gardens.txt` into `deploy/backups/removed/` if there is one.
 3. `docker compose stop api`, then `docker compose exec backup bash /scripts/backup.sh restore <file>`, then `docker compose up -d`.
 4. Look at the plant and its history. Only then turn the old API off for good: two running copies would live two different lives.
 
@@ -160,8 +162,10 @@ Then open `/health`, and look at the plant. `docker compose pull database` bring
 | What happened | What to do |
 | --- | --- |
 | Something is wrong in the database | `docker compose stop api`, `docker compose exec backup bash /scripts/backup.sh restore <file>`, `docker compose up -d`. A damaged file is refused before anything is touched, and what was there is backed up first |
-| The computer or its drive is lost | Set up as above on another one, with the saved `.env`, and restore the newest file from the copy folder |
+| The computer or its drive is lost | Set up as above on another one, with the saved `.env`, and restore the newest file from the copy folder. **First copy `removed/removed-gardens.txt`** from there to `deploy/backups/removed/`, or guests who left come back |
 | Only the containers are gone | `docker compose up -d`. The data is in volumes. **Never** use `docker compose down -v`: it deletes them |
+
+**Somebody who left** is in the backups for up to 14 days more, and in one kept by hand for as long as it is kept. `deploy/backups/removed/removed-gardens.txt` holds the random numbers of removed gardens and nothing else. Keep it: as the API starts it removes again whatever a restore brought back. Somebody who asked to leave after the backup has to ask again (KNOWN-GAPS G38).
 
 What the gardener did after the backup is lost with a restore. The plant is then caught up from the backup's moment as if nobody had cared for it since.
 

@@ -20,6 +20,9 @@ internal static class HostSettings
             builder.Logging.Services.AddSingleton<ILoggerProvider>(new DailyLogFiles(logs, TimeProvider.System));
         }
 
+        builder.Services.AddSingleton(services => ActivatorUtilities.CreateInstance<RemovedGardens>(
+            services, new RemovedFolder(builder.Configuration["Host:RemovedFolder"] is { Length: > 0 } removed ? removed : null)));
+
         if (builder.Configuration["Host:BackupsFolder"] is { Length: > 0 } backups)
         {
             builder.Services.AddSingleton(services => ActivatorUtilities.CreateInstance<BackupWatch>(services, backups));

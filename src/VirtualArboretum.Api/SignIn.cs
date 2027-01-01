@@ -98,12 +98,18 @@ internal sealed class SignIn(AccountStore accounts) : IDisposable
 
     public static void Map(RouteGroupBuilder api)
     {
-        api.MapPost("/session", async (SignInRequest request, SignIn signIn, HttpContext context, CancellationToken stop) =>
+        api.MapPost("/session", async (SignInRequest request, SignIn signIn, AccountStore accounts, HttpContext context, CancellationToken stop) =>
         {
             var (account, problem) = await signIn.CheckAsync(request, stop);
             if (account is null)
             {
                 return problem!;
+            }
+
+            // Signing in is also how somebody who left comes back (Y13).
+            if (account.LeavingSince is not null && !await accounts.ComeBackAsync(account.GardenerId, stop))
+            {
+                return Results.Problem("Your garden is being removed.", statusCode: StatusCodes.Status403Forbidden);
             }
 
             await EnterAsync(context, account);
@@ -112,7 +118,7 @@ internal sealed class SignIn(AccountStore accounts) : IDisposable
 
         api.MapDelete("/session", async (HttpContext context) =>
         {
-            await context.SignOutAsync();
+            await LeaveAsync(context);
             return Results.NoContent();
         }).AllowAnonymous();
     }
@@ -125,6 +131,9 @@ internal sealed class SignIn(AccountStore accounts) : IDisposable
             CookieAuthenticationDefaults.AuthenticationScheme);
         return context.SignInAsync(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = true });
     }
+
+    /// <summary>Takes the device's cookie back.</summary>
+    public static Task LeaveAsync(HttpContext context) => context.SignOutAsync();
 
     /// <summary>Asks somebody who is signed in for their password again. Answers what to refuse with, or null if it is right.</summary>
     public IResult? Confirm(Account account, string password) =>

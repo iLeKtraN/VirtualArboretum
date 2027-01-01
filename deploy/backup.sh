@@ -50,6 +50,11 @@ back_up() {
 
     cp "/backups/$file" "/copy/$file.part"
     mv "/copy/$file.part" "/copy/$file"
+    # Without the numbers of removed gardens, a restore on another computer would bring those back.
+    if [[ -f /backups/removed/removed-gardens.txt ]]; then
+        mkdir -p /copy/removed
+        cp /backups/removed/removed-gardens.txt /copy/removed/removed-gardens.txt
+    fi
     touch /backups/last-good
     say "Backed up to $file and restored it as a check: $plants plant(s)."
 }
@@ -60,6 +65,8 @@ remove_old() {
 
 case ${1:-} in
     nightly)
+        mkdir -p /backups/removed
+        chmod a+rwx /backups/removed # the API writes there, and isn't root
         while true; do
             due=$(date -d "today $BACKUP_HOUR:00" +%s)
             (( due <= $(date +%s) )) || due=$(date -d "yesterday $BACKUP_HOUR:00" +%s)

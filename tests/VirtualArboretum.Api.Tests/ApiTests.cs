@@ -56,6 +56,7 @@ public sealed partial class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("POST", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000/pollen")]
     [InlineData("POST", "/api/garden/7b1a3c1e-0000-4000-8000-000000000000/pods/7b1a3c1e-0000-4000-8000-000000000001/seeds")]
     [InlineData("GET", "/api/gardens")]
+    [InlineData("POST", "/api/account/leave")]
     [InlineData("GET", "/api/gardens/7b1a3c1e-0000-4000-8000-000000000000")]
     [InlineData("GET", "/api/garden/as-visitor")]
     [InlineData("GET", "/api/garden/open")]

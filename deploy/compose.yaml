@@ -67,6 +67,7 @@ services:
       Host__KeysFolder: /data/keys
       Host__LogsFolder: /data/logs
       Host__BackupsFolder: /data/backups
+      Host__RemovedFolder: /data/removed
       Host__IsBehindProxy: "true"
     # Only this computer can reach it; Tailscale passes requests on.
     ports: ["127.0.0.1:5000:8080"]
@@ -74,6 +75,7 @@ services:
       - keys:/data/keys
       - logs:/data/logs
       - ./backups:/data/backups:ro
+      - ./backups/removed:/data/removed # the one place beside the backups that it may write to
     depends_on:
       login: { condition: service_completed_successfully }
     healthcheck:
