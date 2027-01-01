@@ -54,10 +54,11 @@ No size brings scattered friends together, so Decision 3 matters more. Empty reg
 | Option | For | Against |
 | --- | --- | --- |
 | A. They don't meet until Phase 5 | Nothing changes | Among a few friends, most would see nobody |
-| **B. They can visit each other's gardens now, and only look. Giving seeds stays within a region (recommended)** | Keeps every settled rule. Only the read-only visit, planned for Phase 5, comes sooner | A friend far away can't be given seed until travellers come |
+| **B. They can visit each other's gardens now, and only look. Giving seeds stays within a region** | Keeps every settled rule. Only the read-only visit, planned for Phase 5, comes sooner | A friend far away can't be given seed until travellers come |
 | C. As B, and seeds can be sent anywhere | Gifts reach every friend | Changes a settled decision: seed travels only with its gardener. Takes away much of what travellers are for |
+| **D. As B, and seeds a gardener bred can be sent to any friend. Wild finds are given only within their region (added after Colin's question, recommended)** | Gifts reach every friend, and each is the giver's own work. A region's wild plants still need a traveller | Also changes the settled decision, though less than C. One more rule to explain |
 
-If most of the people to be invited live far away, C is worth its price.
+B was recommended first. Colin asked whether gifts to friends would still be possible. With a few invited friends, B would often leave nobody to give to, so D is recommended now. Offspring of a wild find count as bred.
 
 ## Decision 4: what grows wild
 
@@ -72,6 +73,13 @@ ADR 0018 wanted hotspots judged again here. Its plan holds: nothing runs in the 
 
 For the park, Colin's thought of taking only the surplus is kept: a seed can be taken only from a pod that has more than the park needs, and everybody may water. Cuttings stay out, as they don't exist.
 
+How the two would play:
+
+- **Finds.** The region's map shows wild plants, with more of them in the parks. They change with the week and the season, and everybody in the region sees the same ones. A gardener looks around and takes up to three seeds a week home. The plants themselves are pictures: they aren't tended and don't grow. They cost nothing while nobody looks.
+- **The living park.** One real garden in the region that nobody owns. Its plants grow, seed themselves and die by the same rules as at home. Everybody in the region can water it and take surplus seed. Insects make crosses there that nobody has planned, and those are the ones to find and name.
+
+The park comes last because it has to be simulated first, needs rules for several people tending one garden, and is best with others around.
+
 ## Decision 5: pollen from outside the garden (W16)
 
 Insects fly only between a garden's own plants today.
@@ -82,6 +90,14 @@ Insects fly only between a garden's own plants today.
 | **B. Now and then from wild plants of the region (recommended)** | Works for one gardener. An unknown parent can be identified once its kind has been grown or seen in a park. No other garden has to be worked out | Seeds and crosses need a parent that is no plant in the database, so a migration |
 | C. From other gardeners' plants | Gardens truly touch | Two gardens have to be brought to the same hour together, which has blocked the database before. A neighbour's hidden genes arrive unasked |
 | D. Both | The most surprises | Both costs |
+
+**What C, and so D, costs.** None of it is money.
+
+- *To build:* when one garden is opened, its neighbours have to be worked out to the same hour first, because their flowers decide what the insects carry. A garden of eight places takes about a second for each year it was left. Several gardens also have to be saved without blocking each other.
+- *To keep up:* a fault in one garden could hold up the others, and every later change to the insects has to be tested for a whole region.
+- *For the gardeners:* a neighbour's pollen can carry hidden genes, and would show that the neighbour has such a plant, even in a closed garden.
+
+A cheaper form: each garden writes down once a day what is in flower, and insects elsewhere use that list the day after. Gardens that are behind would still have to be caught up first. If D is chosen, wild pollen is built first and pollen between open gardens is a step of its own after it.
 
 With B, C can follow later. Until then gifts carry genes between gardeners, on purpose.
 
@@ -97,12 +113,16 @@ A closes W6. Codes stay a tool for designing plants.
 
 ## Decision 7: official names for crosses in parks (W15)
 
-That a poll decides is Colin's and stays. The question is when. A poll among three people says little, and unknown crosses arise only once there is a living park.
+That a poll decides is Colin's and stays. The question is when.
+
+Colin, 2026-12-31: **the finder is credited and gets to name the cross first, and the poll determines the final name.** Read as: the finder's name is used at once, marked as proposed, and stands first on the ballot; the finder stays credited whatever name wins.
+
+A poll among three people says little, and unknown crosses arise only once there is a living park.
 
 | Option | For | Against |
 | --- | --- | --- |
 | A. Build the poll with the first visits | Ready early | Nothing to vote on, and hardly anybody to vote |
-| **B. With the living park, and open only while at least five gardeners are active. Before that the finder's suggestion is kept and the made-up name stays (recommended)** | No name is settled by two people | The first finds wait for their names |
+| **B. With the living park, and open only while at least five gardeners are active. Before that the finder's name is used as proposed (recommended)** | No name is settled by two people | The first names stay proposed for a while |
 | C. The finder's name counts, without a poll | Simple | Against Colin's idea |
 
 ## Decision 8: the order
@@ -123,7 +143,7 @@ With A the phase can stop after any part, and what is built stays whole.
 | S2 | The gardens, lives and replays there are now stay unchanged | As in every phase |
 | S3 | A garden is closed to visitors until its owner opens it | Nobody is shown by surprise |
 | S4 | A visitor sees the plants and their names. Notes, guesses, care, weather, local time and the hexagon stay private | The last three would tell where somebody lives |
-| S5 | No counts of visitors, no likes, no ranks | `spec/engagement.md` |
+| S5 | No counts of visitors, no likes, no ranks | They make people look at numbers, not plants. Showy plants would win over slow or quiet ones. Among ten people a zero stings. Counting visits means recording who looked at what. Leaderboards were left out for the same reasons (`spec/engagement.md`) |
 | S6 | Nobody's place is checked (W3). Every region gives the same three finds a week, and moving doesn't give more | A false place gains next to nothing |
 | S7 | A sighting can only be looked at and noted in the journal. It is told in the list of notices, never on a device | Nobody has to hurry (E8) |
 | S8 | Somebody who leaves can have their garden and personal data removed. Seeds they gave stay with whoever has them | It is theirs |
@@ -140,15 +160,15 @@ With A the phase can stop after any part, and what is built stays whole.
 
 ## One-person test
 
-1B, 2B, 3B, 4C, 5B, 6A, 7B and 8A pass, on two conditions: guests are few and invited, and regions are opened one at a time. No new service runs. 1C fails. What comes back is reviewing each region's parks, and helping guests who can't get in.
+1B, 2B, 3D, 4C, 5B, 6A, 7B and 8A pass, on two conditions: guests are few and invited, and regions are opened one at a time. No new service runs. 1C fails. What comes back is reviewing each region's parks, and helping guests who can't get in.
 
 ## Recommendation
 
-**1B, 2B, 3B, 4C, 5B, 6A, 7B, 8A**, with S1 to S9.
+**1B, 2B, 3D, 4C, 5B, 6A, 7B, 8A**, with S1 to S9.
 
 ## Consequences if accepted
 
 - The Phase 4 spec is written next (`docs/spec/phase-4.md`), with acceptance criteria, and then the design of part 1.
 - W1, W3 and W6 close. W13, W15 and W16 get their place, and their details wait for parts 4 and 5.
-- Visits across regions move from Phase 5 to Phase 4. Wind, travellers and seed from far away stay in Phase 5.
+- Visits across regions move from Phase 5 to Phase 4, and so do gifts of bred seed. The row on travellers in `ARCHITECTURE.md` is amended for that. Wind, travellers and wild seed from far away stay in Phase 5.
 - ADR 0026 stays: private, through Tailscale. A public address is needed only for 1C.
