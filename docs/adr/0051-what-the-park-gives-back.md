@@ -23,11 +23,11 @@ Parks were lived through for four years (from 2017, the first not counted) in th
 
 | Option | For | Against |
 | --- | --- | --- |
-| A. As many as come | The truest picture of the park | In Los Angeles three of four. Most can't be identified yet, so the wild fills with riddles that can only be solved in the park |
+| A. As many as come | The truest picture of the park | In Los Angeles three of four. Until somebody identifies them, they have a made-up name and don't tell their parents. Who takes one home can identify it there once it flowers |
 | **B. At most two of the four (recommended)** | Both can be met each week: a kind with the park's own colours, and a cross to wonder about | The program chooses a little |
 | C. At most one | A cross in the wild stays special | Little is left of 6C |
 
-If there aren't enough others, there are fewer than four children.
+If there aren't enough others, there are fewer than four children. Of about 30 wild plants in a week that is 2 crosses with B and 3 with A in a mild region. In Seattle both give about 2, so the difference is small.
 
 ## Decision 2: what the journal says about care
 
@@ -41,14 +41,37 @@ The journal can show when somebody is at home with the program, if it says too m
 
 ## Decision 3: who reads the names
 
-Everybody can look at every park, and its journal tells that whoever waters there lives within about 120 km.
+Everybody can look at every park. If only a region's gardeners can water its park, a name in its journal tells that its owner lives within about 120 km. Colin asked on 2027-01-01 whether going from the region to the zone would hide gardeners better. It does, if the right to water goes with it: a name can't tell more than who was allowed to be there. A zone is about 320 km across.
 
 | Option | For | Against |
 | --- | --- | --- |
 | A. Everybody who looks | The same page for all | A guest in Vancouver learns in which region Ada lives |
-| **B. Only the gardeners of the region. Others read "somebody" (recommended)** | Neighbours see each other, and nobody else learns where one lives | Two forms of the page |
+| B. Only the gardeners of the region. Others read "somebody" (recommended at first) | Neighbours see each other, and nobody else learns where one lives | The neighbours learn that one lives within 120 km. Two forms of the page |
+| **C. The zone's gardeners can water each of its parks, and only they read the names. The line is about the zone: "Ada, Ben and somebody else looked after the zone's parks this week", without saying which park (Colin's idea; recommended)** | A name tells only the zone. More people can help each park, and two guests share a zone sooner than a region | Who waters is less tied to their own park. In the 3 of 17 zones with one open region nothing more is hidden |
 
-The question of 10B then says: "Show your name in the park's journal? The gardeners of your region will see that you live nearby."
+The question of 10B then says: "Show your name in the journal of your zone's parks? Its gardeners will see that you live somewhere in the zone." Where a zone has one open region, it says so. Taking seed stays with the region's own park, and so does the notice of a dry spell: both tell nobody anything.
+
+This changes M38 and ADR 0050 in who can water.
+
+## Decision 4: when parks begin
+
+Today a park begins with its region's first gardener, and everybody sees the list of parks. So the list tells in which regions somebody lives (G39).
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. As now, region by region | One park to work out for each region with a gardener | G39 stays. With a handful of guests one can guess who it is |
+| **B. All parks of a zone begin together, with the zone's first gardener (recommended)** | The list tells only the zone. With 3C there are more parks to visit and water | Up to seven parks instead of one, each with its weather to ask for and an hourly look. Same limit in zones with one open region |
+| C. All 64 at once | The list tells nothing | Most would live where nobody is |
+
+## Where else a region is told
+
+| Rule | Tells | Region or zone |
+| --- | --- | --- |
+| A cross's finder, its name and its poll (M40, M41; step 3) | That the finder lives in the region | The zone, as a proposal for step 3. It also has enough voters sooner. That would change 8A and 9A, which are Colin's own, so Colin decides then |
+| Pollen between gardens (M34, ADR 0049, step 2) | That both live in one region | The zone could hide more, but insects that cross 320 km are hard to believe. To be settled before that step is built; its switch is off until chosen |
+| The label of a wild find that is given away (M7, G5) | Usually the giver's region | Stays. It is the souvenir of a journey, and the giver sees the label before giving |
+| The label of a seed from a living park | "From a living park", no region (J8) | Stays |
+| Notices of a dry spell and of sightings, the map, finds | Nothing about anybody | Stays with the region |
 
 ## Small rules
 
@@ -73,10 +96,11 @@ The question of 10B then says: "Show your name in the park's journal? The garden
 Migration 0038 and request 0027, with a go-ahead of their own.
 
 - The week's children, kept for good in a table, because finds and pods point to them. `WildFlora` learns that a wild plant can come from there, and everything that reads a wild plant or a find learns that it can be a cross.
+- Watering in each park of the zone, and parks that begin together.
 - A list a day of what is in flower in the park. The gardens of the region read yesterday's, so a park is brought up to date before them and never waits for one. A list that isn't needed any more is deleted.
 - `Insects` gets a fourth source.
 - The journal, worked out from what the park's plants did and from `dbo.park_watering`, and the gardener's answer about their name.
-- Tests: a garden and the wild come out the same whoever looks first; no earlier pod or week changes; no name for somebody from elsewhere or for somebody who hasn't said yes; crosses in every page that shows a wild plant or a find; ten gardens and a park at once; somebody who leaves.
+- Tests: a garden and the wild come out the same whoever looks first; no earlier pod or week changes; no name for somebody from another zone or for somebody who hasn't said yes; crosses in every page that shows a wild plant or a find; ten gardens and a park at once; somebody who leaves.
 
 ## One-person test
 
@@ -86,4 +110,4 @@ Migration 0038 and request 0027, with a go-ahead of their own.
 
 ## Recommended
 
-**1B, 2B, 3B**, with J1 to J13.
+**1B, 2B, 3C, 4B**, with J1 to J13.
