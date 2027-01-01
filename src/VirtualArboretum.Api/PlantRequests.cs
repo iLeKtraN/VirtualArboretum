@@ -24,7 +24,7 @@ internal static class PlantRequests
         (await garden.ListPastPlantsAsync(gardener.Id, stop)).Select(plant => PastPlantView.Create(plant, shelf));
 
     private static async Task<IResult> GetHistoryAsync(
-        Guid id, Gardener gardener, GardenStore garden, NoteStore notes, GuessStore guesses, PlantWorld world, SeedShelf shelf, CancellationToken stop)
+        Guid id, Gardener gardener, GardenStore garden, NoteStore notes, GuessStore guesses, GiftStore gifts, PlantWorld world, SeedShelf shelf, CancellationToken stop)
     {
         if (await garden.FindPlantAsync(gardener.Id, id, stop) is not { } plant || await garden.ReadHistoryAsync(gardener.Id, id, stop) is not { } history)
         {
@@ -34,6 +34,7 @@ internal static class PlantRequests
         return Results.Ok(new PlantHistory(
             PastPlantView.Create(plant, shelf),
             await garden.FindOriginAsync(id, stop) is { } origin ? OriginView.Create(origin, shelf) : null,
+            plant.Gift is { } giftId && (await gifts.ListAsync(gardener.Id, stop)).FirstOrDefault(each => each.Id == giftId) is { } gift ? GiftView.Create(gift, world.NameTrait, shelf) : null,
             history.Select(entry => HistoryView.Create(entry, world.NameTrait)),
             await notes.ListAsync(gardener.Id, id, stop),
             await guesses.ListAsync(gardener.Id, id, stop),
@@ -88,16 +89,22 @@ internal static class PlantRequests
 
     // Those in the garden are caught up first, because a flower that opened since they were last saved counts too.
     private static async Task<IResult> ReadFamilyAsync(
-        Guid id, Gardener gardener, GardenStore garden, PlantStore plants, Families families, PlantWorld world, SeedShelf shelf, CancellationToken stop)
+        Guid id, Gardener gardener, GardenStore garden, PlantStore plants, Families families, GiftStore gifts, PlantWorld world, SeedShelf shelf, CancellationToken stop)
     {
         foreach (var plant in await garden.ListGardenAsync(gardener.Id, stop))
         {
             await plants.CatchUpAsync(plant.PublicId, stop);
         }
 
-        return await families.ReadAsync(gardener.Id, id, stop) is { } family
-            ? Results.Ok(new FamilyView([.. family.Plants.Select(relative => RelativeView.Create(relative, world.NameTrait, shelf))], NameTraits(family.Line)))
-            : Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound);
+        if (await families.ReadAsync(gardener.Id, id, stop) is not { } family)
+        {
+            return Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var labels = family.Plants.Any(relative => relative.Plant.Gift is not null)
+            ? (await gifts.ListAsync(gardener.Id, stop)).ToDictionary(gift => gift.Id, gift => GiftView.Create(gift, world.NameTrait, shelf))
+            : [];
+        return Results.Ok(new FamilyView([.. family.Plants.Select(relative => RelativeView.Create(relative, labels, world.NameTrait, shelf))], NameTraits(family.Line)));
 
         LineProgress? NameTraits(LineProgress? line) =>
             line is null ? null : line with { Waiting = [.. line.Waiting.Select(count => count with { Trait = world.NameTrait(count.Trait) })] };
@@ -120,6 +127,7 @@ internal static class PlantRequests
     {
         VarietyOutcome.Named => Results.NoContent(),
         VarietyOutcome.NameIsTaken => Results.Problem($"Another variety is already called {name}.", statusCode: StatusCodes.Status409Conflict),
+        VarietyOutcome.CameWithAGift => Results.Problem("It came with a gift and keeps its name.", statusCode: StatusCodes.Status409Conflict),
         VarietyOutcome.NotReady => Results.Problem("Its line can't be named now.", statusCode: StatusCodes.Status409Conflict),
         VarietyOutcome.NoSuchPlant => Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound),
         _ => Results.Problem("There is no such variety.", statusCode: StatusCodes.Status404NotFound),
@@ -145,10 +153,10 @@ internal sealed record NameRequest(string? Name);
 
 /// <summary>
 /// A plant with its history and the gardener's notes, both newest first, the gardener's guesses, and what can be guessed about it. Its origin
-/// is null if it is from the shelf.
+/// is null if it is from the shelf, the wild or somebody else, and its gift is the label that came with it from them.
 /// </summary>
 internal sealed record PlantHistory(
-    PastPlantView Plant, OriginView? Origin, IEnumerable<HistoryView> History, IReadOnlyList<PlantNote> Notes, IReadOnlyList<PlantGuess> Guesses,
+    PastPlantView Plant, OriginView? Origin, GiftView? Gift, IEnumerable<HistoryView> History, IReadOnlyList<PlantNote> Notes, IReadOnlyList<PlantGuess> Guesses,
     IReadOnlyList<GuessKind> Questions);
 
 /// <summary>A plant with its ancestors and offspring, three generations each way (F25).</summary>
@@ -161,10 +169,12 @@ internal sealed record FamilyView(IReadOnlyList<RelativeView> Plants, LineProgre
 /// <param name="Parents">Its parents, or null for one from the shelf.</param>
 /// <param name="Looks">How it looked in flower, or null if it hasn't flowered.</param>
 /// <param name="Traits">What the hidden traits seen on it are called.</param>
-internal sealed record RelativeView(PastPlantView Plant, Parents? Parents, PlantLooks? Looks, IReadOnlyList<string> Traits)
+/// <param name="Gift">The label of its seed, if somebody gave it. It has the parents, with which the tree ends there.</param>
+internal sealed record RelativeView(PastPlantView Plant, Parents? Parents, PlantLooks? Looks, IReadOnlyList<string> Traits, GiftView? Gift)
 {
-    public static RelativeView Create(Relative relative, Func<string, string> nameTrait, SeedShelf shelf) => new(
-        PastPlantView.Create(relative.Plant, shelf), relative.Parents, relative.InFlower?.Looks, [.. relative.Traits.Select(nameTrait)]);
+    public static RelativeView Create(Relative relative, IReadOnlyDictionary<Guid, GiftView> gifts, Func<string, string> nameTrait, SeedShelf shelf) => new(
+        PastPlantView.Create(relative.Plant, shelf), relative.Parents, relative.InFlower?.Looks, [.. relative.Traits.Select(nameTrait)],
+        relative.Plant.Gift is { } gift ? gifts.GetValueOrDefault(gift) : null);
 }
 
 /// <summary>A pressed plant in the herbarium.</summary>

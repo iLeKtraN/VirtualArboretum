@@ -24,7 +24,7 @@ public sealed class CrossStore
     public async Task<CrossName?> FindNewAsync(Guid plantId, Guid requestId, CancellationToken cancellationToken = default) => (await Work.ReadAsync(
         _connectionString,
         $"""
-        SELECT {PlantKind.ColumnsOf("new")}
+        SELECT {PlantKind.ColumnsOfSeeds("new")}
         FROM dbo.plant AS p
         JOIN dbo.pollination AS new_pod ON new_pod.plant_id = p.plant_id AND new_pod.client_request_id = @request_id
         {PlantKind.JoinsOfSeeds("new")}
@@ -54,8 +54,9 @@ public sealed class CrossStore
             SET identified_at = @now
             OUTPUT inserted.bred_cross_id
             FROM dbo.plant AS p
-            JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
-            JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
+            LEFT JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
+            LEFT JOIN dbo.seed_gift AS t ON t.seed_gift_id = p.seed_gift_id
+            JOIN dbo.bred_cross AS c ON c.bred_cross_id = ISNULL(o.bred_cross_id, t.bred_cross_id)
             WHERE p.public_id = @plant_id AND p.gardener_id = @gardener_id AND p.place_code IS NOT NULL AND c.identified_at IS NULL;
             """,
             reader => reader.GetInt64(0),
@@ -92,14 +93,27 @@ public sealed class CrossStore
 
         await using var update = work.Command("""
             UPDATE dbo.bred_cross SET name = ISNULL(@name, made_up_name)
-            WHERE public_id = @public_id AND gardener_id = @gardener_id AND identified_at IS NOT NULL;
+            WHERE public_id = @public_id AND gardener_id = @gardener_id AND identified_at IS NOT NULL AND origin_id IS NULL;
             """);
         update.Parameters.Add("@name", SqlDbType.NVarChar, 40).Value = (object?)name ?? DBNull.Value;
         update.Parameters.Add("@public_id", SqlDbType.UniqueIdentifier).Value = crossId;
         update.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
         var isFound = await update.ExecuteNonQueryAsync(cancellationToken) == 1;
+        if (!isFound && await IsGivenAsync(work, gardenerId, crossId, cancellationToken))
+        {
+            return NamingOutcome.CameWithAGift;
+        }
+
         await work.CommitAsync(cancellationToken);
         return isFound ? NamingOutcome.Named : NamingOutcome.NoSuchCross;
+    }
+
+    private static async Task<bool> IsGivenAsync(Work work, long gardenerId, Guid crossId, CancellationToken cancellationToken)
+    {
+        await using var find = work.Command("SELECT 1 FROM dbo.bred_cross WHERE public_id = @public_id AND gardener_id = @gardener_id AND origin_id IS NOT NULL;");
+        find.Parameters.Add("@public_id", SqlDbType.UniqueIdentifier).Value = crossId;
+        find.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
+        return await find.ExecuteScalarAsync(cancellationToken) is not null;
     }
 }
 
@@ -114,4 +128,7 @@ public enum NamingOutcome
 
     /// <summary>The gardener has no such cross, or hasn't identified it.</summary>
     NoSuchCross,
+
+    /// <summary>It came with a gift, and keeps the name that it came with (ADR 0048, 3A).</summary>
+    CameWithAGift,
 }

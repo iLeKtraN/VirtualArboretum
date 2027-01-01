@@ -322,7 +322,8 @@ export const journalOfSelfSown = {
     "isInGarden": true,
     "isSelfSown": true,
     "hasRotted": false,
-    "found": null
+    "found": null,
+    "isGift": false
   },
   "origin": {
     "pod": "00000000-0000-4000-8000-000000000001",
@@ -343,6 +344,7 @@ export const journalOfSelfSown = {
     },
     "pollinatedAt": "2027-04-08T00:00:00+00:00"
   },
+  "gift": null,
   "history": [
     {
       "at": "2027-04-27T05:00:00+00:00",
@@ -392,6 +394,7 @@ export const past = [
     "isInGarden": false,
     "isSelfSown": false,
     "hasRotted": true,
-    "found": null
+    "found": null,
+    "isGift": false
   }
 ] satisfies PastPlant[];

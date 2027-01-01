@@ -78,6 +78,8 @@ builder.Services.AddSingleton(services => new Herbarium(
     connectionString, services.GetRequiredService<GardenStore>(), services.GetRequiredService<PlantStore>(), world));
 builder.Services.AddSingleton(services => new Families(
     connectionString, services.GetRequiredService<GardenStore>(), services.GetRequiredService<Herbarium>(), world, services.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton(services => new GiftStore(
+    connectionString, services.GetRequiredService<GardenStore>(), services.GetRequiredService<Herbarium>(), services.GetRequiredService<TimeProvider>(), deliveries.Writer));
 builder.Services.AddSingleton(services => new PushStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(new NoticeStore(connectionString, hasPush: pushSettings is not null));
 builder.Services.AddSingleton<Opening>();
@@ -140,6 +142,7 @@ RegionRequests.Map(api);
 SightingRequests.Map(api);
 VisitRequests.Map(api);
 SeedRequests.Map(api);
+GiftRequests.Map(api);
 NoteRequests.Map(api);
 GuessRequests.Map(api);
 NoticeRequests.Map(api);

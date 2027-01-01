@@ -21,6 +21,8 @@ export const heldBack = {
         "name": "visit-traits",
         "latinName": null
       },
+      "crossNamedBy": null,
+      "varietyNamedBy": null,
       "spot": "greenhouse",
       "number": 1,
       "isAlive": true,
@@ -147,6 +149,8 @@ export const heldBack = {
         "name": "First annual",
         "latinName": "Horanthus primus"
       },
+      "crossNamedBy": null,
+      "varietyNamedBy": null,
       "spot": "greenhouse",
       "number": 2,
       "isAlive": true,
@@ -273,6 +277,8 @@ export const heldBack = {
         "name": "White button",
         "latinName": "Horanthus candidus"
       },
+      "crossNamedBy": null,
+      "varietyNamedBy": null,
       "spot": "outdoors",
       "number": 1,
       "isAlive": true,
@@ -449,6 +455,8 @@ export const visited = {
         "name": "visit-traits",
         "latinName": null
       },
+      "crossNamedBy": null,
+      "varietyNamedBy": null,
       "spot": "greenhouse",
       "number": 1,
       "isAlive": true,
@@ -579,6 +587,8 @@ export const visited = {
         "name": "First annual",
         "latinName": "Horanthus primus"
       },
+      "crossNamedBy": null,
+      "varietyNamedBy": null,
       "spot": "greenhouse",
       "number": 2,
       "isAlive": true,
@@ -792,6 +802,8 @@ export const visited = {
         "name": "White button",
         "latinName": "Horanthus candidus"
       },
+      "crossNamedBy": null,
+      "varietyNamedBy": null,
       "spot": "outdoors",
       "number": 1,
       "isAlive": true,

@@ -58,11 +58,13 @@ internal static class Pods
                 (plant_id, branch_key, head_number, pollen_plant_id, pollen_branch_key, way_code, pollinated_at, flowering, pod_number, generation,
                  kind_code, bred_cross_id, random_seed, client_request_id)
             SELECT s.plant_id, @branch_key, @head_number, o.plant_id, @pollen_branch_key, @way, @at, @flowering, @pod_number,
-                   GREATEST(s_pod.generation, o_pod.generation, 0) + 1, @kind_code, @bred_cross_id, @random_seed, @request_id
+                   GREATEST(s_pod.generation, s_gift.generation, o_pod.generation, o_gift.generation, 0) + 1, @kind_code, @bred_cross_id, @random_seed, @request_id
             FROM dbo.plant AS s
             LEFT JOIN dbo.pollination AS s_pod ON s_pod.pollination_id = s.pollination_id
+            LEFT JOIN dbo.seed_gift AS s_gift ON s_gift.seed_gift_id = s.seed_gift_id
             CROSS JOIN dbo.plant AS o
             LEFT JOIN dbo.pollination AS o_pod ON o_pod.pollination_id = o.pollination_id
+            LEFT JOIN dbo.seed_gift AS o_gift ON o_gift.seed_gift_id = o.seed_gift_id
             WHERE s.plant_id = @plant_id AND o.plant_id = @pollen_plant_id;
 
             SELECT CAST(SCOPE_IDENTITY() AS bigint);

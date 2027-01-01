@@ -34,8 +34,8 @@ export interface Kind {
   /** Null for a cross. */
   latinName: string | null;
   cross: Cross | null;
-  /** Its name stands in quotes at the end of `name` too. */
-  variety: { id: string; name: string } | null;
+  /** Its name stands in quotes at the end of `name` too. The last two are as for a cross (request 0023). */
+  variety: { id: string; name: string; isGiven?: boolean; namedBy?: string | null } | null;
 }
 
 /** A cross of two kinds or crosses. The one that bore its first seeds is the first parent. */
@@ -47,6 +47,10 @@ export interface Cross {
   parents: [string, string | null];
   /** False while only insects have made it. Until then it can't be named. */
   isIdentified: boolean;
+  /** Whether it came with a gift, and so keeps its name. Always sent; not yet read by the page (request 0023). */
+  isGiven?: boolean;
+  /** Who named it, if it came with a gift and its breeder named it. Always sent; not yet read by the page (request 0023). */
+  namedBy?: string | null;
 }
 
 /** From which the page can build a plant. What everything means stands in `contract/plant-language.md`. */
@@ -168,6 +172,8 @@ export interface Pod {
   pollinatedAt: string;
   /** Which of the three were kept, from 1. */
   kept: number[];
+  /** Which of those were given to somebody since. Always sent; not yet read by the page (request 0023). */
+  given?: number[];
   /** What cross or variety its seeds are called, or null if they are simply of a kind from the shelf. */
   seedsAre: string | null;
 }
@@ -385,6 +391,60 @@ export interface Find {
   found: FoundAt;
 }
 
+/** What a seed brought along when somebody gave it. It never changes, except that the names of who leaves are taken off. */
+export interface Gift {
+  id: string;
+  kind: Kind;
+  /** 0 for a seed that nobody bred. */
+  generation: number;
+  /** Who gave it. Null once they have left. */
+  from: string | null;
+  givenAt: string;
+  /** Where it came from first: a pod, the wild or the seed shelf. */
+  source: 'bred' | 'found' | 'shelf';
+  /** Who bred or found it, which can be somebody else than who gave it. Null for one of a season, and once they have left. */
+  by: string | null;
+  /** When it was bred, or null. */
+  pollinatedAt: string | null;
+  /** Null for a seed that nobody bred. */
+  seedParent: GiftParent | null;
+  /** The same one as the other if it was its own pollen. Null if that isn't known, or nobody bred it. */
+  pollenParent: GiftParent | null;
+  isPollenUnknown: boolean;
+  /** For one from the wild. */
+  found: FoundAt | null;
+}
+
+/** A parent on a gift's label. It can't be opened. `looks` is how it was in flower, by daylight, or null if it hadn't flowered. */
+export interface GiftParent {
+  id: string;
+  name: string | null;
+  kind: string | null;
+  looks: Looks | null;
+  /** The hidden traits seen on it. */
+  traits: string[];
+}
+
+/** The seeds of one gift in the drawer: `GET /api/gifts`. `POST /api/garden` sows one with `gift` in place of `seed`. */
+export interface Gifts {
+  gift: Gift;
+  inDrawer: number;
+}
+
+/**
+ * Somebody who can be given seeds: `GET /api/gifts/people`. `POST /api/gifts` gives them
+ * `{ to, requestId, count }` and one of `pod`, `seed`, `find` and `gift`.
+ */
+export interface SeedTaker {
+  id: string;
+  name: string;
+}
+
+/** Whether others can give one seeds: `GET` and `PUT /api/gifts/taking`. Null until one has chosen. */
+export interface Taking {
+  isOn: boolean | null;
+}
+
 /** In centimetres. */
 export interface HeightRange {
   from: number;
@@ -429,6 +489,8 @@ export interface PastPlant {
   hasRotted?: boolean;
   /** Where its seed was found in the wild, or null. Always sent; not yet read by the page (request 0018). */
   found?: FoundAt | null;
+  /** Whether somebody gave its seed. Always sent; not yet read by the page (request 0023). */
+  isGift?: boolean;
 }
 
 export type SpecimenGroup = 'kind' | 'flower_colour' | 'petal_form' | 'leaf_form' | 'hidden_trait';
@@ -454,6 +516,8 @@ export interface Relative {
   looks: Looks | null;
   /** The hidden traits seen on it. */
   traits: string[];
+  /** The label of its seed, if somebody gave it, with its parents. Always sent; not yet read by the page (request 0023). */
+  gift?: Gift | null;
 }
 
 /** How far a line is on its way to a name. The numbers are how many plants of each of its two generations were seen in flower. */
@@ -508,8 +572,10 @@ export interface GuessHelp {
 /** All that is kept about one plant. `history` and `notes` come newest first. */
 export interface Journal {
   plant: PastPlant;
-  /** Null for a plant from the seed shelf or the wild. */
+  /** Null for a plant from the seed shelf, the wild or somebody else. */
   origin: Origin | null;
+  /** The label of its seed, if somebody gave it. Always sent; not yet read by the page (request 0023). */
+  gift?: Gift | null;
   history: HistoryLine[];
   notes: Note[];
   guesses: Guess[];
@@ -819,6 +885,9 @@ export interface VisitedPlant {
   id: string;
   name: string | null;
   kind: WildKind | null;
+  /** Who named its cross or its variety, if that wasn't the garden's owner. Always sent; not yet read by the page (request 0023). */
+  crossNamedBy?: string | null;
+  varietyNamedBy?: string | null;
   spot: Spot;
   number: number;
   isAlive: boolean;

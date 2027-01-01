@@ -181,7 +181,7 @@ public sealed partial class ApiTests
 
         // Z4: only these, and nothing of where it is.
         Assert.Equal(["name", "isDaylight", "plants", "soil"], Names(bright));
-        Assert.All(bright["plants"]!.AsArray(), plant => Assert.Equal(["id", "name", "kind", "spot", "number", "isAlive", "looks", "dna", "pods"], Names(plant!)));
+        Assert.All(bright["plants"]!.AsArray(), plant => Assert.Equal(["id", "name", "kind", "crossNamedBy", "varietyNamedBy", "spot", "number", "isAlive", "looks", "dna", "pods"], Names(plant!)));
         Assert.All(bright["soil"]!.AsArray(), soil => Assert.Equal(["number", "moisture", "leafCover"], Names(soil!)));
         Assert.Equal(8, bright["soil"]!.AsArray().Count);
         var text = bright.ToJsonString();

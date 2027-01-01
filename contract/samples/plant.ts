@@ -189,6 +189,7 @@ export const discovered = {
       "way": "by_hand",
       "pollinatedAt": "2027-05-03T10:20:00+00:00",
       "kept": [],
+      "given": [],
       "seedsAre": null
     }
   ],

@@ -190,7 +190,8 @@ public sealed class GuessStore
         var seeds = await Work.ReadAsync(
             _connectionString,
             """
-            SELECT g.sequence, g.catalogue_version, CAST(IIF(p.pollination_id IS NULL AND p.wild_find_id IS NULL, 0, 1) AS bigint)
+            SELECT g.sequence, g.catalogue_version, CAST(IIF(p.pollination_id IS NULL AND p.wild_find_id IS NULL
+                AND NOT EXISTS (SELECT 1 FROM dbo.seed_gift AS t WHERE t.seed_gift_id = p.seed_gift_id AND t.source_code <> 'shelf'), 0, 1) AS bigint)
             FROM dbo.plant AS p JOIN dbo.genome AS g ON g.genome_id = p.genome_id
             WHERE p.gardener_id = @gardener_id AND p.public_id = @plant_id;
             """,

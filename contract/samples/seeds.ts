@@ -567,7 +567,9 @@ export const drawer = [
             "White button",
             "Tall amber"
           ],
-          "isIdentified": true
+          "isIdentified": true,
+          "isGiven": false,
+          "namedBy": null
         },
         "variety": null
       },

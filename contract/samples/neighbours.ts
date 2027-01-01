@@ -20,9 +20,11 @@ export const journalOfWarner = {
     "isInGarden": true,
     "isSelfSown": false,
     "hasRotted": false,
-    "found": null
+    "found": null,
+    "isGift": false
   },
   "origin": null,
+  "gift": null,
   "history": [
     {
       "at": "2027-05-12T00:00:00+00:00",
@@ -129,9 +131,11 @@ export const journalOfStressed = {
     "isInGarden": true,
     "isSelfSown": false,
     "hasRotted": false,
-    "found": null
+    "found": null,
+    "isGift": false
   },
   "origin": null,
+  "gift": null,
   "history": [
     {
       "at": "2027-05-12T00:00:00+00:00",

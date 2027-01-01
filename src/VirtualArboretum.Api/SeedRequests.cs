@@ -26,6 +26,7 @@ internal static class SeedRequests
         return await crosses.RenameAsync(gardener.Id, id, name, stop) switch
         {
             NamingOutcome.NameIsTaken => Results.Problem($"Another cross or one of the kinds is already called {name}.", statusCode: StatusCodes.Status409Conflict),
+            NamingOutcome.CameWithAGift => Results.Problem("It came with a gift and keeps its name. What you breed from it is yours to name.", statusCode: StatusCodes.Status409Conflict),
             NamingOutcome.NoSuchCross => Results.Problem("There is no such cross.", statusCode: StatusCodes.Status404NotFound),
             _ => Results.NoContent(),
         };

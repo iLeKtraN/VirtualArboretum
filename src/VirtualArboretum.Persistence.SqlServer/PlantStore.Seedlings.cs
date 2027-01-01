@@ -28,7 +28,7 @@ public sealed partial class PlantStore
         long? pod = null;
         var (lying, inDrawer) = (new List<int>(), new List<int>());
         await using (var select = work.Command("""
-            SELECT s.pollination_id, s.seed_number, IIF(s.gone_at IS NULL, 1, 0), IIF(b.bred_seed_id IS NOT NULL AND b.plant_id IS NULL, 1, 0)
+            SELECT s.pollination_id, s.seed_number, IIF(s.gone_at IS NULL, 1, 0), IIF(b.bred_seed_id IS NOT NULL AND b.plant_id IS NULL AND b.gone_at IS NULL, 1, 0)
             FROM dbo.pollination AS o WITH (FORCESEEK)
             JOIN dbo.ground_seed AS s WITH (FORCESEEK) ON s.pollination_id = o.pollination_id
             LEFT JOIN dbo.bred_seed AS b WITH (FORCESEEK) ON b.pollination_id = s.pollination_id AND b.seed_number = s.seed_number
