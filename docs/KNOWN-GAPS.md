@@ -93,4 +93,4 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 | W1 | A region is an H3 hexagon of size 3, about 120 km across. Empty regions aren't merged | ADR 0045 | 2026-12-31 |
 | W3 | Nobody's place is checked: every region gives the same, so a false place gains next to nothing | ADR 0045 | 2026-12-31 |
 | W6 | Shared codes are never planted, since a code holds every hidden gene and can be copied. Gardeners give real seeds | ADR 0045 | 2026-12-31 |
-| W8 | Wikidata lists far more than enough parks where people are likely to live (548 in Seattle's region). Of 36 random regions on land 13 had three or more and 14 none, so made-up glades are needed, and every list has to be read by hand | ADR 0046 (measured; its choices are proposed) | 2026-12-31 |
+| W8 | Wikidata lists far more than enough parks where people are likely to live (548 in Seattle's region). Of 36 random regions on land 13 had three or more and 14 none, so made-up glades are needed, and a program chooses among the rest | ADR 0046 | 2026-12-31 |

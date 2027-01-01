@@ -1,6 +1,6 @@
 # Specification: Phase 4, Where Gardeners Meet
 
-Version 1.1 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
+Version 1.2 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
 
 Choices behind it: `../adr/0045-where-gardeners-meet.md` and `../adr/0018-seed-seasons-and-wild-hotspots.md`. It adds to the approved specs of Phases 1 to 3 and keeps the principles in `engagement.md`. For people Colin invites, perhaps up to ten.
 
@@ -46,12 +46,12 @@ The first idea was something rare, such as an unusual bloom. Showing a hidden tr
 | --- | --- |
 | M1 | A gardener's **region** is the H3 hexagon of size 3 that holds their own, about 120 km across. It has a name, given when it is opened. Somebody who hasn't set a place has no region, and is asked to set one |
 | M2 | The **map** shows the region's outline, its parks and the wild plants. It never shows a gardener or a garden |
-| M3 | A region has 3 to 12 **parks**, from a list reviewed by hand: real parks, gardens, reserves and resorts, never private homes or sites such as burial grounds. Where there are fewer than three, made-up glades fill up |
+| M3 | A region has 3 to 12 **parks**, chosen by a program from Wikidata: real places that invite visitors, such as parks, gardens, reserves, resorts, zoos and theme parks, never private homes or sites such as burial grounds (Colin; ADR 0046, 1C). Colin can strike one out. Where there are fewer than three, made-up glades fill up |
 | M4 | **Wild plants** follow from the region, the week and the place on the map, so everybody in the region sees the same ones. They change each Monday and follow the seasons at the middle of the region |
 | M5 | They grow everywhere, up to twice as densely in parks. How many people live in a region never matters |
 | M6 | A wild plant shows how it looks and which kind it is. Nothing tells what it hides. It can't be tended |
 | M7 | A gardener can take a **find** home: one seed of a wild plant, each plant once, three a week. Finds not taken don't add up. Taking one takes nothing from others. It goes into the drawer, never spoils, and remembers the region, park and date |
-| M8 | One find in 10 is uncommon, and in parks 15 in 100. Each park has a plant that is more common there, which also grows elsewhere in the region. Mutations are as rare as anywhere |
+| M8 | One find in 10 is uncommon, and in parks 15 in 100. Each park has a plant that is more common there, which also grows elsewhere in the region. Mutations are as rare as anywhere. Each region has its own shares of colours, forms and heights, within limits (Colin; ADR 0046, 4C) |
 | M9 | **Sightings:** as Q3. Each lasts about two weeks and returns every year. It can be looked at and noted in the journal, not taken. It stands in the list of notices, and never goes to a device |
 | M10 | A change of place counts at once for the region. Finds already taken that week still count |
 | M11 | **Gathered in person:** if the gardener allows it, the device compares its position with the park and sends only that it is there. The find then has a small mark that only its gardener sees, and nothing else. Built last, and can be left out |
@@ -171,6 +171,7 @@ Each migration needs Colin's go-ahead for the real database. The front end gets 
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.2 | 2026-12-31 | M3: a program chooses the parks, and theme parks count. M8: regions differ (Colin; ADR 0046) |
 | 1.1 | 2026-12-31 | Section 5: a cared-for park flowers more, spreads into the region's wild plants, feeds the insects and has a journal (Colin: A to D) |
 | 1.0 | 2026-12-31 | Approved by Colin with Q1 C, Q2 B and Q3 B. Open for part 5: what a cared-for park gives back (Colin's question) |
 | 0.1 | 2026-12-31 | First draft |

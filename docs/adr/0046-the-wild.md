@@ -1,6 +1,6 @@
 # 0046. The wild (Phase 4, part 1)
 
-Date: 2026-12-31 · Status: **Proposed**. Nothing is built until Colin has chosen
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31: 1C with theme parks and other places that invite visitors, 2B, 3B, 4C from the start, 5B, 6B, 7B, X1 to X8
 
 How the region's map, its parks, wild plants, finds and sightings work. The rules are M1 to M11 of `docs/spec/phase-4.md`, which is approved. This asks what they leave open. It is useful with a single gardener.
 
@@ -31,7 +31,13 @@ W8 can close with that.
 | **B. A small program proposes about 20, best known first and spread over the region; Colin strikes out or swaps (recommended)** | Minutes for a region. The program runs only then, never while somebody plays | Best known is often in the city, so the spread has to be forced |
 | C. The program chooses alone | No work | Zoos and theme parks, and nobody has looked for sites such as burial grounds |
 
-The result is a reviewed file for each region with its name, and each park's name, type and point.
+**Colin chose C, 2026-12-31.** Theme parks are welcome: they are places that invite visitors, just where a travelling gardener might really go. The same holds for zoos, aquariums and resorts. So:
+
+- The program chooses by itself: places that invite visitors, best known first, spread over the region, and not too many of one type.
+- It leaves out by type what ADR 0018 rules out (burial grounds, private homes) and what no longer exists or has no name.
+- A list needn't be read before a region opens, which changes S9 of ADR 0045 and M3 of the spec. Colin can strike a place out at any time; that counts from the next Monday (X6).
+- The result is a file for each region, with its name, and each place's name, type and point. The program runs when a region is added, never while somebody plays.
+- Names are used only to say what a place is. Before the arboretum were ever opened to the public, commercial names would need a check (ADR 0018).
 
 ## Decision 2: how many wild plants there are each week
 
@@ -63,7 +69,9 @@ Q2 of the spec: wild forms of the nine kinds first.
 | **B. A wild population for each kind: for every gene, which forms occur and how often. Each plant draws its own from that (recommended)** | No two are quite alike. One reviewed page for each kind. Tests can count what comes out | The shares have to be tried with thousands of plants |
 | C. As B, and each region has shares of its own, drawn once: more yellow here, taller there | Regions differ, which makes later gifts and travels worth more | A region can be dull by bad luck, so the shift has to be limited |
 
-**C is B with one more step, and is recommended together with it: B now, and C as soon as there is a second region.** It needs no change to what is stored.
+B was recommended for now, and C as soon as there is a second region. **Colin chose C from the start, 2026-12-31:** many of the first guests live far apart, from Southern California to the coast of British Columbia, so there are several regions at once. The regions along that coast are prepared in advance.
+
+What that means for later parts, to be looked at in their designs: among guests who each have a region of their own, pollen between gardens (part 4) will be rare, and a living park (part 5) may have a single carer. Visits, gifts of bred seeds and polls reach across regions and matter more.
 
 What the populations hold: the colours, petals, leaves, heights and timings that the nine kinds have among them, and single hidden copies of what breeding can bring out. About 1 plant in 10 is uncommon, in parks 15 in 100: a colour or form that its kind doesn't have on the shelf, or one copy of a rare trait's first step. **No wild plant shows a hidden trait**, and a test checks that over many thousands.
 
@@ -114,7 +122,7 @@ The front end designs it. This is what the API makes possible.
 
 ## To build, once accepted
 
-1. **The region and its parks:** the program that proposes parks, the first region's reviewed file, and the map's data in the API.
+1. **The regions and their parks:** the program that chooses parks, the files for the coast from Southern California to British Columbia, and the map's data in the API.
 2. **Wild plants and finds:** the populations, tried with thousands of plants; a migration for finds (who, which region, week, plant and park, and the seed's genes); taking one; sowing it.
 3. **Sightings,** with a notice for the list.
 4. **The mark for being there** (M11), last, and only if it still appeals.
@@ -123,8 +131,12 @@ The front end gets one request for steps 1 and 2. The migration needs Colin's go
 
 ## One-person test
 
-Pass. Nothing runs in the background. What comes back is a few minutes for each new region. Wikidata is asked only then, so nothing stops when it does, and its data is free of conditions (CC0).
+Pass. Nothing runs in the background. What comes back is running the program for each new region. Wikidata is asked only then, so nothing stops when it does, and its data is free of conditions (CC0).
 
 ## Recommendation
 
 **1B, 2B, 3B, 4B (with C for a second region), 5B, 6B, 7B**, with X1 to X8.
+
+## Decision
+
+**Accepted by Colin, 2026-12-31: 1C, 2B, 3B, 4C, 5B, 6B, 7B**, with X1 to X8.

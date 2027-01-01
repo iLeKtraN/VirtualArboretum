@@ -160,7 +160,7 @@ With A the phase can stop after any part, and what is built stays whole.
 | S6 | Nobody's place is checked (W3). Every region gives the same three finds a week, and moving doesn't give more | A false place gains next to nothing |
 | S7 | A sighting can only be looked at and noted in the journal. It is told in the list of notices, never on a device | Nobody has to hurry (E8) |
 | S8 | Somebody who leaves can have their garden and personal data removed. Seeds they gave stay with whoever has them | It is theirs |
-| S9 | One region is opened at a time, after its list of parks has been reviewed by hand | ADR 0018 |
+| S9 | One region is opened at a time, after its list of parks has been reviewed by hand. *Changed the same day by ADR 0046, 1C and 4C: a program chooses the parks, and several regions open at once* | ADR 0018 |
 
 **The notice of a visitor (Colin, 2026-12-31).** Only the owner sees it. To start from:
 
