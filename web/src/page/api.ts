@@ -235,8 +235,24 @@ export interface Environment {
   } | null;
 }
 
+/** The soil of one place outdoors. All but `number` are shares from 0 to 1. */
+export interface Soil {
+  /** Which place outdoors, from 1. */
+  number: number;
+  /** With a living plant on it, this is the plant's water, but never above 1. */
+  moisture: number;
+  /** How much food it holds, of the most it can. */
+  food: number;
+  /** How much of the ground fallen leaves cover. */
+  leafCover: number;
+  /** By how much shade, leaves and roots together slow its drying today. */
+  slowerDrying: number;
+}
+
 /** What stands in the garden: the greenhouse first, then by place. */
 export interface Garden {
+  /** All eight places outdoors, or none without a place on the map. Optional only until the page uses it (request 0014): it is always sent. */
+  soil?: Soil[];
   plants: Plant[];
   /** Whether there is a place on the map, without which nothing can be outdoors. */
   hasPlace: boolean;

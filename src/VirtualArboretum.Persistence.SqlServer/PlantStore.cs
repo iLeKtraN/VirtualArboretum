@@ -75,6 +75,7 @@ public sealed partial class PlantStore
     {
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
         var garden = await LockGardenAsync(work, gardenerId, cancellationToken);
+        await TurnDaysAsync(work, gardenerId, garden, Now(), cancellationToken);
         var home = spot == Spot.Outdoors ? await PlaceStore.ReadPlaceOfAsync(work, gardenerId, cancellationToken) : null;
         if (spot == Spot.Outdoors && home is null)
         {
@@ -187,6 +188,7 @@ public sealed partial class PlantStore
     /// <summary>Brings a plant up to the current step and saves it, and then what happened between it and others. Null if there is no such plant in a garden.</summary>
     public async Task<PlantVisit?> CatchUpAsync(Guid publicId, CancellationToken cancellationToken = default)
     {
+        await TurnDaysOfAsync(publicId, cancellationToken);
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
         if (await LockAsync(work, publicId, cancellationToken) is not { Place: not null } stored)
         {
@@ -289,6 +291,7 @@ public sealed partial class PlantStore
     private async Task<CareResult?> RecordCareAsync(
         Guid publicId, CareAction action, Guid requestId, bool onlyIfRoom, CancellationToken cancellationToken)
     {
+        await TurnDaysOfAsync(publicId, cancellationToken);
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
         if (action == CareAction.PruneSpentFlowers)
         {
@@ -391,6 +394,7 @@ public sealed partial class PlantStore
 
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
         var garden = await LockGardenAsync(work, owner[0], cancellationToken);
+        await TurnDaysAsync(work, owner[0], garden, Now(), cancellationToken);
         if (await LockAsync(work, publicId, cancellationToken) is not { Place: { } from } stored)
         {
             return new MoveResult(MoveOutcome.NoSuchPlant, null);
@@ -428,6 +432,11 @@ public sealed partial class PlantStore
 
         if (visit.Plant.IsAlive && to != from)
         {
+            if (other is null)
+            {
+                await LeavePlaceAsync(work, stored, visit.Plant, cancellationToken);
+            }
+
             await using var update = work.Command("""
                 UPDATE dbo.plant
                 SET place_code = IIF(plant_id = @plant_id, @to, @from)
@@ -455,14 +464,26 @@ public sealed partial class PlantStore
     /// </summary>
     public async Task<bool> ClearAsync(Guid publicId, CancellationToken cancellationToken = default)
     {
+        var owner = await Work.ReadAsync(
+            _connectionString, "SELECT gardener_id FROM dbo.plant WHERE public_id = @public_id;", reader => reader.GetInt64(0), cancellationToken, ("@public_id", publicId));
+        if (owner.Count == 0)
+        {
+            return false;
+        }
+
+        // The soil stays behind, so the garden is locked, and as always before its plants.
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        var garden = await LockGardenAsync(work, owner[0], cancellationToken);
+        await TurnDaysAsync(work, owner[0], garden, Now(), cancellationToken);
         if (await LockAsync(work, publicId, cancellationToken) is not { Place: not null } stored)
         {
             return false;
         }
 
         var now = NoEarlierThanSaved(Now(), stored);
-        await SaveCheckpointAsync(work, stored, await LiveAsync(work, stored, now, cancellationToken), cancellationToken);
+        var visit = await LiveAsync(work, stored, now, cancellationToken);
+        await SaveCheckpointAsync(work, stored, visit, cancellationToken);
+        await LeavePlaceAsync(work, stored, visit.Plant, cancellationToken);
         await using var clear = work.Command("""
             UPDATE dbo.plant SET place_code = NULL, cleared_at = @now WHERE plant_id = @plant_id;
 
@@ -488,6 +509,13 @@ public sealed partial class PlantStore
         ArgumentNullException.ThrowIfNull(hexagon);
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
         var garden = await LockGardenAsync(work, gardenerId, cancellationToken);
+        var clock = Now();
+        await TurnDaysAsync(work, gardenerId, garden, clock, cancellationToken);
+        if (await PlaceStore.ReadPlaceOfAsync(work, gardenerId, cancellationToken) is { } before && before.Hexagon != hexagon)
+        {
+            await MoveSoilAsync(work, gardenerId, garden, before.Hexagon, hexagon, clock, cancellationToken);
+        }
+
         foreach (var (_, publicId) in garden.Where(entry => entry.Key.Spot == Spot.Outdoors))
         {
             await MoveAsync(work, (await LockAsync(work, publicId, cancellationToken))!, hexagon.Code, cancellationToken);
@@ -513,8 +541,7 @@ public sealed partial class PlantStore
         if (isMoved)
         {
             await PutAsync(work, stored.PlantId, visit.Plant.AsOf, zone, now, cancellationToken);
-            stored.Surroundings = await Surroundings.LoadAsync(
-                work, _world, stored.PlantId, visit.Plant.AsOf, visit.Plant.AsOf, rests: stored.Life.Rest is not null, cancellationToken);
+            stored.Surroundings = await LoadSurroundingsAsync(work, stored, visit.Plant.AsOf, visit.Plant.AsOf, cancellationToken);
             await NoticeWriter.CancelCareAsync(work, stored.PlantId, isMove: true, cancellationToken);
             visit = Look(stored, visit.Plant, visit.PendingCare, visit.NewEvents, now);
             await TellFrostAsync(work, stored, visit, now, cancellationToken);
@@ -599,11 +626,14 @@ public sealed partial class PlantStore
         Genome genome;
         DateTimeOffset plantedAt;
         VarietyLooks? variety;
+        DateTimeOffset? nextDayAt;
         await using (var select = work.Command($"""
             SELECT p.plant_id, p.row_version, p.random_seed, p.planted_at, p.stage, p.is_alive, p.biological_age_s,
                    p.state_as_of, p.state_format_version, CAST(p.state AS nvarchar(max)), p.has_sport,
                    g.sequence, g.catalogue_version, p.gardener_id, p.name, p.rested_hours, p.place_code, p_variety.looks, p.woke_at, p.start_code,
-                   p.size_share, p.pruned_heads, p.new_heads, p.height_seconds, p.node_seconds, {PlantKind.ColumnsOf("p")}
+                   p.size_share, p.pruned_heads, p.new_heads, p.height_seconds, p.node_seconds,
+                   -- Whoever holds the lock on a plant outdoors is the only one who could change this, so nobody has to be waited for.
+                   (SELECT g.next_day_at FROM dbo.garden AS g WITH (READUNCOMMITTED, FORCESEEK) WHERE g.gardener_id = p.gardener_id), {PlantKind.ColumnsOf("p")}
             FROM dbo.plant AS p WITH (UPDLOCK, ROWLOCK)
             JOIN dbo.genome AS g ON g.genome_id = p.genome_id
             {PlantKind.JoinsOf("p")}
@@ -619,9 +649,10 @@ public sealed partial class PlantStore
 
             plantId = reader.GetInt64(0);
             gardenerId = reader.GetInt64(13);
-            name = Work.TextOrNull(reader, 14) ?? PlantKind.Read(reader, 25).Name;
+            name = Work.TextOrNull(reader, 14) ?? PlantKind.Read(reader, 26).Name;
             variety = Work.TextOrNull(reader, 17) is { } looks ? VarietyLooks.Parse(looks) : null;
             place = Work.TextOrNull(reader, 16) is { } code ? GardenPlace.FromCode(code) : null;
+            nextDayAt = reader.IsDBNull(25) ? null : reader.GetDateTimeOffset(25);
             rowVersion = reader.GetFieldValue<byte[]>(1);
             plantedAt = reader.GetDateTimeOffset(3);
             checkpoint = new PlantCheckpoint
@@ -647,7 +678,7 @@ public sealed partial class PlantStore
         // A separate statement, so that it sees all care saved before this transaction got the lock.
         var isAtStart = checkpoint.AsOf == plantedAt;
         var care = await ReadCareAsync(work, plantId, isAtStart ? DateTimeOffset.MinValue : checkpoint.AsOf, cancellationToken);
-        return new StoredPlant(plantId, gardenerId, name, place, rowVersion, genome, life, checkpoint, isAtStart, care, variety);
+        return new StoredPlant(plantId, gardenerId, name, place, rowVersion, genome, life, checkpoint, isAtStart, care, variety, nextDayAt);
     }
 
     // At or after the checkpoint: care on the boundary itself belongs to the step still to be lived. A plant at its
@@ -698,15 +729,28 @@ public sealed partial class PlantStore
     private static PlantCheckpoint KeepGrowth(PlantCheckpoint saved, PlantCheckpoint lived) =>
         saved with { SizeShare = lived.SizeShare, PrunedHeads = lived.PrunedHeads, NewHeads = lived.NewHeads };
 
+    private async Task<PlantCheckpoint> ReadyToLiveAsync(Work work, StoredPlant stored, CancellationToken cancellationToken) =>
+        stored.Checkpoint is { SizeShare: null, IsAlive: true } ? await FindGrowthAsync(work, stored, cancellationToken) : stored.Checkpoint;
+
+    private Task<Surroundings> LoadSurroundingsAsync(Work work, StoredPlant stored, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        Surroundings.LoadAsync(work, _world, stored.PlantId, from, to, rests: stored.Life.Rest is not null, cancellationToken, stored.NextDayAt);
+
     private async Task<PlantVisit> LiveAsync(Work work, StoredPlant stored, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var from = stored.Checkpoint is { SizeShare: null, IsAlive: true } ? await FindGrowthAsync(work, stored, cancellationToken) : stored.Checkpoint;
+        var from = await ReadyToLiveAsync(work, stored, cancellationToken);
         var boundary = StepGrid.AtOrBefore(now);
-        var to = boundary > from.AsOf ? boundary : from.AsOf;
-        stored.Surroundings = await Surroundings.LoadAsync(
-            work, _world, stored.PlantId, from.AsOf, from.IsAlive ? to : from.AsOf, rests: stored.Life.Rest is not null, cancellationToken);
-        var advance = stored.Life.Advance(from, to, stored.Care, stored.Surroundings.Environment);
 
+        // If a day has begun since the garden was settled a moment ago, the plant waits for it. The next look at the garden takes it on.
+        boundary = stored.Place is { Spot: Spot.Outdoors } && boundary > stored.NextDayAt ? stored.NextDayAt.Value : boundary;
+        var to = boundary > from.AsOf ? boundary : from.AsOf;
+        stored.Surroundings = await LoadSurroundingsAsync(work, stored, from.AsOf, from.IsAlive ? to : from.AsOf, cancellationToken);
+        return await TellAsync(work, stored, from, stored.Life.Advance(from, to, stored.Care, stored.Surroundings.Environment), now, cancellationToken);
+    }
+
+    // Keeps what happened in the hours that a plant has lived, tells its gardener and looks at it now.
+    private async Task<PlantVisit> TellAsync(
+        Work work, StoredPlant stored, PlantCheckpoint from, PlantAdvance advance, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         foreach (var item in advance.Events)
         {
             await using var insert = work.Command("""
@@ -931,7 +975,7 @@ public sealed partial class PlantStore
 
     /// <summary>
     /// A plant as read under the lock. Its name is that of its kind if the gardener gave it none. Without a place it was cleared. The variety
-    /// is how that looks, if it carries the name of one.
+    /// is how that looks, if it carries the name of one. The garden is next settled at the time given.
     /// </summary>
     private sealed record StoredPlant(
         long PlantId,
@@ -944,7 +988,8 @@ public sealed partial class PlantStore
         PlantCheckpoint Checkpoint,
         bool IsAtStart,
         List<CareEvent> Care,
-        VarietyLooks? Variety)
+        VarietyLooks? Variety,
+        DateTimeOffset? NextDayAt)
     {
         /// <summary>The world around it, once it has been looked up for some moment.</summary>
         public Surroundings Surroundings

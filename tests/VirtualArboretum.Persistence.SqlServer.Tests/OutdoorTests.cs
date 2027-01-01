@@ -136,8 +136,9 @@ public class OutdoorTests(TestDatabase database)
         visit = (await store.CatchUpAsync(plant, Token))!;
         Assert.False(visit.Spot.IsRealWeather);
         Assert.Equal((place, climate).Outdoors().WeatherAt(_clock.Now), visit.Spot.Weather);
-        Assert.Equal([("made_up", 6), ("open_meteo", 24)], await SourcesAsync());
+        Assert.Equal([("made_up", 7), ("open_meteo", 24)], await SourcesAsync());
 
+        // One more than the plant had: the soil around it starts in the hour in which it was planted.
         // A new forecast changes what is to come, and what the plant will need, but nothing it has lived.
         var before = visit.Needs.WaterAt!.Value;
         var rainy = new WeatherHour(21.5m, 1, 0.05m);
@@ -145,7 +146,7 @@ public class OutdoorTests(TestDatabase database)
         visit = (await store.CatchUpAsync(plant, Token))!;
         Assert.Equal((rainy, true), (visit.Spot.Weather, visit.Spot.IsRealWeather));
         Assert.True(visit.Needs.WaterAt is not { } later || later > before.AddDays(3));
-        Assert.Equal([("made_up", 6), ("open_meteo", 24)], await SourcesAsync());
+        Assert.Equal([("made_up", 7), ("open_meteo", 24)], await SourcesAsync());
         Assert.True((await store.ReplayAsync(plant, Token))!.IsExact);
 
         async Task<IEnumerable<(string, int)>> SourcesAsync() => (await database.RowsAsync(

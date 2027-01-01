@@ -90,7 +90,8 @@ public class InsectTests(TestDatabase database)
         }
 
         async Task<List<string>> PollinationsAsync(long gardener) => [.. (await database.RowsAsync("""
-            SELECT CONCAT_WS(' ', o.way_code, o.pollinated_at, o.pod_number, o.random_seed, o.branch_key, o.flowering, o.head_number, 'from', o.pollen_branch_key, o.kind_code, c.made_up_name,
+            SELECT CONCAT_WS(' ', o.way_code, o.pollinated_at, o.pod_number, o.random_seed, o.branch_key, o.flowering, o.head_number, 'from', o.pollen_branch_key, o.kind_code, IIF(c.bred_cross_id IS NULL, '', 'a cross'), -- whose name is made up by chance
+               
                 (SELECT COUNT(*) FROM dbo.plant WHERE gardener_id = p.gardener_id AND plant_id <= p.plant_id),
                 (SELECT COUNT(*) FROM dbo.plant WHERE gardener_id = p.gardener_id AND plant_id <= o.pollen_plant_id))
             FROM dbo.pollination AS o JOIN dbo.plant AS p ON p.plant_id = o.plant_id LEFT JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id

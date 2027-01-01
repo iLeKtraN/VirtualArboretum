@@ -16,6 +16,18 @@ internal sealed partial class PlantWatch(PlantStore plants, WeatherWatch weather
         try
         {
             await weather.RefreshAsync(cancellationToken);
+            foreach (var gardener in await plants.FindGardensToTurnAsync(cancellationToken))
+            {
+                try
+                {
+                    await plants.TurnDaysAsync(gardener, cancellationToken);
+                }
+                catch (Exception problem) when (!cancellationToken.IsCancellationRequested)
+                {
+                    LogGardenProblem(problem, gardener);
+                }
+            }
+
             foreach (var plant in await plants.FindDuePlantsAsync(cancellationToken))
             {
                 try
@@ -46,6 +58,9 @@ internal sealed partial class PlantWatch(PlantStore plants, WeatherWatch weather
 
     [LoggerMessage(LogLevel.Error, "Plant {Plant} is due but could not be caught up.")]
     private partial void LogPlantProblem(Exception problem, Guid plant);
+
+    [LoggerMessage(LogLevel.Error, "A day begins in the garden of gardener {Gardener} but could not be worked out.")]
+    private partial void LogGardenProblem(Exception problem, long gardener);
 
     [LoggerMessage(LogLevel.Error, "Could not look for plants that are due.")]
     private partial void LogProblem(Exception problem);

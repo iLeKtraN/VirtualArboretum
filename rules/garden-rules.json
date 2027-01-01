@@ -1,4 +1,5 @@
 {
+  "version": 1,
   "insects": {
     "visits_per_hour": 0.05,
     "own_pollen_share": 0.5,
@@ -7,5 +8,39 @@
   },
   "greenhouse": {
     "ceiling_cm": 180
+  },
+  "soil": {
+    "shade": {
+      "most": 0.5,
+      "full_from_cm": 100
+    },
+    "cover": {
+      "most": 0.5,
+      "full_from": 0.5
+    },
+    "roots": {
+      "most": 0.7,
+      "full_from_cm": 100
+    },
+    "sharing": {
+      "share_per_day": 0.05,
+      "across_corner": 0.5,
+      "held_back": 0.5
+    },
+    "food": {
+      "at_start": 0.5,
+      "most": 3,
+      "most_per_day": 0.15
+    },
+    "leaves": {
+      "returned": 0.75,
+      "shed_daily": 0.333333,
+      "shed_in_autumn": 0.5,
+      "most_in_autumn": 1.5,
+      "most_at_death": 2,
+      "on_own_place": 0.5,
+      "half_life_days": 42
+    },
+    "empty_place_drying": 0.5
   }
 }

@@ -686,7 +686,65 @@ export const sown = {
       },
       "timeZone": "America/Phoenix"
     }
-  }
+  },
+  "soil": [
+    {
+      "number": 1,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 2,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 3,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 4,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 5,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 6,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 7,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 8,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    }
+  ]
 } satisfies Garden;
 
 /** In flower, one with pollen on it and one with a mutated branch; one dead; outdoors a shrub asleep and a seed out of season. */
@@ -1892,7 +1950,65 @@ export const inFlower = {
       },
       "timeZone": "America/Phoenix"
     }
-  }
+  },
+  "soil": [
+    {
+      "number": 1,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0.045
+    },
+    {
+      "number": 2,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0.032
+    },
+    {
+      "number": 3,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 4,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 5,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0.032
+    },
+    {
+      "number": 6,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 7,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 8,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    }
+  ]
 } satisfies Garden;
 
 /** Five days on: a ripe pod, and the branch cut off. */
@@ -2993,5 +3109,63 @@ export const late = {
       },
       "timeZone": "America/Phoenix"
     }
-  }
+  },
+  "soil": [
+    {
+      "number": 1,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0.045
+    },
+    {
+      "number": 2,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 3,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 4,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 5,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 6,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 7,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    },
+    {
+      "number": 8,
+      "moisture": 1,
+      "food": 0.167,
+      "leafCover": 0,
+      "slowerDrying": 0
+    }
+  ]
 } satisfies Garden;

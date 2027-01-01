@@ -42,10 +42,13 @@ internal static class GardenRequests
             .Where(plant => visits.ContainsKey(plant.PublicId))
             .OrderBy(plant => plant.Place!.Value.Spot)
             .ThenBy(plant => plant.Place!.Value.Number)
-            .Select(plant => PlantView.Create(plant, visits[plant.PublicId], pods[plant.PublicId], world.CurrentRules, world.NameTrait, shelf));
+            .ToList();
+        var views = standing.Select(plant => PlantView.Create(plant, visits[plant.PublicId], pods[plant.PublicId], world.CurrentRules, world.NameTrait, shelf));
         var now = clock.GetUtcNow();
         var outdoors = await places.FindOutdoorsAsync(gardener.Id, world, now, stop);
-        return new GardenView([.. standing], outdoors is not null, EnvironmentView.Create(world, outdoors, now));
+        var water = standing.Where(plant => visits[plant.PublicId].Seen.IsAlive).ToDictionary(plant => plant.Place!.Value, plant => visits[plant.PublicId].Seen.State.Needs.Hydration);
+        var soil = (await plants.FindSoilAsync(gardener.Id, stop)).Select(place => SoilView.Create(place, water.TryGetValue(place.Place, out var level) ? level : null));
+        return new GardenView([.. views], outdoors is not null, EnvironmentView.Create(world, outdoors, now), [.. soil]);
     }
 
     private static async Task<IResult> GetAsync(
@@ -274,7 +277,22 @@ internal sealed record CareRequest(CareAction Action, Guid RequestId);
 /// <param name="Plants">The plants, dead ones that haven't been cleared included.</param>
 /// <param name="HasPlace">Whether the gardener has set a place on the map, without which nothing can be outdoors.</param>
 /// <param name="Environment">The hour that the plants live in.</param>
-internal sealed record GardenView(IReadOnlyList<PlantView> Plants, bool HasPlace, EnvironmentView Environment);
+/// <param name="Soil">The soil of each place outdoors, by number, or none without a place on the map (ADR 0044).</param>
+internal sealed record GardenView(IReadOnlyList<PlantView> Plants, bool HasPlace, EnvironmentView Environment, IReadOnlyList<SoilView> Soil);
+
+/// <summary>The soil of one place outdoors. All but the number are shares from 0 to 1.</summary>
+/// <param name="Number">Which place, from 1.</param>
+/// <param name="Moisture">How moist it is now. With a living plant on it, that is the plant's water.</param>
+/// <param name="Food">How much food it holds, of the most it can.</param>
+/// <param name="LeafCover">How much of the ground fallen leaves cover.</param>
+/// <param name="SlowerDrying">By how much shade, leaves and roots together slow its drying today.</param>
+internal sealed record SoilView(int Number, double Moisture, double Food, double LeafCover, double SlowerDrying)
+{
+    public static SoilView Create(PlaceSoil soil, double? plantWater) => new(
+        soil.Place.Number, Round(Math.Min(1, plantWater ?? soil.Moisture)), Round(soil.Food), Round(soil.Cover), Round(soil.SlowerDrying));
+
+    private static double Round(double share) => Math.Round(share, 3);
+}
 
 /// <summary>One plant in the garden.</summary>
 internal sealed record StandingPlant(PlantView Plant);

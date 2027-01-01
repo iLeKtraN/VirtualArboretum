@@ -34,10 +34,10 @@ public class ShrubTests(TestDatabase database)
             var visit = (await Store.CatchUpAsync(watched, Token))!;
             if (!visit.IsAsleep)
             {
-                foreach (var plant in new[] { watched, unwatched })
+                foreach (var gardener in new[] { watcher, other })
                 {
-                    await Store.RecordCareAsync(plant, CareAction.Water, Guid.NewGuid(), Token);
-                    await Store.RecordCareAsync(plant, CareAction.Feed, Guid.NewGuid(), Token);
+                    await Store.CareForAllAsync(gardener, CareAction.Water, Guid.NewGuid(), Token);
+                    await Store.CareForAllAsync(gardener, CareAction.Feed, Guid.NewGuid(), Token); // only if the soil hasn't fed it already
                 }
             }
 
