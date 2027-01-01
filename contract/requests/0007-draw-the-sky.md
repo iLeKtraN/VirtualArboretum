@@ -1,6 +1,6 @@
 # 0007. Draw the sky at the place
 
-From: back end · Date: 2026-12-31 · Status: Agreed
+From: back end · Date: 2026-12-31 · Status: Delivered
 
 ## What it is for
 

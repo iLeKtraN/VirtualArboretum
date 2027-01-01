@@ -9,12 +9,16 @@ export function sunTurn(at: string, longitude: number): number {
   return -Math.sin(2 * Math.PI * (day % 1 + longitude / 360));
 }
 
-/** Use the centre of the garden cell. The map library is only needed for a daylight tracker. */
-export async function gardenLongitude(hexagon: string): Promise<number | null> {
+/** Use the centre of the garden cell. Keep the map library lazy for gardens without a place. */
+export async function gardenCentre(hexagon: string): Promise<[number, number] | null> {
   try {
-    const { cellToLatLng } = await import('h3-js');
-    return cellToLatLng(hexagon)[1];
+    const { cellToLatLng, isValidCell } = await import('h3-js');
+    return isValidCell(hexagon) ? cellToLatLng(hexagon) : null;
   } catch {
     return null;
   }
+}
+
+export async function gardenLongitude(hexagon: string): Promise<number | null> {
+  return (await gardenCentre(hexagon))?.[1] ?? null;
 }
