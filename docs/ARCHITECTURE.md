@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.45 · Draft · Phases 1 to 3
+Version 0.46 · Draft · Phases 1 to 3
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -44,7 +44,8 @@ Copied from the original handoff (2026-11-25); they came out of the November 202
 | Seed seasons | From Phase 2, seed and sapling availability follows the season at the gardener's approximate location; every window returns, common annuals are always available, collected seed is kept. Saplings start at `vegetative`. Lives in the host, not the core (ADR 0018, 2026-12-22) |
 | Wild flora and hotspots | From Phase 4, flora is generated on view and stored only when collected. Minimum density everywhere, hotspots from parks, gardens, reserves and resorts, never from population; equal collecting allowance; collecting is virtual and only in the current region; no coordinates stored; mutation rates never vary by place (ADR 0018, 2026-12-22) |
 | Cross-region spread | Pollen can cross hex borders, by wind direction and distance |
-| Travellers | Participation follows the gardener's actual location; travellers can bring seed in or carry seed home, acting as pollinators |
+| Travellers | Participation follows the gardener's actual location; travellers can bring seed in or carry seed home, acting as pollinators. Seeds a gardener bred can also be sent to a friend in any region; wild finds can't (ADR 0045, 2026-12-31) |
+| Where gardeners meet | Phase 4 is for people Colin invites, privately through Tailscale. A region is an H3 hexagon of size 3, about 120 km. Gardens are closed until their owner opens them; visits are read-only, and only the owner is told of one. Insects also bring pollen from open gardens of the region and from its wild plants. Shared codes are never planted. Five parts: the wild, gardeners, giving seeds, pollen, a living park (ADR 0045, 2026-12-31; nothing built) |
 
 ## Architecture direction
 

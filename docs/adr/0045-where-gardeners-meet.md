@@ -1,6 +1,6 @@
 # 0045. Where gardeners meet (Phase 4)
 
-Date: 2026-12-31 · Status: **Proposed**. Nothing is built until Colin has chosen and the spec that follows is approved
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31: 1B, 2B, 3D, 4C, 5D with more pollen from other gardens than from the gardener's own, 6A, 7B with the finder's name first, 8A, S1 to S9 with a private notice of visitors in S5. Nothing is built until the spec that follows is approved
 
 The first choices for Phase 4: who it is for, which parts it has and in what order. Each part gets its own short design later, with its own choices. `PLAN.md` asks for this re-scoping, because Phases 4 and 5 are where one person could be overrun.
 
@@ -99,7 +99,20 @@ Insects fly only between a garden's own plants today.
 
 A cheaper form: each garden writes down once a day what is in flower, and insects elsewhere use that list the day after. Gardens that are behind would still have to be caught up first. If D is chosen, wild pollen is built first and pollen between open gardens is a step of its own after it.
 
-With B, C can follow later. Until then gifts carry genes between gardeners, on purpose.
+**Colin chose D, 2026-12-31**, with two conditions: other gardens must not be the insects' only source of pollen, and they count for more than the gardener's own garden. So there are four sources. Shares to start from, to be tuned by simulation in part 4:
+
+| Where the pollen comes from | Share of insects' visits | Today |
+| --- | --- | --- |
+| The same plant | 50% | 50% |
+| Open gardens of the same region | 25% | – |
+| Other plants of the same garden | 15% | 50% |
+| Wild plants of the region | 10% | – |
+
+- "More from other gardens" is read as being about crosses. The half that is a plant's own pollen stays, as ADR 0036 (4B) settled it, because lines that come true depend on it.
+- The shares are for each source, so many neighbours don't crowd out the garden's own plants. A source with nothing in flower leaves its share to the others. With no neighbours and nothing wild in flower, a garden works as today.
+- Only open gardens give and get pollen from each other. A closed garden keeps its plants to itself.
+- Breeding outdoors gets less predictable. The greenhouse stays free of insects, and pollination by hand stays as it is.
+- Insects keep to one region. Pollen between regions is for the wind of Phase 5.
 
 ## Decision 6: giving seeds, and shared codes (W6)
 
@@ -129,7 +142,7 @@ A poll among three people says little, and unknown crosses arise only once there
 
 | Option | For | Against |
 | --- | --- | --- |
-| **A. The wild first (recommended):** (1) the region, its parks, finds and sightings; (2) gardeners, invitations and visits; (3) giving seeds and following a garden; (4) pollen from the wild; (5) a living park and names by poll | Part 1 is useful to one gardener the day it is built. Meanwhile the separate PC and a restore can be finished, which part 2 needs | Others come second |
+| **A. The wild first (recommended):** (1) the region, its parks, finds and sightings; (2) gardeners, invitations and visits; (3) giving seeds and following a garden; (4) pollen from the wild, and then between open gardens as a step of its own; (5) a living park and names by poll | Part 1 is useful to one gardener the day it is built. Meanwhile the separate PC and a restore can be finished, which part 2 needs | Others come second |
 | B. Gardeners first: 2, 3, 1, 4, 5 | The heart of the phase comes first | Waits for the separate PC. Is worth nothing until somebody has joined |
 | C. As A, but the phase ends after part 3 | The smallest phase in which gardeners meet | Pollen from the wild and the living park wait for a later phase |
 
@@ -143,30 +156,42 @@ With A the phase can stop after any part, and what is built stays whole.
 | S2 | The gardens, lives and replays there are now stay unchanged | As in every phase |
 | S3 | A garden is closed to visitors until its owner opens it | Nobody is shown by surprise |
 | S4 | A visitor sees the plants and their names. Notes, guesses, care, weather, local time and the hexagon stay private | The last three would tell where somebody lives |
-| S5 | No counts of visitors, no likes, no ranks | They make people look at numbers, not plants. Showy plants would win over slow or quiet ones. Among ten people a zero stings. Counting visits means recording who looked at what. Leaderboards were left out for the same reasons (`spec/engagement.md`) |
+| S5 | The owner gets a private notice when somebody has visited (Colin, see below). No counts of visitors, no likes, no ranks | They make people look at numbers, not plants. Showy plants would win over slow or quiet ones. Among ten people a zero stings. Leaderboards were left out for the same reasons (`spec/engagement.md`) |
 | S6 | Nobody's place is checked (W3). Every region gives the same three finds a week, and moving doesn't give more | A false place gains next to nothing |
 | S7 | A sighting can only be looked at and noted in the journal. It is told in the list of notices, never on a device | Nobody has to hurry (E8) |
 | S8 | Somebody who leaves can have their garden and personal data removed. Seeds they gave stay with whoever has them | It is theirs |
 | S9 | One region is opened at a time, after its list of parks has been reviewed by hand | ADR 0018 |
+
+**The notice of a visitor (Colin, 2026-12-31).** Only the owner sees it. To start from:
+
+- It names the visitor: "Dana visited your garden." One a day for each visitor at most.
+- It goes to the list of notices. The owner can choose to have it on a device too, or turn it off.
+- There is no total and no history of visits beyond the notices themselves, and nobody else sees that there was one.
+- Guests are told when they join that owners learn of their visits, so nobody is watched without knowing.
+- A visit still changes nothing in the garden or its plants. The notice is a row for the owner, which makes it the one thing a visit writes. ADR 0016 had foreseen only rows of the visitor's own, so part 2 records that as an exception.
 
 ## Left for each part's own design
 
 - **Part 1:** whether Wikidata lists enough parks (W8). It couldn't be tested here, as this environment doesn't reach it, so it comes first. Also the stock of wild plants, which needs more kinds or varieties than today's nine founders, and what sightings there are.
 - **Part 2:** whether a visitor sees a garden as it is now (ADR 0001) or as its owner last saw it. Otherwise a visitor could see a new plant's first flower before the person who bred it. Also how S8 goes with tables from which nothing may be deleted.
 - **Part 3:** which news of others makes a notice.
-- **Part 4:** how often such pollen comes, and what counts as knowing a kind.
+- **Part 4:** the shares above, how gardens that are behind are caught up without blocking each other, whether an unknown parent in another garden can be identified, and what counts as knowing a kind.
 - **Part 5:** how large a park must be not to look bare (simulated over years), what is surplus, how long a poll runs and how many votes it needs.
 - **The front end** draws the map, parks, visits and sign-in. It gets a request for each part once that part's design is accepted.
 
 ## One-person test
 
-1B, 2B, 3D, 4C, 5B, 6A, 7B and 8A pass, on two conditions: guests are few and invited, and regions are opened one at a time. No new service runs. 1C fails. What comes back is reviewing each region's parks, and helping guests who can't get in.
+1B, 2B, 3D, 4C, 5B, 6A, 7B and 8A pass, on two conditions: guests are few and invited, and regions are opened one at a time. 5D passes only with few gardens in a region, and if a garden that fails can't stop the others; part 4 has to show that before it is built. No new service runs. 1C fails. What comes back is reviewing each region's parks, and helping guests who can't get in.
 
 ## Recommendation
 
 **1B, 2B, 3D, 4C, 5B, 6A, 7B, 8A**, with S1 to S9.
 
-## Consequences if accepted
+## Decision
+
+**Accepted by Colin, 2026-12-31: 1B, 2B, 3D, 4C, 5D, 6A, 7B, 8A**, with S1 to S9. Colin's own: 5D with its weights, the finder's name first (7), and the notice of a visitor (S5). The details of that notice are proposals until the spec is approved.
+
+## Consequences
 
 - The Phase 4 spec is written next (`docs/spec/phase-4.md`), with acceptance criteria, and then the design of part 1.
 - W1, W3 and W6 close. W13, W15 and W16 get their place, and their details wait for parts 4 and 5.
