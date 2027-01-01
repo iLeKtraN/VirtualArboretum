@@ -69,7 +69,7 @@ The open points below are settled in ADR 0028, and the approved details are in `
 
 ## Phase 4: a regional arboretum
 
-Judged again against the one-person constraint when the phase is re-scoped, like everything in it.
+Judged again against the one-person constraint when the phase is re-scoped, like everything in it. ADR 0045 (proposed) does that and answers most of the open points below.
 
 ### E7 Giving seeds
 
