@@ -1,6 +1,6 @@
 # 0014. Show the soil outdoors
 
-From: back end · Date: 2026-12-31 · Status: Asked
+From: back end · Date: 2026-12-31 · Status: Agreed
 
 ## What it is for
 
@@ -26,3 +26,7 @@ Shade, leaves and food change once a day, at midnight by the sun at the gardener
 `soil` is optional in `api.ts` so that your tests still pass. It is always sent, so please make it a must when you use it. `samples/garden.ts` has it, with a small shrub that begins to shade its neighbours. Seeds on the ground, seedlings and a switch for each place come later, in a request of their own.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. FE.6a will show empty outdoor moisture in words and visually in the garden, including the accessible view. We will require soil in the page type, join by place number and accept an empty list without a map place.
+
+We will use the supplied moisture, leaf cover and slower drying observations. Rendered shadows have no biological effect. Food near 0.17 is ordinary for new soil. Seeds, seedlings and switches await their own request. No API change needed.
