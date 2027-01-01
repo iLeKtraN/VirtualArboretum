@@ -60,6 +60,8 @@ public sealed class FindStore
 
         var week = region.WeekAt(_clock.GetUtcNow());
         var founders = await ReadFoundersAsync(cancellationToken);
+        var fromParks = (await Work.ReadAsync(
+            _connectionString, $"SELECT {FromParks};", reader => reader.GetInt32(0), cancellationToken, ("@gardener_id", gardenerId), ("@week_from", region.StartOf(week))))[0];
         var taken = await Work.ReadAsync(
             _connectionString,
             "SELECT region_code, plant_number FROM dbo.wild_find WITH (FORCESEEK) WHERE gardener_id = @gardener_id AND week_start = DATEADD(DAY, @week, CAST('00010101' AS date));",
@@ -68,7 +70,7 @@ public sealed class FindStore
             ("@gardener_id", gardenerId),
             ("@week", (long)week.DayNumber));
         return new WildWeek(
-            region, week, Math.Max(0, PerWeek - taken.Count),
+            region, week, Math.Max(0, PerWeek - taken.Count - fromParks),
             [.. Flora(founders).List(region, week).Select(plant =>
             {
                 var (looks, dna) = plant.Show();
@@ -112,7 +114,7 @@ public sealed class FindStore
             await gardener.ExecuteScalarAsync(cancellationToken);
         }
 
-        await using var insert = work.Command("""
+        await using var insert = work.Command($"""
             DECLARE @taken int, @has_this int;
             SELECT @taken = COUNT(*), @has_this = ISNULL(SUM(IIF(region_code = @region_code AND plant_number = @plant_number, 1, 0)), 0)
             FROM dbo.wild_find WITH (FORCESEEK)
@@ -120,7 +122,7 @@ public sealed class FindStore
 
             IF @has_this > 0
                 SELECT 'taken';
-            ELSE IF @taken >= @most
+            ELSE IF @taken + {FromParks} >= @most
                 SELECT 'none_left';
             ELSE
             BEGIN
@@ -138,6 +140,7 @@ public sealed class FindStore
         insert.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
         insert.Parameters.Add("@week", SqlDbType.Date).Value = week;
         insert.Parameters.Add("@most", SqlDbType.Int).Value = PerWeek;
+        Work.AddTime(insert, "@week_from", region.StartOf(week));
         insert.Parameters.Add("@region_code", SqlDbType.Char, 15).Value = region.Region.Code;
         insert.Parameters.Add("@region_name", SqlDbType.NVarChar, 100).Value = region.Name;
         insert.Parameters.Add("@plant_number", SqlDbType.SmallInt).Value = (short)number;
@@ -179,6 +182,33 @@ public sealed class FindStore
     /// <summary>The gardener's region. Null without a place, or while it isn't open.</summary>
     internal async Task<RegionParks?> FindRegionAsync(long gardenerId, CancellationToken cancellationToken) =>
         await _places.FindAsync(gardenerId, cancellationToken) is { } place ? _regions.Find(Region.Of(place.Hexagon)) : null;
+
+    /// <summary>Seeds from living parks count too (ADR 0050, 5A). How many since <c>@week_from</c> by <c>@gardener_id</c>.</summary>
+    private const string FromParks = """
+        (SELECT COUNT(*) FROM dbo.seed_gift AS g WITH (FORCESEEK) JOIN dbo.park AS k WITH (FORCESEEK) ON k.gardener_id = g.giver_id
+         WHERE g.gardener_id = @gardener_id AND g.given_at >= @week_from)
+        """;
+
+    /// <summary>How many seeds a gardener can still take this week, in the wild or in their region's living park.</summary>
+    public async Task<int> CountFindsLeftAsync(long gardenerId, RegionParks region, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(region);
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        return await CountFindsLeftAsync(work, gardenerId, region, _clock.GetUtcNow(), cancellationToken);
+    }
+
+    /// <summary>How many seeds a gardener can still take this week, in the wild or in the park. They have to be locked.</summary>
+    internal static async Task<int> CountFindsLeftAsync(Work work, long gardenerId, RegionParks region, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var week = region.WeekAt(now);
+        await using var count = work.Command($"""
+            SELECT (SELECT COUNT(*) FROM dbo.wild_find WITH (FORCESEEK) WHERE gardener_id = @gardener_id AND week_start = @week) + {FromParks};
+            """);
+        count.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
+        count.Parameters.Add("@week", SqlDbType.Date).Value = week;
+        Work.AddTime(count, "@week_from", region.StartOf(week));
+        return Math.Max(0, PerWeek - (int)(await count.ExecuteScalarAsync(cancellationToken))!);
+    }
 
     private WildFlora Flora(IReadOnlyDictionary<string, (string Name, Genome Genome)> founders) =>
         new(_world, _populations, founders.ToDictionary(founder => founder.Key, founder => founder.Value.Genome));

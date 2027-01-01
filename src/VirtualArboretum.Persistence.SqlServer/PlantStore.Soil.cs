@@ -26,10 +26,11 @@ public sealed partial class PlantStore
             return [];
         }
 
+        var places = (await FindPlotAsync(work, gardenerId, cancellationToken)).Places;
         var now = StepGrid.AtOrBefore(moment);
         var (outdoors, _) = await Surroundings.ReadZoneAsync(work, _world, home.Hexagon.Code, soil.Min(place => place.MoistureAt), cancellationToken);
         return [.. soil.Select((place, index) => new PlaceSoil(
-            OutdoorPlaces[index], Math.Min(1, Soil.DryOut(place, now, outdoors).Moisture), place.Food / _world.GardenRules.Soil.Food.Most, Soil.CoverOf(place), 1 - place.DryingShare, place.SeedsComeUp))];
+            places[index], Math.Min(1, Soil.DryOut(place, now, outdoors).Moisture), place.Food / _world.GardenRules.Soil.Food.Most, Soil.CoverOf(place), 1 - place.DryingShare, place.SeedsComeUp))];
     }
 
     /// <summary>The gardeners whose garden has a day to begin, so that even an empty one goes on by the weather that was forecast.</summary>
@@ -59,10 +60,17 @@ public sealed partial class PlantStore
             return;
         }
 
-        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
-        var garden = await LockGardenAsync(work, gardenerId, cancellationToken);
-        await TurnDaysAsync(work, gardenerId, garden, Now(), cancellationToken);
-        await CommitAsync(work, cancellationToken);
+        // A park that stood still for months is caught up in parts, so that none of them takes long.
+        for (var isDone = false; !isDone;)
+        {
+            await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+            var garden = await LockGardenAsync(work, gardenerId, cancellationToken);
+            var now = Now();
+            var next = (await FindPlotAsync(work, gardenerId, cancellationToken)).IsPark ? (await EnsureGardenAsync(work, gardenerId, now, cancellationToken)).NextDayAt : null;
+            isDone = !(next + MostAtOnce < now);
+            await TurnDaysAsync(work, gardenerId, garden, isDone ? now : next!.Value + MostAtOnce, cancellationToken);
+            await CommitAsync(work, cancellationToken);
+        }
     }
 
     private async Task TurnDaysOfAsync(Guid plant, CancellationToken cancellationToken)
@@ -85,19 +93,20 @@ public sealed partial class PlantStore
         }
 
         var hour = StepGrid.AtOrBefore(now);
+        var plot = await FindPlotAsync(work, gardenerId, cancellationToken);
         var state = await EnsureGardenAsync(work, gardenerId, now, cancellationToken);
         if (state.NextDayAt is null)
         {
-            await SaveSoilAsync(work, gardenerId, [.. Enumerable.Repeat(Soil.Start(hour), SoilDays.Places)], null, NextDay(home.Hexagon, hour), cancellationToken);
+            await SaveSoilAsync(work, gardenerId, [.. Enumerable.Repeat(Soil.Start(hour), plot.Places.Count)], null, NextDay(home.Hexagon, hour), cancellationToken);
             return;
         }
 
         var (previous, next) = (state.DayStartedAt, state.NextDayAt.Value);
-        var seedlings = new Seedlings(state.Seed, _world.GardenRules.Seedlings);
+        var seedlings = new Seedlings(state.Seed, _world.GardenRules.Seedlings with { NewestThatComeUp = _world.GardenRules.Seedlings.NewestThatComeUp * plot.Beds });
         for (var hasRoom = false; next <= hour; hasRoom = true)
         {
             // When a plant is gone or a seed comes up, all that came before is saved, and then the garden is read again.
-            (previous, next, var changes) = await TurnDaysAsync(work, gardenerId, garden, seedlings, home.Hexagon, previous, next, hour, now, hasRoom, cancellationToken);
+            (previous, next, var changes) = await TurnDaysAsync(work, gardenerId, plot, garden, seedlings, home.Hexagon, previous, next, hour, now, hasRoom, cancellationToken);
             foreach (var change in changes)
             {
                 await change();
@@ -108,13 +117,13 @@ public sealed partial class PlantStore
     // Begins one day after another, and stops before the first on which something in the garden changes. Returns where it stopped, and what
     // there is to do before that day can begin.
     private async Task<(DateTimeOffset? Previous, DateTimeOffset Next, List<Func<Task>> Changes)> TurnDaysAsync(
-        Work work, long gardenerId, Dictionary<GardenPlace, Guid> garden, Seedlings seedlings, Hexagon home, DateTimeOffset? previous, DateTimeOffset next,
+        Work work, long gardenerId, Plot plot, Dictionary<GardenPlace, Guid> garden, Seedlings seedlings, Hexagon home, DateTimeOffset? previous, DateTimeOffset next,
         DateTimeOffset hour, DateTimeOffset now, bool hasRoom, CancellationToken cancellationToken)
     {
-        var plants = new StoredPlant?[SoilDays.Places];
-        for (var index = 0; index < SoilDays.Places; index++)
+        var plants = new StoredPlant?[plot.Places.Count];
+        for (var index = 0; index < plants.Length; index++)
         {
-            plants[index] = garden.TryGetValue(OutdoorPlaces[index], out var id) ? await LockAsync(work, id, cancellationToken) : null;
+            plants[index] = garden.TryGetValue(plot.Places[index], out var id) ? await LockAsync(work, id, cancellationToken) : null;
         }
 
         var soil = await ReadSoilAsync(work, gardenerId, cancellationToken);
@@ -128,7 +137,7 @@ public sealed partial class PlantStore
         }
 
         var bySpot = plants.Select(plant => lives.Find(life => life.Plant == plant)).ToArray();
-        var ground = await ReadGroundAsync(work, gardenerId, cancellationToken);
+        var ground = await ReadGroundAsync(work, gardenerId, plot, cancellationToken);
         var changes = new List<Func<Task>>();
         for (; next <= hour; previous = next, next = NextDay(home, next), hasRoom = false)
         {
@@ -140,21 +149,27 @@ public sealed partial class PlantStore
             if (!hasRoom)
             {
                 soil = await RotSeedsAsync(work, seedlings, ground, soil, next, cancellationToken);
-                changes = FindChanges(work, gardenerId, garden, seedlings, ground, soil, bySpot, next, outdoors, cancellationToken);
+                changes = FindChanges(work, gardenerId, plot, garden, seedlings, ground, soil, bySpot, next, outdoors, cancellationToken);
                 if (changes.Count > 0)
                 {
                     break;
                 }
             }
 
-            (var settled, var days) = Soil.Turn(
-                soil, [.. bySpot.Select(life => life is null ? null : new SoilPlant(life.Plant.Life, life.Now, life.Plant.Surroundings.Garden.LastDay, life.Plant.PlantId))], previous, next, outdoors);
-            soil = [.. settled];
-            foreach (var (index, day) in days.Index())
+            // Each bed is a garden's eight places. Only seeds and insects know of the others.
+            var beds = soil.Chunk(SoilDays.Places).Zip(bySpot.Chunk(SoilDays.Places)).ToList();
+            soil = [];
+            foreach (var (earth, lived) in beds)
             {
-                if (day is not null)
+                var (settled, days) = Soil.Turn(
+                    earth, [.. lived.Select(life => life is null ? null : new SoilPlant(life.Plant.Life, life.Now, life.Plant.Surroundings.Garden.LastDay, life.Plant.PlantId))], previous, next, outdoors);
+                soil.AddRange(settled);
+                foreach (var (index, day) in days.Index())
                 {
-                    bySpot[index]!.Begin(day, NextDay(home, next));
+                    if (day is not null)
+                    {
+                        lived[index]!.Begin(day, NextDay(home, next));
+                    }
                 }
             }
         }
@@ -248,7 +263,7 @@ public sealed partial class PlantStore
         return soil;
     }
 
-    private static async Task SaveSoilAsync(
+    private async Task SaveSoilAsync(
         Work work, long gardenerId, IReadOnlyList<SoilPlace> soil, DateTimeOffset? dayStartedAt, DateTimeOffset nextDayAt, CancellationToken cancellationToken)
     {
         await using (var update = work.Command("UPDATE dbo.garden SET day_started_at = @day_started_at, next_day_at = @next_day_at WHERE gardener_id = @gardener_id;"))
@@ -262,8 +277,9 @@ public sealed partial class PlantStore
         await SaveSoilAsync(work, gardenerId, soil, cancellationToken);
     }
 
-    private static async Task SaveSoilAsync(Work work, long gardenerId, IReadOnlyList<SoilPlace> soil, CancellationToken cancellationToken)
+    private async Task SaveSoilAsync(Work work, long gardenerId, IReadOnlyList<SoilPlace> soil, CancellationToken cancellationToken)
     {
+        var places = (await FindPlotAsync(work, gardenerId, cancellationToken)).Places;
         await using var save = work.Command("""
             DECLARE @new TABLE (place varchar(32), m decimal(9,6), at datetimeoffset(3), f decimal(9,6), l decimal(9,6), d decimal(7,6));
             INSERT @new SELECT place, m, at, f, l, d
@@ -277,7 +293,7 @@ public sealed partial class PlantStore
         save.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
         save.Parameters.Add("@soil", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(soil.Select((place, index) => new
         {
-            place = OutdoorPlaces[index].Code,
+            place = places[index].Code,
             m = (decimal)place.Moisture,
             at = place.MoistureAt,
             f = (decimal)place.Food,

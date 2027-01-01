@@ -86,7 +86,7 @@ public class WildFloraTests
         Assert.Equal(Founders.Count, All.DistinctBy(plant => plant.Founder).Count());
 
         // A region's own share of a kind is between a half and twice what it usually is, and that stays so.
-        var shares = Regions.Select(region => Enumerable.Range(0, 4000).Count(number => Population.ChooseKind(region.Region.Seed, number / 4000.0).Founder == "annual-01") / 4000.0).ToList();
+        var shares = Regions.Select(region => Enumerable.Range(0, 4000).Count(number => Population.ChooseKind(region.Region.Seed, zone: null, number / 4000.0).Founder == "annual-01") / 4000.0).ToList();
         Assert.True(shares.Max() > 2 * shares.Min());
         Assert.InRange(shares.Min(), 0.04, 0.16);
         Assert.InRange(shares.Max(), 0.16, 0.45);
@@ -100,6 +100,54 @@ public class WildFloraTests
             Assert.InRange(favourite.Value / (double)park.Count(), 0.35, 0.8);
             Assert.Contains(weeks, plant => plant.Park?.Id != park.Key && plant.Founder == favourite.Key);
         }
+    }
+
+    // ADR 0050, 11B.
+    [Fact]
+    public void EachZoneIsHomeToFourAnnualsOfItsOwn()
+    {
+        // Every open region's zone, and those around it, whether open or not.
+        var zones = Regions.Select(region => region.Region.Zone).Distinct().ToList();
+        Assert.Equal(17, zones.Count);
+        foreach (var zone in zones)
+        {
+            var around = Region.ZonesAround(zone);
+            Assert.InRange(around.Count, 5, 6);
+            var flora = FloraOf(zone);
+            Assert.Equal(4, flora.Homes.Distinct().Count());
+            Assert.All(around, other => Assert.NotEqual(flora.Homes, FloraOf(other).Homes));
+            var states = Population.Kinds.Where(kind => flora.Homes.Contains(kind.Founder)).SelectMany(kind => kind.Seasons).Where(season => season.Value == GrownState.Flowers)
+                .Select(season => season.Key).ToHashSet();
+            Assert.True(states.Contains(YearPart.Spring) && states.Contains(YearPart.Summer) && (states.Contains(YearPart.Autumn) || states.Contains(YearPart.Winter)));
+        }
+
+        // The same whichever is asked for first, and before zones counted nothing had changed.
+        var again = WildPopulations.Parse(Read("wild", "wild-populations.v*.json").Last());
+        Assert.All(zones.AsEnumerable().Reverse(), zone => Assert.Equal(FloraOf(zone).Homes, again.FindZone(zone, Region.ZonesAround)!.Homes));
+        Assert.True(zones.Select(zone => string.Join(' ', FloraOf(zone).Homes)).Distinct().Count() > 8);
+        Assert.Null(Populations[0].FindZone(zones[0], Region.ZonesAround));
+
+        // Three of four annuals are at home, the others are guests, and the shrub and the tree are as common as ever.
+        var (annuals, atHome, favoured, otherForms) = (0, 0, 0, 0);
+        foreach (var region in Regions)
+        {
+            var flora = FloraOf(region.Region.Zone);
+            var plants = Enumerable.Range(2, 10).SelectMany(week => Flora.List(region, FirstWeek.AddDays(7 * week))).ToList();
+            annuals += plants.Count(plant => plant.Founder.StartsWith("annual", StringComparison.Ordinal));
+            atHome += plants.Count(plant => flora.Homes.Contains(plant.Founder));
+            Assert.True(plants.DistinctBy(plant => plant.Founder).Count() >= 8);
+            foreach (var plant in plants.Where(plant => plant.IsUncommon && plant.Founder == "annual-01" && !FormsOf(plant.Genome).Equals(ShelfForms["annual-01"], StringComparison.Ordinal)))
+            {
+                var isYellow = FormsOf(plant.Genome).Contains("FLC=Y", StringComparison.Ordinal);
+                favoured += isYellow == (flora.Colour == "FLC=Y") ? 1 : 0;
+                otherForms++;
+            }
+        }
+
+        Assert.InRange(atHome / (double)annuals, 0.72, 0.78);
+        Assert.True(favoured > 0.55 * otherForms, $"{favoured} of {otherForms}");
+
+        ZoneFlora FloraOf(long zone) => Population.FindZone(zone, Region.ZonesAround)!;
     }
 
     // 3B: every season has flowers, and a plant without any keeps its colour to itself.

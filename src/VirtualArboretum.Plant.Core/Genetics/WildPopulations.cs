@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 using VirtualArboretum.Plant.Core.Life;
@@ -23,8 +24,29 @@ public sealed class WildPopulations
     };
 
     private readonly PopulationFile _file;
+    private readonly List<string[]> _homes = [];
+    private readonly ConcurrentDictionary<long, int> _homesOfZones = new();
 
-    private WildPopulations(PopulationFile file) => _file = file;
+    private WildPopulations(PopulationFile file)
+    {
+        _file = file;
+        if (file.Zones is { } zones)
+        {
+            _homes.AddRange(Choose([.. zones.Of], zones.Homes).Where(HasAllSeasons));
+        }
+
+        // One for spring, one for summer, and one for autumn or winter (ADR 0050, 11B).
+        bool HasAllSeasons(string[] founders)
+        {
+            var kinds = file.Kinds.Where(kind => founders.Contains(kind.Founder)).ToList();
+            return Flowers(YearPart.Spring) && Flowers(YearPart.Summer) && (Flowers(YearPart.Autumn) || Flowers(YearPart.Winter));
+
+            bool Flowers(YearPart season) => kinds.Any(kind => kind.Seasons[season] == GrownState.Flowers);
+        }
+
+        static IEnumerable<string[]> Choose(string[] from, int count) =>
+            count == 0 ? [[]] : from.Index().SelectMany(first => Choose(from[(first.Index + 1)..], count - 1).Select(rest => (string[])[first.Item, .. rest]));
+    }
 
     /// <summary>The version of the file.</summary>
     public int Version => _file.Version;
@@ -59,7 +81,17 @@ public sealed class WildPopulations
             Require(kind.Carries.Values.All(copies => copies.Values.All(share => share > 0) && copies.Values.Sum() * file.Local.Share <= 1), $"has a {kind.Founder} that carries too much");
         }
 
-        return new WildPopulations(file);
+        if (file.Zones is { } zones)
+        {
+            Require(IsShare(zones.Share) && zones.Favour >= 1, "has zones with a share or favour that can't be");
+            Require(zones.Of.All(founder => file.Kinds.Any(kind => kind.Founder == founder)) && zones.Homes > 0 && zones.Homes < zones.Of.Count, "has zones of kinds that it lacks");
+        }
+
+        var populations = new WildPopulations(file);
+
+        // More sets than a zone has neighbours, so that there is always one that none of them has.
+        Require(file.Zones is null || populations._homes.Count > 6, "has too few kinds for zones that differ");
+        return populations;
 
         void Require(bool condition, string problem)
         {
@@ -72,11 +104,69 @@ public sealed class WildPopulations
         static bool IsShare(double value) => value is >= 0 and <= 1;
     }
 
-    /// <summary>Chooses a kind. Each region has its own shares, at most <c>local.share</c> times as much or as little.</summary>
+    /// <summary>
+    /// What is at home in a zone of seven regions (ADR 0050, 11B). Zones side by side never have the same kinds. It is always the same for a zone. Null
+    /// for a version without zones.
+    /// </summary>
+    /// <param name="zone">The zone's number.</param>
+    /// <param name="around">The numbers of the zones that touch one.</param>
+    public ZoneFlora? FindZone(long zone, Func<long, IReadOnlyCollection<long>> around)
+    {
+        ArgumentNullException.ThrowIfNull(around);
+        if (_file.Zones is null)
+        {
+            return null;
+        }
+
+        var homes = _homes[HomesOf(zone)];
+        string[] forms = [.. Kinds.Where(kind => homes.Contains(kind.Founder)).SelectMany(kind => kind.Forms.Keys).Distinct().Order(StringComparer.Ordinal)];
+        return new ZoneFlora(homes, ChooseForm(isColour: true), ChooseForm(isColour: false));
+
+        string ChooseForm(bool isColour)
+        {
+            string[] choice = [.. forms.Where(form => form.StartsWith("FLC=", StringComparison.Ordinal) == isColour)];
+            return choice[new RandomSource(zone).NextIndex(0, isColour ? "wild.zone.colour" : "wild.zone.form", choice.Length)];
+        }
+
+        // Of two neighbours the one with the lower rank chooses first, so the answer doesn't depend on which zone is asked for first.
+        int HomesOf(long code)
+        {
+            if (_homesOfZones.TryGetValue(code, out var known))
+            {
+                return known;
+            }
+
+            var taken = around(code).Where(other => RankOf(other).CompareTo(RankOf(code)) < 0).Select(HomesOf).ToHashSet();
+            var random = new RandomSource(code);
+            return _homesOfZones.GetOrAdd(code, Enumerable.Range(0, _homes.Count).OrderBy(set => random.NextUnit(set, "wild.zone.homes")).First(set => !taken.Contains(set)));
+        }
+
+        static (double, long) RankOf(long code) => (new RandomSource(code).NextUnit(0, "wild.zone.rank"), code);
+    }
+
+    /// <summary>
+    /// Chooses a kind. Each region has its own shares, at most <c>local.share</c> times as much or as little. In a zone most annuals are of those at home
+    /// there.
+    /// </summary>
     /// <param name="regionSeed">Settles how the region differs.</param>
+    /// <param name="zone">What is at home in its zone, or null.</param>
     /// <param name="unit">From 0 up to 1.</param>
-    public WildKind ChooseKind(long regionSeed, double unit) =>
-        Pick(Kinds, kind => kind.Weight * LocalFactor(regionSeed, kind.Founder, "kind"), unit);
+    public WildKind ChooseKind(long regionSeed, ZoneFlora? zone, double unit)
+    {
+        if (zone is null || _file.Zones is not { } zones)
+        {
+            return Pick(Kinds, WeightOf, unit);
+        }
+
+        var all = Kinds.Where(kind => zones.Of.Contains(kind.Founder)).Sum(WeightOf);
+        var atHome = Kinds.Where(kind => zone.Homes.Contains(kind.Founder)).Sum(WeightOf);
+        return Pick(
+            Kinds,
+            kind => WeightOf(kind) * (!zones.Of.Contains(kind.Founder) ? 1 : zone.Homes.Contains(kind.Founder) ? zones.Share * all / atHome : (1 - zones.Share) * all / (all - atHome)),
+            unit);
+
+        double WeightOf(WildKind kind) => kind.Weight * LocalFactor(regionSeed, kind.Founder, "kind");
+    }
 
     /// <summary>The genes of one wild plant.</summary>
     /// <param name="kind">What kind it is.</param>
@@ -85,8 +175,9 @@ public sealed class WildPopulations
     /// <param name="regionSeed">Settles how the region differs.</param>
     /// <param name="plantSeed">The plant's own.</param>
     /// <param name="isUncommon">Whether it is one of the uncommon ones.</param>
+    /// <param name="zone">What is at home in the region's zone, or null. Its colour and form are more common among the uncommon ones.</param>
     /// <exception cref="FormatException">The file names a gene or form that the catalogue doesn't have.</exception>
-    public Genome Draw(WildKind kind, Genome founder, GeneCatalogue catalogue, long regionSeed, long plantSeed, bool isUncommon)
+    public Genome Draw(WildKind kind, Genome founder, GeneCatalogue catalogue, long regionSeed, long plantSeed, bool isUncommon, ZoneFlora? zone)
     {
         ArgumentNullException.ThrowIfNull(kind);
         ArgumentNullException.ThrowIfNull(founder);
@@ -136,7 +227,7 @@ public sealed class WildPopulations
             }
             else
             {
-                var form = Pick([.. kind.Forms], item => item.Value * LocalFactor(regionSeed, kind.Founder, item.Key), random.NextUnit(0, "wild.form")).Key.Split('=');
+                var form = Pick([.. kind.Forms], item => item.Value * LocalFactor(regionSeed, kind.Founder, item.Key) * (item.Key == zone?.Colour || item.Key == zone?.Form ? _file.Zones!.Favour : 1), random.NextUnit(0, "wild.form")).Key.Split('=');
                 Set(form[0], form[1], 0);
                 Set(form[0], form[1], 1);
             }
@@ -187,12 +278,21 @@ public sealed class WildPopulations
 
     private sealed record PopulationFile(
         int Version, DateOnly CountsFrom, string Description, UncommonShares Uncommon, double FavouriteShare, double Spread, LocalRules Local, FirstStepRules FirstSteps,
-        IReadOnlyList<WildKind> Kinds);
+        IReadOnlyList<WildKind> Kinds, ZoneRules? Zones = null);
 
     private sealed record LocalRules(double Share, double Height);
 
     private sealed record FirstStepRules(double Share, IReadOnlyList<string> Genes);
+
+    // Of which kinds so many are at home in each zone, how many of those that grow there are of them, and how much more often its colour and form come.
+    private sealed record ZoneRules(int Homes, double Share, double Favour, IReadOnlyList<string> Of);
 }
+
+/// <summary>What is at home in a zone.</summary>
+/// <param name="Homes">The codes of the founders.</param>
+/// <param name="Colour">The colour that is more common there, such as <c>FLC=Y</c>.</param>
+/// <param name="Form">The form that is, such as <c>FLD=d</c>.</param>
+public sealed record ZoneFlora(IReadOnlyList<string> Homes, string Colour, string Form);
 
 /// <summary>How many wild plants are uncommon, as a share.</summary>
 /// <param name="OpenCountry">Of those in the open country.</param>

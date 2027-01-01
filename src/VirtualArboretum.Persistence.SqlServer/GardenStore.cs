@@ -98,7 +98,7 @@ public sealed class GardenStore
         await CheckAsync("SELECT code FROM dbo.plant_start;", "ways to start", StartCodes.All);
         await CheckAsync("SELECT code FROM dbo.pollination_way;", "ways of pollination", Pods.Ways);
         await CheckAsync("SELECT code FROM dbo.flower_colour;", "colours of flowers", GuessStore.ColourCodes);
-        await CheckAsync("SELECT code FROM dbo.garden_place;", "places in a garden", GardenPlace.All.Select(place => place.Code));
+        await CheckAsync("SELECT code FROM dbo.garden_place;", "places in a garden", GardenPlace.All.Concat(GardenPlace.InPark).Select(place => place.Code));
         await CheckAsync("SELECT code FROM dbo.guess_kind;", "kinds of guesses", GuessStore.KindCodes);
         if ((await Work.ReadAsync(_connectionString, "SELECT OBJECT_ID('dbo.outside_pollen');", reader => reader.IsDBNull(0), cancellationToken))[0])
         {

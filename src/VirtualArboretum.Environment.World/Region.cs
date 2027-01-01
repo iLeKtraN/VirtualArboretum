@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using H3;
+using H3.Algorithms;
 using H3.Extensions;
 using H3.Model;
 
@@ -25,6 +26,13 @@ public sealed record Region
 
     /// <summary>What is made up about it is drawn from this.</summary>
     public long Seed => unchecked((long)(ulong)_index);
+
+    /// <summary>The number of its zone: the H3 cell of the next larger size, which holds seven regions, one in the middle and six around it (ADR 0050, 11B).</summary>
+    public long Zone => unchecked((long)(ulong)_index.GetParentForResolution(Size - 1));
+
+    /// <summary>The zones that touch one.</summary>
+    public static IReadOnlyCollection<long> ZonesAround(long zone) =>
+        [.. new H3Index(unchecked((ulong)zone)).GridDiskDistances(1).Where(cell => cell.Distance == 1).Select(cell => unchecked((long)(ulong)cell.Index))];
 
     /// <summary>The region that a gardener's hexagon belongs to. Near a border a little of the hexagon can lie outside it.</summary>
     public static Region Of(Hexagon hexagon)

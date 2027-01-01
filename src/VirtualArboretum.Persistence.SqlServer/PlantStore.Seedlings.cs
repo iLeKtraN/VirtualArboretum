@@ -75,13 +75,13 @@ public sealed partial class PlantStore
 
     // What there is to do in the garden before a day begins. It is decided by how things stand, and done once that is saved.
     private List<Func<Task>> FindChanges(
-        Work work, long gardenerId, Dictionary<GardenPlace, Guid> garden, Seedlings seedlings, IEnumerable<GroundSeed> ground, IReadOnlyList<SoilPlace> soil,
+        Work work, long gardenerId, Plot plot, Dictionary<GardenPlace, Guid> garden, Seedlings seedlings, IEnumerable<GroundSeed> ground, IReadOnlyList<SoilPlace> soil,
         LivedDays?[] plants, DateTimeOffset day, OutdoorEnvironment outdoors, CancellationToken cancellationToken)
     {
         var (changes, lying) = (new List<Func<Task>>(), ground.ToList());
         for (var index = 0; index < plants.Length; index++)
         {
-            var (place, earth) = (OutdoorPlaces[index], soil[index]);
+            var (place, earth) = (plot.Places[index], soil[index]);
             if (plants[index] is { } plant)
             {
                 if (seedlings.HasRotted(plant.Now, day))
@@ -93,10 +93,16 @@ public sealed partial class PlantStore
             {
                 var (seed, water, randomSeed) = (lying[which], Moisture(), seedlings.PlantSeed(index, day));
                 lying.RemoveAt(which);
-                changes.Add(() => ComeUpAsync(work, gardenerId, garden, place, seed, water, randomSeed, day, cancellationToken));
+                changes.Add(() => ComeUpAsync(work, gardenerId, plot, garden, place, seed, water, randomSeed, day, cancellationToken));
             }
 
             double Moisture() => Soil.DryOut(earth, day, outdoors).Moisture;
+        }
+
+        if (plot.Region is { } region && OutdoorEnvironment.DateAt(plot.Middle!, day) is { DayOfWeek: DayOfWeek.Monday } monday)
+        {
+            changes.Add(() => BlowInAsync(work, gardenerId, region, monday, seedlings, day, cancellationToken));
+            changes.Add(() => LetStreamFlowAsync(work, gardenerId, plot, soil, plants, day, outdoors, cancellationToken));
         }
 
         return changes;
@@ -140,15 +146,27 @@ public sealed partial class PlantStore
 
     // It is a bred seed like one from the drawer, only that nobody planted it (E9).
     private async Task ComeUpAsync(
-        Work work, long gardenerId, Dictionary<GardenPlace, Guid> garden, GardenPlace place, GroundSeed seed, double water, long randomSeed, DateTimeOffset day,
+        Work work, long gardenerId, Plot plot, Dictionary<GardenPlace, Guid> garden, GardenPlace place, GroundSeed seed, double water, long randomSeed, DateTimeOffset day,
         CancellationToken cancellationToken)
     {
-        await Pods.KeepAsync(work, seed.Pod, [seed.Number], _world, day, cancellationToken);
+        if (!seed.IsWild)
+        {
+            await Pods.KeepAsync(work, seed.Pod, [seed.Number], _world, day, cancellationToken);
+        }
+
         long genomeId, bredSeedId;
         long? varietyId;
         Genome genome;
         string zone;
-        await using (var find = work.Command($"""
+        await using (var find = work.Command(seed.IsWild
+            ? """
+            SELECT g.genome_id, g.sequence, g.catalogue_version, CAST(0 AS bigint), NULL, owner.zone_code
+            FROM dbo.wild_find AS w
+            JOIN dbo.genome AS g ON g.genome_id = w.genome_id
+            JOIN dbo.gardener AS owner ON owner.gardener_id = w.gardener_id
+            WHERE w.wild_find_id = @pod;
+            """
+            : $"""
             SELECT g.genome_id, g.sequence, g.catalogue_version, b.bred_seed_id, {PlantKind.VarietyOf("o", "bearer", "giver")}, owner.zone_code
             FROM dbo.pollination AS o
             JOIN dbo.plant AS bearer WITH (FORCESEEK) ON bearer.plant_id = o.plant_id
@@ -169,16 +187,31 @@ public sealed partial class PlantStore
             varietyId = reader.IsDBNull(4) ? null : Convert.ToInt64(reader.GetValue(4), null);
         }
 
+        // In a park shrubs and trees would take every place (ADR 0050, R4). The seed stays on the ground.
+        if (plot.IsPark && IsWoody(_world.CreateLife(genome, randomSeed, day, _world.CurrentRules.Version))
+            && !await HasRoomForWoodAsync(work, garden, place.Bed, cancellationToken))
+        {
+            return;
+        }
+
         var (publicId, plantId) = await InsertPlantAsync(
-            work, new NewPlant(gardenerId, place, genomeId, genome, Name: null, randomSeed, day, PlantStart.Seed, seed.Pod, varietyId, PlantState.Round(water)), cancellationToken);
-        await Pods.UseSeedAsync(work, bredSeedId, plantId, cancellationToken);
+            work,
+            new NewPlant(
+                gardenerId, place, genomeId, genome, Name: null, randomSeed, day, PlantStart.Seed, seed.IsWild ? null : seed.Pod, varietyId, PlantState.Round(water),
+                WildFindId: seed.IsWild ? seed.Pod : null),
+            cancellationToken);
+        if (!seed.IsWild)
+        {
+            await Pods.UseSeedAsync(work, bredSeedId, plantId, cancellationToken);
+        }
+
         await PutAsync(work, plantId, day, zone, day, cancellationToken);
         await LeaveGroundAsync(work, [seed], day, cancellationToken);
         garden.Add(place, publicId);
     }
 
     // The newest first. All that fell at once are in an order that doesn't depend on when anyone looked.
-    private static async Task<List<GroundSeed>> ReadGroundAsync(Work work, long gardenerId, CancellationToken cancellationToken)
+    private static async Task<List<GroundSeed>> ReadGroundAsync(Work work, long gardenerId, Plot plot, CancellationToken cancellationToken)
     {
         await using var select = work.Command("""
             SELECT s.pollination_id, s.seed_number, s.fell_at
@@ -195,7 +228,8 @@ public sealed partial class PlantStore
             ground.Add(new GroundSeed(reader.GetInt64(0), reader.GetByte(1), reader.GetDateTimeOffset(2)));
         }
 
-        return ground;
+        await reader.DisposeAsync();
+        return plot.IsPark ? [.. ground.Concat(await ReadBlownInAsync(work, gardenerId, cancellationToken)).OrderByDescending(seed => seed.FellAt)] : ground;
     }
 
     // Seeds that lay there for too long become food.
@@ -217,17 +251,25 @@ public sealed partial class PlantStore
     {
         await using var update = work.Command("""
             UPDATE s SET gone_at = @at
-            FROM OPENJSON(@seeds) WITH (pod bigint, number tinyint) AS gone
-            JOIN dbo.ground_seed AS s WITH (FORCESEEK) ON s.pollination_id = gone.pod AND s.seed_number = gone.number;
+            FROM OPENJSON(@seeds) WITH (pod bigint, number tinyint, wild bit) AS gone
+            JOIN dbo.ground_seed AS s WITH (FORCESEEK) ON s.pollination_id = gone.pod AND s.seed_number = gone.number
+            WHERE gone.wild = 0;
+
+            -- One that came up is known by its plant.
+            UPDATE w SET gone_at = @at
+            FROM OPENJSON(@seeds) WITH (pod bigint, wild bit) AS gone
+            JOIN dbo.wild_find AS w WITH (FORCESEEK) ON w.wild_find_id = gone.pod
+            WHERE gone.wild = 1 AND NOT EXISTS (SELECT 1 FROM dbo.plant AS p WITH (FORCESEEK) WHERE p.wild_find_id = w.wild_find_id);
             """);
-        update.Parameters.Add("@seeds", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(seeds.Select(seed => new { pod = seed.Pod, number = seed.Number }));
+        update.Parameters.Add("@seeds", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(seeds.Select(seed => new { pod = seed.Pod, number = seed.Number, wild = seed.IsWild }));
         Work.AddTime(update, "@at", at);
         await update.ExecuteNonQueryAsync(cancellationToken);
     }
 
     /// <summary>A seed that lies in the garden.</summary>
-    /// <param name="Pod">The pollination it came from.</param>
+    /// <param name="Pod">The pollination it came from, or the row in <c>dbo.wild_find</c> of one that blew into a park.</param>
     /// <param name="Number">Which seed of its pod.</param>
     /// <param name="FellAt">When it fell.</param>
-    private sealed record GroundSeed(long Pod, int Number, DateTimeOffset FellAt);
+    /// <param name="IsWild">Whether it blew in.</param>
+    private sealed record GroundSeed(long Pod, int Number, DateTimeOffset FellAt, bool IsWild = false);
 }

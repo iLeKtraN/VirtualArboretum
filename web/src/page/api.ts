@@ -419,6 +419,8 @@ export interface Gift {
   isPollenUnknown: boolean;
   /** For one from the wild. */
   found: FoundAt | null;
+  /** The region in whose living park it grew, or null. `by` is null then. Always sent; not yet read by the page (request 0026). */
+  livingPark?: string | null;
 }
 
 /** A parent on a gift's label. It can't be opened. `looks` is how it was in flower, by daylight, or null if it hadn't flowered. */
@@ -926,4 +928,69 @@ export interface VisitedPlant {
   dna: Dna;
   /** Where its pods grow. Nothing else is told of them. */
   pods: { flowering: number; isOnBranch: boolean; flower: Flower | null }[];
+}
+
+/** A living park that can be looked at, from `GET /api/parks`. It says nothing about who lives there. */
+export interface ParkEntry {
+  /** The number of its region. `GET /api/parks/{region}` answers with the `LivingPark`. */
+  region: string;
+  /** What the region is called: "Seattle's living park". */
+  name: string;
+  /** Whether it is in the gardener's own region. */
+  isOwn: boolean;
+}
+
+/** `GET /api/park`. Null without a place, or while the region isn't open. */
+export interface CurrentPark {
+  park: LivingPark | null;
+}
+
+/**
+ * A garden that nobody owns. Who lives in its region can water a bed, `POST /api/park/beds/{number}/water`, and take a seed of a pod,
+ * `POST /api/park/pods/{id}/take`, both with `{ requestId }`. Both answer with the park as it is then.
+ */
+export interface LivingPark {
+  region: string;
+  name: string;
+  isOwn: boolean;
+  /** Whether it is day for who looks. The park is drawn by that, as on a visit. */
+  isDaylight: boolean;
+  /** How many seeds can still be taken this week, here and in the wild together. Null in another region's park. */
+  findsLeft: number | null;
+  /** Four. */
+  beds: ParkBed[];
+  /** By bed and place. */
+  plants: ParkPlant[];
+}
+
+export interface ParkBed {
+  /** From 1. */
+  number: number;
+  /** Whether the stream runs through it, which waters it once a week when it is dry. */
+  hasStream: boolean;
+  /** It can be watered unless it is moist. */
+  state: 'moist' | 'drying' | 'dry';
+  /** Its eight places, with numbers as in a garden outdoors. */
+  soil: VisitedGarden['soil'];
+}
+
+export interface ParkPlant {
+  id: string;
+  /** Null for a cross that nobody has identified. */
+  kind: WildKind | null;
+  bed: number;
+  /** From 1 to 8. */
+  number: number;
+  isAlive: boolean;
+  looks: Looks;
+  dna: Dna;
+  pods: {
+    id: string;
+    flowering: number;
+    isOnBranch: boolean;
+    flower: Flower | null;
+    isRipe: boolean;
+    /** Without the one that always stays. 0 while it isn't ripe, and in another region's park. */
+    seedsToTake: number;
+  }[];
 }

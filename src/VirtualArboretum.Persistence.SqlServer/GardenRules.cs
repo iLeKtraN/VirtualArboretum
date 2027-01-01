@@ -11,7 +11,8 @@ namespace VirtualArboretum.Persistence.SqlServer;
 /// <param name="Greenhouse">What the greenhouse is like.</param>
 /// <param name="Soil">What the places outdoors give each other and the plants on them.</param>
 /// <param name="Seedlings">How seeds on the ground come up by themselves.</param>
-public sealed record GardenRules(int Version, InsectRules Insects, GreenhouseRules Greenhouse, SoilRules Soil, SeedlingRules Seedlings)
+/// <param name="Park">What is different in a living park.</param>
+public sealed record GardenRules(int Version, InsectRules Insects, GreenhouseRules Greenhouse, SoilRules Soil, SeedlingRules Seedlings, ParkRules Park)
 {
     private static readonly JsonSerializerOptions Format = new(JsonSerializerOptions.Strict) { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
@@ -55,6 +56,13 @@ public sealed record GardenRules(int Version, InsectRules Insects, GreenhouseRul
         if (!(seedlings.DeadPlantStaysDays > 0 && seedlings.SeedLastsDays > 0 && seedlings.MostFromOnePlant >= 0 && seedlings.NewestThatComeUp > 0 && seedlings.FoodOfSeed >= 0))
         {
             throw new FormatException("Garden rules: a number of days or seeds is out of range.");
+        }
+
+        var park = rules.Park;
+        if (!(park.StreamBeds is >= 0 and <= GardenPlace.ParkBeds && park.MostWoodyInBed >= 0 && park.WildSeedsPerWeek is >= 0 and <= 20 && park.DaysBetweenNotices > 0
+            && park.DryBelow is >= 0 && park.WaterBelow <= 1 && park.DryBelow <= park.WaterBelow))
+        {
+            throw new FormatException("Garden rules: a number for the park is out of range.");
         }
 
         double[] shares =
@@ -146,3 +154,12 @@ public sealed record LeafRules(
 /// <param name="MoistFrom">How moist that place has to be (E11).</param>
 public sealed record SeedlingRules(
     int DeadPlantStaysDays, int MostFromOnePlant, int SeedLastsDays, double FoodOfSeed, int NewestThatComeUp, double ChancePerDay, double MoistFrom);
+
+/// <summary>What is different in a living park (ADR 0050).</summary>
+/// <param name="StreamBeds">How many of its beds, from the first, lie on the stream.</param>
+/// <param name="MostWoodyInBed">No more shrubs and trees come up in a bed that has so many living ones.</param>
+/// <param name="WildSeedsPerWeek">How many seeds of the region's wild plants blow in.</param>
+/// <param name="WaterBelow">The moisture below which the stream or a gardener waters a plant or an empty place, and a bed is no longer moist.</param>
+/// <param name="DryBelow">The moisture below which a bed is dry.</param>
+/// <param name="DaysBetweenNotices">After how many days the region's gardeners are told again that it is dry.</param>
+public sealed record ParkRules(int StreamBeds, int MostWoodyInBed, int WildSeedsPerWeek, double WaterBelow, double DryBelow, int DaysBetweenNotices);

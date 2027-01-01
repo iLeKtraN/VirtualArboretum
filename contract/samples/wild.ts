@@ -131,18 +131,18 @@ export const week = {
       "isTaken": false
     },
     {
-      "number": 3,
+      "number": 2,
       "park": null,
       "kind": {
-        "name": "Summer ember",
-        "latinName": "Horanthus aestivalis"
+        "name": "Autumn lace",
+        "latinName": "Horanthus autumnalis"
       },
       "state": "leaves",
       "looks": {
-        "heightCm": 68.5,
-        "leafPairs": 8.994,
+        "heightCm": 42.6,
+        "leafPairs": 6.021,
         "fallenLeafPairs": 0,
-        "sideShoots": 4.85,
+        "sideShoots": 1.867,
         "flowers": {
           "buds": 0,
           "opened": 0,
@@ -154,9 +154,9 @@ export const week = {
         "browning": 0,
         "isDaylight": true,
         "plant": {
-          "leafForm": "flat",
-          "hasGlands": false,
-          "hairs": 0.88,
+          "leafForm": "cupped",
+          "hasGlands": true,
+          "hairs": 0.38,
           "flowerColour": null,
           "petalForm": null,
           "hasStickyTraps": false,
@@ -193,14 +193,14 @@ export const week = {
           "FRM": null,
           "FRS": null,
           "FRSD": null,
-          "GLD": "plain",
+          "GLD": "glandular",
           "GRV": 0.25,
           "IRI": null,
           "IRII": null,
           "LCH": 99,
           "LCT": 99,
           "LEN": 20,
-          "LFC": "flat",
+          "LFC": "cupped",
           "LFL": 6,
           "LFN": 1,
           "LFP": 60,
@@ -235,14 +235,14 @@ export const week = {
           "THK": 0.02,
           "THN": null,
           "THNL": null,
-          "TRI": 0.88,
+          "TRI": 0.38,
           "WOD": 0,
           "XSP": null,
           "XSPH": null
         },
         "state": {
-          "heightCm": 68.5,
-          "nodes": 9.25,
+          "heightCm": 42.6,
+          "nodes": 6.012,
           "stems": 1,
           "branchesFrom": 3,
           "floweringStems": null,
@@ -255,7 +255,7 @@ export const week = {
       "isTaken": false
     },
     {
-      "number": 6,
+      "number": 3,
       "park": null,
       "kind": {
         "name": "Spring lantern",
@@ -263,14 +263,14 @@ export const week = {
       },
       "state": "flowers",
       "looks": {
-        "heightCm": 26.1,
+        "heightCm": 27.7,
         "leafPairs": 3,
         "fallenLeafPairs": 0,
         "sideShoots": 1.8,
         "flowers": {
           "buds": 4,
           "opened": 4,
-          "spent": 1.356,
+          "spent": 1.722,
           "pods": 0,
           "pruned": 0
         },
@@ -280,7 +280,7 @@ export const week = {
         "plant": {
           "leafForm": "cupped",
           "hasGlands": false,
-          "hairs": 0.26,
+          "hairs": 0.34,
           "flowerColour": "yellow",
           "petalForm": "double",
           "hasStickyTraps": false,
@@ -359,13 +359,13 @@ export const week = {
           "THK": 0.02,
           "THN": null,
           "THNL": null,
-          "TRI": 0.26,
+          "TRI": 0.34,
           "WOD": 0,
           "XSP": null,
           "XSPH": null
         },
         "state": {
-          "heightCm": 26.1,
+          "heightCm": 27.7,
           "nodes": 3,
           "stems": 1,
           "branchesFrom": 2,

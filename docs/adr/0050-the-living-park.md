@@ -217,6 +217,23 @@ Tests: a park comes out the same in whichever order people look at it and water,
 
 **Accepted by Colin, 2027-01-01: 1C, 2C, 3B, 4B, 5A, 6C, 7B, 8A, 9A, 10B, 11B.** Colin's own: 6C, 8A with a poll that ends by itself, 9A, and the idea of zones.
 
+## Step 1 as built
+
+2027-01-01, migration 0037. Where the text above left something open:
+
+- **Shrubs and the tree begin as saplings,** so that something stands there from the first day, in winter too. The annuals begin as seeds and wait for their season.
+- **The fifth annual in a bed** is one of the zone's four a second time, another one in each bed by chance.
+- **A seed of a shrub or tree waits** on the ground while its bed has three that live.
+- **The stream and the wild seeds come on Mondays** at the start of the park's day.
+- **A bed is dry** when its plants and empty places hold less than 30% of their water on average, and drying below 60%, or if a single one is below 30%. Watering fills those below 60%. A bed that is moist can't be watered, so that of two who water at once one is told that it is done.
+- **The park's pods have three seeds like all others,** so two can be taken. Pods that no one opens fall with their plant, and what was taken doesn't fall.
+- **A taken seed is a gift from the park** in the program, with a label and its parents. It says "from Seattle's living park", also when it is given on, as a find says where it was found. So a giver tells their region by it. Nobody has to give such a seed.
+- **Unidentified crosses** are shown as such until step 3.
+- **The list of parks tells that somebody lives there** (G39).
+- **Zones count in the wild from Monday 2027-01-11,** so that no week that somebody has seen changes. A park goes by them from its first day.
+
+**Tried** with the program itself and a real database: left alone from April on for a year of real weather (2018), Seattle's park never had fewer than five living plants, and Los Angeles' never fewer than four. A year takes half a minute to work out.
+
 ## What was recommended
 
 **1C, 2C, 3B, 4B, 5A, 6B, 7B, 8B, 9B, 10B,** with R1 to R13.

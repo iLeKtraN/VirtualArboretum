@@ -56,7 +56,9 @@ public sealed partial class PlantStore
                 var (from, advance) = await AdvanceAsync(work, stored, moment, cancellationToken);
                 var environment = stored.Surroundings.Environment;
                 var seen = stored.Life.Project(advance.Checkpoint, moment, PendingAfter(stored, from, advance), environment);
-                var heldBack = HeldBack.Find(seen, [.. await ReadFirstsAsync(work, stored.PlantId, cancellationToken), .. advance.Events], seenAt, seenInDarkAt);
+
+                // Nobody owns a park, so nobody sees it first.
+                var heldBack = HeldBack.Find(seen, [.. await ReadFirstsAsync(work, stored.PlantId, cancellationToken), .. advance.Events], stored.IsInPark ? now : seenAt, stored.IsInPark ? now : seenInDarkAt);
                 var (looks, dna) = stored.Life.ShowVisitor(seen, moment, environment, isDaylight, heldBack);
                 var pods = heldBack.Flowers ? [] : await ReadPodSitesAsync(work, stored.PlantId, cancellationToken);
                 if (seen.IsAlive)
@@ -64,13 +66,14 @@ public sealed partial class PlantStore
                     water[place] = Math.Min(1, seen.State.Needs.Hydration); // what its soil holds
                 }
 
-                plants.Add(new VisitedPlant(id, name, kind, place, seen.IsAlive, looks, dna, [.. pods.Where(pod => !(heldBack.Branch && pod.Site.IsOnBranch))]));
+                plants.Add(new VisitedPlant(id, name, kind, place, seen.IsAlive, looks, dna, [.. pods.Where(pod => !(heldBack.Branch && pod.Site.IsOnBranch))],
+                    PlantVisit.LastRipeFlowering(seen), CanDrink(seen, IsResting(seen, environment, moment))));
             }
         }
 
         var soil = await ReadSoilNowAsync(work, gardenerId, outdoorsAt, cancellationToken);
         return new VisitedGarden(
-            [.. plants.OrderBy(plant => plant.Place.Spot).ThenBy(plant => plant.Place.Number)],
+            [.. plants.OrderBy(plant => plant.Place.Spot).ThenBy(plant => plant.Place.Bed).ThenBy(plant => plant.Place.Number)],
             [.. soil.Select(each => each with { Moisture = water.GetValueOrDefault(each.Place, each.Moisture) })]);
     }
 
@@ -113,15 +116,17 @@ public sealed partial class PlantStore
     private static async Task<List<VisitedPod>> ReadPodSitesAsync(Work work, long plantId, CancellationToken cancellationToken)
     {
         await using var select = work.Command("""
-            SELECT flowering, branch_key, head_number FROM dbo.pollination WITH (FORCESEEK)
-            WHERE plant_id = @plant_id AND pod_number IS NOT NULL ORDER BY pollination_id;
+            SELECT o.flowering, o.branch_key, o.head_number, o.public_id,
+                   (SELECT COUNT(*) FROM dbo.bred_seed AS b WITH (FORCESEEK) WHERE b.pollination_id = o.pollination_id)
+            FROM dbo.pollination AS o WITH (FORCESEEK)
+            WHERE o.plant_id = @plant_id AND o.pod_number IS NOT NULL ORDER BY o.pollination_id;
             """);
         select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
         var pods = new List<VisitedPod>();
         await using var reader = await select.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
-            pods.Add(new VisitedPod(reader.GetInt16(0), new PodSite(!reader.IsDBNull(1), reader.IsDBNull(2) ? null : reader.GetInt16(2))));
+            pods.Add(new VisitedPod(reader.GetInt16(0), new PodSite(!reader.IsDBNull(1), reader.IsDBNull(2) ? null : reader.GetInt16(2)), reader.GetGuid(3), Pods.SeedsInEach - reader.GetInt32(4)));
         }
 
         return pods;
@@ -142,10 +147,15 @@ public sealed record VisitedGarden(IReadOnlyList<VisitedPlant> Plants, IReadOnly
 /// <param name="Looks">What can be seen of it, by the visitor's time of day and without what is held back.</param>
 /// <param name="Dna">The same in the plant language.</param>
 /// <param name="Pods">Where it bears pods.</param>
+/// <param name="LastRipeFlowering">The last of its flowerings whose pods are ripe. Only told of a park.</param>
+/// <param name="CanDrink">Whether it lives and neither sleeps nor waits for its season. As for that.</param>
 public sealed record VisitedPlant(
-    Guid Id, string? Name, PlantKind Kind, GardenPlace Place, bool IsAlive, PlantLooks Looks, PlantDna Dna, IReadOnlyList<VisitedPod> Pods);
+    Guid Id, string? Name, PlantKind Kind, GardenPlace Place, bool IsAlive, PlantLooks Looks, PlantDna Dna, IReadOnlyList<VisitedPod> Pods, int LastRipeFlowering,
+    bool CanDrink);
 
-/// <summary>A pod, of which only where it grows is told (Y9).</summary>
+/// <summary>A pod. In somebody's garden only where it grows is told (Y9).</summary>
 /// <param name="Flowering">In which flowering of the plant it began, from 1.</param>
 /// <param name="Site">On which flower.</param>
-public sealed record VisitedPod(int Flowering, PodSite Site);
+/// <param name="Id">Names it.</param>
+/// <param name="SeedsLeft">How many seeds are in it.</param>
+public sealed record VisitedPod(int Flowering, PodSite Site, Guid Id, int SeedsLeft);

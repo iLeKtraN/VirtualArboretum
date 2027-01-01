@@ -137,13 +137,14 @@ internal sealed record GiftsView(GiftView Gift, int InDrawer);
 /// <param name="PollenParent">The plant that the pollen came from, which can be the same one, or null.</param>
 /// <param name="IsPollenUnknown">Whether an insect brought the pollen and the giver didn't know from where.</param>
 /// <param name="Found">Where it was found, or null.</param>
+/// <param name="LivingPark">The region in whose living park it grew, or null. Nobody bred it then, and who took it there themselves got it from nobody.</param>
 internal sealed record GiftView(
     Guid Id, KindView Kind, int Generation, string? From, DateTimeOffset GivenAt, GiftSource Source, string? By, DateTimeOffset? PollinatedAt, GiftParentView? SeedParent,
-    GiftParentView? PollenParent, bool IsPollenUnknown, FoundAt? Found)
+    GiftParentView? PollenParent, bool IsPollenUnknown, FoundAt? Found, string? LivingPark)
 {
     public static GiftView Create(SeedGift gift, Func<string, string> nameTrait, SeedShelf shelf) => new(
         gift.Id, KindView.Create(gift.Kind, shelf)!, gift.Kind.Generation, gift.From, gift.GivenAt, gift.Source, gift.By, gift.PollinatedAt,
-        GiftParentView.Create(gift.SeedParent, nameTrait), GiftParentView.Create(gift.PollenParent, nameTrait), gift.IsPollenUnknown, gift.Found);
+        GiftParentView.Create(gift.SeedParent, nameTrait), GiftParentView.Create(gift.PollenParent, nameTrait), gift.IsPollenUnknown, gift.Found, gift.LivingPark);
 }
 
 /// <summary>A parent on a label. Its plant can't be opened.</summary>

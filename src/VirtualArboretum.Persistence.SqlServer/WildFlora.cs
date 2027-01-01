@@ -21,6 +21,7 @@ internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations>
     {
         ArgumentNullException.ThrowIfNull(region);
         var population = PopulationIn(week);
+        var zone = population.FindZone(region.Region.Zone, Region.ZonesAround);
         var parks = region.In(week);
         var random = new RandomSource(region.Region.Seed);
         var season = (YearPart)region.Calendar.On(week).Season;
@@ -37,10 +38,10 @@ internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations>
             var seed = BitConverter.DoubleToInt64Bits(random.NextUnit(draw, "wild.plant_1")) ^ (BitConverter.DoubleToInt64Bits(random.NextUnit(draw, "wild.plant_2")) << 20);
             var own = new RandomSource(seed);
             var kind = park is not null && own.NextUnit(0, "wild.is_favourite") < population.FavouriteShare
-                ? population.ChooseKind(region.Region.Seed, random.NextUnit(0, $"wild.favourite.{park.Id}"))
-                : population.ChooseKind(region.Region.Seed, own.NextUnit(0, "wild.kind"));
+                ? population.ChooseKind(region.Region.Seed, zone, random.NextUnit(0, $"wild.favourite.{park.Id}"))
+                : population.ChooseKind(region.Region.Seed, zone, own.NextUnit(0, "wild.kind"));
             var isUncommon = own.NextUnit(0, "wild.is_uncommon") < (park is null ? population.Uncommon.OpenCountry : population.Uncommon.Parks);
-            var genome = population.Draw(kind, founders[kind.Founder], world.NewestCatalogue, region.Region.Seed, seed, isUncommon);
+            var genome = population.Draw(kind, founders[kind.Founder], world.NewestCatalogue, region.Region.Seed, seed, isUncommon, zone);
             var life = world.CreateLife(genome, seed, DateTimeOffset.UnixEpoch, world.CurrentRules.Version);
 
             // What sleeps in the cold does so where winters are cold enough.
@@ -71,7 +72,7 @@ internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations>
         {
             var seed = BitConverter.DoubleToInt64Bits(random.NextUnit((start.DayNumber * 1000L) + number, "sighting.plant"));
             var own = new RandomSource(seed);
-            var genome = population.Draw(kind, founders[kind.Founder], world.NewestCatalogue, region.Region.Seed, seed, isUncommon: false);
+            var genome = population.Draw(kind, founders[kind.Founder], world.NewestCatalogue, region.Region.Seed, seed, isUncommon: false, zone: null);
             return world.CreateLife(genome, seed, DateTimeOffset.UnixEpoch, world.CurrentRules.Version)
                 .ShowGrown(sighting.State, own.NextUnit(0, "wild.through"), sighting.IsOld ? 1 : own.NextUnit(0, "wild.years"));
         });

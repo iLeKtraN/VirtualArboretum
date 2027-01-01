@@ -97,6 +97,9 @@ builder.Services.AddSingleton<NewsWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<NewsWatch>());
 builder.Services.AddSingleton<SightingWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SightingWatch>());
+builder.Services.AddSingleton<ParkRequests.Looking>();
+builder.Services.AddSingleton<ParkWatch>();
+builder.Services.AddHostedService(services => services.GetRequiredService<ParkWatch>());
 if (pushSettings is not null)
 {
     builder.Services.AddSingleton(deliveries);
@@ -129,7 +132,8 @@ PageFiles.Use(app);
 // Only what is large. These repeat nothing from the request, so compressing them over https gives nothing away.
 app.UseWhen(
     context => context.Request.Path.Value is { } path
-        && (path is "/api/garden" or "/api/herbarium" or "/api/region/wild" or "/api/region/sighting" || path.EndsWith("/replay", StringComparison.Ordinal)),
+        && (path is "/api/garden" or "/api/herbarium" or "/api/region/wild" or "/api/region/sighting" || path.EndsWith("/replay", StringComparison.Ordinal)
+            || path.StartsWith("/api/park", StringComparison.Ordinal)),
     large => large.UseResponseCompression());
 app.UseAuthentication();
 app.UseAuthorization();
@@ -145,6 +149,7 @@ PlaceRequests.Map(api);
 RegionRequests.Map(api);
 SightingRequests.Map(api);
 VisitRequests.Map(api);
+ParkRequests.Map(api);
 SeedRequests.Map(api);
 GiftRequests.Map(api);
 NoteRequests.Map(api);
