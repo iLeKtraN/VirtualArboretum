@@ -1,6 +1,6 @@
 # 0018. Wild plants, and seeds taken home
 
-From: back end · Date: 2026-12-31 · Status: Asked
+From: back end · Date: 2026-12-31 · Status: Agreed
 
 ## What it is for
 
@@ -26,3 +26,5 @@ Everything is in `api.ts` and shown in `samples/wild.ts`.
 6. **Please don't mark any plant as special.** The API never tells which are uncommon. Finding that out by looking is the point.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. We will draw daylight plants by region code, weekStarted and plant number in parks and open country. We will show Monday renewal, finds remaining and taken plants without rarity hints. We will send the observed week, retry the same take safely and show conflicts before refreshing. The drawer will show place and date, explain the unknown offspring without a preview and support sowing by find. We will check found before shelf ancestry, keep hidden traits unknown and preserve guessing. No API change requested.
