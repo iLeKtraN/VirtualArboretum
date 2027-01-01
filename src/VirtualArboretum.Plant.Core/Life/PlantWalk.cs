@@ -157,6 +157,7 @@ internal sealed class PlantWalk
         SleepOrWake(conditions);
         var before = new Growth(_age, _heightSeconds, _nodeSeconds);
         var heightBefore = _life.Portrait.HeightCm(before, _sizeShare, _sizeLoss);
+        TakeFromSoil(conditions, share);
         foreach (var item in care)
         {
             Apply(item);
@@ -357,6 +358,25 @@ internal sealed class PlantWalk
         _newHeads = 0;
         _deadheadOffset = 0;
         _rebloomOffset = age + leaves - Plan.EndOf(LifeStage.Vegetative);
+    }
+
+    // What the garden gives at the start of a day, before the gardener does anything (ADR 0044). Soil gives no water away once it is half
+    // dry, so a plant never gets thirsty by it.
+    private void TakeFromSoil(EnvironmentSnapshot conditions, double share)
+    {
+        if (conditions.WaterFromNeighbours != 0)
+        {
+            _hydration = PlantState.Round(Math.Max(0, _hydration + (conditions.WaterFromNeighbours * share)));
+            if (_dormancy is { Reason: DormancyReason.Drought } && _hydration >= _rules.Needs.DryBelow)
+            {
+                Revive();
+            }
+        }
+
+        if (conditions.FoodFromSoil > 0)
+        {
+            _nutrients = PlantState.Round(Math.Max(_nutrients, Math.Min(1, _nutrients + (conditions.FoodFromSoil * share))));
+        }
     }
 
     private void Dry(EnvironmentSnapshot conditions)

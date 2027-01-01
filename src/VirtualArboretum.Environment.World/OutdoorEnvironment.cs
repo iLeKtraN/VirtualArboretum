@@ -53,7 +53,14 @@ public sealed class OutdoorEnvironment : IEnvironment
     public bool IsForecast(DateTimeOffset hour) => _forecast?.ContainsKey(hour) == true;
 
     /// <summary>The date by the sun there, by which the season goes.</summary>
-    public DateOnly LocalDate(DateTimeOffset worldTime) => DateOnly.FromDateTime(MadeUpWeather.LocalTime(_place, worldTime));
+    public DateOnly LocalDate(DateTimeOffset worldTime) => DateAt(_place, worldTime);
+
+    /// <summary>The date by the sun in a hexagon.</summary>
+    public static DateOnly DateAt(Hexagon place, DateTimeOffset worldTime)
+    {
+        ArgumentNullException.ThrowIfNull(place);
+        return DateOnly.FromDateTime(MadeUpWeather.LocalTime(place, worldTime));
+    }
 
     /// <summary>The weather in the hour an instant falls in.</summary>
     public WeatherHour WeatherAt(DateTimeOffset worldTime)

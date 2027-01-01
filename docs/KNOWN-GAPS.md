@@ -57,7 +57,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 
 | # | Gap | Resolved in | Date |
 | --- | --- | --- | --- |
-| W17 | Each place outdoors keeps its own soil moisture, apart from the plant, and neighbours share water. Not built yet | ADR 0044 | 2026-12-31 |
+| W17 | Each place outdoors keeps its own soil moisture, apart from the plant, and neighbours share water. Built (migration 0026) | ADR 0044 | 2026-12-31 |
 | G28 | A tap acts on one flower: how pruning, insects and the number of pods go with it. Built (migration 0023) | ADR 0041 | 2026-12-31 |
 | G32 | How tall a seed packet says a plant gets: a range, rounded outward, for every seed, and whether it grows on after its first flower | SPEC §6.5 | 2026-12-31 |
 | G27 | Flowers that open for the full moon only take and give pollen only while they are open | ADR 0036, B28 | 2026-12-31 |

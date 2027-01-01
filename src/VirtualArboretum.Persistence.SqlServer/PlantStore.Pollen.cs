@@ -121,7 +121,7 @@ public sealed partial class PlantStore
 
         // One pod of a garden at a time, because writing several new genomes takes several locks.
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
-        await LockGardenAsync(work, gardenerId, cancellationToken);
+        await TurnDaysAsync(work, gardenerId, await LockGardenAsync(work, gardenerId, cancellationToken), Now(), cancellationToken);
         if (await LockAsync(work, plantId, cancellationToken) is not { Place: not null } stored || stored.GardenerId != gardenerId)
         {
             return KeepingOutcome.NoSuchPod;

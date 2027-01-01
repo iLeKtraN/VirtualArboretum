@@ -4,11 +4,13 @@ namespace VirtualArboretum.Persistence.SqlServer;
 
 /// <summary>
 /// The numbers for the garden and for what happens between plants (<c>rules/garden-rules.json</c>), apart from the plants' own rules. What
-/// insects did is kept, so a new number for them counts only for hours that weren't worked out yet.
+/// insects did and what plants got from the soil is kept, so a new number counts only for what wasn't worked out yet.
 /// </summary>
+/// <param name="Version">Goes up with every change to the soil's numbers. It is kept with each day of a plant (ADR 0044).</param>
 /// <param name="Insects">How insects carry pollen.</param>
 /// <param name="Greenhouse">What the greenhouse is like.</param>
-public sealed record GardenRules(InsectRules Insects, GreenhouseRules Greenhouse)
+/// <param name="Soil">What the places outdoors give each other and the plants on them.</param>
+public sealed record GardenRules(int Version, InsectRules Insects, GreenhouseRules Greenhouse, SoilRules Soil)
 {
     private static readonly JsonSerializerOptions Format = new(JsonSerializerOptions.Strict) { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
@@ -31,7 +33,30 @@ public sealed record GardenRules(InsectRules Insects, GreenhouseRules Greenhouse
             throw new FormatException("Garden rules: the ceiling has to be above the ground.");
         }
 
-        return new[] { rules.Insects.VisitsPerHour, rules.Insects.OwnPollenShare, rules.Insects.BranchShare }.All(share => share is >= 0 and <= 1)
+        var (shade, cover, roots, sharing, food, leaves, emptyPlaceDrying) = rules.Soil;
+        if (!(rules.Version > 0 && shade.FullFromCm > 0 && cover.FullFrom > 0 && roots.FullFromCm > 0 && leaves.HalfLifeDays > 0))
+        {
+            throw new FormatException("Garden rules: the version, what gives full shade, cover and roots, and the half-life have to be above 0.");
+        }
+
+        if (!(food.AtStart >= 0 && food.Most >= food.AtStart && leaves.MostInAutumn >= 0 && leaves.MostAtDeath >= 0))
+        {
+            throw new FormatException("Garden rules: an amount in the soil is out of range.");
+        }
+
+        // All eight neighbours together must not take more than there is.
+        if (!(sharing.SharePerDay is >= 0 and <= 0.125))
+        {
+            throw new FormatException("Garden rules: neighbours can share at most an eighth of the difference in a day.");
+        }
+
+        double[] shares =
+        [
+            rules.Insects.VisitsPerHour, rules.Insects.OwnPollenShare, rules.Insects.BranchShare,
+            shade.Most, cover.Most, roots.Most, sharing.AcrossCorner, sharing.HeldBack, food.MostPerDay,
+            leaves.Returned, leaves.ShedDaily, leaves.ShedInAutumn, leaves.OnOwnPlace, emptyPlaceDrying,
+        ];
+        return shares.All(share => share is >= 0 and <= 1)
             ? rules
             : throw new FormatException("Garden rules: a share has to be from 0 to 1.");
     }
@@ -50,3 +75,50 @@ public sealed record InsectRules(double VisitsPerHour, double OwnPollenShare, do
 /// worked out again with it, and a plant could stand there that is too tall.
 /// </param>
 public sealed record GreenhouseRules(double CeilingCm);
+
+/// <summary>
+/// The soil outdoors (ADR 0044). Each influence is a rule of its own, so that others can be added beside them (docs/spec/phase-3.md, F43).
+/// Food is counted in full meters of a plant.
+/// </summary>
+/// <param name="Shade">What taller neighbours in leaf do (Decisions 1 and 4).</param>
+/// <param name="Cover">What fallen leaves do (Decision 1).</param>
+/// <param name="Roots">What deep roots do for the plant's own place (Decision 3).</param>
+/// <param name="Sharing">How water moves between places (Decision 5).</param>
+/// <param name="Food">How the soil feeds a plant (Decision 6).</param>
+/// <param name="Leaves">What a plant gives back (E1 and E2).</param>
+/// <param name="EmptyPlaceDrying">How fast an empty place dries, against one with an annual (E10).</param>
+public sealed record SoilRules(
+    HeightRules Shade, CoverRules Cover, HeightRules Roots, SharingRules Sharing, SoilFoodRules Food, LeafRules Leaves, double EmptyPlaceDrying);
+
+/// <summary>Something that slows drying by a plant's height.</summary>
+/// <param name="Most">The largest share that it takes off.</param>
+/// <param name="FullFromCm">From which height on it does that, in cm.</param>
+public sealed record HeightRules(double Most, double FullFromCm);
+
+/// <summary>How fallen leaves slow drying.</summary>
+/// <param name="Most">The largest share that they take off.</param>
+/// <param name="FullFrom">From how many leaves on they do that.</param>
+public sealed record CoverRules(double Most, double FullFrom);
+
+/// <summary>How water moves between neighbouring places.</summary>
+/// <param name="SharePerDay">The share of the difference that moves in a day.</param>
+/// <param name="AcrossCorner">How much of that moves between two places that touch at a corner only.</param>
+/// <param name="HeldBack">The moisture that soil never gives away.</param>
+public sealed record SharingRules(double SharePerDay, double AcrossCorner, double HeldBack);
+
+/// <summary>The food in the soil of a place.</summary>
+/// <param name="AtStart">How much there is at first.</param>
+/// <param name="Most">How much it can hold.</param>
+/// <param name="MostPerDay">How much a plant gets in a day at most.</param>
+public sealed record SoilFoodRules(double AtStart, double Most, double MostPerDay);
+
+/// <summary>What a plant gives back of the food that it took.</summary>
+/// <param name="Returned">How much of what it sheds becomes food again.</param>
+/// <param name="ShedDaily">How much of a day's food it sheds on the same day.</param>
+/// <param name="ShedInAutumn">How much of what it still holds it sheds when it falls asleep.</param>
+/// <param name="MostInAutumn">At most, of this much.</param>
+/// <param name="MostAtDeath">How much it sheds at most when it dies.</param>
+/// <param name="OnOwnPlace">How much falls on its own place. The neighbours beside, before and behind it share the rest.</param>
+/// <param name="HalfLifeDays">In how many days that are warm enough to grow half of it turns into food.</param>
+public sealed record LeafRules(
+    double Returned, double ShedDaily, double ShedInAutumn, double MostInAutumn, double MostAtDeath, double OnOwnPlace, double HalfLifeDays);

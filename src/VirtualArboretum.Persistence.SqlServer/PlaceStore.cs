@@ -49,7 +49,8 @@ public sealed class PlaceStore
 
     /// <summary>
     /// The hexagons that need weather, each with the first hour that does: those with a living plant outdoors from where the
-    /// first of them has yet to live, and every gardener's place from now, since the page shows its weather.
+    /// first of them has yet to live, and every gardener's place from where its soil has come to, or else from now, since the page shows its
+    /// weather.
     /// </summary>
     /// <param name="now">World time.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
@@ -64,7 +65,8 @@ public sealed class PlaceStore
             WHERE p.is_alive = 1 AND p.place_code IS NOT NULL AND s.zone_code IS NOT NULL
             GROUP BY s.zone_code
             UNION ALL
-            SELECT DISTINCT zone_code, NULL FROM dbo.gardener WHERE zone_code IS NOT NULL;
+            SELECT o.zone_code, (SELECT MIN(s.moisture_at) FROM dbo.garden_soil AS s WHERE s.gardener_id = o.gardener_id)
+            FROM dbo.gardener AS o WHERE o.zone_code IS NOT NULL;
             """,
             reader => (Hexagon: Hexagon.Parse(reader.GetString(0)), From: reader.IsDBNull(1) ? StepGrid.AtOrBefore(now) : reader.GetDateTimeOffset(1)),
             cancellationToken);

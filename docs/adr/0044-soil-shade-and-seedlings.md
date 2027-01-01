@@ -1,6 +1,6 @@
 # 0044. Soil, shade and self-sown seedlings
 
-Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31, all as recommended: 1B, 2B, 3B, 4A, 5D, 6A, 7B, 8B, 9B, 10B, 11A and E1 to E14. 2B asks for 60 days, not 80 (Colin, the same day, after "Checked again"). Nothing is built yet
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31, all as recommended: 1B, 2B, 3B, 4A, 5D, 6A, 7B, 8B, 9B, 10B, 11A and E1 to E14. 2B asks for 60 days, not 80 (Colin, the same day, after "Checked again"). Step 1 is built, see the end
 
 Phase 3, part 4 (`docs/spec/phase-3.md`, F36 to F43) asks for a first garden that looks after itself, outdoors only. Its numbers were to be found by simulating whole years before anything is built. This does that, and lists what has to be decided. It answers W17 (soil moisture for each place) and says what becomes of G21 (past lives when rules change).
 
@@ -202,3 +202,17 @@ The trials above changed one thing at a time, before water was shared and seeds 
 ## Decision
 
 **Accepted by Colin, 2026-12-31, all as recommended.** 5D is Colin's own idea.
+
+## As built: step 1 (2026-12-31)
+
+Soil, leaves, shade, roots and shared water, with migration 0026. What the decisions left open:
+
+- **When a day starts:** at midnight by the sun at the gardener's place.
+- **The first day:** the soil starts when the program first looks at a garden with a place. Its plants get nothing from it until the next midnight, and nor does a plant that comes outdoors during a day.
+- **Given at once:** food and shared water arrive in the first hour of the day, before the gardener does anything. A visit within that hour sees part of it.
+- **The gardener can still overdo it.** "Feed all" and "Water all" skip who has no room, but feeding one plant that the soil has just filled burns its roots, as too much food always did.
+- **Leaves that fall for the winter** become food by three quarters too, as E1 says. The trials had let all of it count, so step 2 has to check the aim with it.
+- **An empty garden goes on as well.** A minute after midnight the program settles every garden, so that its soil has the real weather.
+- **Two migrations, not one.** The table for seeds in the ground, the switch for each place and the moisture a seedling starts with come with step 2, so that nothing is in the database before something uses and tests it.
+- **Checked:** two gardens with the same care, moves, a changed place and a plant taken out come out the same to the last digit, whether someone looks several times a day or hardly ever. Every replay is exact. In Seattle's weather of 2016 to 2023 seven tended plants need about 55 waterings a year in place of 275.
+- **Left alone, a garden still dies**, only later: its plants live about eight times as many days. Winterwake doesn't get through a dry summer by itself either. In the trials it was the seedlings around it that shaded it. They come with step 2.
