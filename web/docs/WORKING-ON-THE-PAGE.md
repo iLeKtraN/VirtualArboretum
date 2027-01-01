@@ -6,7 +6,7 @@ For the front-end team (ADR 0038). What the page's code relies on, what the serv
 
 ## 1. What the code relies on
 
-The page is plain TypeScript without a framework. Each view is built by functions that also handle its buttons, refreshing and keyboard focus, so the look and the behaviour share files. No test covers the views: **a broken button doesn't make a test fail.**
+The page is plain TypeScript without a framework. Each view is built by functions that also handle its buttons, refreshing and keyboard focus, so the look and the behaviour share files. The FE.5c browser fixtures cover selected garden behaviours. Exercise buttons, navigation and focus manually as well.
 
 **Keep these names.** The code looks them up or sets them. You can style them freely.
 
@@ -226,3 +226,42 @@ node scripts/verify-environment.mjs ../../arboretum-j3e/web/node_modules/playwri
 The first command saves stills and results.json in `node_modules/.cache/environment/`. Use `--visual` to skip timings, or `--layout` for a separate layout.json run without sustained animation. Each refresh advances a fresh fixture by one minute. The second records crossing.json for freezes, thaws and interrupted precipitation. Use `--diagnose` separately to compare initial and repeat entry and inspect unchanged plant artwork after a freeze. The fixture loads the real GardenView with synthetic observations. At 360 × 740 and 1366 × 900, check the mixed bed and eight mature Goldenboughs with distinct IDs. Use three fresh page contexts, four warm-up refreshes and 24 measured refreshes in each. Observe the outdoor clock's datetime mutation after H3 resolution. The greenhouse updates earlier. Time construction and updates through forced layout, excluding the script load, network and final paint. Measure crossing the freezing point separately, with two warm-ups and 12 samples. For each load and width, sample gusts and rain for 17 seconds each and reduced motion for two seconds. Count weather style updates separately from browser frame callbacks.
 
 Compare Kyoto on 31 August 2026 with j3e v1.49's starting Vista under reduced motion. Open the weather menu, choose First light, Sunbreak, Fog bank, Shower and Moonrise in turn, close the menu and capture each view. The grid uses corresponding local times with approximate cover and visibility. Only the environment varies. These fixtures do not simulate seasonal growth. The two cameras and artistic weather controls differ, so inspect the lighting, cloud layers and depth visually.
+
+## FE.6 spatial integration checks
+
+Use the [handoff](HANDOFF.md) for branch selection and [Current](CURRENT.md#fe6-integration-notes) for scope. From the workspace containing the worktrees, check the two baselines before editing.
+
+```powershell
+git -C arboretum-fe3 status -sb
+git -C arboretum-fe3 log -6 --oneline
+git -C arboretum-fe3 branch -a --contains 2744269
+git -C arboretum-fe3 diff --stat HEAD..origin/main -- contract
+git -C arboretum-j3e status -sb
+git -C arboretum-j3e rev-parse --short HEAD
+```
+
+Read the new soil sample and [request 0014](https://github.com/iLeKtraN/VirtualArboretum/blob/aee2be8/contract/requests/0014-show-the-soil.md) on main. After combining the accepted branch and current main, rerun the baseline from the implementation worktree's `web/`. Use Node 22+ and `npm ci` for a fresh checkout or changed lockfile. The isolated build avoids clearing the API's served directory.
+
+```powershell
+npm test
+npm run build -- --outDir node_modules/.cache/fe6-build
+```
+
+### Compare the spatial reference
+
+Use the existing j3e preview on port 5198 if available. To start a local reference from `arboretum-j3e/web`, use its installed dependencies and keep generated caches outside the reference worktree where possible. The candidate has no spatial route yet.
+
+```powershell
+$env:ARBORETUM_API = 'http://127.0.0.1:5100'
+npm run dev -- --host 127.0.0.1 --port 5198 --strictPort
+```
+
+Open [Vista](http://127.0.0.1:5198/preview/spatial/) and [Seedlings](http://127.0.0.1:5198/preview/spatial/?growth=seedlings). Check Vista, Pond, Entrance and Inside, then inspect Autumn maple and Front bed. In Seedlings choose Plants → Offspring → Honeycomb 8. Compare Focus and Natural at low angles. Use the trial's `web/docs/VERIFICATION.md` and the existing `.spatial/reference` for the twelve reviewed views. Run any trial tools that write output in a disposable copy. Preserve the original images and local addendum. Spatial npm scripts belong to the trial until explicitly ported.
+
+### Check the candidate
+
+- Use the scratch setup in §3 for authenticated checks. Confirm the API and database ports before any care action. Never target the live garden. For mobile review, package a self-contained fixture with mock actions and label simulated observations.
+- Verify eight outdoor roots and four benches with empty, occupied and no-map gardens. Refresh, reorder plants, rename, transplant and resize. Check stable IDs and geometry, movement between roots and soil staying at its numbered place. Confirm empty-place moisture is available without relying on colour.
+- Check all 22 plant-language examples at 0.001 cm where coordinates are supplied. Compare all three Goldenbough ages and both greenhouse samples. Exercise 44 CSS px flower choices, overlap, branch identity, stale selection and pollen conflicts. Check keyboard focus, screen-reader alternatives, reduced motion, touch orbit, pinch recovery and the fallback after WebGL loss.
+- Verify current weather under the API's security header as in §4. Inspect cloud masks, rain and snow with the browser console open. The FE.5c runner injects fixture code and styles without that header. Use same-origin external scripts and styles for a policy test. Keep the policy intact.
+- Compare cold entry, refresh, freezing, sustained walks and inspection at the same viewport and hardware settings. Separate GPU rendering, browser callbacks and weather updates. Check repeated entry and exit for abandoned frame loops, listeners and GPU resources. Record physical phone results separately from emulation.

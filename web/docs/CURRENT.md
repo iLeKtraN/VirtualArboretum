@@ -1,6 +1,21 @@
-# Front-end state during FE.5c
+# Front-end state after FE.5c acceptance
 
 Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING-ON-THE-PAGE.md)
+
+## FE.6 integration notes
+
+Colin accepted FE.5c at `2744269`. No spatial renderer has been integrated into the production page. The accepted FE.5 branch is based on `d6c7e8e`. Main through `aee2be8` has since added #83 and #84. See the [branch instructions](HANDOFF.md#start-the-next-thread-here).
+
+**Deployment issue found during handoff.** [PageFiles.cs](../../src/VirtualArboretum.Api/PageFiles.cs) sets `default-src 'self'`. A network-intercepted Edge run with that exact header and the FE.5c rain fixture produced five `img-src` violations for `data:` PNGs. [Sky](../src/page/sky.ts) creates three cloud masks this way and [GardenMotion](../src/page/gardenMotion.ts) creates two precipitation textures. The local and Netlify reviews did not enforce the API header. Resolve this in the web renderer before deployment. Consider painting directly to canvas or shipping same-origin textures. Preserve the server policy. No live API deployment was tested.
+
+| Integration area | Behaviour to carry forward |
+| --- | --- |
+| Garden and layout | [GardenView](../src/page/garden.ts) owns the current response, minute and visibility refresh, movement and care. Reuse one authoritative snapshot. Keep plant identity by public ID and root placement by spot and number. Map outdoor 1–4 left to right at the back and 5–8 in front. Preserve all four greenhouse places and [clearance decisions](#greenhouse-clearance-decisions). |
+| Soil | [Request 0014](https://github.com/iLeKtraN/VirtualArboretum/blob/aee2be8/contract/requests/0014-show-the-soil.md) is **Asked**. #84 provides `Garden.soil` and samples on main. Show empty-place moisture in words as well as visually. Make the optional field required when consuming it. Join by number, handle eight entries or none without a map place. Soil food, leaf cover and slower drying are daily observations. Moisture changes hourly. Earth tone, litter and a drying explanation are optional. Do not infer biological shade from rendered shadows. |
+| Plants and selection | Use [liveLooks](../src/page/liveLooks.ts), [restingPlant](../src/drawing/restingPlant.ts) and [geometry](../src/drawing/geometry.ts). Convert cm to world metres once. Preserve shoot paths, protected cuts, branch heads and flower numbers through level-of-detail changes. Use [FE.4 eligibility and overlap handling](#fe4-accepted) for picking. Keep native choices for touch and keyboard. |
+| Surroundings | [Scenery revision 1](../../contract/scenery.json) supplies only healthy in-leaf templates. Keep local scenery IDs separate from gardener plants, actions and pollen targets. The trial maple and pine are visual references and have no corresponding contract templates. |
+| Sky and weather | Keep [astronomy](../src/page/atmosphere.ts) tied to the H3 centre and service time. Derive 3D light directions before the panorama projection. Use [WeatherField](../src/environment/weather.ts) once per outdoor scene. Preserve service phase, daylight, precipitation and provenance, independent greenhouse hours, missing data and reduced motion. Keep the 2D wind amplification out of 3D. |
+| Spatial reference | In j3e inspect `web/preview/spatial/main.ts`, `world.ts`, `placement.ts`, `inspection.ts`, `gestures.ts`, `light.ts`, `clouds.ts` and `celestial.ts`. Review dependencies and licences before porting. Preserve Focus, optional Natural and the 90,000-piece walk as comparison points. The trial reports 12/12 reference views and 32 walks at 73.5–74.5 FPS on its host. Remeasure with production data. |
 
 ## Accepted work
 
@@ -15,7 +30,7 @@ Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING
 
 [Live observations](../src/page/liveLooks.ts) carry DNA and pod assignments into both views and their redraw comparisons. [SVG projection](../src/drawing/dnaDrawing.ts) applies droop, stem habits and light after generation. Current effects still come from observations. Missing or unsupported DNA, seed packets, replay, herbarium, family and pressed Journal illustrations keep their previous drawing paths. Keep `looks` and `bush`.
 
-299 web tests in 11 files passed, including six exact draws and all 19 shared examples. The 16 detailed examples supply 243 shoots checked to 0.001 cm. The three largest omit shoot coordinates. Both TypeScript checks and the production build passed. Browser checks used preview fixtures. Authenticated actions and large-plant rendering performance remain untested.
+299 web tests in 11 files passed, including six exact draws and all 19 shared examples. The 16 detailed examples supply 243 shoots checked to 0.001 cm. The three largest omit shoot coordinates. Both TypeScript checks and the production build passed. Browser checks used preview fixtures. At FE.3, authenticated actions and large-plant rendering performance were untested. See subsequent benchmarks below.
 
 ## FE.3a accepted
 
@@ -33,7 +48,7 @@ Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING
 
 Main at `f2d3af9` includes #71, #70 and #72. [0008](../../contract/requests/0008-grow-on.md) and [0009](../../contract/requests/0009-greenhouse-height.md) are delivered. All 330 tests, both TypeScript checks and production build passed. All 22 examples match, using 0.001 cm where coordinates are supplied. The new ages have structural expectations only. Both branch heads stay on `1/6.0`.
 
-[Review procedure](WORKING-ON-THE-PAGE.md#goldenbough-review). Recommend holding shelf release. The renderer shows simple blades for nine-leaflet foliage. The crown hides the trunk and auto-fit masks growth. The two greenhouse samples fit the proposed clearance at rest. The 180 cm tile has 0.3 CSS px right margin on the test phone viewport. The live picker selected flower 12 and each structural branch flower 1 with fixture data. At 360 px the busiest tested head centres yielded 6, 10, 13 and 17 choices. The last menu exceeds the viewport. No physical phone, live pollen submission or spatial transplant tested.
+[Review procedure](WORKING-ON-THE-PAGE.md#goldenbough-review). The initial shelf hold was lifted after FE.4b. The renderer shows simple blades for nine-leaflet foliage. The crown hides the trunk and auto-fit masks growth. The two greenhouse samples fit the proposed clearance at rest. The 180 cm tile has 0.3 CSS px right margin on the test phone viewport. The live picker selected flower 12 and each structural branch flower 1 with fixture data. At 360 px the busiest tested head centres yielded 6, 10, 13 and 17 choices. The last menu exceeds the viewport. No physical phone, live pollen submission or spatial transplant tested.
 
 Headless Edge 159 on this host. Median fresh / cached SVG redraws including layout in ms were 2.5 / 1.8, 7.7 / 6.7, 8.5 / 6.2, 20.5 / 12.9 and 46.4 / 22.2 in ascending height. The mixed row cost 78.2 / 34.6 ms and four mature trees 137.3 / 64.2 ms. The mature pose change completed 37.6 redraws per second. Preserve existing identities when simplifying distant foliage or shortening the overlap menu.
 
@@ -47,7 +62,7 @@ Three Edge 159 runs pooled per [review procedure](WORKING-ON-THE-PAGE.md#goldenb
 
 ## Contract review
 
-- [0007](../../contract/requests/0007-draw-the-sky.md) agreed in #76. First pass below.
+- [0007](../../contract/requests/0007-draw-the-sky.md) agreed in #76. FE.5 through FE.5c are accepted locally. The request still reads Agreed on main.
 - [0012](../../contract/requests/0012-a-range-of-heights.md) uses one formatter for the shelf, planting forms, packet image labels and Journal hints. Only the illustration uses the packet’s first-flower height. Live and past plants retain measured heights. All 348 tests, TypeScript and production build passed. Edge accessibility snapshots matched visible ranges on all nine shelf and nine planting packets.
 
 ## FE.5 accepted
@@ -76,7 +91,9 @@ Physical phone review of the revised mist and thaw presets went well, but wind w
 
 ## FE.5c environment verification
 
-[Reproduction](WORKING-ON-THE-PAGE.md#fe5c-environment-review) · FE.5b `30ac14c` · j3e `0a60f86`. Main through #83 (`0a4c308`) has no new web or contract changes. ADR 0044 covers future soil and shade. Keep these biological rules separate from atmospheric rendering.
+Accepted by Colin. The following measurements describe the 2D fallback and local fixtures.
+
+[Reproduction](WORKING-ON-THE-PAGE.md#fe5c-environment-review) · FE.5b `30ac14c` · j3e `0a60f86`. Verification preceded #84. Its new soil data is outside these measurements. Keep these biological rules separate from atmospheric rendering.
 
 Kyoto at five corresponding times with approximate weather presets. The grid shows warm first light, cloud layers, reduced ridge visibility in fog and a cool moonlit sky. At dawn both discs can appear because the panorama spans east and west. The spatial camera frames one direction. Carry depth-dependent fog, darker rain clouds, irregular precipitation and wet-ground reflections forward from j3e. At 360 px the Goldenbough label wraps mid-word. Independent phone testing applies to FE.5b behaviour only.
 
@@ -93,8 +110,8 @@ Each 17-second gust and shower run gave 24.8 weather style updates/s with browse
 
 The dense fixture exceeded a 60 Hz frame at p95 on refresh. Freezing replaced all eight mature plant groups even when their inner SVG was identical. Separate ground frost and frost-sensitive leaf effects from the resting geometry in FE.6. Profile spatial entry and rendering independently. No live API or device timings.
 
-## Greenhouse clearance proposal
+## Greenhouse clearance decisions
 
-Colin approved 0009. The 180 cm stem limit and 150 cm warning require one specimen per bench and relocating the pendant lights to the aisle. Layout changes remain pending.
+Colin approved [0009](../../contract/requests/0009-greenhouse-height.md). Read `environment.greenhouse.ceilingCm` (180 cm inclusive), retain the 150 cm warning and show the service explanation for refused moves. The spatial layout still needs one specimen per bench and pendant lights over the central aisle.
 
-In j3e at `0a60f86`, call `world(60000)` and inspect centre pots 4, 13, 22 and 31 in that order. At x ±202 cm and z 270/680 cm, soil elevations are 104.6, 112.3, 118.1 and 116.3 cm. Test a 125 cm crown radius including foliage. At the outer edge the roof is 369.2 cm high. Subtract 6 cm for framing, soil elevation and 60 cm for upright leaves or flowers above the stem. Limits are 198.6, 190.9, 185.1 and 186.9 cm. The low lamps at 254.1 cm intersect the first and third test volumes. Check side planting, sway and actual crown shape with the future tree samples.
+In j3e at `0a60f86`, call `world(60000)` and inspect centre pots 4, 13, 22 and 31 in that order. At x ±202 cm and z 270/680 cm, soil elevations are 104.6, 112.3, 118.1 and 116.3 cm. Test a 125 cm crown radius including foliage. At the outer edge the roof is 369.2 cm high. Subtract 6 cm for framing, soil elevation and 60 cm for upright leaves or flowers above the stem. Limits are 198.6, 190.9, 185.1 and 186.9 cm. The low lamps at 254.1 cm intersect the first and third test volumes. Check side planting, sway and actual crown shape with both [tree samples](../../contract/samples/tree.ts).
