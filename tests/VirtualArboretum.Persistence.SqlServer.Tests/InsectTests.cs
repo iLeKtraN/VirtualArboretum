@@ -14,9 +14,10 @@ public class InsectTests(TestDatabase database)
     private static readonly (Hexagon Place, Climate Climate) Where = Climates.Seattle;
 
     // One comes to every open flower in every hour that suits them, and always from another plant if there is one.
-    private static readonly PlantWorld Busy = new(
-        [TestGenetics.Catalogue, TestGenetics.BreedingCatalogue, TestShrub.Catalogue, TestTree.Catalogue], [TestDatabase.Rules], compressionFactor: 9, new FixedEnvironment(),
+    private static readonly PlantWorld Busy = TestDatabase.CreateWorld(
         TestDatabase.GardenRules with { Insects = TestDatabase.GardenRules.Insects with { VisitsPerHour = 1, OwnPollenShare = 0 } });
+
+    private static readonly WildWorld Wild = new(WildFloraTests.Populations, new OpenRegions(WildFloraTests.Regions));
 
     private readonly TestClock _clock = new(Start);
     private PlantWorld _world = TestDatabase.World;
@@ -28,6 +29,8 @@ public class InsectTests(TestDatabase database)
     [InlineData(3)]
     public async Task InsectsDontMindWhoIsLooking(int number)
     {
+        // Two of them with wild pollen too (docs/spec/phase-4.md, Z8).
+        _world = number == 1 ? _world : TestDatabase.CreateWorld(TestDatabase.GardenRules, Wild);
         var random = new Random(number);
         var (watched, other) = (await PlantGardenAsync(number), await PlantGardenAsync(number));
         var (care, moveAt, clearAt) = (Start, Start.AddDays(random.Next(5, 20)), Start.AddDays(random.Next(20, 30)));
@@ -74,6 +77,7 @@ public class InsectTests(TestDatabase database)
         var visits = await PollinationsAsync(watched.Gardener);
         Assert.Contains(visits, visit => visit.StartsWith("by_insects", StringComparison.Ordinal));
         Assert.Equal(visits, await PollinationsAsync(other.Gardener));
+        Assert.Equal(number > 1, visits.Any(visit => visit.Contains("Seattle", StringComparison.Ordinal)));
         Assert.All(watched.Plants[2..], plant => Assert.True(Store.ReplayAsync(plant, Token).Result!.IsExact));
 
         async Task<(long Gardener, List<Guid> Plants)> PlantGardenAsync(int seed)
@@ -91,7 +95,7 @@ public class InsectTests(TestDatabase database)
 
         async Task<List<string>> PollinationsAsync(long gardener) => [.. (await database.RowsAsync("""
             SELECT CONCAT_WS(' ', o.way_code, o.pollinated_at, o.pod_number, o.random_seed, o.branch_key, o.flowering, o.head_number, 'from', o.pollen_branch_key, o.kind_code, IIF(c.bred_cross_id IS NULL, '', 'a cross'), -- whose name is made up by chance
-               
+                (SELECT CONCAT_WS(' ', x.kind_code, x.week_start, x.plant_number, x.region_name) FROM dbo.outside_pollen AS x WHERE x.pollination_id = o.pollination_id),
                 (SELECT COUNT(*) FROM dbo.plant WHERE gardener_id = p.gardener_id AND plant_id <= p.plant_id),
                 (SELECT COUNT(*) FROM dbo.plant WHERE gardener_id = p.gardener_id AND plant_id <= o.pollen_plant_id))
             FROM dbo.pollination AS o JOIN dbo.plant AS p ON p.plant_id = o.plant_id LEFT JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
@@ -205,8 +209,8 @@ public class InsectTests(TestDatabase database)
 
         Assert.Equal(KeepingOutcome.Kept, await Store.KeepSeedsAsync(gardener, bearer.Key, pod.Id, [1], Token));
         var child = (await Store.PlantBredAsync(gardener, pod.Id, 1, cancellationToken: Token)).PublicId!.Value;
-        Assert.Null(await Crossings.IdentifyAsync(await database.AddGardenerAsync(), child, _clock.Now, Token));
-        Assert.Null(await Crossings.IdentifyAsync(gardener, white, _clock.Now, Token));
+        Assert.Null((await Crossings.IdentifyAsync(await database.AddGardenerAsync(), child, _clock.Now, Token)).Cross);
+        Assert.Null((await Crossings.IdentifyAsync(gardener, white, _clock.Now, Token)).Cross);
 
         // Until then only the plant that bears the pod is known, and the other one's journal says nothing (B19).
         var giver = bearer.Key == white ? amber : white;
@@ -216,17 +220,107 @@ public class InsectTests(TestDatabase database)
         Assert.Contains("\"side\":\"unknown\"", await JournalAsync(bearer.Key));
         Assert.DoesNotContain("\"other\"", await JournalAsync(bearer.Key));
         Assert.DoesNotContain("\"gave\"", await JournalAsync(giver));
-        var identified = (await Crossings.IdentifyAsync(gardener, child, _clock.Now, Token))!;
+        var identified = (await Crossings.IdentifyAsync(gardener, child, _clock.Now, Token)).Cross!;
         Assert.Equal(cross with { IsIdentified = true, PollenParent = identified.PollenParent }, identified);
         Assert.Equal(["Tall amber", "White button"], new[] { identified.SeedParent, identified.PollenParent }.Order());
         Assert.Equal(giver, (await Garden.FindOriginAsync(child, Token))!.PollenParent!.Id);
         Assert.Contains("\"side\":\"gave\"", await JournalAsync(giver));
-        Assert.Null(await Crossings.IdentifyAsync(gardener, child, _clock.Now, Token));
+        Assert.Equal((null, false), await Crossings.IdentifyAsync(gardener, child, _clock.Now, Token));
         Assert.Equal(NamingOutcome.Named, await Crossings.RenameAsync(gardener, cross.Id, "Bee's Choice", Token));
         Assert.Equal("Bee's Choice", (await Garden.FindPlantAsync(gardener, child, Token))!.Kind.Name);
 
         async Task<string> JournalAsync(Guid plant) => string.Join('\n', (await Garden.ReadHistoryAsync(gardener, plant, Token))!
             .Where(entry => entry.Event?.Kind == HistoryEntry.Pollinated).Select(entry => entry.Event!.Detail));
+    }
+
+    // M33: where wild pollen came from is known once the cross is identified, and for that one has to know the kind.
+    [Fact]
+    public async Task AWildParentStaysUnknownUntilItsKindIsKnown()
+    {
+        _world = TestDatabase.CreateWorld(TestDatabase.GardenRules with { Insects = TestDatabase.GardenRules.Insects with { VisitsPerHour = 1, OwnPollenShare = 0 } }, Wild);
+        var gardener = await AddGardenerAsync();
+        var first = await PlantAsync(gardener, "annual-01");
+        await database.RowsAsync("UPDATE dbo.garden SET wild_from = @later WHERE gardener_id = @gardener;", ("@later", Start.AddYears(1)), ("@gardener", gardener));
+        await LiveUntilAsync(gardener, [first], visit => visit.Plant.Stage >= LifeStage.Seeding);
+        Assert.All((await Garden.ListPodsAsync(gardener, null, Token))[first], pod => Assert.Equal((first, null), (pod.Pollen!.Id, pod.Outside))); // M35
+
+        await database.RowsAsync("UPDATE dbo.garden SET wild_from = @now WHERE gardener_id = @gardener;", ("@now", _clock.Now), ("@gardener", gardener));
+        await Store.ClearAsync(first, Token);
+        var plants = new[] { await PlantAsync(gardener, "annual-01"), await PlantAsync(gardener, "annual-01", randomSeed: 5) };
+        await LiveUntilAsync(gardener, plants, visit => visit.Plant.Stage >= LifeStage.Seeding);
+        var pods = (await Garden.ListPodsAsync(gardener, null, Token)).SelectMany(each => each.Select(pod => (Plant: each.Key, Pod: pod))).Where(each => each.Pod.Outside is not null).ToList();
+        Assert.NotEmpty(pods);
+        Assert.All(pods, each =>
+        {
+            // Of the same kind there is no cross, and so nothing to find out (P4).
+            Assert.Equal((null, PollinationWay.ByInsects, 1), (each.Pod.Pollen, each.Pod.Way, each.Pod.Seeds.Generation));
+            Assert.Equal(each.Pod.Seeds.Cross is null ? new OutsidePollen(each.Pod.Seeds.Pure, "Seattle") : new OutsidePollen(null, null), each.Pod.Outside);
+        });
+
+        var (bearer, pod) = pods.First(each => each.Pod.Seeds.Cross is not null);
+        Assert.Equal(KeepingOutcome.Kept, await Store.KeepSeedsAsync(gardener, bearer, pod.Id, [1, 2], Token));
+        var child = (await Store.PlantBredAsync(gardener, pod.Id, 1, cancellationToken: Token)).PublicId!.Value;
+        await LiveUntilAsync(gardener, [child], visit => visit.HasOpenFlower);
+        Assert.Equal((null, true), await Crossings.IdentifyAsync(gardener, child, _clock.Now, Token));
+        Assert.Equal(new OutsidePollen(null, null), (await Garden.FindOriginAsync(child, Token))!.Outside);
+        var (parents, line) = await FamilyAsync();
+        Assert.Equal((bearer, null, true, new OutsidePollen(null, null)), (parents.Seed.Id, parents.Pollen, parents.IsPollenUnknown, parents.Outside));
+        Assert.Null(line);
+        Assert.Contains("\"side\":\"outside\"", await JournalAsync());
+        Assert.DoesNotContain("\"other\"", await JournalAsync());
+        Assert.DoesNotContain("Seattle", await JournalAsync());
+
+        // Looked at on a walk. What isn't a kind is passed over, and looking twice is the same.
+        var kind = (string)(await database.RowsAsync(
+            "SELECT x.kind_code FROM dbo.outside_pollen AS x JOIN dbo.pollination AS o ON o.pollination_id = x.pollination_id WHERE o.public_id = @pod;", ("@pod", pod.Id)))[0][0];
+        await Crossings.SeeKindsAsync(gardener, [kind, "no-such-kind"], Token);
+        await Crossings.SeeKindsAsync(gardener, [kind], Token);
+        var (cross, isKindUnknown) = await Crossings.IdentifyAsync(gardener, child, _clock.Now, Token);
+        Assert.Equal((true, false), (cross!.IsIdentified, isKindUnknown));
+        var origin = (await Garden.FindOriginAsync(child, Token))!;
+        Assert.Equal((kind, cross.PollenParent, "Seattle", null), (origin.Outside!.Kind!.Code, origin.Outside.Kind.Name, origin.Outside.Region, origin.PollenParent));
+        Assert.Equal((null, false, origin.Outside), ((await FamilyAsync()).Parents is var known ? (known.Pollen, known.IsPollenUnknown, known.Outside) : default));
+        Assert.Contains($"\"other\":\"{cross.PollenParent}\"", await JournalAsync());
+        Assert.True((await Store.ReplayAsync(bearer, Token))!.IsExact);
+
+        // P6: a gift names the kind, and not the region, which is the giver's.
+        var (ada, ben) = (await NameAsync("Ada", gardener), await NameAsync("Ben", await database.AddGardenerAsync()));
+        var herbarium = new Herbarium(database.ConnectionString, Garden, Store, _world);
+        var gifts = new GiftStore(database.ConnectionString, Garden, herbarium, _clock);
+        Assert.Equal(GivingOutcome.Given, await gifts.GiveAsync(ada, ben.PublicId, new SeedSource(Pod: pod.Id), 1, Guid.NewGuid(), Token));
+        var label = Assert.Single(await gifts.ListAsync(ben.GardenerId, Token));
+        Assert.Equal((null, cross.PollenParent, true, false), (label.PollenParent!.Name, label.PollenParent.Kind, label.PollenParent.IsWild, label.IsPollenUnknown));
+        Assert.Equal(0, await database.ScalarAsync("SELECT COUNT(*) FROM dbo.seed_gift WHERE gardener_id = @ben AND (CHARINDEX('Seattle', pollen_parent) > 0 OR region_name IS NOT NULL);", ("@ben", ben.GardenerId)));
+
+        async Task<(Parents Parents, LineProgress? Line)> FamilyAsync()
+        {
+            var families = new Families(database.ConnectionString, Garden, new Herbarium(database.ConnectionString, Garden, Store, _world), _world, _clock);
+            var family = (await families.ReadAsync(gardener, child, Token))!;
+            return (family.Plants.Single(relative => relative.Plant.PublicId == child).Parents!, family.Line);
+        }
+
+        // Without pollen of the same kind, which has nothing to hide.
+        async Task<string> JournalAsync() => string.Join('\n', (await Garden.ReadHistoryAsync(gardener, bearer, Token))!
+            .Where(entry => entry.Event?.Kind == HistoryEntry.Pollinated).Select(entry => entry.Event!.Detail!).Where(detail => detail.Contains("outside", StringComparison.Ordinal) && !detail.Contains("First annual", StringComparison.Ordinal)));
+    }
+
+    // M30, Z10: a source with nothing in flower leaves its share to the others, in proportion.
+    [Theory]
+    [InlineData(true, true, 0.588, 0.294)]
+    [InlineData(true, false, 0.667, 0.333)]
+    [InlineData(false, true, 0.833, 0)]
+    [InlineData(false, false, 1, 0)]
+    public void PollenComesFromEachSourceByItsShare(bool hasOthers, bool hasWild, double own, double garden)
+    {
+        var insects = new Insects(gardenSeed: 7, TestDatabase.GardenRules.Insects with { VisitsPerHour = 1 });
+        OpenPlant[] open = [new(1, true, false), .. hasOthers ? new OpenPlant[] { new(2, true, false), new(3, true, false) } : []];
+        var visits = Enumerable.Range(0, 20_000).Select(hour => insects.VisitTo(Start.AddHours(hour), open[0], open, hasWild ? 5 : 0)!).ToList();
+        Assert.InRange(ShareOf(visit => visit.From?.Number == 1), own - 0.015, own + 0.015);
+        Assert.InRange(ShareOf(visit => visit.From?.Number > 1), garden - 0.015, garden + 0.015);
+        Assert.InRange(ShareOf(visit => visit.From is null), 1 - own - garden - 0.015, 1 - own - garden + 0.015);
+        Assert.Equal(hasWild ? 5 : 0, visits.Where(visit => visit.From is null).Select(visit => visit.Wild).Distinct().Count());
+
+        double ShareOf(Func<InsectVisit, bool> isSo) => visits.Count(isSo) / (double)visits.Count;
     }
 
     // Making it by hand is another way to get to know it.
@@ -261,6 +355,14 @@ public class InsectTests(TestDatabase database)
 
             Assert.Equal(PollinationOutcome.Pollinated, await Store.PollinateAsync(gardener, new FlowerChoice(white), new FlowerChoice(amber), request, Token));
         }
+    }
+
+    private async Task<Account> NameAsync(string name, long gardener)
+    {
+        await database.RowsAsync(
+            "INSERT dbo.account (gardener_id, name, password_hash, joined_at) VALUES (@id, @name, 'x', @now);", ("@id", gardener), ("@name", $"{name} {gardener}"), ("@now", _clock.Now));
+        await new GiftStore(database.ConnectionString, Garden, new Herbarium(database.ConnectionString, Garden, Store, _world), _clock).SetTakesGiftsAsync(gardener, true, Token);
+        return (await new AccountStore(database.ConnectionString, _clock).FindAsync(gardener, Token))!;
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

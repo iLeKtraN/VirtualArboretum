@@ -36,8 +36,9 @@ public sealed class RegionParks
     };
 
     private readonly IReadOnlyList<Park> _parks;
+    private readonly DateOnly? _openFrom;
 
-    private RegionParks(Region region, string name, TimeZoneInfo timeZone, SeedCalendar calendar, double coldestMonth, IReadOnlyList<Park> parks)
+    private RegionParks(Region region, string name, TimeZoneInfo timeZone, SeedCalendar calendar, double coldestMonth, IReadOnlyList<Park> parks, DateOnly? openFrom)
     {
         Region = region;
         Name = name;
@@ -45,6 +46,7 @@ public sealed class RegionParks
         Calendar = calendar;
         ColdestMonth = coldestMonth;
         _parks = parks;
+        _openFrom = openFrom;
     }
 
     /// <summary>Which region it is.</summary>
@@ -92,13 +94,18 @@ public sealed class RegionParks
             throw new FormatException($"A park of region {region} comes or goes on a day that isn't a Monday (ADR 0046, X6).");
         }
 
+        if (file.OpenFrom is { DayOfWeek: not DayOfWeek.Monday })
+        {
+            throw new FormatException($"Region {region} opens on a day that isn't a Monday.");
+        }
+
         if (file.SpringMonth is < 1 or > 12)
         {
             throw new FormatException($"Region {region} has no such month as {file.SpringMonth}.");
         }
 
         var parks = new RegionParks(
-            region, file.Name, TimeZoneInfo.FindSystemTimeZoneById(file.TimeZone), SeedCalendar.WithSpringIn(file.SpringMonth), file.ColdestMonth, file.Parks);
+            region, file.Name, TimeZoneInfo.FindSystemTimeZoneById(file.TimeZone), SeedCalendar.WithSpringIn(file.SpringMonth), file.ColdestMonth, file.Parks, file.OpenFrom);
         foreach (var day in file.Parks.SelectMany(park => new[] { park.From, park.Until }).OfType<DateOnly>().Append(DateOnly.MinValue))
         {
             if (parks._parks.Count(park => park.IsThere(day)) > Most)
@@ -117,10 +124,11 @@ public sealed class RegionParks
     /// <param name="springMonth">The first month of its spring.</param>
     /// <param name="coldestMonth">The mean temperature of its coldest month, in °C.</param>
     /// <param name="parks">Its parks, best known first.</param>
-    public static string Write(Region region, string name, string timeZone, int springMonth, double coldestMonth, IReadOnlyList<Park> parks)
+    /// <param name="openFrom">The Monday from which on insects bring pollen from its wild plants, so that no hour that somebody has seen changes.</param>
+    public static string Write(Region region, string name, string timeZone, int springMonth, double coldestMonth, IReadOnlyList<Park> parks, DateOnly? openFrom = null)
     {
         ArgumentNullException.ThrowIfNull(region);
-        return JsonSerializer.Serialize(new RegionFile(region.Code, name, timeZone, springMonth, coldestMonth, parks), Format) + "\n";
+        return JsonSerializer.Serialize(new RegionFile(region.Code, name, timeZone, springMonth, coldestMonth, parks, openFrom), Format) + "\n";
     }
 
     /// <summary>The Monday on which the region's week at a moment began.</summary>
@@ -129,6 +137,9 @@ public sealed class RegionParks
         var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, TimeZone).Date);
         return day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
     }
+
+    /// <summary>Whether insects bring pollen from its wild plants in a week (ADR 0049). The first regions have been open all along.</summary>
+    public bool IsOpenIn(DateOnly week) => _openFrom is not { } from || week >= from;
 
     /// <summary>When a week begins, in UTC: at midnight in the region.</summary>
     public DateTimeOffset StartOf(DateOnly week)
@@ -165,7 +176,7 @@ public sealed class RegionParks
             Math.Round(longitude + (degrees * Math.Sin(direction) / Math.Cos(double.DegreesToRadians(latitude))), 4));
     }
 
-    private sealed record RegionFile(string Region, string Name, string TimeZone, int SpringMonth, double ColdestMonth, IReadOnlyList<Park> Parks);
+    private sealed record RegionFile(string Region, string Name, string TimeZone, int SpringMonth, double ColdestMonth, IReadOnlyList<Park> Parks, DateOnly? OpenFrom = null);
 }
 
 /// <summary>A place in a region where wild plants grow more densely.</summary>

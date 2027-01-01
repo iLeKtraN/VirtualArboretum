@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 
 namespace VirtualArboretum.Persistence.SqlServer;
 
@@ -43,10 +44,37 @@ public sealed class CrossStore
 
     /// <summary>
     /// Identifies the cross that a plant in the garden is (F24). The plant has to be in flower, which the caller knows. Null if there is
-    /// nothing to identify.
+    /// nothing to identify, or if an insect brought the pollen from a kind that the gardener doesn't know (docs/spec/phase-4.md, M33).
     /// </summary>
-    public async Task<CrossName?> IdentifyAsync(long gardenerId, Guid plantId, DateTimeOffset now, CancellationToken cancellationToken = default)
+    public async Task<(CrossName? Cross, bool IsKindUnknown)> IdentifyAsync(long gardenerId, Guid plantId, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
+        var isUnknown = await Work.ReadAsync(
+            _connectionString,
+            $"""
+            SELECT 1
+            FROM dbo.plant AS p
+            JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
+            JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
+            JOIN dbo.outside_pollen AS x WITH (FORCESEEK) ON x.pollination_id = o.pollination_id
+            WHERE p.public_id = @plant_id AND p.gardener_id = @gardener_id AND c.identified_at IS NULL
+                AND NOT EXISTS (SELECT 1 FROM dbo.seen_kind AS s WHERE s.gardener_id = @gardener_id AND s.kind_code = x.kind_code)
+                AND NOT EXISTS (SELECT 1 FROM dbo.wild_find AS w WHERE w.gardener_id = @gardener_id AND w.kind_code = x.kind_code)
+                AND NOT EXISTS (
+                    SELECT 1 FROM dbo.plant AS own {PlantStore.OfGardener}
+                    LEFT JOIN dbo.founder AS f ON own.pollination_id IS NULL AND f.genome_id = own.genome_id
+                    LEFT JOIN dbo.pollination AS own_pod ON own_pod.pollination_id = own.pollination_id
+                    LEFT JOIN dbo.seed_gift AS t WITH (FORCESEEK) ON t.seed_gift_id = own.seed_gift_id
+                    WHERE own.gardener_id = @gardener_id AND x.kind_code IN (f.code, own_pod.kind_code, t.kind_code));
+            """,
+            reader => reader.GetInt32(0),
+            cancellationToken,
+            ("@plant_id", plantId),
+            ("@gardener_id", gardenerId));
+        if (isUnknown.Count > 0)
+        {
+            return (null, true);
+        }
+
         var identified = await Work.ReadAsync(
             _connectionString,
             """
@@ -64,12 +92,28 @@ public sealed class CrossStore
             ("@now", now),
             ("@plant_id", plantId),
             ("@gardener_id", gardenerId));
-        return identified.Count == 0 ? null : (await Work.ReadAsync(
+        return (identified.Count == 0 ? null : (await Work.ReadAsync(
             _connectionString,
             $"SELECT {PlantKind.ColumnsOf("p")} FROM dbo.plant AS p {PlantKind.JoinsOf("p")} WHERE p.public_id = @plant_id;",
             reader => PlantKind.Read(reader, 0).Cross,
             cancellationToken,
-            ("@plant_id", plantId)))[0];
+            ("@plant_id", plantId)))[0], false);
+    }
+
+    /// <summary>Notes that the gardener has looked at plants of these kinds, in the wild or in somebody's garden. Codes of no kind are passed over.</summary>
+    public async Task SeeKindsAsync(long gardenerId, IEnumerable<string> kinds, CancellationToken cancellationToken = default)
+    {
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        await using var insert = work.Command("""
+            INSERT dbo.seen_kind (gardener_id, kind_code)
+            SELECT @gardener_id, f.code FROM dbo.founder AS f
+            WHERE f.code IN (SELECT value FROM OPENJSON(@kinds))
+                AND NOT EXISTS (SELECT 1 FROM dbo.seen_kind AS s WITH (UPDLOCK, HOLDLOCK) WHERE s.gardener_id = @gardener_id AND s.kind_code = f.code);
+            """);
+        insert.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
+        insert.Parameters.Add("@kinds", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(kinds);
+        await insert.ExecuteNonQueryAsync(cancellationToken);
+        await work.CommitAsync(cancellationToken);
     }
 
     /// <summary>Gives a cross that the gardener has identified a name, at any time.</summary>

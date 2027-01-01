@@ -107,8 +107,8 @@ public sealed partial class PlantStore
         Work work, Dictionary<GardenPlace, Guid> garden, GardenPlace place, LivedDays plant, DateTimeOffset day, CancellationToken cancellationToken)
     {
         var (gardenerId, plantId) = (plant.Plant.GardenerId, plant.Plant.PlantId);
-        var (seed, from, _, _) = await EnsureGardenAsync(work, gardenerId, day, cancellationToken);
-        await MakePodsAsync(work, gardenerId, new Insects(seed, _world.GardenRules.Insects), from, day, cancellationToken);
+        var (seed, from, wildFrom, _, _) = await EnsureGardenAsync(work, gardenerId, day, cancellationToken);
+        await MakePodsAsync(work, gardenerId, new Insects(seed, _world.GardenRules.Insects), from, day, wildFrom, cancellationToken);
         await LetSeedsFallAsync(work, gardenerId, plantId, plant.Now, day, cancellationToken);
         await TakeAwayAsync(work, plantId, day, hasRotted: true, cancellationToken);
         garden.Remove(place);
@@ -152,7 +152,7 @@ public sealed partial class PlantStore
             SELECT g.genome_id, g.sequence, g.catalogue_version, b.bred_seed_id, {PlantKind.VarietyOf("o", "bearer", "giver")}, owner.zone_code
             FROM dbo.pollination AS o
             JOIN dbo.plant AS bearer WITH (FORCESEEK) ON bearer.plant_id = o.plant_id
-            JOIN dbo.plant AS giver WITH (FORCESEEK) ON giver.plant_id = o.pollen_plant_id
+            LEFT JOIN dbo.plant AS giver WITH (FORCESEEK) ON giver.plant_id = o.pollen_plant_id
             JOIN dbo.bred_seed AS b WITH (FORCESEEK) ON b.pollination_id = o.pollination_id AND b.seed_number = @number
             JOIN dbo.genome AS g ON g.genome_id = b.genome_id
             JOIN dbo.gardener AS owner ON owner.gardener_id = @gardener_id

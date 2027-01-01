@@ -49,6 +49,9 @@ public sealed class PlantWorld
     /// <summary>Real weather for outdoors. The host fills it; without it weather is made up.</summary>
     public Forecasts Forecasts { get; } = new();
 
+    /// <summary>What grows wild, from which insects bring pollen. Without it they stay in the garden.</summary>
+    public WildWorld? Wild { get; init; }
+
     /// <summary>Whose days and hours notices speak of.</summary>
     public TimeZoneInfo TimeZone { get; }
 

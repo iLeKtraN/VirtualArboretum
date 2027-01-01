@@ -447,7 +447,8 @@ export const journalOfBred = {
       "id": "00000000-0000-4000-8000-000000000007",
       "name": "Bert"
     },
-    "pollinatedAt": "2027-04-06T10:20:00+00:00"
+    "pollinatedAt": "2027-04-06T10:20:00+00:00",
+    "outside": null
   },
   "gift": null,
   "canShowTo": null,
@@ -642,7 +643,8 @@ export const family = {
           "id": "00000000-0000-4000-8000-000000000007",
           "name": "Bert"
         },
-        "isPollenUnknown": false
+        "isPollenUnknown": false,
+        "outside": null
       },
       "looks": null,
       "traits": [],

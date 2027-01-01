@@ -45,7 +45,7 @@ public sealed partial class PlantStore
         Work work, long gardenerId, Dictionary<GardenPlace, Guid> garden, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await TurnDaysAsync(work, gardenerId, garden, now, cancellationToken);
-        var (seed, from, _, _) = await EnsureGardenAsync(work, gardenerId, now, cancellationToken);
+        var (seed, from, wildFrom, _, _) = await EnsureGardenAsync(work, gardenerId, now, cancellationToken);
         var insects = new Insects(seed, _world.GardenRules.Insects);
         var until = StepGrid.AtOrBefore(now);
         if (until > from)
@@ -68,16 +68,16 @@ public sealed partial class PlantStore
 
         }
 
-        await MakePodsAsync(work, gardenerId, insects, from, until, cancellationToken);
+        await MakePodsAsync(work, gardenerId, insects, from, until, wildFrom, cancellationToken);
     }
 
     // Every plant outdoors has to have lived up to then.
     private async Task MakePodsAsync(
-        Work work, long gardenerId, Insects insects, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken)
+        Work work, long gardenerId, Insects insects, DateTimeOffset from, DateTimeOffset until, DateTimeOffset wildFrom, CancellationToken cancellationToken)
     {
         if (until > from)
         {
-            await LetInsectsFlyAsync(work, gardenerId, insects, from, until, cancellationToken);
+            await LetInsectsFlyAsync(work, gardenerId, insects, from, until, wildFrom, cancellationToken);
             await using var update = work.Command("UPDATE dbo.garden SET insects_until = @until WHERE gardener_id = @gardener_id;");
             update.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
             Work.AddTime(update, "@until", until);
@@ -88,7 +88,7 @@ public sealed partial class PlantStore
     }
 
     private async Task LetInsectsFlyAsync(
-        Work work, long gardenerId, Insects insects, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken)
+        Work work, long gardenerId, Insects insects, DateTimeOffset from, DateTimeOffset until, DateTimeOffset wildFrom, CancellationToken cancellationToken)
     {
         var plants = new List<FloweringPlant>();
         foreach (var plant in await ReadFloweringAsync(work, gardenerId, from, cancellationToken))
@@ -109,6 +109,7 @@ public sealed partial class PlantStore
         }
 
         var zones = new Dictionary<string, OutdoorEnvironment>();
+        var weeks = new Dictionary<(string Region, DateOnly Week), List<WildFlower>>();
         for (var hour = from; hour < until && plants.Count > 0; hour += StepGrid.Step)
         {
             var open = plants.Where(plant => plant.IsOpen(hour)).ToList();
@@ -129,13 +130,18 @@ public sealed partial class PlantStore
                     zones.Add(zone, outdoors);
                 }
 
-                if (!insects.Fly(outdoors, hour)
-                    || insects.VisitTo(hour, plant.At(hour), [.. open.Where(other => other.Phenotype.CanCrossWith(plant.Phenotype)).Select(other => other.At(hour))]) is not { } visit)
+                if (!insects.Fly(outdoors, hour))
                 {
                     continue;
                 }
 
-                var giver = open.Single(other => other.Number == visit.From.Number);
+                var wild = hour < wildFrom ? [] : (await ReadWildFlowersAsync(work, zone, hour, weeks, cancellationToken)).Where(other => other.Phenotype.CanCrossWith(plant.Phenotype)).ToList();
+                if (insects.VisitTo(hour, plant.At(hour), [.. open.Where(other => other.Phenotype.CanCrossWith(plant.Phenotype)).Select(other => other.At(hour))], wild.Count) is not { } visit)
+                {
+                    continue;
+                }
+
+                var giver = visit.From is { } home ? open.Single(other => other.Number == home.Number) : null;
                 // The flowers at the end of the hour, so that none is chosen that was cut in it. Living the plant again is slow, so only a plant that is
                 // visited does. That locks it too, before anyone can wait for its new pod.
                 var looks = (await plant.ReadLifeAsync(ReadLifeAsync))[hour + StepGrid.Step];
@@ -153,7 +159,6 @@ public sealed partial class PlantStore
                 }
 
                 var to = new Flower(plant.PlantId, KeyOf(isToBranch), insects.ChooseFlower(hour, plant.Number, heads));
-                var pollen = new Flower(giver.PlantId, KeyOf(visit.IsFromBranch));
                 if (giver == plant && !await AcceptsOwnPollenAsync(work, to, cancellationToken))
                 {
                     continue;
@@ -162,7 +167,16 @@ public sealed partial class PlantStore
                 // Dated at the end of the hour, so that pollen put on by hand in the same hour came first, as it does here.
                 var at = hour + StepGrid.Step;
                 pods.Add(new PodSite(isToBranch, to.Head));
-                await Pods.AddAsync(work, to, flowering, pollen, PollinationWay.ByInsects, at, pods.Count, insects.PodSeed(hour, plant.Number), requestId: null, cancellationToken);
+                var podSeed = insects.PodSeed(hour, plant.Number);
+                if (giver is null)
+                {
+                    await Pods.AddFromWildAsync(work, to, flowering, wild[visit.Wild], at, pods.Count, podSeed, cancellationToken);
+                }
+                else
+                {
+                    await Pods.AddAsync(
+                        work, to, flowering, new Flower(giver.PlantId, KeyOf(visit.IsFromBranch)), PollinationWay.ByInsects, at, pods.Count, podSeed, requestId: null, cancellationToken);
+                }
 
                 IReadOnlyList<int> FlowersFor(bool onBranch)
                 {
@@ -179,6 +193,45 @@ public sealed partial class PlantStore
         static HashSet<DateTimeOffset> HoursWhen(Dictionary<DateTimeOffset, PlantLooks> life, Func<PlantLooks, bool> isSo) => [.. life.Where(hour => isSo(hour.Value)).Select(hour => hour.Key)];
 
         Task<Dictionary<DateTimeOffset, PlantLooks>> ReadLifeAsync(Guid plant) => this.ReadLifeAsync(work, plant, cancellationToken);
+    }
+
+    // The wild plants that are in flower around a place in an hour. None where no region is open.
+    private async Task<IReadOnlyList<WildFlower>> ReadWildFlowersAsync(
+        Work work, string zone, DateTimeOffset hour, Dictionary<(string Region, DateOnly Week), List<WildFlower>> weeks, CancellationToken cancellationToken)
+    {
+        if (_world.Wild is not { } wild || wild.Regions.Find(Region.Of(Hexagon.Parse(zone))) is not { } region
+            || region.WeekAt(hour) is var week && !region.IsOpenIn(week))
+        {
+            return [];
+        }
+
+        if (!weeks.TryGetValue((region.Region.Code, week), out var flowers))
+        {
+            _wildFounders ??= await ReadFoundersAsync(work, cancellationToken);
+            flowers =
+            [
+                .. new WildFlora(_world, wild.Populations, _wildFounders).List(region, week).Where(plant => plant.State == GrownState.Flowers)
+                    .Select(plant => new WildFlower(plant, region, week, Phenotype.Express(plant.Genome))),
+            ];
+            weeks.Add((region.Region.Code, week), flowers);
+        }
+
+        return flowers;
+    }
+
+    private IReadOnlyDictionary<string, Genome>? _wildFounders; // never change once loaded
+
+    private async Task<IReadOnlyDictionary<string, Genome>> ReadFoundersAsync(Work work, CancellationToken cancellationToken)
+    {
+        await using var select = work.Command("SELECT f.code, g.sequence, g.catalogue_version FROM dbo.founder AS f JOIN dbo.genome AS g ON g.genome_id = f.genome_id;");
+        var founders = new Dictionary<string, Genome>();
+        await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            founders.Add(reader.GetString(0), Genome.Parse(reader.GetString(1), _world.GetCatalogue(reader.GetInt32(2))));
+        }
+
+        return founders;
     }
 
     // How a plant looked at the start of every hour so far, which only living it again can tell.
@@ -325,21 +378,22 @@ public sealed partial class PlantStore
     }
 
     // Insects come from the hour on in which a garden is first worked out. Never sooner, because pods can't appear in the past.
-    private static async Task<(long Seed, DateTimeOffset InsectsUntil, DateTimeOffset? DayStartedAt, DateTimeOffset? NextDayAt)> EnsureGardenAsync(
+    private static async Task<(long Seed, DateTimeOffset InsectsUntil, DateTimeOffset WildFrom, DateTimeOffset? DayStartedAt, DateTimeOffset? NextDayAt)> EnsureGardenAsync(
         Work work, long gardenerId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await using var ensure = work.Command("""
-            INSERT dbo.garden (gardener_id, random_seed, insects_until)
-            SELECT @gardener_id, @random_seed, @now WHERE NOT EXISTS (SELECT 1 FROM dbo.garden WHERE gardener_id = @gardener_id);
+            INSERT dbo.garden (gardener_id, random_seed, insects_until, wild_from)
+            SELECT @gardener_id, @random_seed, @now, @now WHERE NOT EXISTS (SELECT 1 FROM dbo.garden WHERE gardener_id = @gardener_id);
+            UPDATE dbo.garden SET wild_from = @now WHERE gardener_id = @gardener_id AND wild_from IS NULL;
 
-            SELECT random_seed, insects_until, day_started_at, next_day_at FROM dbo.garden WHERE gardener_id = @gardener_id;
+            SELECT random_seed, insects_until, wild_from, day_started_at, next_day_at FROM dbo.garden WHERE gardener_id = @gardener_id;
             """);
         ensure.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
         ensure.Parameters.Add("@random_seed", SqlDbType.BigInt).Value = BitConverter.ToInt64(RandomNumberGenerator.GetBytes(sizeof(long)));
         Work.AddTime(ensure, "@now", StepGrid.AtOrBefore(now));
         await using var reader = await ensure.ExecuteReaderAsync(cancellationToken);
         await reader.ReadAsync(cancellationToken);
-        return (reader.GetInt64(0), reader.GetDateTimeOffset(1), TimeOrNull(2), TimeOrNull(3));
+        return (reader.GetInt64(0), reader.GetDateTimeOffset(1), reader.GetDateTimeOffset(2), TimeOrNull(3), TimeOrNull(4));
 
         DateTimeOffset? TimeOrNull(int column) => reader.IsDBNull(column) ? null : reader.GetDateTimeOffset(column);
     }

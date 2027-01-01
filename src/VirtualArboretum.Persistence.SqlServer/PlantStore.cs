@@ -145,7 +145,7 @@ public sealed partial class PlantStore
             SELECT TOP (1) g.genome_id, g.sequence, g.catalogue_version, b.bred_seed_id, o.pollination_id, {PlantKind.VarietyOf("o", "p", "giver")}, NULL, NULL, NULL
             FROM dbo.pollination AS o
             JOIN dbo.plant AS p ON p.plant_id = o.plant_id
-            JOIN dbo.plant AS giver WITH (FORCESEEK) ON giver.plant_id = o.pollen_plant_id
+            LEFT JOIN dbo.plant AS giver WITH (FORCESEEK) ON giver.plant_id = o.pollen_plant_id
             JOIN dbo.bred_seed AS b WITH (FORCESEEK) ON b.pollination_id = o.pollination_id
             JOIN dbo.genome AS g ON g.genome_id = b.genome_id
             WHERE o.public_id = @pod AND p.gardener_id = @gardener_id AND b.plant_id IS NULL AND b.gone_at IS NULL

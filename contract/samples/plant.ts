@@ -190,7 +190,8 @@ export const discovered = {
       "pollinatedAt": "2027-05-03T10:20:00+00:00",
       "kept": [],
       "given": [],
-      "seedsAre": null
+      "seedsAre": null,
+      "outside": null
     }
   ],
   "rejectsOwnPollen": false,

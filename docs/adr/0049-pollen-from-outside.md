@@ -143,3 +143,12 @@ The plant core isn't touched.
 ## What was recommended
 
 **1B, 2A, 3B, 4B, 5B, 6B, 7A**, with P1 to P11.
+
+## Step 1 as built
+
+2027-01-01, migration 0036. Where the text above left something open:
+
+- **A garden gets wild pollen from its `wild_from` on**, which is set when the program first works that garden out. A region that is added to the arboretum later has an `open_from`, the Monday after its file was written, so that no hour that somebody has seen changes.
+- **Kinds ever planted count as known**, also if the plant is gone. So do wild finds, sown or not.
+- **Who gets a gift identifies its cross as always** (ADR 0048, G6), without being asked whether they know the wild parent's kind. A label never says that an unidentified parent is wild, and a refusal would.
+- **A plant with a wild parent can start a line, but isn't counted as part of one,** because both parents of those have to be plants of the garden, as before.

@@ -46,7 +46,7 @@ foreach (var region in args.Select(ReadPoint).Select(point => Region.At(point.La
     // Only in the tropics does rain tell the seasons apart. Mild coasts elsewhere have little difference between months too.
     var spring = Math.Abs(latitude) < 23.5 ? SeedCalendar.For(Region.HexagonAt(latitude, longitude), climate).SpringMonth : latitude < 0 ? 9 : 3;
     var coldest = climate.Months.Min(month => (month.DayTemperature + month.NightTemperature) / 2);
-    var file = RegionParks.Write(region, name, timeZone, spring, (double)Math.Round(coldest, 1), parks);
+    var file = RegionParks.Write(region, name, timeZone, spring, (double)Math.Round(coldest, 1), parks, openFrom: today.AddDays(7 - (((int)today.DayOfWeek + 6) % 7)));
     _ = RegionParks.Parse(file); // never write one that the arboretum can't read
     await File.WriteAllTextAsync(path, file);
     Console.WriteLine($"{region}: {name}, {parks.Count} of {places.Count} places: {string.Join("; ", parks.Select(park => $"{park.Name} ({park.Type})"))}");

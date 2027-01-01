@@ -59,7 +59,7 @@ public sealed record GardenRules(int Version, InsectRules Insects, GreenhouseRul
 
         double[] shares =
         [
-            rules.Insects.VisitsPerHour, rules.Insects.OwnPollenShare, rules.Insects.BranchShare,
+            rules.Insects.VisitsPerHour, rules.Insects.OwnPollenShare, rules.Insects.GardenShare, rules.Insects.WildShare, rules.Insects.BranchShare,
             shade.Most, cover.Most, roots.Most, sharing.AcrossCorner, sharing.HeldBack, food.MostPerDay,
             leaves.Returned, leaves.ShedDaily, leaves.ShedInAutumn, leaves.OnOwnPlace, emptyPlaceDrying,
             seedlings.ChancePerDay, seedlings.MoistFrom,
@@ -72,10 +72,15 @@ public sealed record GardenRules(int Version, InsectRules Insects, GreenhouseRul
 
 /// <summary>How insects carry pollen (docs/spec/phase-3.md, F15; ADR 0036, Decisions 3 and 4, B2 and B3).</summary>
 /// <param name="VisitsPerHour">The chance that one comes to a plant with an open flower in an hour that suits them.</param>
-/// <param name="OwnPollenShare">How many of them bring pollen from the same plant.</param>
+/// <param name="OwnPollenShare">
+/// How many of them bring pollen from the same plant, while all sources have something in flower. One that has nothing leaves its share to the
+/// others, in proportion (docs/spec/phase-4.md, M30; ADR 0049, 1A).
+/// </param>
+/// <param name="GardenShare">How many bring it from the garden's other plants.</param>
+/// <param name="WildShare">How many bring it from the region's wild plants.</param>
 /// <param name="BranchShare">How many go to the mutated branch, if it has a flower too, and how many come from there.</param>
 /// <param name="WarmFrom">From how many °C on they fly.</param>
-public sealed record InsectRules(double VisitsPerHour, double OwnPollenShare, double BranchShare, double WarmFrom);
+public sealed record InsectRules(double VisitsPerHour, double OwnPollenShare, double GardenShare, double WildShare, double BranchShare, double WarmFrom);
 
 /// <summary>What the greenhouse is like.</summary>
 /// <param name="CeilingCm">

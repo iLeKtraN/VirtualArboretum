@@ -183,8 +183,8 @@ internal static class GardenRequests
             return Results.Problem("It can be identified only while it is in flower.", statusCode: StatusCodes.Status409Conflict);
         }
 
-        var cross = NewCrossView.Create(await crosses.IdentifyAsync(gardener.Id, id, clock.GetUtcNow(), stop));
-        return Results.Ok(new IdentifyAnswer(cross, await ViewAsync(gardener, garden, world, shelf, id, visit, stop)));
+        var (cross, isKindUnknown) = await crosses.IdentifyAsync(gardener.Id, id, clock.GetUtcNow(), stop);
+        return Results.Ok(new IdentifyAnswer(NewCrossView.Create(cross), isKindUnknown, await ViewAsync(gardener, garden, world, shelf, id, visit, stop)));
     }
 
     private static async Task<IResult> KeepSeedsAsync(
@@ -276,9 +276,10 @@ internal sealed record PollenRequest(Guid From, Guid RequestId, bool OnBranch = 
 internal sealed record PollenAnswer(PollinationOutcome Outcome, NewCrossView? NewCross, PlantView Plant);
 
 /// <summary>The cross that a plant turned out to be, and the plant after it.</summary>
-/// <param name="NewCross">The cross, or null if it was identified before.</param>
+/// <param name="NewCross">The cross, or null if it was identified before or can't be yet.</param>
+/// <param name="IsKindUnknown">Whether its other parent is of a kind that the gardener hasn't met, so that it can't be identified yet (docs/spec/phase-4.md, M33).</param>
 /// <param name="Plant">The plant.</param>
-internal sealed record IdentifyAnswer(NewCrossView? NewCross, PlantView Plant);
+internal sealed record IdentifyAnswer(NewCrossView? NewCross, bool IsKindUnknown, PlantView Plant);
 
 /// <summary>A cross that can be named now.</summary>
 /// <param name="Id">Names it.</param>

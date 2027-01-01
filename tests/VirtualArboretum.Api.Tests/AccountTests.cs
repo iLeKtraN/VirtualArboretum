@@ -286,6 +286,7 @@ public sealed partial class ApiTests
             ["POST /api/plants/{id:guid}/variety"] = new { name = "Mine" },
             ["POST /api/region/wild/{number:int}/take"] = new { week = "2027-03-01" },
             ["PUT /api/crosses/{id:guid}/name"] = new { name = "Mine" },
+            ["POST /api/kinds/seen"] = new { kinds = new[] { "annual-01" } },
             ["POST /api/plants/{id:guid}/show"] = null,
             ["PUT /api/gardens/{id:guid}/follow"] = null, // closed
             ["PUT /api/garden/soil/{number:int}"] = new { seedsComeUp = true },

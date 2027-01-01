@@ -70,6 +70,17 @@ public class RegionTests
         Assert.Throws<FormatException>(() => Read(Write(Park(1) with { From = monday.AddDays(1) })));
     }
 
+    // A region that is added later sends no pollen back in time (docs/spec/phase-4.md, Z8).
+    [Fact]
+    public void ALaterRegionIsOpenToInsectsFromAMondayOn()
+    {
+        var monday = new DateOnly(2027, 3, 15);
+        var region = Read(RegionParks.Write(Seattle, "Seattle", "America/Los_Angeles", 3, 4.5, [], monday));
+        Assert.Equal((false, true), (region.IsOpenIn(monday.AddDays(-7)), region.IsOpenIn(monday)));
+        Assert.True(Read(Write()).IsOpenIn(monday.AddYears(-20)));
+        Assert.Throws<FormatException>(() => Read(RegionParks.Write(Seattle, "Seattle", "America/Los_Angeles", 3, 4.5, [], monday.AddDays(1))));
+    }
+
     [Fact]
     public void AWrongFileIsRefused()
     {
