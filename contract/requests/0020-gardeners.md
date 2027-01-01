@@ -1,6 +1,6 @@
 # 0020. Signing in by name, joining, and the page for guests
 
-From: back end · Date: 2027-01-01 · Status: Asked
+From: back end · Date: 2027-01-01 · Status: Agreed
 
 ## What it is for
 
@@ -28,3 +28,7 @@ The page works unchanged for the keeper, who has to sign in once more. The types
 6. **Should: one's own name and password** under "More".
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. We will support named sign-in, first-time keeper naming, account settings and joining or resetting a password from a fragment link. We will remove the secret from the address immediately, show all four disclosures before joining and recover a lost acceptance response by signing in.
+
+Only the keeper will see guest administration. We will explain one-time links, allow sharing and withdrawal, ask for credentials where required and confirm ending access while explaining that the garden stays. We will handle name conflicts, invalid links and throttling. No API change requested.
