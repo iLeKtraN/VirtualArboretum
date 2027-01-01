@@ -1,43 +1,11 @@
 import { ground, width } from '../drawing/plant';
-import { variationOf } from '../drawing/variation';
 import { WeatherField, windResponse, type Observation } from '../environment/weather';
 import type { Plant } from './api';
 import { make } from './html';
 
-const textures = new Map<string, string>();
-function fall(kind: 'rain' | 'snow') {
-  const element = make('div', { class: 'fall ' + kind, 'aria-hidden': true });
-  if (!textures.has(kind)) {
-    const vary = variationOf(kind);
-    const canvas = make('canvas', { width: 320, height: 192 });
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return element;
-    ctx.fillStyle = '#fff';
-    ctx.strokeStyle = '#678da7';
-    for (let i = 0; i < 132; i++) {
-      const x = 3 + 314 * Math.abs(vary('x' + i));
-      const y = 3 + 174 * Math.abs(vary('y' + i));
-      ctx.globalAlpha = 0.65 + 0.35 * vary('alpha' + i);
-      ctx.beginPath();
-      if (kind === 'snow') {
-        ctx.arc(x, y, 1.6 + vary('size' + i), 0, Math.PI * 2);
-        ctx.lineWidth = 0.45;
-        ctx.fill();
-      } else {
-        ctx.moveTo(x, y);
-        ctx.lineTo(x, y + 9 + 5 * vary('length' + i));
-      }
-      ctx.stroke();
-    }
-    textures.set(kind, 'url(' + canvas.toDataURL() + ')');
-  }
-  element.style.backgroundImage = textures.get(kind)!;
-  return element;
-}
-
 /** The panorama looks north. Only this adapter knows about tiles and pixels. */
 export class GardenMotion {
-  readonly fall = [fall('rain'), fall('snow')];
+  readonly fall = ['rain', 'snow'].map(kind => make('div', { class: 'fall ' + kind, 'aria-hidden': true }));
   private readonly foreground = this.fall.map(el => el.cloneNode() as HTMLElement);
   private readonly reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   private field?: WeatherField;

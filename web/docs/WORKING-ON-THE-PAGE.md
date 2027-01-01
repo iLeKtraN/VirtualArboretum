@@ -240,7 +240,7 @@ git -C arboretum-j3e status -sb
 git -C arboretum-j3e rev-parse --short HEAD
 ```
 
-Read the new soil sample and [request 0014](https://github.com/iLeKtraN/VirtualArboretum/blob/aee2be8/contract/requests/0014-show-the-soil.md) on main. After combining the accepted branch and current main, rerun the baseline from the implementation worktree's `web/`. Use Node 22+ and `npm ci` for a fresh checkout or changed lockfile. The isolated build avoids clearing the API's served directory.
+Read the new soil sample and [request 0014](https://github.com/iLeKtraN/VirtualArboretum/blob/aee2be8/contract/requests/0014-show-the-soil.md) on main. From the updated main baseline, rerun the baseline from the implementation worktree's `web/`. Use Node 22+ and `npm ci` for a fresh checkout or changed lockfile. The isolated build avoids clearing the API's served directory.
 
 ```powershell
 npm test
@@ -263,5 +263,5 @@ Open [Vista](http://127.0.0.1:5198/preview/spatial/) and [Seedlings](http://127.
 - Use the scratch setup in §3 for authenticated checks. Confirm the API and database ports before any care action. Never target the live garden. For mobile review, package a self-contained fixture with mock actions and label simulated observations.
 - Verify eight outdoor roots and four benches with empty, occupied and no-map gardens. Refresh, reorder plants, rename, transplant and resize. Check stable IDs and geometry, movement between roots and soil staying at its numbered place. Confirm empty-place moisture is available without relying on colour.
 - Check all 22 plant-language examples at 0.001 cm where coordinates are supplied. Compare all three Goldenbough ages and both greenhouse samples. Exercise 44 CSS px flower choices, overlap, branch identity, stale selection and pollen conflicts. Check keyboard focus, screen-reader alternatives, reduced motion, touch orbit, pinch recovery and the fallback after WebGL loss.
-- Verify current weather under the API's security header as in §4. Inspect cloud masks, rain and snow with the browser console open. The FE.5c runner injects fixture code and styles without that header. Use same-origin external scripts and styles for a policy test. Keep the policy intact.
+- Verify current weather under the API's security header as in §4. Inspect cloud masks, rain and snow with the browser console open. The FE.5c runner uses intercepted same-origin scripts, styles and images under the policy in `PageFiles.cs`. Run with `--visual` to check `img-src` violations and PNG decoding. Check the production build separately. Keep the policy intact.
 - Compare cold entry, refresh, freezing, sustained walks and inspection at the same viewport and hardware settings. Separate GPU rendering, browser callbacks and weather updates. Check repeated entry and exit for abandoned frame loops, listeners and GPU resources. Record physical phone results separately from emulation.

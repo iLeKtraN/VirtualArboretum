@@ -1,17 +1,25 @@
 // Run from web/. Pass the path to an installed playwright-core/index.mjs.
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 
 const { chromium } = await import(pathToFileURL(process.argv[2]).href);
 const out = 'node_modules/.cache/environment';
 mkdirSync(out, { recursive: true });
-const [bundle] = await build({ configFile: false, logLevel: 'error', build: {
-  write: false, lib: { entry: 'scripts/environment-fixture.js', formats: ['iife'], name: 'review' },
+// Use external assets and the real API policy. Vite library mode inlines
+// images, which would hide differences between the fixture and production.
+const policy = readFileSync('../src/VirtualArboretum.Api/PageFiles.cs', 'utf8')
+  .match(/SecurityPolicy = "([^"]+)"/)?.[1];
+assert(policy, 'Could not read the API security policy');
+const bundle = await build({ configFile: false, logLevel: 'error', build: {
+  write: false, assetsInlineLimit: 0, rolldownOptions: { input: 'scripts/environment-fixture.js' },
 } });
-const js = bundle.output.find(o => o.type === 'chunk').code;
-const css = bundle.output.find(o => o.fileName.endsWith('.css')).source;
+const js = bundle.output.find(o => o.type === 'chunk' && o.isEntry).fileName;
+const css = bundle.output.find(o => o.fileName.endsWith('.css')).fileName;
+const origin = 'https://fixture.invalid';
+const html = `<meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/${css}"><script type="module" src="/${js}"></script><body></body>`;
 const browser = await chromium.launch({ channel: process.env.CHANNEL || 'msedge', headless: true });
 const report = { browser: browser.version(), samples: [] };
 const errors = [];
@@ -20,9 +28,24 @@ async function open(width, reducedMotion) {
   const page = await browser.newPage({ viewport: { width, height: width === 360 ? 740 : 900 },
     hasTouch: width === 360, isMobile: width === 360, reducedMotion });
   page.on('pageerror', e => errors.push(e.message));
-  await page.route('**/*', route => route.abort());
-  await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style>');
-  await page.addScriptTag({ content: js });
+  await page.addInitScript(() => {
+    window.policyErrors = [];
+    document.addEventListener('securitypolicyviolation', event => {
+      window.policyErrors.push([event.effectiveDirective, event.blockedURI.slice(0, 80)]);
+    });
+  });
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: html,
+      headers: { 'Content-Security-Policy': policy } });
+    const asset = bundle.output.find(o => '/' + o.fileName === url.pathname);
+    if (!asset) return route.abort();
+    if (asset.type === 'chunk') return route.fulfill({ contentType: 'text/javascript', body: asset.code });
+    return route.fulfill({ contentType: asset.fileName.endsWith('.css') ? 'text/css' : 'image/png',
+      body: Buffer.from(asset.source) });
+  });
+  await page.goto(origin);
   return page;
 }
 
@@ -45,8 +68,24 @@ async function verify(width) {
     if (scene === 'snow') assert(snow && !rain);
     if (scene === 'rain') assert(rain && !snow);
     if (['day', 'dawn'].includes(scene)) assert(sun > 0);
+    if (scene === 'rain' || scene === 'snow') {
+      const sizes = await page.evaluate(async kind => {
+        const textures = ['high', 'middle', 'low', kind];
+        return Promise.all(textures.map(async key => {
+          const style = getComputedStyle(document.querySelector('.sky .' + key));
+          const url = (key === kind ? style.backgroundImage : style.maskImage).match(/^url\("(.+)"\)$/)?.[1];
+          if (!url || new URL(url).origin !== location.origin) throw Error('Invalid texture for ' + key);
+          const image = new Image();
+          image.src = url;
+          await image.decode();
+          return [image.naturalWidth, image.naturalHeight];
+        }));
+      }, scene);
+      assert.deepEqual(sizes, [[512, 112], [512, 112], [512, 112], [320, 192]]);
+    }
     await page.locator('.outdoors').screenshot({ path: out + '/' + width + '-' + scene + '.png' });
   }
+  assert.deepEqual(await page.evaluate(() => window.policyErrors), []);
   await page.evaluate(() => window.enter('empty', 'rain'));
   assert.equal(await page.locator('.outdoors .is-free').count(), 8);
   assert.equal(await page.locator('.sky').count(), 1);

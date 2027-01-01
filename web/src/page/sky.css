@@ -76,6 +76,13 @@
   background: linear-gradient(transparent, currentColor 82%);
 }
 
+/* Fixed seeded textures ship with the page under the API's same-origin policy. */
+.sky .high { mask-image: url('./weather/high.png'); }
+.sky .middle { mask-image: url('./weather/middle.png'); }
+.sky .low { mask-image: url('./weather/low.png'); }
+.outdoors .fall.rain { background-image: url('./weather/rain.png'); }
+.outdoors .fall.snow { background-image: url('./weather/snow.png'); }
+
 .sky .vapour {
   inset: -12%;
   width: 124%;

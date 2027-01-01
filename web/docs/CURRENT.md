@@ -4,9 +4,9 @@ Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING
 
 ## FE.6 integration notes
 
-Colin accepted FE.5c at `2744269`. No spatial renderer has been integrated into the production page. The accepted FE.5 branch is based on `d6c7e8e`. Main through `aee2be8` has since added #83 and #84. See the [branch instructions](HANDOFF.md#start-the-next-thread-here).
+Colin accepted FE.5c at `2744269`. No spatial renderer has been integrated into the production page. FE.5 includes main through #84 (`aee2be8`), the new soil types and samples, and the weather texture fix. See the [branch instructions](HANDOFF.md#start-the-next-thread-here).
 
-**Deployment issue found during handoff.** [PageFiles.cs](../../src/VirtualArboretum.Api/PageFiles.cs) sets `default-src 'self'`. A network-intercepted Edge run with that exact header and the FE.5c rain fixture produced five `img-src` violations for `data:` PNGs. [Sky](../src/page/sky.ts) creates three cloud masks this way and [GardenMotion](../src/page/gardenMotion.ts) creates two precipitation textures. The local and Netlify reviews did not enforce the API header. Resolve this in the web renderer before deployment. Consider painting directly to canvas or shipping same-origin textures. Preserve the server policy. No live API deployment was tested.
+**Weather texture policy resolved.** [PageFiles.cs](../../src/VirtualArboretum.Api/PageFiles.cs) sets `default-src 'self'`. The original renderer generated five blocked `data:` PNGs. The same three cloud masks and two precipitation tiles now ship as [local PNGs](../src/page/weather) referenced by [sky.css](../src/page/sky.css). Vite emits separate hashed files. Keep `assetsInlineLimit: 0`. Under the unchanged API header, the built page loaded all five with zero policy violations in Edge at 360 and 1366 px using intercepted sample responses. The [environment runner](../scripts/verify-environment.mjs) now checks the same header and decodes the textures. A live API deployment was not tested.
 
 | Integration area | Behaviour to carry forward |
 | --- | --- |
@@ -62,7 +62,7 @@ Three Edge 159 runs pooled per [review procedure](WORKING-ON-THE-PAGE.md#goldenb
 
 ## Contract review
 
-- [0007](../../contract/requests/0007-draw-the-sky.md) agreed in #76. FE.5 through FE.5c are accepted locally. The request still reads Agreed on main.
+- [0007](../../contract/requests/0007-draw-the-sky.md) agreed in #76. Delivered in FE.5 through FE.5c.
 - [0012](../../contract/requests/0012-a-range-of-heights.md) uses one formatter for the shelf, planting forms, packet image labels and Journal hints. Only the illustration uses the packet’s first-flower height. Live and past plants retain measured heights. All 348 tests, TypeScript and production build passed. Edge accessibility snapshots matched visible ranges on all nine shelf and nine planting packets.
 
 ## FE.5 accepted
@@ -75,7 +75,7 @@ Based on main at `d6c7e8e`. PR #81 retired the exact guess-help height. [0013](.
 
 ## FE.5a accepted
 
-Based on FE.5 at `b47d18c`. The compact sky draws on j3e's cloud washes, lit edges and atmospheric perspective. Three seeded masks and three ridge outlines are cached. High cloud transmits more direct light than a low bank. The source follows the brighter visible body. The outdoor bed receives a wash and each illustrated plant gets a directional tint. Keep the filter off soil, labels and greenhouse plants.
+Based on FE.5 at `b47d18c`. The compact sky draws on j3e's cloud washes, lit edges and atmospheric perspective. Three seeded masks now ship as static assets. Three ridge outlines are cached. High cloud transmits more direct light than a low bank. The source follows the brighter visible body. The outdoor bed receives a wash and each illustrated plant gets a directional tint. Keep the filter off soil, labels and greenhouse plants.
 
 364 tests, both TypeScript checks and the production build passed. Edge checked 15 sample scenes at 360 and 1366 px, with reduced motion at 360. Three paired runs compared warmed GardenSky construction plus first show (60 repetitions) and show on an existing instance (10 refreshes per repetition). Median of the run medians went from 2.5 to 1.3 ms for construction and from 0.20 to 0.07 ms per refresh. These are detached DOM timings, excluding cold mask generation, layout and paint. Compressed JS and CSS grew by about 1.1 kB combined.
 
@@ -93,7 +93,7 @@ Physical phone review of the revised mist and thaw presets went well, but wind w
 
 Accepted by Colin. The following measurements describe the 2D fallback and local fixtures.
 
-[Reproduction](WORKING-ON-THE-PAGE.md#fe5c-environment-review) · FE.5b `30ac14c` · j3e `0a60f86`. Verification preceded #84. Its new soil data is outside these measurements. Keep these biological rules separate from atmospheric rendering.
+[Reproduction](WORKING-ON-THE-PAGE.md#fe5c-environment-review) · FE.5b `30ac14c` · j3e `0a60f86`. Benchmark timings preceded #84 and the same-origin texture fix. Its new soil data is outside these measurements. Keep these biological rules separate from atmospheric rendering.
 
 Kyoto at five corresponding times with approximate weather presets. The grid shows warm first light, cloud layers, reduced ridge visibility in fog and a cool moonlit sky. At dawn both discs can appear because the panorama spans east and west. The spatial camera frames one direction. Carry depth-dependent fog, darker rain clouds, irregular precipitation and wet-ground reflections forward from j3e. At 360 px the Goldenbough label wraps mid-word. Independent phone testing applies to FE.5b behaviour only.
 

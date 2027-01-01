@@ -9,72 +9,6 @@ const vary = variationOf('sky');
 const width = 512;
 const height = 112;
 
-// Paint each strip once. Stretch the upper clouds into fine streaks.
-// Coarser washes underneath give the low clouds their weight.
-const strips = new Map<string, HTMLDivElement>();
-
-function clouds(layer: string, stretch: number) {
-  const cached = strips.get(layer);
-  if (cached) return cached.cloneNode() as HTMLDivElement;
-  const strip = make('div', { class: 'vapour ' + layer });
-  const mask = paintMask(layer, stretch);
-  if (mask) strip.style.maskImage = mask;
-  else strip.hidden = true;
-  strips.set(layer, strip);
-  return strip.cloneNode() as HTMLDivElement;
-}
-
-function paintMask(layer: string, stretch: number) {
-  const canvas = make('canvas', { width, height });
-  const context = canvas.getContext('2d');
-  if (!context) return null;
-  const pixels = context.createImageData(width, height);
-  const field = new Float32Array(width * height);
-  for (let scale = 64; scale >= 2; scale /= 2) {
-    const rows = Math.ceil((height * stretch + 10) / scale) + 1;
-    const columns = width / scale + 1;
-    // Seed a short numerical sequence for this octave, avoiding a string hash per pixel.
-    let seed = Math.floor(vary(layer + scale) * 0x7fffffff);
-    const noise = Float32Array.from({ length: rows * columns }, () => {
-      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-      return seed / 0x80000000 - 1;
-    });
-    for (let y = 0; y < height; y++) {
-      // Compress the washes toward the horizon and soften the lattice edges.
-      const depth = y / height;
-      const row = y * stretch * (0.58 + 0.42 * depth);
-      for (let x = 0; x < width; x++) {
-        const v = (row + 5 + 5 * Math.sin(x / 52 + depth * 4)) / scale;
-        const u = x / scale;
-        const f = (v % 1) ** 2 * (3 - 2 * (v % 1));
-        const g = (u % 1) ** 2 * (3 - 2 * (u % 1));
-        const i = Math.floor(v) * columns + Math.floor(u);
-        const a = noise[i]! * (1 - g) + noise[i + 1]! * g;
-        const b = noise[i + columns]! * (1 - g) + noise[i + columns + 1]! * g;
-        const index = y * width + x;
-        field[index] = field[index]! + (a * (1 - f) + b * f) * Math.sqrt(scale / 64);
-      }
-    }
-  }
-  for (let i = 0; i < field.length; i++) {
-    const depth = i / field.length;
-    const wash = field[i]! + (layer === 'low' ? depth - 0.65 : -0.04 - depth * 0.58);
-    pixels.data[i * 4 + 3] = 255 * (0.28 + wash * (layer === 'high' ? 0.65 : 1.32));
-  }
-  // Feather the far edges into the start of the next tile for continuous drift.
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4 + 3;
-      const a = Math.max(0, 1 - (width - 1 - x) / 48);
-      pixels.data[i] = pixels.data[i]! * (1 - a) + pixels.data[i - x * 4]! * a;
-      const b = Math.max(0, 1 - (height - 1 - y) / 18);
-      pixels.data[i] = pixels.data[i]! * (1 - b) + pixels.data[x * 4 + 3]! * b;
-    }
-  }
-  context.putImageData(pixels, 0, 0);
-  return 'url(' + canvas.toDataURL() + ')';
-}
-
 const silhouettes: string[] = [];
 
 function hills(depth: number) {
@@ -122,9 +56,9 @@ export class GardenSky {
   private readonly stars = stars();
   private readonly sun = make('div', { class: 'sun' });
   private readonly moon = make('div', { class: 'moon' });
-  private readonly high = clouds('high', 8);
-  private readonly middle = clouds('middle', 4);
-  private readonly low = clouds('low', 2.9);
+  private readonly high = make('div', { class: 'vapour high' });
+  private readonly middle = make('div', { class: 'vapour middle' });
+  private readonly low = make('div', { class: 'vapour low' });
   private readonly mist = make('div', { class: 'mist' });
   private readonly motion = new GardenMotion(this.high, this.middle, this.low, this.mist);
   readonly element = make('div', { class: 'sky', 'aria-hidden': true, hidden: true },
