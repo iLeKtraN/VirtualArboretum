@@ -8,7 +8,9 @@ export const guests = {
       "id": "00000000-0000-4000-8000-000000000001",
       "name": "Zoë",
       "joinedAt": "2027-03-14T08:20:00+00:00",
-      "hasAccess": true
+      "hasAccess": true,
+      "removedAt": null,
+      "hasLeft": false
     }
   ],
   "invitations": [

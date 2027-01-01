@@ -612,6 +612,10 @@ export interface Guests {
     joinedAt: string;
     /** False once the keeper has ended it. Their garden stays. */
     hasAccess: boolean;
+    /** When everything of theirs is deleted, or null while they stay. */
+    removedAt: string | null;
+    /** Whether they left of their own accord. If not, the keeper can still keep their garden. */
+    hasLeft: boolean;
   }[];
   /** The links that still work, the newest first. What is in them is told only once, as they are made. */
   invitations: {
@@ -623,6 +627,11 @@ export interface Guests {
   }[];
   /** How many guests there can be: those with access and the links for somebody new. */
   most: number;
+}
+
+/** When everything of somebody's is deleted, unless they come back or are kept. */
+export interface Removal {
+  removedAt: string;
 }
 
 /** The gardener has to sign in first. */

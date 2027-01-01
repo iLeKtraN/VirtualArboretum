@@ -282,7 +282,7 @@ public sealed partial class ApiTests
         // They name nobody else and change only what is one's own, or are the keeper's, which has tests of its own above.
         string[] elsewhere =
         [
-            "DELETE /api/session", "POST /api/session", "POST /api/invitation", "POST /api/invitation/accept", "PUT /api/account/name", "PUT /api/account/password",
+            "DELETE /api/session", "POST /api/session", "POST /api/invitation", "POST /api/invitation/accept", "PUT /api/account/name", "PUT /api/account/password", "POST /api/account/leave",
             "POST /api/push/devices", "PUT /api/notices/settings", "PUT /api/place", "PUT /api/garden/open", "POST /api/garden/seen", "POST /api/seeds/{code}/take",
         ];
 

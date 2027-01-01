@@ -10,6 +10,7 @@ internal static class AccountRequests
         api.MapGet("/account", (Gardener gardener) => new AccountView(gardener.Account.Name, gardener.Account.IsKeeper));
         api.MapPut("/account/name", RenameAsync);
         api.MapPut("/account/password", ChangePasswordAsync);
+        api.MapPost("/account/leave", LeaveAsync);
 
         // The secret comes in the body and never in an address, so that it is in no log.
         api.MapPost("/invitation", LookAtLinkAsync).AllowAnonymous().RequireRateLimiting(SignIn.TriesPolicy);
@@ -25,6 +26,8 @@ internal static class AccountRequests
         guests.MapPost("/{id:guid}/new-password", InviteBackAsync);
         guests.MapPost("/{id:guid}/end-access", EndAccessAsync);
         guests.MapPost("/{id:guid}/give-access", GiveAccessBackAsync);
+        guests.MapPost("/{id:guid}/remove", RemoveAsync);
+        guests.MapPost("/{id:guid}/keep", KeepAsync);
     }
 
     private static async Task<IResult> RenameAsync(NameRequest request, Gardener gardener, AccountStore accounts, CancellationToken stop) =>
@@ -48,6 +51,24 @@ internal static class AccountRequests
         await accounts.SetPasswordAsync(gardener.Id, SignIn.Hash(request.NewPassword), stop);
         await SignIn.EnterAsync(context, (await accounts.FindAsync(gardener.Id, stop))!); // this device stays signed in
         return Results.NoContent();
+    }
+
+    private static async Task<IResult> LeaveAsync(
+        ConfirmRequest request, Gardener gardener, AccountStore accounts, SignIn signIn, HttpContext context, CancellationToken stop)
+    {
+        if (gardener.Account.IsKeeper)
+        {
+            return Conflict("The keeper can't leave: the arboretum would have nobody to look after it.");
+        }
+
+        if (signIn.Confirm(gardener.Account, request.Password) is { } refusal)
+        {
+            return refusal;
+        }
+
+        var removedAt = await accounts.LeaveAsync(gardener.Id, stop);
+        await SignIn.LeaveAsync(context);
+        return Results.Ok(new RemovalView(removedAt!.Value));
     }
 
     private static async Task<IResult> LookAtLinkAsync(LinkRequest request, AccountStore accounts, CancellationToken stop) =>
@@ -82,7 +103,7 @@ internal static class AccountRequests
     }
 
     private static async Task<GuestsView> ListAsync(AccountStore accounts, CancellationToken stop) => new(
-        [.. (await accounts.ListGuestsAsync(stop)).Select(guest => new GuestView(guest.PublicId, guest.Name!, guest.JoinedAt, guest.HasAccess))],
+        [.. (await accounts.ListGuestsAsync(stop)).Select(guest => new GuestView(guest.PublicId, guest.Name!, guest.JoinedAt, guest.HasAccess, guest.RemovedAt, guest.HasLeft))],
         await accounts.ListInvitationsAsync(stop),
         AccountStore.MostGuests);
 
@@ -117,6 +138,26 @@ internal static class AccountRequests
                 _ => NoSuchGuest(),
             };
 
+    private static async Task<IResult> RemoveAsync(
+        Guid id, ConfirmRequest request, Gardener gardener, AccountStore accounts, SignIn signIn, CancellationToken stop) =>
+        signIn.Confirm(gardener.Account, request.Password) is { } refusal
+            ? refusal
+            : await accounts.RemoveAsync(id, stop) switch
+            {
+                (RemovalOutcome.Done, { } removedAt) => Results.Ok(new RemovalView(removedAt)),
+                (RemovalOutcome.HasAccess, _) => Conflict("End their access first."),
+                _ => NoSuchGuest(),
+            };
+
+    private static async Task<IResult> KeepAsync(Guid id, AccountStore accounts, CancellationToken stop) => await accounts.KeepAsync(id, stop) switch
+    {
+        RemovalOutcome.Done => Results.NoContent(),
+        RemovalOutcome.HasLeft => Conflict("They left of their own accord. Only they can come back, by signing in."),
+        _ => NoSuchGuest(),
+    };
+
+    private static IResult Conflict(string problem) => Results.Problem(problem, statusCode: StatusCodes.Status409Conflict);
+
     private static IResult BadRequest(string problem) => Results.Problem(problem, statusCode: StatusCodes.Status400BadRequest);
 
     private static IResult NotFound(string problem) => Results.Problem(problem, statusCode: StatusCodes.Status404NotFound);
@@ -125,10 +166,10 @@ internal static class AccountRequests
 
     private static IResult NoSuchLink() => NotFound("This link doesn't work any more. Ask for a new one.");
 
-    private static IResult NameIsTaken(string name) => Results.Problem($"Somebody else is called {name}.", statusCode: StatusCodes.Status409Conflict);
+    private static IResult NameIsTaken(string name) => Conflict($"Somebody else is called {name}.");
 
     private static IResult TooMany() =>
-        Results.Problem($"There can be {AccountStore.MostGuests} guests, invitations included.", statusCode: StatusCodes.Status409Conflict);
+        Conflict($"There can be {AccountStore.MostGuests} guests, invitations included.");
 }
 
 /// <summary>Who is signed in.</summary>
@@ -155,4 +196,13 @@ internal sealed record JoinRequest(string Secret, string Password, string? Name 
 internal sealed record GuestsView(IReadOnlyList<GuestView> Guests, IReadOnlyList<Invitation> Invitations, int Most);
 
 /// <summary>A guest.</summary>
-internal sealed record GuestView(Guid Id, string Name, DateTimeOffset JoinedAt, bool HasAccess);
+/// <param name="Id">To ask about them by.</param>
+/// <param name="Name">What they are called.</param>
+/// <param name="JoinedAt">When they joined.</param>
+/// <param name="HasAccess">Whether they can sign in.</param>
+/// <param name="RemovedAt">When everything of theirs is deleted, or null while they stay.</param>
+/// <param name="HasLeft">Whether they left of their own accord. If not, the keeper can still keep their garden.</param>
+internal sealed record GuestView(Guid Id, string Name, DateTimeOffset JoinedAt, bool HasAccess, DateTimeOffset? RemovedAt, bool HasLeft);
+
+/// <summary>When everything of somebody's is deleted, unless they come back or are kept.</summary>
+internal sealed record RemovalView(DateTimeOffset RemovedAt);

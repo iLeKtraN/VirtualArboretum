@@ -14,7 +14,10 @@ public sealed class AccountStore(string connectionString, TimeProvider clock)
     /// <summary>How long a link works.</summary>
     public static readonly TimeSpan LinkLasts = TimeSpan.FromDays(7);
 
-    private const string Columns = "a.gardener_id, a.public_id, a.name, a.password_hash, a.sign_in_mark, a.is_keeper, a.joined_at, a.access_ended_at";
+    /// <summary>How long a garden stays after its owner left, so that they can come back (ADR 0047, Y13). dbo.remove_gardener asks for the same.</summary>
+    public static readonly TimeSpan LeavingTakes = TimeSpan.FromDays(7);
+
+    private const string Columns = "a.gardener_id, a.public_id, a.name, a.password_hash, a.sign_in_mark, a.is_keeper, a.joined_at, a.access_ended_at, a.leaving_since";
     private const int NameIsTaken = 2601; // a second row in a unique index
 
     /// <summary>
@@ -138,7 +141,7 @@ public sealed class AccountStore(string connectionString, TimeProvider clock)
     public async Task<NewInvitation?> InviteBackAsync(Guid guest, CancellationToken cancellationToken = default)
     {
         await using var work = await Work.StartAsync(connectionString, cancellationToken);
-        if (await LockGuestAsync(work, guest, cancellationToken) is not { HasAccess: true } account)
+        if (await LockGuestAsync(work, guest, cancellationToken) is not { HasAccess: true } account || IsDue(account))
         {
             return null;
         }
@@ -166,7 +169,7 @@ public sealed class AccountStore(string connectionString, TimeProvider clock)
         await using var work = await Work.StartAsync(connectionString, cancellationToken);
         await using var select = work.Command("""
             SELECT a.name FROM dbo.invitation AS i LEFT JOIN dbo.account AS a ON a.gardener_id = i.gardener_id
-            WHERE i.secret_hash = @secret AND i.expires_at > @now;
+            WHERE i.secret_hash = @secret AND i.expires_at > @now AND (a.leaving_since IS NULL OR a.leaving_since > @due);
             """);
         AddSecret(select, secret);
         await using var reader = await select.ExecuteReaderAsync(cancellationToken);
@@ -223,9 +226,13 @@ public sealed class AccountStore(string connectionString, TimeProvider clock)
                 Work.AddTime(add, "@now", clock.GetUtcNow());
                 gardener = (long)(await add.ExecuteScalarAsync(cancellationToken))!;
             }
-            else
+            else if (await ComeBackAsync(work, gardener.Value, cancellationToken))
             {
                 await SetPasswordAsync(work, gardener.Value, passwordHash, cancellationToken);
+            }
+            else
+            {
+                return new JoinResult(JoinOutcome.NoSuchLink, null);
             }
 
             await work.CommitAsync(cancellationToken);
@@ -276,16 +283,149 @@ public sealed class AccountStore(string connectionString, TimeProvider clock)
             return ReturnOutcome.HasAccess;
         }
 
+        if (IsDue(account))
+        {
+            return ReturnOutcome.NoSuchGuest;
+        }
+
         if (!hasRoom)
         {
             return ReturnOutcome.TooMany;
         }
 
-        await using var update = work.Command("UPDATE dbo.account SET access_ended_at = NULL WHERE gardener_id = @id;");
+        // One who left before their access ended goes on leaving, until they sign in.
+        await using var update = work.Command("""
+            UPDATE dbo.account SET access_ended_at = NULL, leaving_since = IIF(leaving_since >= access_ended_at, NULL, leaving_since) WHERE gardener_id = @id;
+            """);
         update.Parameters.Add("@id", SqlDbType.BigInt).Value = account.GardenerId;
         await update.ExecuteNonQueryAsync(cancellationToken);
         await work.CommitAsync(cancellationToken);
         return ReturnOutcome.HasAccess;
+    }
+
+    /// <summary>
+    /// Somebody leaves. They are signed out everywhere and their garden is closed at once; after <see cref="LeavingTakes"/> it is removed. Answers when,
+    /// or null for the keeper, who can't leave.
+    /// </summary>
+    public async Task<DateTimeOffset?> LeaveAsync(long gardenerId, CancellationToken cancellationToken = default)
+    {
+        await using var work = await Work.StartAsync(connectionString, cancellationToken);
+        await using var update = work.Command("""
+            UPDATE dbo.account SET leaving_since = COALESCE(leaving_since, @now), sign_in_mark = NEWID() OUTPUT inserted.leaving_since WHERE gardener_id = @id AND is_keeper = 0;
+            UPDATE dbo.push_subscription SET revoked_at = @now WHERE gardener_id = @id AND revoked_at IS NULL;
+            UPDATE dbo.garden_door SET opened_at = NULL WHERE gardener_id = @id;
+            """);
+        update.Parameters.Add("@id", SqlDbType.BigInt).Value = gardenerId;
+        Work.AddTime(update, "@now", clock.GetUtcNow());
+        if (await update.ExecuteScalarAsync(cancellationToken) is not DateTimeOffset since)
+        {
+            return null;
+        }
+
+        await work.CommitAsync(cancellationToken);
+        return since + LeavingTakes;
+    }
+
+    /// <summary>Somebody who was leaving stays after all, because they signed in. False if it is too late.</summary>
+    public async Task<bool> ComeBackAsync(long gardenerId, CancellationToken cancellationToken = default)
+    {
+        await using var work = await Work.StartAsync(connectionString, cancellationToken);
+        var isBack = await ComeBackAsync(work, gardenerId, cancellationToken);
+        await work.CommitAsync(cancellationToken);
+        return isBack;
+    }
+
+    /// <summary>The keeper removes a guest whose access has ended, after <see cref="LeavingTakes"/>. Asking again changes nothing.</summary>
+    /// <returns>When, or null with the reason.</returns>
+    public async Task<(RemovalOutcome Outcome, DateTimeOffset? RemovedAt)> RemoveAsync(Guid guest, CancellationToken cancellationToken = default)
+    {
+        await using var work = await Work.StartAsync(connectionString, cancellationToken);
+        if (await LockGuestAsync(work, guest, cancellationToken) is not { } account)
+        {
+            return (RemovalOutcome.NoSuchGuest, null);
+        }
+
+        if (account.HasAccess)
+        {
+            return (RemovalOutcome.HasAccess, null);
+        }
+
+        var since = account.LeavingSince ?? clock.GetUtcNow();
+        await SetLeavingAsync(work, account.GardenerId, since, cancellationToken);
+        await work.CommitAsync(cancellationToken);
+        return (RemovalOutcome.Done, since + LeavingTakes);
+    }
+
+    /// <summary>The keeper keeps the garden of a guest whom they meant to remove. Who left of their own accord isn't kept.</summary>
+    public async Task<RemovalOutcome> KeepAsync(Guid guest, CancellationToken cancellationToken = default)
+    {
+        await using var work = await Work.StartAsync(connectionString, cancellationToken);
+        if (await LockGuestAsync(work, guest, cancellationToken) is not { } account || IsDue(account))
+        {
+            return RemovalOutcome.NoSuchGuest;
+        }
+
+        if (account.HasLeft)
+        {
+            return RemovalOutcome.HasLeft;
+        }
+
+        await SetLeavingAsync(work, account.GardenerId, null, cancellationToken);
+        await work.CommitAsync(cancellationToken);
+        return RemovalOutcome.Done;
+    }
+
+    /// <summary>Whose seven days are over.</summary>
+    public async Task<IReadOnlyList<Guid>> ListDueAsync(CancellationToken cancellationToken = default) =>
+        await Work.ReadAsync(
+            connectionString, "SELECT public_id FROM dbo.account WHERE leaving_since <= @due ORDER BY gardener_id;", reader => reader.GetGuid(0), cancellationToken,
+            ("@due", clock.GetUtcNow() - LeavingTakes));
+
+    /// <summary>Deletes a guest whose seven days are over, with everything of theirs (dbo.remove_gardener). It can't be undone.</summary>
+    public async Task DeleteAsync(Guid guest, CancellationToken cancellationToken = default)
+    {
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var remove = new SqlCommand("dbo.remove_gardener", connection) { CommandType = CommandType.StoredProcedure, CommandTimeout = 300 };
+        remove.Parameters.Add("@public_id", SqlDbType.UniqueIdentifier).Value = guest;
+        Work.AddTime(remove, "@now", clock.GetUtcNow());
+        await remove.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>Deletes a guest who was removed before, and whom a restored backup brought back. False if they aren't there.</summary>
+    public async Task<bool> DeleteAgainAsync(Guid guest, CancellationToken cancellationToken = default)
+    {
+        await using (var work = await Work.StartAsync(connectionString, cancellationToken))
+        {
+            if (await LockGuestAsync(work, guest, cancellationToken) is not { } account)
+            {
+                return false;
+            }
+
+            await SetLeavingAsync(work, account.GardenerId, clock.GetUtcNow() - LeavingTakes, cancellationToken);
+            await work.CommitAsync(cancellationToken);
+        }
+
+        await DeleteAsync(guest, cancellationToken);
+        return true;
+    }
+
+    private bool IsDue(Account account) => account.RemovedAt <= clock.GetUtcNow();
+
+    private async Task<bool> ComeBackAsync(Work work, long gardenerId, CancellationToken cancellationToken)
+    {
+        await using var update = work.Command("UPDATE dbo.account SET leaving_since = NULL WHERE gardener_id = @id AND (leaving_since IS NULL OR leaving_since > @due);");
+        update.Parameters.Add("@id", SqlDbType.BigInt).Value = gardenerId;
+        Work.AddTime(update, "@due", clock.GetUtcNow() - LeavingTakes);
+        return await update.ExecuteNonQueryAsync(cancellationToken) == 1;
+    }
+
+    private static async Task SetLeavingAsync(Work work, long gardenerId, DateTimeOffset? since, CancellationToken cancellationToken)
+    {
+        await using var update = work.Command("UPDATE dbo.account SET leaving_since = @since WHERE gardener_id = @id;");
+        update.Parameters.Add("@id", SqlDbType.BigInt).Value = gardenerId;
+        update.Parameters.Add("@since", SqlDbType.DateTimeOffset).Value = (object?)since ?? DBNull.Value;
+        await update.ExecuteNonQueryAsync(cancellationToken);
     }
 
     // The keeper's row is locked, so that two invitations made at once are counted one after the other.
@@ -347,11 +487,12 @@ public sealed class AccountStore(string connectionString, TimeProvider clock)
     {
         command.Parameters.Add("@secret", SqlDbType.Binary, 32).Value = SHA256.HashData(Encoding.UTF8.GetBytes(secret));
         Work.AddTime(command, "@now", clock.GetUtcNow());
+        Work.AddTime(command, "@due", clock.GetUtcNow() - LeavingTakes);
     }
 
     private static Account Read(SqlDataReader reader) => new(
         reader.GetInt64(0), reader.GetGuid(1), Work.TextOrNull(reader, 2), reader.GetString(3), reader.GetGuid(4), reader.GetBoolean(5), reader.GetDateTimeOffset(6),
-        reader.IsDBNull(7));
+        reader.IsDBNull(7), reader.IsDBNull(8) ? null : reader.GetDateTimeOffset(8), !reader.IsDBNull(8) && (reader.IsDBNull(7) || reader.GetDateTimeOffset(8) < reader.GetDateTimeOffset(7)));
 }
 
 /// <summary>How somebody signs in.</summary>
@@ -363,8 +504,15 @@ public sealed class AccountStore(string connectionString, TimeProvider clock)
 /// <param name="IsKeeper">Whether they run the arboretum and can invite.</param>
 /// <param name="JoinedAt">When they joined.</param>
 /// <param name="HasAccess">Whether they can sign in.</param>
+/// <param name="LeavingSince">When they left, or the keeper removed them. Null while they stay.</param>
+/// <param name="HasLeft">Whether they left of their own accord.</param>
 public sealed record Account(
-    long GardenerId, Guid PublicId, string? Name, string PasswordHash, Guid SignInMark, bool IsKeeper, DateTimeOffset JoinedAt, bool HasAccess);
+    long GardenerId, Guid PublicId, string? Name, string PasswordHash, Guid SignInMark, bool IsKeeper, DateTimeOffset JoinedAt, bool HasAccess,
+    DateTimeOffset? LeavingSince, bool HasLeft)
+{
+    /// <summary>When everything of theirs is deleted, or null while they stay.</summary>
+    public DateTimeOffset? RemovedAt => LeavingSince + AccountStore.LeavingTakes;
+}
 
 /// <summary>A link that still works.</summary>
 /// <param name="Id">To withdraw it by.</param>
@@ -402,6 +550,22 @@ public enum JoinOutcome
 
     /// <summary>Somebody else is called so.</summary>
     NameIsTaken,
+}
+
+/// <summary>Whether a guest is removed or kept, and why not.</summary>
+public enum RemovalOutcome
+{
+    /// <summary>It is as asked.</summary>
+    Done,
+
+    /// <summary>Their access has to end first.</summary>
+    HasAccess,
+
+    /// <summary>They left of their own accord.</summary>
+    HasLeft,
+
+    /// <summary>There is no such guest, or no longer.</summary>
+    NoSuchGuest,
 }
 
 /// <summary>Whether a guest has access again, and why not.</summary>
