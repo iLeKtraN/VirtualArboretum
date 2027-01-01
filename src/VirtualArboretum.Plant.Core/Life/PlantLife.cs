@@ -250,7 +250,7 @@ public sealed class PlantLife
 
     /// <summary>
     /// A healthy plant of these genes at some point of its life, for one that grows wild and isn't lived hour by hour (ADR 0046). Nothing
-    /// hidden has been found on it, and its flowers are told only while it has some.
+    /// hidden has been found on it, and its flowers are told only while it has some. Pods tell where they were.
     /// </summary>
     /// <param name="state">What it is doing.</param>
     /// <param name="through">How far through that it is, from 0 to 1.</param>
@@ -297,7 +297,8 @@ public sealed class PlantLife
         var dna = Portrait.ReadDna(plant, looks, autumn: 0);
         return state == GrownState.Flowers
             ? (looks, dna)
-            : (looks with { Plant = looks.Plant with { FlowerColour = null, PetalForm = null } }, dna.WithoutFlowers());
+            : (looks with { Plant = looks.Plant with { FlowerColour = null, PetalForm = null } },
+                state == GrownState.Pods ? dna with { Genes = ShownGenes.WithPodsOnly(dna.Genes) } : dna.WithoutFlowers());
 
         long Halfway(LifeStage part) => (Plan.EndOf(part - 1) + Plan.EndOf(part)) / 2;
     }

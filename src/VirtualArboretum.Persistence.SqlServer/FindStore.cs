@@ -169,7 +169,15 @@ public sealed class FindStore
         cancellationToken,
         ("@gardener_id", gardenerId));
 
-    private async Task<RegionParks?> FindRegionAsync(long gardenerId, CancellationToken cancellationToken) =>
+    /// <summary>What works out how the wild looks.</summary>
+    internal async Task<WildFlora> ReadFloraAsync(CancellationToken cancellationToken) => Flora(await ReadFoundersAsync(cancellationToken));
+
+    /// <summary>What a kind is called.</summary>
+    internal async Task<KindName> NameKindAsync(string founder, CancellationToken cancellationToken) =>
+        new(founder, (await ReadFoundersAsync(cancellationToken))[founder].Name);
+
+    /// <summary>The gardener's region. Null without a place, or while it isn't open.</summary>
+    internal async Task<RegionParks?> FindRegionAsync(long gardenerId, CancellationToken cancellationToken) =>
         await _places.FindAsync(gardenerId, cancellationToken) is { } place ? _regions.Find(Region.Of(place.Hexagon)) : null;
 
     private WildFlora Flora(IReadOnlyDictionary<string, (string Name, Genome Genome)> founders) =>

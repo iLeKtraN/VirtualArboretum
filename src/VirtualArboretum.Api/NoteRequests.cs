@@ -25,13 +25,13 @@ internal static class NoteRequests
     private static async Task<IResult> DeleteAsync(Guid id, Guid noteId, Gardener gardener, NoteStore notes, CancellationToken stop) =>
         await notes.DeleteAsync(gardener.Id, id, noteId, stop) ? Results.NoContent() : NotFound("There is no such note.");
 
-    private static bool TryRead(string given, out string text)
+    public static bool TryRead(string given, out string text)
     {
         text = given.ReplaceLineEndings("\n").Trim();
         return text.Length is > 0 and <= NoteStore.LongestNote && !text.Any(character => char.IsControl(character) && character is not ('\n' or '\t'));
     }
 
-    private static IResult TextProblem() =>
+    public static IResult TextProblem() =>
         Results.Problem($"A note is plain text of 1 to {NoteStore.LongestNote} characters.", statusCode: StatusCodes.Status400BadRequest);
 
     private static IResult NotFound(string problem) => Results.Problem(problem, statusCode: StatusCodes.Status404NotFound);

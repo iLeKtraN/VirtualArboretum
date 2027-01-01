@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.48 · Draft · Phases 1 to 3
+Version 0.49 · Draft · Phases 1 to 3
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -175,7 +175,7 @@ Notices (SPEC §7.6): `notices.ts` is the list, `noticeSettings.ts` the choices 
 
 **Regions (Phase 4, ADR 0046).** `Region` is an H3 cell of size 3, worked out from the gardener's hexagon, so nothing is stored about it. `RegionParks` is an open region: one file in `regions/` with its name, time zone and parks, and it knows when a week begins and which parks count in it. The API reads all of them as it starts and serves the gardener's own as `GET /api/region`. `VirtualArboretum.Tools.Regions` writes the files. It asks Wikidata (data under CC0) for the places and the name, and Open-Meteo for the time zone, and runs only when a region is added. The plant core knows nothing of regions. No new dependency.
 
-**The wild (Phase 4, ADR 0046).** `WildPopulations` in the plant core reads `wild/wild-populations.v*.json`: for each kind how common it is, what it does in each season, what it can carry and which forms are uncommon. `WildFlora` draws a week's plants from it with the region's number and the Monday as the only seed, so nothing is stored and everybody sees the same. `PlantLife.ShowGrown` gives the looks of a grown plant that nobody lives through hour by hour. `FindStore` serves them and keeps what a gardener takes in `dbo.wild_find`: the seed's genes, its kind, and where and when it was found. A plant that was sown from a find points to it (`plant.wild_find_id`), and takes its kind from there, since its genome is no founder's. To change what grows wild, add a new version that counts from a Monday; one that has counted is never edited.
+**The wild (Phase 4, ADR 0046).** `WildPopulations` in the plant core reads `wild/wild-populations.v*.json`: for each kind how common it is, what it does in each season, what it can carry and which forms are uncommon. `WildFlora` draws a week's plants from it with the region's number and the Monday as the only seed, so nothing is stored and everybody sees the same. `PlantLife.ShowGrown` gives the looks of a grown plant that nobody lives through hour by hour. `FindStore` serves them and keeps what a gardener takes in `dbo.wild_find`: the seed's genes, its kind, and where and when it was found. A plant that was sown from a find points to it (`plant.wild_find_id`), and takes its kind from there, since its genome is no founder's. **Sightings** are drawn the same way: `Sightings` reads the four of `wild/sightings.json` and says on which Monday of a season each begins in a region, and `SightingStore` shows the one that is on and keeps what a gardener notes of it in `dbo.sighting_note`. `SightingWatch` looks once an hour and writes the notice. To change what grows wild, add a new version that counts from a Monday; one that has counted is never edited.
 
 ## Proposed solution layout (Assumption)
 

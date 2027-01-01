@@ -1,0 +1,53 @@
+{
+  "description": "One sighting for each season (ADR 0046, 6B). Each lasts two weeks from a Monday, which begins from_day to to_day after the season does, or up to six days later. Which park it is in and when it begins differ from year to year.",
+  "sightings": [
+    {
+      "code": "lantern_meadow",
+      "season": "spring",
+      "name": "A meadow of Spring lantern",
+      "description": "A whole meadow has come into flower at once.",
+      "founder": "annual-04",
+      "state": "flowers",
+      "plants": 12,
+      "is_old": false,
+      "from_day": 14,
+      "to_day": 60
+    },
+    {
+      "code": "ember_slope",
+      "season": "summer",
+      "name": "A slope of Summer ember",
+      "description": "The slope glows with flowers from top to bottom.",
+      "founder": "annual-05",
+      "state": "flowers",
+      "plants": 9,
+      "is_old": false,
+      "from_day": 14,
+      "to_day": 60
+    },
+    {
+      "code": "old_goldenbough",
+      "season": "autumn",
+      "name": "An old Goldenbough",
+      "description": "A very old tree stands in full leaf, heavy with pods.",
+      "founder": "goldenbough-01",
+      "state": "pods",
+      "plants": 1,
+      "is_old": true,
+      "from_day": 7,
+      "to_day": 50
+    },
+    {
+      "code": "first_winterwake",
+      "season": "winter",
+      "name": "The first Winterwake",
+      "description": "Before the winter has quite gone, a few shrubs are already in flower.",
+      "founder": "shrub-01",
+      "state": "flowers",
+      "plants": 5,
+      "is_old": false,
+      "from_day": 56,
+      "to_day": 68
+    }
+  ]
+}

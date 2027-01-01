@@ -346,6 +346,38 @@ export interface FoundAt {
   at: string;
 }
 
+/**
+ * Something to see in the region for two weeks, once in each season. `GET /api/region/sighting` answers `{ sighting }`, null most of the time.
+ * `PUT /api/region/sighting/note` with `{ text }` notes it in the journal.
+ */
+export interface Sighting {
+  /** `lantern_meadow`, `ember_slope`, `old_goldenbough` or `first_winterwake`. New ones can come. */
+  code: string;
+  name: string;
+  description: string;
+  kind: WildKind;
+  park: Park;
+  startedAt: string;
+  endsAt: string;
+  /** All to be drawn together, by daylight. */
+  plants: { number: number; looks: Looks; dna: Dna }[];
+  isNoted: boolean;
+}
+
+/** A sighting in the gardener's journal: `GET /api/sightings`, newest first. `PATCH` and `DELETE /api/sightings/{id}` change and remove one. */
+export interface SightingNote {
+  id: string;
+  code: string;
+  name: string;
+  region: string;
+  park: string;
+  /** The Monday on which it began. */
+  startedOn: string;
+  notedAt: string;
+  /** Null if it was noted without words. */
+  text: string | null;
+}
+
 /** A seed from the wild in the drawer. `POST /api/garden` sows it with `find` in place of `seed`. */
 export interface Find {
   id: string;

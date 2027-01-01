@@ -43,7 +43,8 @@ var world = new PlantWorld(
     gardenRules,
     timeZone);
 var shelf = ReadFiles("shelf", "*.json", SeedShelf.Parse).Single();
-var wild = ReadFiles("wild", "*.json", WildPopulations.Parse);
+var wild = ReadFiles("wild", "wild-populations.v*.json", WildPopulations.Parse);
+var sightings = Sightings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wild", "sightings.json")));
 var pushSettings = PushSettings.Read(builder.Configuration);
 var deliveries = Channel.CreateBounded<long>(1000);
 
@@ -58,6 +59,8 @@ builder.Services.AddSingleton(new PlaceStore(connectionString));
 builder.Services.AddSingleton(new OpenRegions(ReadFiles("regions", "*.json", RegionParks.Parse)));
 builder.Services.AddSingleton(services => new FindStore(
     connectionString, world, wild, services.GetRequiredService<OpenRegions>(), services.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton(services => new SightingStore(
+    connectionString, services.GetRequiredService<FindStore>(), sightings, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(_ => new PowerClimate());
 builder.Services.AddSingleton(_ => new OpenMeteo());
 builder.Services.AddSingleton(services => new PlantStore(connectionString, world, services.GetRequiredService<TimeProvider>(), deliveries.Writer));
@@ -77,6 +80,8 @@ builder.Services.AddSingleton<PlantWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<PlantWatch>());
 builder.Services.AddSingleton<ShelfWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<ShelfWatch>());
+builder.Services.AddSingleton<SightingWatch>();
+builder.Services.AddHostedService(services => services.GetRequiredService<SightingWatch>());
 if (pushSettings is not null)
 {
     builder.Services.AddSingleton(deliveries);
@@ -109,7 +114,7 @@ PageFiles.Use(app);
 // Only what is large. These repeat nothing from the request, so compressing them over https gives nothing away.
 app.UseWhen(
     context => context.Request.Path.Value is { } path
-        && (path is "/api/garden" or "/api/herbarium" or "/api/region/wild" || path.EndsWith("/replay", StringComparison.Ordinal)),
+        && (path is "/api/garden" or "/api/herbarium" or "/api/region/wild" or "/api/region/sighting" || path.EndsWith("/replay", StringComparison.Ordinal)),
     large => large.UseResponseCompression());
 app.UseAuthentication();
 app.UseAuthorization();
@@ -122,6 +127,7 @@ GardenRequests.Map(api);
 PlantRequests.Map(api);
 PlaceRequests.Map(api);
 RegionRequests.Map(api);
+SightingRequests.Map(api);
 SeedRequests.Map(api);
 NoteRequests.Map(api);
 GuessRequests.Map(api);

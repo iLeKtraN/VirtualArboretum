@@ -12,9 +12,11 @@ public class WildFloraTests
 {
     private static readonly DateOnly FirstWeek = new(2026, 12, 28);
 
-    public static IReadOnlyList<WildPopulations> Populations { get; } = [.. Read("wild").Select(WildPopulations.Parse)];
+    public static IReadOnlyList<WildPopulations> Populations { get; } = [.. Read("wild", "wild-populations.v*.json").Select(WildPopulations.Parse)];
 
     public static IReadOnlyList<RegionParks> Regions { get; } = [.. Read("regions").Select(RegionParks.Parse)];
+
+    public static Sightings Sightings { get; } = Sightings.Parse(Read("wild", "sightings.json").Single());
 
     private static readonly WildPopulations Population = Populations[^1];
     private static readonly Dictionary<string, Genome> Founders = Population.Kinds.ToDictionary(kind => kind.Founder, kind => ReviewedFiles.Founder(kind.Founder));
@@ -114,6 +116,7 @@ public class WildFloraTests
                 Assert.Equal(isInFlower, looks.Flowers.Opened - looks.Flowers.Spent > 0);
                 Assert.Equal(isInFlower, looks.Plant.FlowerColour is not null);
                 Assert.Equal(isInFlower, dna.Genes["FLC"] is not null);
+                Assert.Equal(isInFlower || plant.State == GrownState.Pods, dna.Genes["FLN"] is not null); // pods can't be drawn without it
                 Assert.Equal(plant.State == GrownState.Pods, looks.Flowers.Pods > 0);
                 Assert.Equal(plant.State == GrownState.Asleep, looks.Bush?.IsAsleep == true);
                 Assert.True(looks.HeightCm > 2 && looks is { Browning: 0, Droop: 0, Branch: null } && (looks.LeafPairs > 0 || plant.State == GrownState.Asleep), $"{plant.Founder} {plant.State} {looks}");
@@ -128,6 +131,56 @@ public class WildFloraTests
         Assert.All(
             Year.Value.GroupBy(week => week.Region.Calendar.On(week.Week).Season),
             season => Assert.True(season.SelectMany(week => week.Plants).Average(plant => plant.State == GrownState.Flowers ? 1 : 0) > 0.04));
+    }
+
+    // M9 and 6B.
+    [Fact]
+    public void EachSeasonHasItsSighting()
+    {
+        var starts = new List<(string Region, DateOnly Start, string Park)>();
+        foreach (var region in Regions)
+        {
+            // Week by week for six years: each is on for two whole weeks, once in each season.
+            for (var year = 2027; year < 2033; year++)
+            {
+                var weeks = Enumerable.Range(0, 53).Select(number => new DateOnly(year, 1, 1).AddDays(number * 7)).Select(day => day.AddDays(-(((int)day.DayOfWeek + 6) % 7)))
+                    .Where(week => Sightings.Of(region, week) is var (_, start) && start <= week && week < start.AddDays(Sightings.Days)).ToList();
+                Assert.InRange(weeks.Count, 7, 9); // one can lie across New Year
+            }
+
+            foreach (var week in Enumerable.Range(0, 24).Select(number => FirstWeek.AddDays(number * 91)))
+            {
+                var (sighting, start) = Sightings.Of(region, week);
+                Assert.Equal(DayOfWeek.Monday, start.DayOfWeek);
+                Assert.Equal(sighting.Season, region.Calendar.On(start).Season);
+                Assert.Equal(sighting.Season, region.Calendar.On(start.AddDays(Sightings.Days - 1)).Season);
+                starts.Add((region.Region.Code, start, WildFlora.ParkOf(region, start).Id));
+            }
+
+            foreach (var sighting in Sightings.All)
+            {
+                var plants = Flora.Show(sighting, region, FirstWeek).ToList();
+                Assert.Equal(sighting.Plants, plants.Count);
+                Assert.All(plants, plant =>
+                {
+                    Assert.True(sighting.State == GrownState.Flowers ? plant.Looks.Flowers.Opened > plant.Looks.Flowers.Spent : plant.Looks.Flowers.Pods > 0);
+                    Assert.True(plant.Looks.LeafPairs > 0);
+                    Assert.Null(plant.Looks.Branch);
+                    Assert.NotNull(plant.Dna.Genes["FLN"]);
+                });
+            }
+
+            // The old tree is taller than any that grows wild here.
+            var old = Flora.Show(Sightings.All.Single(sighting => sighting.IsOld), region, FirstWeek).Single().Looks.HeightCm;
+            Assert.True(old > 150, $"{old} cm");
+        }
+
+        // Neither the day nor the park is the same every year.
+        Assert.All(starts.GroupBy(start => start.Region), region =>
+        {
+            Assert.True(region.Select(start => start.Start.DayOfYear).Distinct().Count() > 12);
+            Assert.True(region.Select(start => start.Park).Distinct().Count() > 1);
+        });
     }
 
     // 5B: one seed for each gardener, which looks like the wild plant or like what it carries.
@@ -157,6 +210,6 @@ public class WildFloraTests
             .Where(gene => gene.Length == 2 && loci.ContainsKey(gene[0])).Select(gene => loci[gene[0]].Alleles.First(allele => allele.Symbol == gene[1]));
     }
 
-    private static IEnumerable<string> Read(string folder) =>
-        Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "TestData", folder), "*.json").Order(StringComparer.Ordinal).Select(File.ReadAllText);
+    private static IEnumerable<string> Read(string folder, string files = "*.json") =>
+        Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "TestData", folder), files).Order(StringComparer.Ordinal).Select(File.ReadAllText);
 }

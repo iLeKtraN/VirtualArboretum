@@ -58,12 +58,15 @@ internal sealed record RegionView(
         var week = parks.WeekAt(now);
         return new RegionView(
             region.Code, true, parks.Name, week, parks.StartOf(week.AddDays(7)),
-            [.. parks.In(week).Select(park => new ParkView(park.Id, park.Name, park.Type, park.Latitude, park.Longitude))]);
+            [.. parks.In(week).Select(ParkView.Create)]);
     }
 }
 
 /// <summary>A place where wild plants grow more densely.</summary>
-internal sealed record ParkView(string Id, string Name, ParkType Type, double Latitude, double Longitude);
+internal sealed record ParkView(string Id, string Name, ParkType Type, double Latitude, double Longitude)
+{
+    public static ParkView Create(Park park) => new(park.Id, park.Name, park.Type, park.Latitude, park.Longitude);
+}
 
 /// <summary>What grows wild this week, or null without a place or while the region isn't open.</summary>
 internal sealed record CurrentWild(WildView? Wild);
