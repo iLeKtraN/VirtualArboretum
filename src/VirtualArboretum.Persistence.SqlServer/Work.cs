@@ -12,13 +12,23 @@ internal sealed class Work : IAsyncDisposable
 
     private Work(string connectionString) => (_connectionString, _connection) = (connectionString, new SqlConnection(connectionString));
 
-    public static async Task<Work> StartAsync(string connectionString, CancellationToken cancellationToken)
+    /// <summary>
+    /// For reading many things as they all were at one moment. It holds no locks and waits for none (migration 0032), and it can't change anything
+    /// that somebody else changes meanwhile, so nothing should be written in it.
+    /// </summary>
+    public static Task<Work> StartReadingAsync(string connectionString, CancellationToken cancellationToken) =>
+        StartAsync(connectionString, IsolationLevel.Snapshot, cancellationToken);
+
+    public static Task<Work> StartAsync(string connectionString, CancellationToken cancellationToken) =>
+        StartAsync(connectionString, IsolationLevel.ReadCommitted, cancellationToken);
+
+    private static async Task<Work> StartAsync(string connectionString, IsolationLevel isolation, CancellationToken cancellationToken)
     {
         var work = new Work(connectionString);
         try
         {
             await work._connection.OpenAsync(cancellationToken);
-            work._transaction = (SqlTransaction)await work._connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
+            work._transaction = (SqlTransaction)await work._connection.BeginTransactionAsync(isolation, cancellationToken);
             return work;
         }
         catch

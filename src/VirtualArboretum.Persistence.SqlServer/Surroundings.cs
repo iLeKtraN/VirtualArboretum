@@ -30,9 +30,10 @@ internal sealed record Surroundings(SoilEnvironment Garden, Spot Spot, string? Z
     /// <param name="rests">Whether the plant rests in the cold, so that the days before each hour count too, also those before it came there.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <param name="nextDayAt">When its garden is next settled, if what is to come matters.</param>
+    /// <param name="keepsWeather">False for a visitor, who changes nothing: the weather comes out the same, but isn't kept.</param>
     public static async Task<Surroundings> LoadAsync(
         Work work, PlantWorld world, long plantId, DateTimeOffset from, DateTimeOffset to, bool rests, CancellationToken cancellationToken,
-        DateTimeOffset? nextDayAt = null)
+        DateTimeOffset? nextDayAt = null, bool keepsWeather = true)
     {
         var knownFrom = from - (rests ? OutdoorEnvironment.ColdBehind : FrostAhead);
         var stays = await ReadStaysAsync(work, plantId, cancellationToken);
@@ -61,7 +62,7 @@ internal sealed record Surroundings(SoilEnvironment Garden, Spot Spot, string? Z
             }
 
             var keepFrom = (since > from ? since : from) - (rests && end > from ? OutdoorEnvironment.ColdBehind : TimeSpan.Zero);
-            if (!await KeepWeatherAsync(work, zone, place.Outdoors, keepFrom, end < to ? end : to, cancellationToken))
+            if (keepsWeather && !await KeepWeatherAsync(work, zone, place.Outdoors, keepFrom, end < to ? end : to, cancellationToken))
             {
                 place = await ReadZoneAsync(work, world, zone, knownFrom, cancellationToken);
                 zones[zone] = place;

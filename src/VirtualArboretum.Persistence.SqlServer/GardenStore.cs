@@ -249,9 +249,15 @@ public sealed class GardenStore
                    o_pod.way_code, o_pod.pollinated_at,
                    (SELECT STRING_AGG(b.seed_number, ',') WITHIN GROUP (ORDER BY b.seed_number) FROM dbo.bred_seed AS b WHERE b.pollination_id = o_pod.pollination_id),
                    o_pod.flowering, {PlantKind.ColumnsOf("o")}, o_pod.head_number
-            FROM dbo.pollination AS o_pod
-            JOIN dbo.plant AS p ON p.plant_id = o_pod.plant_id
-            JOIN dbo.plant AS other ON other.plant_id = o_pod.pollen_plant_id
+            FROM dbo.plant AS p {PlantStore.OfGardener}
+            CROSS APPLY
+            (
+                -- Two indexes share the work, and reading by them waits for nobody else's garden.
+                SELECT * FROM dbo.pollination WITH (FORCESEEK) WHERE plant_id = p.plant_id AND pod_number IS NOT NULL
+                UNION ALL
+                SELECT * FROM dbo.pollination WITH (FORCESEEK) WHERE plant_id = p.plant_id AND pod_number IS NULL
+            ) AS o_pod
+            JOIN dbo.plant AS other WITH (FORCESEEK) ON other.plant_id = o_pod.pollen_plant_id
             {PlantKind.JoinsOf("other")}
             {PlantKind.JoinsOfSeeds("o")}
             WHERE p.gardener_id = @gardener_id AND p.place_code IS NOT NULL {(plantId is null ? "" : "AND p.public_id = @plant_id")}
@@ -424,7 +430,7 @@ public sealed class GardenStore
             SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause'), p.name,
                    p.place_code, p.cleared_at, p.start_code, p.has_rotted, IIF(p.start_moisture IS NULL, 0, 1), {PlantKind.ColumnsOf("p")},
                    p_find.region_name, p_find.park_name, p_find.found_at
-            FROM dbo.plant AS p
+            FROM dbo.plant AS p {PlantStore.OfGardener}
             {PlantKind.JoinsOf("p")}
             LEFT JOIN dbo.plant_event AS died WITH (FORCESEEK) ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
             WHERE {where}

@@ -217,6 +217,7 @@ public sealed partial class ApiTests
             OUTPUT inserted.public_id VALUES (@gardener, '8328d5fffffffff', '2027-03-01', 'meadow', N'x', N'x', N'x', N'Private sighting', '2027-03-02T00:00:00Z');
             """, ("@gardener", _gardener));
         var notice = (string)(await GetAsync("/api/notices"))["notices"]![0]!["id"]!;
+        var door = await PublicIdAsync(_gardener); // closed, and what a visitor sees of an open one is in VisitTests
         var before = await LookAroundAsync();
         Assert.Contains("Private note", before);
         string[] ids = [plant, note, $"{flower.PublicId}", cross, pod, $"{variety}", $"{sighting}", notice];
@@ -227,6 +228,9 @@ public sealed partial class ApiTests
             ["GET /api/account"] = null,
             ["GET /api/garden"] = null,
             ["GET /api/garden/ground"] = null,
+            ["GET /api/garden/as-visitor"] = null,
+            ["GET /api/garden/open"] = null,
+            ["GET /api/gardens"] = null,
             ["GET /api/herbarium"] = null,
             ["GET /api/notices"] = null,
             ["GET /api/notices/settings"] = null,
@@ -252,6 +256,7 @@ public sealed partial class ApiTests
             ["DELETE /api/push/devices/{id:long}"] = null,
             ["DELETE /api/sightings/{id:guid}"] = null,
             ["GET /api/garden/{id:guid}"] = null,
+            ["GET /api/gardens/{id:guid}"] = null,
             ["GET /api/plants/{id:guid}"] = null,
             ["GET /api/plants/{id:guid}/family"] = null,
             ["GET /api/plants/{id:guid}/guess-help"] = null,
@@ -278,7 +283,7 @@ public sealed partial class ApiTests
         string[] elsewhere =
         [
             "DELETE /api/session", "POST /api/session", "POST /api/invitation", "POST /api/invitation/accept", "PUT /api/account/name", "PUT /api/account/password",
-            "POST /api/push/devices", "PUT /api/notices/settings", "PUT /api/place", "POST /api/seeds/{code}/take",
+            "POST /api/push/devices", "PUT /api/notices/settings", "PUT /api/place", "PUT /api/garden/open", "POST /api/garden/seen", "POST /api/seeds/{code}/take",
         ];
 
         await BecomeSomebodyElseAsync();
@@ -331,6 +336,7 @@ public sealed partial class ApiTests
             (_, "varieties") => $"{variety}",
             (_, "sightings") => $"{sighting}",
             (_, "notices") => notice,
+            (_, "gardens") => $"{door}",
             _ => plant,
         });
 

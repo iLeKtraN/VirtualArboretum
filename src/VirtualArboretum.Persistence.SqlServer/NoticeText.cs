@@ -28,6 +28,9 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     /// <summary>About the gardener's region (docs/spec/phase-4.md, M9).</summary>
     public const string Sighting = "sighting";
 
+    /// <summary>About somebody who looked at the garden (docs/spec/phase-4.md, M18).</summary>
+    public const string GardenVisited = "garden_visited";
+
     /// <summary>The one that tells of something still to come (docs/spec/phase-2.md, R16).</summary>
     public const string FrostComing = "frost_coming";
 
@@ -36,7 +39,7 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     [
         PlantEventKinds.NeedsWater, PlantEventKinds.NeedsFood, PlantEventKinds.Stressed, Wilting, PlantEventKinds.Dying,
         PlantEventKinds.Recovered, PlantEventKinds.Died, PlantEventKinds.StageChanged, PlantEventKinds.Dormant,
-        PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed, FrostComing, NewSeed, Sighting, PlantEventKinds.Outgrowing,
+        PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed, FrostComing, NewSeed, Sighting, GardenVisited, PlantEventKinds.Outgrowing,
     ];
 
     /// <summary>The notice that backups have stopped.</summary>
@@ -63,6 +66,11 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
         Sighting,
         sighting.Name,
         string.Create(CultureInfo.InvariantCulture, $"{sighting.Description} You can see it at {parkName} until {lastDay:MMMM d}."));
+
+    /// <summary>The notice that somebody came to look.</summary>
+    /// <param name="visitor">Their name, or null for a keeper who hasn't chosen one.</param>
+    public static NoticeText Visit(string? visitor) => new(
+        GardenVisited, $"{visitor ?? "The keeper of the arboretum"} visited your garden", "They looked around. Nobody else is told.");
 
     /// <summary>The notice that it will freeze where a plant is.</summary>
     /// <param name="plantName">What the gardener calls the plant, or null.</param>

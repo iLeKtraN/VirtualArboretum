@@ -56,6 +56,7 @@ internal static class NoticeWriter
     /// <param name="canPush">Whether it is worth sending to a device.</param>
     /// <param name="now">World time.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <param name="onceFor">What it is told only once for, or null if the kind and time say that.</param>
     public static async Task<List<long>> WriteAsync(
         Work work,
         long gardenerId,
@@ -64,7 +65,8 @@ internal static class NoticeWriter
         NoticeText text,
         bool canPush,
         DateTimeOffset now,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? onceFor = null)
     {
         await using var insert = work.Command("""
             DECLARE @accepted TABLE (channel_code varchar(32) NOT NULL PRIMARY KEY);
@@ -111,6 +113,7 @@ internal static class NoticeWriter
         insert.Parameters.Add("@plant_event_id", SqlDbType.BigInt).Value = (object?)source?.EventId ?? DBNull.Value;
         insert.Parameters.Add("@dedupe_key", SqlDbType.VarChar, 100).Value = source?.EventId is { } eventId
             ? string.Create(CultureInfo.InvariantCulture, $"plant_event:{eventId}")
+            : onceFor is not null ? $"{text.Kind}:{onceFor}"
             : string.Create(CultureInfo.InvariantCulture, $"{text.Kind}:{occurredAt.UtcDateTime:yyyy-MM-dd'T'HH:mm:ss.fff}");
         insert.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = text.Kind;
         insert.Parameters.Add("@title", SqlDbType.NVarChar, 200).Value = text.Title;

@@ -776,3 +776,46 @@ export function newRequestId(): string {
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
 }
+
+/** Whether others can look at the garden. Not yet read by the page (request 0021). */
+export interface GardenDoor {
+  isOpen: boolean;
+}
+
+/** Somebody else's garden that can be visited. */
+export interface OpenGarden {
+  id: string;
+  /** Its owner's name. */
+  name: string;
+}
+
+/** Somebody's garden as others may see it, by the visitor's own hour and without what its owner hasn't seen yet. */
+export interface VisitedGarden {
+  /** Its owner's name. Null only for one's own, before the keeper has one. */
+  name: string | null;
+  /** Whether it is day for the visitor. The whole garden is drawn by that, the greenhouse too. */
+  isDaylight: boolean;
+  /** The greenhouse first, and then by place. */
+  plants: VisitedPlant[];
+  /** One for each place outdoors, or none if the garden has no outdoors. */
+  soil: {
+    number: number;
+    /** In steps of a tenth, as is `leafCover`. */
+    moisture: number;
+    leafCover: number;
+  }[];
+}
+
+export interface VisitedPlant {
+  id: string;
+  name: string | null;
+  kind: WildKind | null;
+  spot: Spot;
+  number: number;
+  isAlive: boolean;
+  /** While its flowers are held back, every head is a bud, and their colour and form are null. */
+  looks: Looks;
+  dna: Dna;
+  /** Where its pods grow. Nothing else is told of them. */
+  pods: { flowering: number; isOnBranch: boolean; flower: Flower | null }[];
+}

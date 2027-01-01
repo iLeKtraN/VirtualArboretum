@@ -114,7 +114,7 @@ public class NoticeTests(TestDatabase database)
         var texts = events.Select(item => NoticeText.Create(item, "Rosa", code => $"Trait {code}")).ToList();
         Assert.Equal(PlantEventKinds.Milestone, Assert.Single(events.Zip(texts), pair => pair.Second is null).First.Kind);
         var told = texts.OfType<NoticeText>().ToList();
-        Assert.Equal(NoticeText.Kinds.Where(kind => kind is not (NoticeText.BackupFailed or NoticeText.FrostComing or NoticeText.NewSeed or NoticeText.Sighting)).Order(), told.Select(text => text.Kind).Distinct().Order());
+        Assert.Equal(NoticeText.Kinds.Where(kind => kind is not (NoticeText.BackupFailed or NoticeText.FrostComing or NoticeText.NewSeed or NoticeText.Sighting or NoticeText.GardenVisited)).Order(), told.Select(text => text.Kind).Distinct().Order());
         Assert.All(told, text => Assert.StartsWith("Rosa ", text.Title));
         Assert.Equal(told.Count, told.Select(text => text.Title).Distinct().Count());
         Assert.Contains(told, text => text.Body == "Trait TCH.");

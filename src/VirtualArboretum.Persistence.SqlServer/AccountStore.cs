@@ -238,7 +238,7 @@ public sealed class AccountStore(string connectionString, TimeProvider clock)
     }
 
     /// <summary>
-    /// Ends a guest's access at once, on every device, and stops notices to their devices. Their garden stays. False if there is no such guest.
+    /// Ends a guest's access at once, on every device, and stops notices to their devices. Their garden is closed and stays. False if there is no such guest.
     /// </summary>
     public async Task<bool> EndAccessAsync(Guid guest, CancellationToken cancellationToken = default)
     {
@@ -252,6 +252,7 @@ public sealed class AccountStore(string connectionString, TimeProvider clock)
         await using var update = work.Command("""
             UPDATE dbo.account SET access_ended_at = @now, sign_in_mark = NEWID() WHERE gardener_id = @id AND access_ended_at IS NULL;
             UPDATE dbo.push_subscription SET revoked_at = @now WHERE gardener_id = @id AND revoked_at IS NULL;
+            UPDATE dbo.garden_door SET opened_at = NULL WHERE gardener_id = @id;
             """);
         update.Parameters.Add("@id", SqlDbType.BigInt).Value = account.GardenerId;
         Work.AddTime(update, "@now", clock.GetUtcNow());
