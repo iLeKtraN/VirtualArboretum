@@ -2,8 +2,8 @@ using VirtualArboretum.Persistence.SqlServer;
 
 namespace VirtualArboretum.Api;
 
-/// <summary>Tells the gardener when a new season's seed is on the shelf (docs/spec/phase-2.md, R29).</summary>
-internal sealed partial class ShelfWatch(SeedStore seeds, Gardener gardener, TimeProvider clock, ILogger<ShelfWatch> log) : BackgroundService
+/// <summary>Tells each gardener when a new season's seed is on the shelf (docs/spec/phase-2.md, R29).</summary>
+internal sealed partial class ShelfWatch(SeedStore seeds, AccountStore accounts, TimeProvider clock, ILogger<ShelfWatch> log) : BackgroundService
 {
     private static readonly TimeSpan Pause = TimeSpan.FromHours(1);
 
@@ -12,7 +12,17 @@ internal sealed partial class ShelfWatch(SeedStore seeds, Gardener gardener, Tim
     {
         try
         {
-            await seeds.TellNewSeedAsync(gardener.Id, cancellationToken);
+            foreach (var gardener in await accounts.ListGardenersAsync(cancellationToken))
+            {
+                try
+                {
+                    await seeds.TellNewSeedAsync(gardener, cancellationToken);
+                }
+                catch (Exception problem) when (!cancellationToken.IsCancellationRequested)
+                {
+                    LogGardenerProblem(problem, gardener); // the others still hear of it
+                }
+            }
         }
         catch (Exception problem) when (!cancellationToken.IsCancellationRequested)
         {
@@ -29,6 +39,9 @@ internal sealed partial class ShelfWatch(SeedStore seeds, Gardener gardener, Tim
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
+
+    [LoggerMessage(LogLevel.Error, "Could not look at the seed shelf for gardener {Gardener}.")]
+    private partial void LogGardenerProblem(Exception problem, long gardener);
 
     [LoggerMessage(LogLevel.Error, "Could not look at the seed shelf.")]
     private partial void LogProblem(Exception problem);

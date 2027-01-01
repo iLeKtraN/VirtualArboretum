@@ -2,8 +2,8 @@ using VirtualArboretum.Persistence.SqlServer;
 
 namespace VirtualArboretum.Api;
 
-/// <summary>Tells the gardener when there is something to see in their region (docs/spec/phase-4.md, M9).</summary>
-internal sealed partial class SightingWatch(SightingStore sightings, Gardener gardener, TimeProvider clock, ILogger<SightingWatch> log) : BackgroundService
+/// <summary>Tells each gardener when there is something to see in their region (docs/spec/phase-4.md, M9).</summary>
+internal sealed partial class SightingWatch(SightingStore sightings, AccountStore accounts, TimeProvider clock, ILogger<SightingWatch> log) : BackgroundService
 {
     private static readonly TimeSpan Pause = TimeSpan.FromHours(1);
 
@@ -12,7 +12,17 @@ internal sealed partial class SightingWatch(SightingStore sightings, Gardener ga
     {
         try
         {
-            await sightings.TellAsync(gardener.Id, cancellationToken);
+            foreach (var gardener in await accounts.ListGardenersAsync(cancellationToken))
+            {
+                try
+                {
+                    await sightings.TellAsync(gardener, cancellationToken);
+                }
+                catch (Exception problem) when (!cancellationToken.IsCancellationRequested)
+                {
+                    LogGardenerProblem(problem, gardener); // the others still hear of it
+                }
+            }
         }
         catch (Exception problem) when (!cancellationToken.IsCancellationRequested)
         {
@@ -29,6 +39,9 @@ internal sealed partial class SightingWatch(SightingStore sightings, Gardener ga
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
+
+    [LoggerMessage(LogLevel.Error, "Could not look for a sighting for gardener {Gardener}.")]
+    private partial void LogGardenerProblem(Exception problem, long gardener);
 
     [LoggerMessage(LogLevel.Error, "Could not look for a sighting.")]
     private partial void LogProblem(Exception problem);

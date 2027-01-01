@@ -20,7 +20,7 @@ using VirtualArboretum.Tests.Shared;
 namespace VirtualArboretum.Api.Tests;
 
 /// <summary>The program as the page uses it, over HTTP and with a real database. Each test has its own gardener.</summary>
-public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
+public sealed partial class ApiTests(TestDatabase database) : IAsyncLifetime
 {
     private const string Password = "correct horse battery";
     private static readonly DateTimeOffset Morning = new(2027, 3, 14, 8, 20, 0, TimeSpan.Zero);
@@ -33,13 +33,14 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     private StandInWeather _weather = null!;
     private WebApplicationFactory<Program> _program = null!;
     private HttpClient _page = null!;
+    private long _gardener;
 
     public async ValueTask InitializeAsync()
     {
         _weather = new StandInWeather(() => _clock.Now) { IsDown = true };
-        _program = Start(PasswordHash);
+        _program = Start(PasswordHash).WithWebHostBuilder(host => host.UseSetting("Host:IsBehindProxy", "true"));
         _page = Open(_program);
-        _program.Services.GetRequiredService<Gardener>().Id = await database.AddGardenerAsync();
+        _gardener = await BecomeKeeperAsync();
     }
 
     public async ValueTask DisposeAsync() => await _program.DisposeAsync();
@@ -150,17 +151,17 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         await using var program = Start(PasswordHash).WithWebHostBuilder(host => host.UseSetting("Host:IsBehindProxy", "true"));
         for (var i = 0; i < 5; i++)
         {
-            Assert.Equal(HttpStatusCode.Unauthorized, await TryAsync($"10.0.0.{i}, 100.64.0.1", "guess")); // only the last address counts
+            Assert.Equal(HttpStatusCode.Unauthorized, await TryAsync($"10.0.0.{i}, 100.64.0.1", "guess", $"Nobody {i}")); // only the last address counts
         }
 
         Assert.Equal(HttpStatusCode.TooManyRequests, await TryAsync("100.64.0.1", Password));
         Assert.Equal(HttpStatusCode.NoContent, await TryAsync("100.64.0.2", Password));
 
-        async Task<HttpStatusCode> TryAsync(string address, string password)
+        async Task<HttpStatusCode> TryAsync(string address, string password, string? name = null)
         {
             var page = Open(program);
             page.DefaultRequestHeaders.Add("X-Forwarded-For", address);
-            return (await SignInAsync(page, password)).StatusCode;
+            return (await SignInAsync(page, password, name)).StatusCode;
         }
     }
 
@@ -196,22 +197,31 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ANewPasswordSignsEveryDeviceOut()
+    public async Task ANewPasswordSignsEveryOtherDeviceOut()
     {
-        var cookie = (await SignInAsync(_page, Password)).Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+        var phone = Open(_program);
+        await SignInAsync(_page, Password);
+        await SignInAsync(phone, Password);
 
-        // The same keys, so only the password differs.
-        await using var restarted = Start(SignIn.Hash("another password"));
-        await using var unchanged = Start(PasswordHash);
-        Assert.Equal(HttpStatusCode.Unauthorized, await LookAsync(restarted));
-        Assert.Equal(HttpStatusCode.OK, await LookAsync(unchanged));
+        Assert.Equal(HttpStatusCode.Forbidden, await ChangeAsync("wrong", "a longer password"));
+        Assert.Equal(HttpStatusCode.BadRequest, await ChangeAsync(Password, "short"));
+        Assert.Equal(HttpStatusCode.NoContent, await ChangeAsync(Password, "a longer password"));
+        Assert.Equal(HttpStatusCode.OK, (await _page.GetAsync("/api/seeds", Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await phone.GetAsync("/api/seeds", Token)).StatusCode);
 
-        async Task<HttpStatusCode> LookAsync(WebApplicationFactory<Program> program)
-        {
-            var page = program.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = Address, HandleCookies = false });
-            page.DefaultRequestHeaders.Add("Cookie", cookie);
-            return (await page.GetAsync("/api/seeds", Token)).StatusCode;
-        }
+        // The setting made the account once and is no longer read.
+        await using var restarted = Start(PasswordHash);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SignInAsync(Open(restarted), Password)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SignInAsync(Open(restarted), "a longer password")).StatusCode);
+
+        // A lost one is replaced at the computer.
+        var accounts = _program.Services.GetRequiredService<AccountStore>();
+        Assert.Equal(0, await PasswordTool.ReplaceAsync(accounts, new StringReader("found it again"), TextWriter.Null));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _page.GetAsync("/api/seeds", Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SignInAsync(Open(restarted), "found it again")).StatusCode);
+
+        async Task<HttpStatusCode> ChangeAsync(string password, string newPassword) =>
+            (await _page.PutAsJsonAsync("/api/account/password", new { password, newPassword }, Token)).StatusCode;
     }
 
     [Fact]
@@ -725,7 +735,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Null((await LookAsync())!["name"]);
 
         // Somebody else's plant can't be named.
-        _program.Services.GetRequiredService<Gardener>().Id = await database.AddGardenerAsync();
+        await BecomeSomebodyElseAsync();
         Assert.Equal(HttpStatusCode.NotFound, await RenameAsync(path, "Mine"));
 
         async Task<HttpStatusCode> RenameAsync(string plantPath, string name) =>
@@ -764,14 +774,13 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, await SendAsync(HttpMethod.Patch, second, "Gone"));
 
         // Nobody else can read, change or add to them.
-        var own = _program.Services.GetRequiredService<Gardener>().Id;
-        _program.Services.GetRequiredService<Gardener>().Id = await database.AddGardenerAsync();
+        await BecomeSomebodyElseAsync();
         Assert.Equal(HttpStatusCode.NotFound, (await _page.GetAsync(plant, Token)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, await SendAsync(HttpMethod.Put, first, "Mine"));
         Assert.Equal(HttpStatusCode.NotFound, await SendAsync(HttpMethod.Put, $"{plant}/notes/{Guid.NewGuid()}", "Mine"));
         Assert.Equal(HttpStatusCode.NotFound, await SendAsync(HttpMethod.Patch, first, "Mine"));
         Assert.Equal(HttpStatusCode.NotFound, await SendAsync(HttpMethod.Delete, first, "-"));
-        _program.Services.GetRequiredService<Gardener>().Id = own;
+        await SignInAsync(_page, Password);
         Assert.Equal("Sown in the shade.", Assert.Single(await ReadAsync()).Text);
 
         async Task<HttpStatusCode> SendAsync(HttpMethod method, string path, string text) =>
@@ -844,7 +853,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.InRange(closedAfter, 24 * 8, 24 * 19);
 
         // Nobody else can see or make them.
-        _program.Services.GetRequiredService<Gardener>().Id = await database.AddGardenerAsync();
+        await BecomeSomebodyElseAsync();
         Assert.Equal(HttpStatusCode.NotFound, (await _page.GetAsync($"{second}/guess-help", Token)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, await GuessAsync(second, new { kind = "days_lived", number = 24 }));
 
@@ -861,7 +870,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         await SignInAsync(_page, Password);
         Assert.DoesNotContain("Hidden", (await GetAsync("/api/seeds")).ToJsonString()); // in the founder's description
         await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync( // not on the shelf, so not to be had from the page
-            _program.Services.GetRequiredService<Gardener>().Id, "api-touch", 0, cancellationToken: Token);
+            _gardener, "api-touch", 0, cancellationToken: Token);
         _clock.Now += TimeSpan.FromDays(1.5);
 
         var text = (await GetAsync("/api/garden")).ToJsonString();
@@ -993,7 +1002,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         {
             var before = (await GetAsync("/api/garden"))["plants"]!.AsArray().Select(plant => (string)plant!["id"]!).ToHashSet();
             await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
-                _program.Services.GetRequiredService<Gardener>().Id, founder, chance, name, cancellationToken: Token);
+                _gardener, founder, chance, name, cancellationToken: Token);
             return (await GetAsync("/api/garden"))["plants"]!.AsArray().Select(plant => (string)plant!["id"]!).Single(id => !before.Contains(id));
         }
 
@@ -1046,7 +1055,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.DoesNotContain(list["notices"]!.AsArray(), notice => (string)notice!["id"]! == second);
 
         // Somebody else's can't be touched.
-        _program.Services.GetRequiredService<Gardener>().Id = await database.AddGardenerAsync();
+        await BecomeSomebodyElseAsync();
         Assert.Empty((await GetAsync("/api/notices"))["notices"]!.AsArray());
         Assert.Equal(HttpStatusCode.NotFound, (await _page.PostAsJsonAsync("/api/notices/read", new { newestSeen = second }, Token)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _page.DeleteAsync($"/api/notices/{second}", Token)).StatusCode);
@@ -1194,7 +1203,6 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             await SignInAsync(_page, Password);
             await PostAsync("/api/push/devices", new { subscription = _pushService.Subscription });
             await using var host = Start(PasswordHash).WithWebHostBuilder(host => host.UseSetting("Host:BackupsFolder", folder.FullName));
-            host.Services.GetRequiredService<Gardener>().Id = _program.Services.GetRequiredService<Gardener>().Id;
             var watch = host.Services.GetRequiredService<BackupWatch>();
             var file = Path.Combine(folder.FullName, "last-good");
 
@@ -1296,7 +1304,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         var row = Assert.Single(await database.RowsAsync("""
             SELECT d.status_code, CAST(d.attempt_count AS int), d.last_error
             FROM dbo.notice_delivery AS d JOIN dbo.notice AS n ON n.notice_id = d.notice_id WHERE n.gardener_id = @gardener;
-            """, ("@gardener", _program.Services.GetRequiredService<Gardener>().Id)));
+            """, ("@gardener", _gardener)));
         Assert.Equal([status, attempts, $$"""{{(int)answer}} {"reason":"Test"}"""], row);
     }
 
@@ -1366,7 +1374,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             await PassADayAsync();
         }
 
-        await _program.Services.GetRequiredService<WeatherWatch>().PrepareAsync(_program.Services.GetRequiredService<Gardener>().Id, Token);
+        await _program.Services.GetRequiredService<WeatherWatch>().PrepareAsync(_gardener, Token);
         await PlantAsync("shrub-01", 5, spot: Spot.Outdoors, start: PlantStart.Sapling);
         await PlantAsync("annual-04", 6, spot: Spot.Outdoors);
         _clock.Now += TimeSpan.FromHours(2);
@@ -1428,7 +1436,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         {
             var before = (await GetAsync("/api/garden"))["plants"]!.AsArray().Select(plant => (string)plant!["id"]!).ToHashSet();
             await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
-                _program.Services.GetRequiredService<Gardener>().Id, founder, seed, name, spot, start: start, cancellationToken: Token);
+                _gardener, founder, seed, name, spot, start: start, cancellationToken: Token);
             return (await GetAsync("/api/garden"))["plants"]!.AsArray().Select(plant => (string)plant!["id"]!).Single(id => !before.Contains(id));
         }
 
@@ -1461,7 +1469,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, (await SwitchAsync(1, true)).StatusCode); // no place on the map yet
         await _page.PutAsJsonAsync("/api/place", new { hexagon = singapore.Code }, Token);
         Assert.Empty((await GetAsync("/api/garden/ground")).AsArray());
-        var gardener = _program.Services.GetRequiredService<Gardener>().Id;
+        var gardener = _gardener;
         await database.RowsAsync("UPDATE dbo.garden SET random_seed = 5 WHERE gardener_id = @id;", ("@id", gardener)); // for the same chances every time
         await PassADayAsync();
         var id = (await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
@@ -1544,7 +1552,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         async Task<Guid> PlantAsync(string founder, int number, string name)
         {
             var id = (await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
-                _program.Services.GetRequiredService<Gardener>().Id, founder, 1, spot: Spot.Outdoors, number: number, cancellationToken: Token)).PublicId!.Value;
+                _gardener, founder, 1, spot: Spot.Outdoors, number: number, cancellationToken: Token)).PublicId!.Value;
             Assert.True((await _page.PutAsJsonAsync($"/api/plants/{id}/name", new { name }, Token)).IsSuccessStatusCode);
             return id;
         }
@@ -1556,7 +1564,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     {
         await SignInAsync(_page, Password);
         var id = (await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
-            _program.Services.GetRequiredService<Gardener>().Id, "goldenbough-01", 9, cancellationToken: Token)).PublicId!.Value;
+            _gardener, "goldenbough-01", 9, cancellationToken: Token)).PublicId!.Value;
 
         var outgrowing = await LiveUntilAsync(plant => (double)plant["looks"]!["heightCm"]! >= 150);
         var inFlower = await LiveUntilAsync(plant => (double)plant["looks"]!["flowers"]!["opened"]! >= 40);
@@ -1590,7 +1598,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         await SignInAsync(_page, Password);
         await database.AddFounderAsync("sample-twice", TestShrub.AnnualWith("CYC=2"));
         var id = (await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
-            _program.Services.GetRequiredService<Gardener>().Id, "sample-twice", 8, cancellationToken: Token)).PublicId!.Value;
+            _gardener, "sample-twice", 8, cancellationToken: Token)).PublicId!.Value;
 
         // In each flowering the first and the third flower get pollen, and once some have withered they are cut.
         var cuts = new Dictionary<int, DateTimeOffset>();
@@ -1643,6 +1651,29 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         async Task<JsonNode> PlantAsync() => (await GetAsync($"/api/garden/{id}"))["plant"]!;
     }
 
+    // A gardener of this test's own, who signs in with only the password. There is one keeper at a time, so those of earlier tests become guests.
+    private async Task<long> BecomeKeeperAsync()
+    {
+        var gardener = await database.AddGardenerAsync();
+        await database.RowsAsync("""
+            UPDATE dbo.account SET is_keeper = 0, name = COALESCE(name, CONCAT(N'Keeper ', gardener_id)) WHERE is_keeper = 1;
+            INSERT dbo.account (gardener_id, password_hash, is_keeper, joined_at) VALUES (@gardener, @hash, 1, '2027-01-01T00:00:00Z');
+            """, ("@gardener", gardener), ("@hash", PasswordHash));
+        return gardener;
+    }
+
+    // Adds a guest, as if they had joined with a link.
+    private async Task<string> AddGuestAsync()
+    {
+        var gardener = await database.AddGardenerAsync();
+        await database.RowsAsync(
+            "INSERT dbo.account (gardener_id, name, password_hash, joined_at) VALUES (@gardener, CONCAT(N'Guest ', @gardener), @hash, '2027-01-01T00:00:00Z');",
+            ("@gardener", gardener), ("@hash", PasswordHash));
+        return $"Guest {gardener}";
+    }
+
+    private async Task BecomeSomebodyElseAsync() => Assert.Equal(HttpStatusCode.NoContent, (await SignInAsync(_page, Password, await AddGuestAsync())).StatusCode);
+
     // One of the few seeds of annual-01 that grow a mutated branch early in life.
     private const long BranchedSeed = 264;
 
@@ -1682,8 +1713,8 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     private static HttpClient Open(WebApplicationFactory<Program> program) =>
         program.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = Address });
 
-    private static Task<HttpResponseMessage> SignInAsync(HttpClient page, string password) =>
-        page.PostAsJsonAsync("/api/session", new { password }, Token);
+    private static Task<HttpResponseMessage> SignInAsync(HttpClient page, string password, string? name = null) =>
+        page.PostAsJsonAsync("/api/session", new { password, name }, Token);
 
     private WebApplicationFactory<Program> Start(string passwordHash, bool hasPush = true)
     {

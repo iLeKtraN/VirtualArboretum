@@ -2,9 +2,10 @@
 //
 //   dotnet run --project src/VirtualArboretum.Api                     serve
 //   dotnet run --project src/VirtualArboretum.Api -- hash-password    ask for a password and print the setting to store
+//   dotnet run --project src/VirtualArboretum.Api -- new-password     replace the keeper's lost password, in the database
 //   dotnet run --project src/VirtualArboretum.Api -- push-keys        make a pair of keys for web push
 //
-// Settings: ConnectionStrings:VirtualArboretum, Gardener:PasswordHash, Plants:CompressionFactor and Plants:TimeZone, whose
+// Settings: ConnectionStrings:VirtualArboretum, Gardener:PasswordHash (read only until the first gardener has an account), Plants:CompressionFactor and Plants:TimeZone, whose
 // day the plants follow: set it before the first seed is planted. For web push also Push:PublicKey, Push:PrivateKey and Push:Contact. The connection string, hash and private key are secrets: user
 // secrets locally, environment variables on the host. Never commit them. Only on the host: Host:KeysFolder, Host:LogsFolder,
 // Host:BackupsFolder and Host:IsBehindProxy (HostSettings).
@@ -29,10 +30,15 @@ if (args is ["push-keys"])
     return PushKeysTool.Run(Console.Out);
 }
 
-var builder = WebApplication.CreateBuilder(args);
+var isNewPassword = args is ["new-password", ..];
+var builder = WebApplication.CreateBuilder(isNewPassword ? args[1..] : args);
 
 var connectionString = Required("ConnectionStrings:VirtualArboretum");
-var signIn = new SignIn(Required("Gardener:PasswordHash"));
+if (isNewPassword)
+{
+    return await PasswordTool.ReplaceAsync(new AccountStore(connectionString, TimeProvider.System), Console.In, Console.Error);
+}
+
 var timeZone = TimeZoneInfo.FindSystemTimeZoneById(Required("Plants:TimeZone"));
 var gardenRules = ReadFiles("rules", "garden-rules.json", GardenRules.Parse).Single();
 var world = new PlantWorld(
@@ -48,7 +54,7 @@ var sightings = Sightings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDir
 var pushSettings = PushSettings.Read(builder.Configuration);
 var deliveries = Channel.CreateBounded<long>(1000);
 
-builder.Services.AddSingleton(signIn);
+builder.Services.AddSingleton(services => new AccountStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(world);
 builder.Services.AddSingleton(shelf);
 builder.Services.AddSingleton(services => new SeedStore(connectionString, world, shelf, services.GetRequiredService<TimeProvider>()));
@@ -73,7 +79,7 @@ builder.Services.AddSingleton(services => new Families(
     connectionString, services.GetRequiredService<GardenStore>(), services.GetRequiredService<Herbarium>(), world, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new PushStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(new NoticeStore(connectionString, hasPush: pushSettings is not null));
-builder.Services.AddSingleton<Gardener>();
+builder.Services.AddSingleton<Opening>();
 builder.Services.AddSingleton<WeatherWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<WeatherWatch>()); // first, so that plants find weather
 builder.Services.AddSingleton<PlantWatch>();
@@ -123,6 +129,7 @@ app.UseRateLimiter();
 app.MapHealthChecks("/health"); // to anyone, and says no more than one word
 var api = app.MapGroup("/api").RequireAuthorization();
 SignIn.Map(api);
+AccountRequests.Map(api);
 GardenRequests.Map(api);
 PlantRequests.Map(api);
 PlaceRequests.Map(api);
@@ -135,7 +142,7 @@ NoticeRequests.Map(api);
 PushRequests.Map(api, pushSettings);
 
 // Stop now rather than on the first request if a migration is missing.
-await app.Services.GetRequiredService<Gardener>().StartAsync(app.Lifetime.ApplicationStopping);
+await app.Services.GetRequiredService<Opening>().StartAsync(() => Required("Gardener:PasswordHash"), app.Lifetime.ApplicationStopping);
 await app.RunAsync();
 return 0;
 

@@ -28,6 +28,9 @@ TBD once the solution exists. Expected shape:
 
 ```
 # database (ADR 0006); connection string in user secrets:
+#   (the hash is read only until the first gardener has an account, at the first start with migration 0031. After that the page
+#    changes the password. If it is lost: dotnet run --project src/VirtualArboretum.Api -- new-password --environment Development,
+#    or on the host: docker compose run --rm -it api new-password)
 #   dotnet user-secrets set ConnectionStrings:VirtualArboretum "Server=localhost,1433;Database=VirtualArboretum;User ID=Claude.ai;Password=<your password>;TrustServerCertificate=True" --project src/VirtualArboretum.Migrations
 #   (set once; normal runs need db_ddladmin + db_datareader + db_datawriter in VirtualArboretum,
 #    granted to login Claude.ai 2026-12-10; --create-database also needs server-level dbcreator)

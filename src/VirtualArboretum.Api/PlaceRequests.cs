@@ -13,7 +13,9 @@ internal static partial class PlaceRequests
     }
 
     private static async Task<CurrentPlace> GetAsync(Gardener gardener, PlaceStore places, PlantWorld world, TimeProvider clock, CancellationToken stop) =>
-        new(await places.FindAsync(gardener.Id, stop) is { } place ? PlaceView.Create(place, world, clock.GetUtcNow()) : null);
+        new(await places.FindAsync(gardener.Id, stop) is { } place
+            ? PlaceView.Create(place, world, TimeZoneInfo.ConvertTime(clock.GetUtcNow(), await places.FindClockAsync(gardener.Id, world, stop)))
+            : null);
 
     private static async Task<IResult> SetAsync(
         PlaceRequest request, Gardener gardener, PlaceStore places, PlantStore plants, PowerClimate climates, WeatherWatch weather, PlantWorld world,
@@ -61,10 +63,10 @@ internal sealed record CurrentPlace(PlaceView? Place);
 /// <param name="SeasonStarts">When the next season starts, or null if it is on now or never comes.</param>
 internal sealed record PlaceView(string Hexagon, IReadOnlyList<ClimateMonth> Months, bool IsGrowingSeason, DateOnly? SeasonStarts)
 {
-    public static PlaceView Create(Place place, PlantWorld world, DateTimeOffset now)
+    public static PlaceView Create(Place place, PlantWorld world, DateTimeOffset localNow)
     {
         var from = world.CurrentRules.Outdoors!.SeasonFrom;
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, world.TimeZone).Date);
+        var today = DateOnly.FromDateTime(localNow.Date);
         var next = place.Climate.NextGrowingSeason(today, from);
         return new PlaceView(place.Hexagon.Code, place.Climate.Months, next == today, next == today ? null : next);
     }
