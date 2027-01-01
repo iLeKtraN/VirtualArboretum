@@ -1,6 +1,6 @@
 # 0045. Where gardeners meet (Phase 4)
 
-Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31: 1B, 2B, 3D, 4C, 5D with more pollen from other gardens than from the gardener's own, 6A, 7B with the finder's name first, 8A, S1 to S9 with a private notice of visitors in S5. Nothing is built until the spec that follows is approved
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31: 1B, 2B, 3D, 4C, 5D with more pollen from the gardener's own garden than from others, 6A, 7B with the finder's name first, 8A, S1 to S9 with a private notice of visitors in S5. Nothing is built until the spec that follows is approved
 
 The first choices for Phase 4: who it is for, which parts it has and in what order. Each part gets its own short design later, with its own choices. `PLAN.md` asks for this re-scoping, because Phases 4 and 5 are where one person could be overrun.
 
@@ -99,16 +99,16 @@ Insects fly only between a garden's own plants today.
 
 A cheaper form: each garden writes down once a day what is in flower, and insects elsewhere use that list the day after. Gardens that are behind would still have to be caught up first. If D is chosen, wild pollen is built first and pollen between open gardens is a step of its own after it.
 
-**Colin chose D, 2026-12-31**, with two conditions: other gardens must not be the insects' only source of pollen, and they count for more than the gardener's own garden. So there are four sources. Shares to start from, to be tuned by simulation in part 4:
+**Colin chose D, 2026-12-31**, with two conditions: other gardens must not be the insects' only source of pollen, and the gardener's own garden counts for more than they do. So there are four sources. Shares to start from, to be tuned by simulation in part 4:
 
 | Where the pollen comes from | Share of insects' visits | Today |
 | --- | --- | --- |
 | The same plant | 50% | 50% |
-| Open gardens of the same region | 25% | – |
-| Other plants of the same garden | 15% | 50% |
+| Other plants of the same garden | 25% | 50% |
+| Open gardens of the same region | 15% | – |
 | Wild plants of the region | 10% | – |
 
-- "More from other gardens" is read as being about crosses. The half that is a plant's own pollen stays, as ADR 0036 (4B) settled it, because lines that come true depend on it.
+- Colin set the shares of the two kinds of garden. The half that is a plant's own pollen stays, as ADR 0036 (4B) settled it, because lines that come true depend on it.
 - The shares are for each source, so many neighbours don't crowd out the garden's own plants. A source with nothing in flower leaves its share to the others. With no neighbours and nothing wild in flower, a garden works as today.
 - Only open gardens give and get pollen from each other. A closed garden keeps its plants to itself.
 - Breeding outdoors gets less predictable. The greenhouse stays free of insects, and pollination by hand stays as it is.
