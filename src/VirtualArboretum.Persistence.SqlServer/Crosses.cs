@@ -43,7 +43,7 @@ internal static class Crosses
 
         await using var select = work.Command("""
             SELECT bred_cross_id FROM dbo.bred_cross WITH (FORCESEEK)
-            WHERE gardener_id = @gardener_id
+            WHERE gardener_id = @gardener_id AND origin_id IS NULL
               AND ((lower_parent = @seed AND higher_parent = @pollen) OR (lower_parent = @pollen AND higher_parent = @seed));
             """);
         select.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardener;
@@ -95,6 +95,67 @@ internal static class Crosses
         return (int)(await select.ExecuteScalarAsync(cancellationToken))! == 1;
     }
 
+    /// <summary>
+    /// The row that a cross has in the garden of somebody who is given seeds of it (ADR 0048, 3A). It keeps its name there, and the same one is known
+    /// again. One that comes back to whoever bred it is simply theirs.
+    /// </summary>
+    /// <param name="work">The transaction, with both gardens locked.</param>
+    /// <param name="cross">The cross in the giver's garden.</param>
+    /// <param name="to">Who gets it.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public static async Task<long> GiveAsync(Work work, long cross, long to, CancellationToken cancellationToken)
+    {
+        // If the giver has identified it since the last time, it comes with that.
+        await using var give = work.Command("""
+            DECLARE @known bigint, @origin uniqueidentifier = (SELECT ISNULL(origin_id, public_id) FROM dbo.bred_cross WHERE bred_cross_id = @cross);
+            SELECT @known = bred_cross_id FROM dbo.bred_cross WITH (FORCESEEK) WHERE gardener_id = @to AND origin_id = @origin;
+            IF @known IS NULL
+                SELECT @known = bred_cross_id FROM dbo.bred_cross WHERE public_id = @origin AND gardener_id = @to;
+            IF @known IS NULL
+            BEGIN
+                INSERT dbo.bred_cross (gardener_id, origin_id, named_by_id, made_up_name, name, identified_at, seed_parent_name, pollen_parent_name)
+                SELECT @to, @origin, IIF(c.origin_id IS NOT NULL, c.named_by_id, IIF(c.name <> c.made_up_name, c.gardener_id, NULL)), c.name, c.name, c.identified_at,
+                       COALESCE(c.seed_parent_name, sk.name, sc.name), COALESCE(c.pollen_parent_name, pk.name, pc.name)
+                FROM dbo.bred_cross AS c
+                LEFT JOIN dbo.founder AS sk ON sk.code = c.seed_kind_code
+                LEFT JOIN dbo.bred_cross AS sc ON sc.bred_cross_id = c.seed_cross_id
+                LEFT JOIN dbo.founder AS pk ON pk.code = c.pollen_kind_code
+                LEFT JOIN dbo.bred_cross AS pc ON pc.bred_cross_id = c.pollen_cross_id
+                WHERE c.bred_cross_id = @cross;
+                SET @known = SCOPE_IDENTITY();
+            END;
+            ELSE
+                UPDATE k SET identified_at = c.identified_at
+                FROM dbo.bred_cross AS k JOIN dbo.bred_cross AS c ON c.bred_cross_id = @cross
+                WHERE k.bred_cross_id = @known AND k.origin_id IS NOT NULL AND k.identified_at IS NULL AND c.identified_at IS NOT NULL;
+            SELECT @known;
+            """);
+        give.Parameters.Add("@cross", SqlDbType.BigInt).Value = cross;
+        give.Parameters.Add("@to", SqlDbType.BigInt).Value = to;
+        return (long)(await give.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    /// <summary>The same for a variety.</summary>
+    public static async Task<long> GiveVarietyAsync(Work work, long variety, long to, CancellationToken cancellationToken)
+    {
+        await using var give = work.Command("""
+            DECLARE @known bigint, @origin uniqueidentifier = (SELECT ISNULL(origin_id, public_id) FROM dbo.variety WHERE variety_id = @variety);
+            SELECT @known = variety_id FROM dbo.variety WITH (FORCESEEK) WHERE gardener_id = @to AND origin_id = @origin;
+            IF @known IS NULL
+                SELECT @known = variety_id FROM dbo.variety WHERE public_id = @origin AND gardener_id = @to;
+            IF @known IS NULL
+            BEGIN
+                INSERT dbo.variety (gardener_id, origin_id, named_by_id, name, looks, named_at)
+                SELECT @to, @origin, IIF(origin_id IS NULL, gardener_id, named_by_id), name, looks, named_at FROM dbo.variety WHERE variety_id = @variety;
+                SET @known = SCOPE_IDENTITY();
+            END;
+            SELECT @known;
+            """);
+        give.Parameters.Add("@variety", SqlDbType.BigInt).Value = variety;
+        give.Parameters.Add("@to", SqlDbType.BigInt).Value = to;
+        return (long)(await give.ExecuteScalarAsync(cancellationToken))!;
+    }
+
     /// <summary>The made-up names in an order that never ends: every pair of words once, then all again with a number.</summary>
     internal static IEnumerable<string> NamesFrom(int start)
     {
@@ -129,10 +190,11 @@ internal static class Crosses
     private static async Task<(long Gardener, (string? Kind, long? Cross) Kind)> ReadAsync(Work work, long plant, CancellationToken cancellationToken)
     {
         await using var select = work.Command("""
-            SELECT p.gardener_id, COALESCE(w.kind_code, f.code, o.kind_code), o.bred_cross_id
+            SELECT p.gardener_id, COALESCE(w.kind_code, f.code, o.kind_code, t.kind_code), ISNULL(o.bred_cross_id, t.bred_cross_id)
             FROM dbo.plant AS p
             LEFT JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
             LEFT JOIN dbo.wild_find AS w WITH (FORCESEEK) ON w.wild_find_id = p.wild_find_id
+            LEFT JOIN dbo.seed_gift AS t WITH (FORCESEEK) ON t.seed_gift_id = p.seed_gift_id
             LEFT JOIN dbo.founder AS f ON p.pollination_id IS NULL AND f.genome_id = p.genome_id
             WHERE p.plant_id = @plant_id;
             """);

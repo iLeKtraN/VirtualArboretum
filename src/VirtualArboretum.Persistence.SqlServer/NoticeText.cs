@@ -31,6 +31,9 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     /// <summary>About somebody who looked at the garden (docs/spec/phase-4.md, M18).</summary>
     public const string GardenVisited = "garden_visited";
 
+    /// <summary>About seeds that somebody gave (docs/spec/phase-4.md, M23).</summary>
+    public const string SeedGiven = "seed_given";
+
     /// <summary>The one that tells of something still to come (docs/spec/phase-2.md, R16).</summary>
     public const string FrostComing = "frost_coming";
 
@@ -39,7 +42,7 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     [
         PlantEventKinds.NeedsWater, PlantEventKinds.NeedsFood, PlantEventKinds.Stressed, Wilting, PlantEventKinds.Dying,
         PlantEventKinds.Recovered, PlantEventKinds.Died, PlantEventKinds.StageChanged, PlantEventKinds.Dormant,
-        PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed, FrostComing, NewSeed, Sighting, GardenVisited, PlantEventKinds.Outgrowing,
+        PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed, FrostComing, NewSeed, Sighting, GardenVisited, SeedGiven, PlantEventKinds.Outgrowing,
     ];
 
     /// <summary>The notice that backups have stopped.</summary>
@@ -71,6 +74,15 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     /// <param name="visitor">Their name, or null for a keeper who hasn't chosen one.</param>
     public static NoticeText Visit(string? visitor) => new(
         GardenVisited, $"{visitor ?? "The keeper of the arboretum"} visited your garden", "They looked around. Nobody else is told.");
+
+    /// <summary>The notice that somebody gave seeds.</summary>
+    /// <param name="giver">Their name.</param>
+    /// <param name="count">How many seeds.</param>
+    /// <param name="kind">What the seeds are called.</param>
+    public static NoticeText Gift(string giver, int count, string kind) => new(
+        SeedGiven,
+        $"{giver} gave you {(count == 1 ? "a seed" : string.Create(CultureInfo.InvariantCulture, $"{count} seeds"))} of {kind}",
+        count == 1 ? "It is in your drawer, and never spoils." : "They are in your drawer, and never spoil.");
 
     /// <summary>The notice that it will freeze where a plant is.</summary>
     /// <param name="plantName">What the gardener calls the plant, or null.</param>

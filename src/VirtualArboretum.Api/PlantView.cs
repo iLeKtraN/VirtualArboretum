@@ -172,9 +172,11 @@ internal sealed record KindView(string Name, string? LatinName, CrossView? Cross
 /// <param name="Name">What it is called, without a variety.</param>
 /// <param name="Parents">Two kinds or crosses, the one that bore its first seeds first.</param>
 /// <param name="IsIdentified">Whether the gardener made or identified it. Until then it can't be named.</param>
-internal sealed record CrossView(Guid Id, string Name, IReadOnlyList<string?> Parents, bool IsIdentified)
+/// <param name="IsGiven">Whether it came with a gift. Then it keeps its name.</param>
+/// <param name="NamedBy">Who named it, if it came with a gift and somebody did, or null.</param>
+internal sealed record CrossView(Guid Id, string Name, IReadOnlyList<string?> Parents, bool IsIdentified, bool IsGiven, string? NamedBy)
 {
-    public static CrossView? Create(CrossName? cross) => cross is null ? null : new CrossView(cross.Id, cross.Name, [cross.SeedParent, cross.PollenParent], cross.IsIdentified);
+    public static CrossView? Create(CrossName? cross) => cross is null ? null : new CrossView(cross.Id, cross.Name, [cross.SeedParent, cross.PollenParent], cross.IsIdentified, cross.IsGiven, cross.NamedBy);
 }
 
 /// <summary>What may be told of how a plant looks.</summary>
@@ -230,13 +232,14 @@ internal sealed record FlowerView(bool IsOnBranch, int Number);
 /// <param name="Way">How it got there.</param>
 /// <param name="PollinatedAt">When.</param>
 /// <param name="Kept">Which of its three seeds were kept, from 1.</param>
+/// <param name="Given">Which of those were given to somebody since. To whom isn't kept.</param>
 /// <param name="SeedsAre">What cross or variety its seeds are called, or null if they are simply of a kind from the shelf.</param>
 internal sealed record PodView(
     Guid Id, int Flowering, bool IsRipe, bool IsOnBranch, FlowerView? Flower, PlantLabel? Pollen, bool IsOwnPollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt,
-    IReadOnlyList<int> Kept, string? SeedsAre)
+    IReadOnlyList<int> Kept, IReadOnlyList<int> Given, string? SeedsAre)
 {
     public static PodView Create(PlantPod pod, Guid plant, bool isRipe) =>
-        new(pod.Id, pod.Flowering, isRipe, pod.Site.IsOnBranch, pod.Site.Head is { } head ? new FlowerView(pod.Site.IsOnBranch, head) : null, pod.Pollen, pod.Pollen?.Id == plant, pod.IsPollenFromBranch, pod.Way, pod.PollinatedAt, pod.Kept,
+        new(pod.Id, pod.Flowering, isRipe, pod.Site.IsOnBranch, pod.Site.Head is { } head ? new FlowerView(pod.Site.IsOnBranch, head) : null, pod.Pollen, pod.Pollen?.Id == plant, pod.IsPollenFromBranch, pod.Way, pod.PollinatedAt, pod.Kept, pod.Given,
             pod.Seeds is { Cross: null, Variety: null } ? null : pod.Seeds.Name);
 }
 
@@ -312,13 +315,14 @@ internal enum Trouble
 /// <param name="IsSelfSown">Whether it came up by itself.</param>
 /// <param name="HasRotted">Whether it was dead for two weeks and went away by itself.</param>
 /// <param name="Found">Where and when its seed was found in the wild, or null.</param>
+/// <param name="IsGift">Whether somebody gave its seed.</param>
 internal sealed record PastPlantView(
     Guid Id, string? Name, KindView? Kind, DateTimeOffset PlantedAt, LifeStage Stage, DateTimeOffset? DiedAt, string? CauseOfDeath,
-    DateTimeOffset? TakenOutAt, bool IsInGarden, bool IsSelfSown, bool HasRotted, FoundAt? Found)
+    DateTimeOffset? TakenOutAt, bool IsInGarden, bool IsSelfSown, bool HasRotted, FoundAt? Found, bool IsGift)
 {
     public static PastPlantView Create(PlantSummary plant, SeedShelf shelf) => new(
         plant.PublicId, plant.Name, KindView.Create(plant.Kind, shelf), plant.PlantedAt, plant.Stage, plant.DiedAt, plant.CauseOfDeath,
-        plant.TakenOutAt, plant.Place is not null, plant.IsSelfSown, plant.HasRotted, plant.Found);
+        plant.TakenOutAt, plant.Place is not null, plant.IsSelfSown, plant.HasRotted, plant.Found, plant.Gift is not null);
 }
 
 /// <summary>A line of history (SPEC §7.5). The page turns it into a sentence.</summary>

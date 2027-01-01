@@ -71,7 +71,7 @@ internal static class GardenRequests
         }
 
         var seed = shelf.Find(request.Seed);
-        if (new[] { request.Seed is not null, request.Pod is not null, request.Find is not null }.Count(given => given) != 1 || request.Seed is null == seed is not null)
+        if (new[] { request.Seed is not null, request.Pod is not null, request.Find is not null, request.Gift is not null }.Count(given => given) != 1 || request.Seed is null == seed is not null)
         {
             return Results.Problem("There is no such seed.", statusCode: StatusCodes.Status400BadRequest);
         }
@@ -94,6 +94,7 @@ internal static class GardenRequests
         // Never sent out: it settles whether the plant will have a mutated branch.
         var randomSeed = BinaryPrimitives.ReadInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(long)));
         var result = request.Find is { } find ? await plants.PlantFoundAsync(gardener.Id, find, randomSeed, name, request.Spot, request.Number, stop)
+            : request.Gift is { } gift ? await plants.PlantGivenAsync(gardener.Id, gift, randomSeed, name, request.Spot, request.Number, stop)
             : seed is null ? await plants.PlantBredAsync(gardener.Id, request.Pod!.Value, randomSeed, name, request.Spot, request.Number, stop)
             : await plants.PlantFounderAsync(
                 gardener.Id, seed.Founder, randomSeed, name, request.Spot, isFromDrawer: seed.Season is not null, request.Number,
@@ -255,8 +256,9 @@ internal static class GardenRequests
 /// <param name="Pod">Instead of <paramref name="Seed"/>: the pod that a bred seed in the drawer came from.</param>
 /// <param name="Sapling">Whether to plant <paramref name="Seed"/> as a sapling, while the shelf has one.</param>
 /// <param name="Find">Instead of <paramref name="Seed"/>: a seed found in the wild.</param>
+/// <param name="Gift">Instead of <paramref name="Seed"/>: a seed of a gift.</param>
 internal sealed record PlantRequest(
-    string? Seed = null, string? Name = null, Spot Spot = Spot.Greenhouse, int? Number = null, Guid? Pod = null, bool Sapling = false, Guid? Find = null);
+    string? Seed = null, string? Name = null, Spot Spot = Spot.Greenhouse, int? Number = null, Guid? Pod = null, bool Sapling = false, Guid? Find = null, Guid? Gift = null);
 
 /// <summary>Pollen to put on a plant.</summary>
 /// <param name="From">The plant it comes from, which can be the same one.</param>

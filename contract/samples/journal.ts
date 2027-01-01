@@ -20,9 +20,11 @@ export const journal = {
     "isInGarden": true,
     "isSelfSown": false,
     "hasRotted": false,
-    "found": null
+    "found": null,
+    "isGift": false
   },
   "origin": null,
+  "gift": null,
   "history": [
     {
       "at": "2027-04-11T10:20:00+00:00",
@@ -301,9 +303,11 @@ export const journalOfDead = {
     "isInGarden": true,
     "isSelfSown": false,
     "hasRotted": false,
-    "found": null
+    "found": null,
+    "isGift": false
   },
   "origin": null,
+  "gift": null,
   "history": [
     {
       "at": "2027-03-26T08:00:00+00:00",
@@ -397,7 +401,9 @@ export const journalOfBred = {
           "White button",
           "Tall amber"
         ],
-        "isIdentified": true
+        "isIdentified": true,
+        "isGiven": false,
+        "namedBy": null
       },
       "variety": null
     },
@@ -409,7 +415,8 @@ export const journalOfBred = {
     "isInGarden": true,
     "isSelfSown": false,
     "hasRotted": false,
-    "found": null
+    "found": null,
+    "isGift": false
   },
   "origin": {
     "pod": "00000000-0000-4000-8000-000000000006",
@@ -423,7 +430,9 @@ export const journalOfBred = {
           "White button",
           "Tall amber"
         ],
-        "isIdentified": true
+        "isIdentified": true,
+        "isGiven": false,
+        "namedBy": null
       },
       "variety": null
     },
@@ -438,6 +447,7 @@ export const journalOfBred = {
     },
     "pollinatedAt": "2027-04-06T10:20:00+00:00"
   },
+  "gift": null,
   "history": [
     {
       "at": "2027-04-11T10:20:00+00:00",
@@ -479,7 +489,8 @@ export const family = {
         "isInGarden": true,
         "isSelfSown": false,
         "hasRotted": false,
-        "found": null
+        "found": null,
+        "isGift": false
       },
       "parents": null,
       "looks": {
@@ -521,7 +532,8 @@ export const family = {
         "branch": null,
         "bush": null
       },
-      "traits": []
+      "traits": [],
+      "gift": null
     },
     {
       "plant": {
@@ -541,7 +553,8 @@ export const family = {
         "isInGarden": true,
         "isSelfSown": false,
         "hasRotted": false,
-        "found": null
+        "found": null,
+        "isGift": false
       },
       "parents": null,
       "looks": {
@@ -583,7 +596,8 @@ export const family = {
         "branch": null,
         "bush": null
       },
-      "traits": []
+      "traits": [],
+      "gift": null
     },
     {
       "plant": {
@@ -599,7 +613,9 @@ export const family = {
               "White button",
               "Tall amber"
             ],
-            "isIdentified": true
+            "isIdentified": true,
+            "isGiven": false,
+            "namedBy": null
           },
           "variety": null
         },
@@ -611,7 +627,8 @@ export const family = {
         "isInGarden": true,
         "isSelfSown": false,
         "hasRotted": false,
-        "found": null
+        "found": null,
+        "isGift": false
       },
       "parents": {
         "seed": {
@@ -625,7 +642,8 @@ export const family = {
         "isPollenUnknown": false
       },
       "looks": null,
-      "traits": []
+      "traits": [],
+      "gift": null
     }
   ],
   "line": null
@@ -656,7 +674,8 @@ export const herbarium = [
       "isInGarden": true,
       "isSelfSown": false,
       "hasRotted": false,
-      "found": null
+      "found": null,
+      "isGift": false
     },
     "looks": {
       "heightCm": 131.5,
@@ -721,7 +740,8 @@ export const herbarium = [
       "isInGarden": true,
       "isSelfSown": false,
       "hasRotted": false,
-      "found": null
+      "found": null,
+      "isGift": false
     },
     "looks": {
       "heightCm": 4,
@@ -786,7 +806,8 @@ export const herbarium = [
       "isInGarden": true,
       "isSelfSown": false,
       "hasRotted": false,
-      "found": null
+      "found": null,
+      "isGift": false
     },
     "looks": {
       "heightCm": 35,
@@ -851,7 +872,8 @@ export const herbarium = [
       "isInGarden": true,
       "isSelfSown": false,
       "hasRotted": false,
-      "found": null
+      "found": null,
+      "isGift": false
     },
     "looks": {
       "heightCm": 6.5,
@@ -921,7 +943,8 @@ export const herbarium = [
       "isInGarden": true,
       "isSelfSown": false,
       "hasRotted": false,
-      "found": null
+      "found": null,
+      "isGift": false
     },
     "looks": {
       "heightCm": 131.5,
@@ -986,7 +1009,8 @@ export const herbarium = [
       "isInGarden": true,
       "isSelfSown": false,
       "hasRotted": false,
-      "found": null
+      "found": null,
+      "isGift": false
     },
     "looks": {
       "heightCm": 35,
@@ -1051,7 +1075,8 @@ export const herbarium = [
       "isInGarden": true,
       "isSelfSown": false,
       "hasRotted": false,
-      "found": null
+      "found": null,
+      "isGift": false
     },
     "looks": {
       "heightCm": 67.5,
@@ -1139,7 +1164,8 @@ export const herbarium = [
       "isInGarden": true,
       "isSelfSown": false,
       "hasRotted": false,
-      "found": null
+      "found": null,
+      "isGift": false
     },
     "looks": {
       "heightCm": 131.5,
@@ -1204,7 +1230,8 @@ export const herbarium = [
       "isInGarden": true,
       "isSelfSown": false,
       "hasRotted": false,
-      "found": null
+      "found": null,
+      "isGift": false
     },
     "looks": {
       "heightCm": 131.5,
@@ -1269,7 +1296,8 @@ export const herbarium = [
       "isInGarden": true,
       "isSelfSown": false,
       "hasRotted": false,
-      "found": null
+      "found": null,
+      "isGift": false
     },
     "looks": {
       "heightCm": 67.5,

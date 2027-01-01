@@ -544,9 +544,11 @@ export const journal = {
       "region": "Seattle",
       "park": "Point Defiance Zoo & Aquarium",
       "at": "2027-03-14T08:20:00+00:00"
-    }
+    },
+    "isGift": false
   },
   "origin": null,
+  "gift": null,
   "history": [],
   "notes": [],
   "guesses": [],

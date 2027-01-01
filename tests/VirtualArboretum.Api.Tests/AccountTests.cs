@@ -218,9 +218,17 @@ public sealed partial class ApiTests
             """, ("@gardener", _gardener));
         var notice = (string)(await GetAsync("/api/notices"))["notices"]![0]!["id"]!;
         var door = await PublicIdAsync(_gardener); // closed, and what a visitor sees of an open one is in VisitTests
+        var gift = await database.ScalarAsync("""
+            INSERT dbo.seed_gift (gardener_id, giver_id, client_request_id, given_at, source_code, kind_code, generation, is_pollen_unknown)
+            OUTPUT inserted.public_id VALUES (@gardener, NULL, NEWID(), '2027-01-01T00:00:00Z', 'shelf', 'annual-01', 0, 0);
+            """, ("@gardener", _gardener));
+        await database.RowsAsync("""
+            INSERT dbo.given_seed (seed_gift_id, seed_number, genome_id)
+            SELECT seed_gift_id, 1, (SELECT genome_id FROM dbo.founder WHERE code = 'annual-01') FROM dbo.seed_gift WHERE public_id = @gift;
+            """, ("@gift", gift!));
         var before = await LookAroundAsync();
         Assert.Contains("Private note", before);
-        string[] ids = [plant, note, $"{flower.PublicId}", cross, pod, $"{variety}", $"{sighting}", notice];
+        string[] ids = [$"{gift}", plant, note, $"{flower.PublicId}", cross, pod, $"{variety}", $"{sighting}", notice];
 
         // What a request without an id needs.
         var bodies = new Dictionary<string, object?>
@@ -231,6 +239,9 @@ public sealed partial class ApiTests
             ["GET /api/garden/as-visitor"] = null,
             ["GET /api/garden/open"] = null,
             ["GET /api/gardens"] = null,
+            ["GET /api/gifts"] = null,
+            ["GET /api/gifts/people"] = null,
+            ["GET /api/gifts/taking"] = null,
             ["GET /api/herbarium"] = null,
             ["GET /api/notices"] = null,
             ["GET /api/notices/settings"] = null,
@@ -246,6 +257,8 @@ public sealed partial class ApiTests
             ["GET /api/sightings"] = null,
             ["POST /api/garden"] = new { pod },
             ["POST /api/garden/care"] = new { action = "water", requestId = Guid.NewGuid() },
+            ["POST /api/gifts"] = new { to = door, gift, requestId = Guid.NewGuid() },
+            ["POST /api/seeds/let-go"] = new { gift },
             ["POST /api/notices/read"] = new { newestSeen = notice },
             ["PUT /api/region/sighting/note"] = new { text = "Mine" },
 
@@ -283,7 +296,7 @@ public sealed partial class ApiTests
         string[] elsewhere =
         [
             "DELETE /api/session", "POST /api/session", "POST /api/invitation", "POST /api/invitation/accept", "PUT /api/account/name", "PUT /api/account/password", "POST /api/account/leave",
-            "POST /api/push/devices", "PUT /api/notices/settings", "PUT /api/place", "PUT /api/garden/open", "POST /api/garden/seen", "POST /api/seeds/{code}/take",
+            "POST /api/push/devices", "PUT /api/notices/settings", "PUT /api/place", "PUT /api/garden/open", "PUT /api/gifts/taking", "POST /api/garden/seen", "POST /api/seeds/{code}/take",
         ];
 
         await BecomeSomebodyElseAsync();
@@ -307,7 +320,7 @@ public sealed partial class ApiTests
                 Assert.DoesNotContain("Private", text);
                 Assert.DoesNotContain(ids, id => text.Contains(id, StringComparison.OrdinalIgnoreCase));
                 Assert.True((int)answer.StatusCode is not 400 and < 500, $"{route}: {text}");
-                if (path.Contains(":guid}", StringComparison.Ordinal) || path.Contains(":long}", StringComparison.Ordinal) || route is "POST /api/garden" or "POST /api/notices/read")
+                if (path.Contains(":guid}", StringComparison.Ordinal) || path.Contains(":long}", StringComparison.Ordinal) || route is "POST /api/garden" or "POST /api/notices/read" or "POST /api/gifts" or "POST /api/seeds/let-go")
                 {
                     Assert.True(answer.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Conflict, $"{route}: {answer.StatusCode}");
                 }
@@ -344,7 +357,7 @@ public sealed partial class ApiTests
         {
             string[] paths =
             [
-                "garden", "garden/ground", "plants", $"plants/{plant}", $"plants/{flower.PublicId}", "herbarium", "notices", "notices/settings", "place", "push", "seeds", "seeds/bred",
+                "garden", "garden/ground", "gifts", "gifts/taking", "plants", $"plants/{plant}", $"plants/{flower.PublicId}", "herbarium", "notices", "notices/settings", "place", "push", "seeds", "seeds/bred",
                 "seeds/found", "sightings",
             ];
             var all = new List<string>();

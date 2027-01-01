@@ -100,7 +100,7 @@ internal sealed record VisitedGardenView(string? Name, bool IsDaylight, IReadOnl
         name, isDaylight,
         [.. garden.Plants.Select(plant => new VisitedPlantView(
             plant.Id, plant.Name, plant.Kind.Name is { } kind ? new WildKindView(kind, shelf.Find(plant.Kind.Pure?.Code)?.LatinName) : null,
-            plant.Place.Spot, plant.Place.Number, plant.IsAlive, plant.Looks, plant.Dna,
+            plant.Kind.Cross?.NamedBy, plant.Kind.Variety?.NamedBy, plant.Place.Spot, plant.Place.Number, plant.IsAlive, plant.Looks, plant.Dna,
             [.. plant.Pods.Select(pod => new VisitedPodView(pod.Flowering, pod.Site.IsOnBranch, pod.Site.Head is { } head ? new FlowerView(pod.Site.IsOnBranch, head) : null))]))],
         [.. garden.Soil.Select(soil => new VisitedSoilView(soil.Place.Number, Math.Round(soil.Moisture, 1), Math.Round(soil.Cover, 1)))]);
 }
@@ -109,6 +109,8 @@ internal sealed record VisitedGardenView(string? Name, bool IsDaylight, IReadOnl
 /// <param name="Id">Names it, and gives its picture the same shape as for its owner.</param>
 /// <param name="Name">What its owner calls it, or null.</param>
 /// <param name="Kind">What kind it is, or null as for one's own.</param>
+/// <param name="CrossNamedBy">Who named the cross that it is, if that wasn't the owner. That it was a gift isn't told (ADR 0048, G12).</param>
+/// <param name="VarietyNamedBy">The same for its variety.</param>
 /// <param name="Spot">Where it is.</param>
 /// <param name="Number">Which place there, from 1.</param>
 /// <param name="IsAlive">Whether it lives.</param>
@@ -116,7 +118,7 @@ internal sealed record VisitedGardenView(string? Name, bool IsDaylight, IReadOnl
 /// <param name="Dna">The same in the plant language.</param>
 /// <param name="Pods">Where it bears pods.</param>
 internal sealed record VisitedPlantView(
-    Guid Id, string? Name, WildKindView? Kind, Spot Spot, int Number, bool IsAlive, PlantLooks Looks, PlantDna Dna, IReadOnlyList<VisitedPodView> Pods);
+    Guid Id, string? Name, WildKindView? Kind, string? CrossNamedBy, string? VarietyNamedBy, Spot Spot, int Number, bool IsAlive, PlantLooks Looks, PlantDna Dna, IReadOnlyList<VisitedPodView> Pods);
 
 /// <summary>Where a pod grows.</summary>
 /// <param name="Flowering">In which flowering of the plant it began, from 1.</param>

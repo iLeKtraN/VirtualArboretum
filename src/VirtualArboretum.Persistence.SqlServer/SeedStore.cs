@@ -65,7 +65,7 @@ public sealed class SeedStore
         var rows = await Work.ReadAsync(
             _connectionString,
             """
-            SELECT f.code, f.name, g.sequence, g.catalogue_version, t.season_start, IIF(t.taken_seed_id IS NOT NULL AND t.plant_id IS NULL, 1, 0)
+            SELECT f.code, f.name, g.sequence, g.catalogue_version, t.season_start, IIF(t.taken_seed_id IS NOT NULL AND t.plant_id IS NULL AND t.gone_at IS NULL, 1, 0)
             FROM dbo.founder AS f
             JOIN dbo.genome AS g ON g.genome_id = f.genome_id
             LEFT JOIN dbo.taken_seed AS t ON t.founder_code = f.code AND t.gardener_id = @gardener_id
@@ -108,7 +108,7 @@ public sealed class SeedStore
     /// <summary>The bred seeds in the drawer, by the pod they came from, the newest first (F20, F21).</summary>
     public async Task<IReadOnlyList<BredSeeds>> ListBredAsync(long gardenerId, CancellationToken cancellationToken = default)
     {
-        const string InDrawer = "SELECT COUNT(*) FROM dbo.bred_seed AS b WHERE b.pollination_id = o_pod.pollination_id AND b.plant_id IS NULL";
+        const string InDrawer = "SELECT COUNT(*) FROM dbo.bred_seed AS b WHERE b.pollination_id = o_pod.pollination_id AND b.plant_id IS NULL AND b.gone_at IS NULL";
         var counts = await Work.ReadAsync(
             _connectionString,
             $"SELECT o_pod.public_id, ({InDrawer}) FROM dbo.pollination AS o_pod JOIN dbo.plant AS p ON p.plant_id = o_pod.plant_id WHERE p.gardener_id = @gardener_id;",

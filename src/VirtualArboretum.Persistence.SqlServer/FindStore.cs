@@ -161,7 +161,7 @@ public sealed class FindStore
         SELECT w.public_id, f.code, f.name, w.region_name, w.park_name, w.found_at
         FROM dbo.wild_find AS w WITH (FORCESEEK)
         JOIN dbo.founder AS f ON f.code = w.kind_code
-        WHERE w.gardener_id = @gardener_id AND NOT EXISTS (SELECT 1 FROM dbo.plant AS p WITH (FORCESEEK) WHERE p.wild_find_id = w.wild_find_id)
+        WHERE w.gardener_id = @gardener_id AND w.gone_at IS NULL AND NOT EXISTS (SELECT 1 FROM dbo.plant AS p WITH (FORCESEEK) WHERE p.wild_find_id = w.wild_find_id)
         ORDER BY w.found_at DESC, w.wild_find_id DESC;
         """,
         reader => new WildFind(

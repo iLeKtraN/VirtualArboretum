@@ -296,6 +296,12 @@ public sealed partial class ApiTests
             INSERT dbo.wild_find (gardener_id, week_start, region_code, region_name, plant_number, kind_code, genome_id, found_at)
             VALUES (@id, '2027-03-01', '8328d5fffffffff', N'x', 1, 'annual-01', SCOPE_IDENTITY(), @now);
             """, ("@id", gardener), ("@now", _clock.Now), ("@pod", Guid.Parse(pod)), ("@white", white));
+        await database.RowsAsync("""
+            INSERT dbo.seed_gift (gardener_id, giver_id, client_request_id, given_at, source_code, kind_code, generation, is_pollen_unknown)
+            VALUES (@id, NULL, NEWID(), @now, 'shelf', 'annual-01', 0, 0);
+            INSERT dbo.given_seed (seed_gift_id, seed_number, genome_id)
+            SELECT SCOPE_IDENTITY(), 1, genome_id FROM dbo.founder WHERE code = 'annual-01';
+            """, ("@id", gardener), ("@now", _clock.Now));
         await plants.TurnDaysAsync(gardener, Token);
 
         static JsonNode Find(JsonNode garden, Guid plant) => garden["plants"]!.AsArray().Single(each => (Guid)each!["id"]! == plant)!;

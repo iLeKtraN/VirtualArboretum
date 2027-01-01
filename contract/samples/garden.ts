@@ -1139,6 +1139,7 @@ export const inFlower = {
           "way": "by_hand",
           "pollinatedAt": "2027-04-06T10:20:00+00:00",
           "kept": [],
+          "given": [],
           "seedsAre": "Evening Lantern"
         }
       ],
@@ -2217,6 +2218,7 @@ export const late = {
           "way": "by_itself",
           "pollinatedAt": "2027-04-11T06:00:00+00:00",
           "kept": [],
+          "given": [],
           "seedsAre": null
         }
       ],
@@ -2402,6 +2404,7 @@ export const late = {
           "way": "by_hand",
           "pollinatedAt": "2027-04-06T10:20:00+00:00",
           "kept": [],
+          "given": [],
           "seedsAre": "Evening Lantern"
         }
       ],
@@ -2594,6 +2597,7 @@ export const late = {
           "way": "by_itself",
           "pollinatedAt": "2027-04-10T13:00:00+00:00",
           "kept": [],
+          "given": [],
           "seedsAre": null
         }
       ],

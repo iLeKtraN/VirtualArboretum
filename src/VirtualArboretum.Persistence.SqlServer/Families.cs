@@ -147,13 +147,22 @@ public sealed class Families
             return VarietyOutcome.NameIsTaken;
         }
 
-        await using var update = work.Command("UPDATE dbo.variety SET name = @name WHERE public_id = @public_id AND gardener_id = @gardener_id;");
+        await using var update = work.Command("""
+            UPDATE dbo.variety SET name = @name WHERE public_id = @public_id AND gardener_id = @gardener_id AND origin_id IS NULL;
+            SELECT @@ROWCOUNT, (SELECT COUNT(*) FROM dbo.variety WHERE public_id = @public_id AND gardener_id = @gardener_id);
+            """);
         update.Parameters.Add("@name", SqlDbType.NVarChar, 40).Value = name;
         update.Parameters.Add("@public_id", SqlDbType.UniqueIdentifier).Value = varietyId;
         update.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
-        var isFound = await update.ExecuteNonQueryAsync(cancellationToken) == 1;
+        bool isRenamed, isThere;
+        await using (var reader = await update.ExecuteReaderAsync(cancellationToken))
+        {
+            await reader.ReadAsync(cancellationToken);
+            (isRenamed, isThere) = (reader.GetInt32(0) == 1, reader.GetInt32(1) == 1);
+        }
+
         await work.CommitAsync(cancellationToken);
-        return isFound ? VarietyOutcome.Named : VarietyOutcome.NoSuchVariety;
+        return isRenamed ? VarietyOutcome.Named : isThere ? VarietyOutcome.CameWithAGift : VarietyOutcome.NoSuchVariety;
     }
 
     // The garden is locked, as when a seed is sown, so that no seedling misses its name.
@@ -292,7 +301,7 @@ public sealed class Families
                    p.has_sport, p.rested_hours, g.sequence, g.catalogue_version,
                    (SELECT MIN(e.occurred_at) FROM dbo.plant_event AS e WITH (FORCESEEK)
                     WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.StageChanged}' AND JSON_VALUE(e.detail, '$.to') = 'flowering'),
-                   COALESCE(w.kind_code, own.code, o.kind_code), o.bred_cross_id, o.plant_id, o.pollen_plant_id,
+                   COALESCE(w.kind_code, own.code, o.kind_code, t.kind_code), ISNULL(o.bred_cross_id, t.bred_cross_id), o.plant_id, o.pollen_plant_id,
                    IIF(o.branch_key IS NULL, 0, 1), IIF(o.pollen_branch_key IS NULL, 0, 1),
                    IIF(o.plant_id <> o.pollen_plant_id AND o.bred_cross_id IS NOT NULL AND c.identified_at IS NULL, 1, 0)
             FROM dbo.plant AS p
@@ -300,6 +309,7 @@ public sealed class Families
             LEFT JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
             LEFT JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
             LEFT JOIN dbo.wild_find AS w WITH (FORCESEEK) ON w.wild_find_id = p.wild_find_id
+            LEFT JOIN dbo.seed_gift AS t WITH (FORCESEEK) ON t.seed_gift_id = p.seed_gift_id
             LEFT JOIN dbo.founder AS own ON p.pollination_id IS NULL AND own.genome_id = p.genome_id
             WHERE p.gardener_id = @gardener_id;
             """,
@@ -330,7 +340,7 @@ public sealed class Families
 
     /// <summary>Any plant the gardener ever had, as far as families go.</summary>
     /// <param name="Kind">The code of its founder, or its cross.</param>
-    /// <param name="Pollen">Where its seed came from, or null for one from the shelf or the wild.</param>
+    /// <param name="Pollen">Where its seed came from, or null for one from the shelf, the wild or somebody else: a gift starts a line of its own (ADR 0048, G7).</param>
     private sealed record Member(
         long PlantId, Guid PublicId, PlantCheckpoint Checkpoint, Genome Genome, DateTimeOffset? FlowersFrom, (string? Founder, long? Cross) Kind, Pollen? Pollen)
     {
@@ -486,4 +496,7 @@ public enum VarietyOutcome
 
     /// <summary>The gardener has no such variety.</summary>
     NoSuchVariety,
+
+    /// <summary>It came with a gift, and keeps the name that it came with (ADR 0048, 3A).</summary>
+    CameWithAGift,
 }

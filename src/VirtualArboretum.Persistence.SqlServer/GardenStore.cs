@@ -90,11 +90,17 @@ public sealed class GardenStore
             throw new InvalidOperationException("The database has no way to remove somebody who leaves. Has every migration been applied?");
         }
 
+        if ((await Work.ReadAsync(_connectionString, "SELECT OBJECT_ID('dbo.seed_gift');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database has no table for gifts. Has every migration been applied?");
+        }
+
         await CheckAsync("SELECT code FROM dbo.plant_start;", "ways to start", StartCodes.All);
         await CheckAsync("SELECT code FROM dbo.pollination_way;", "ways of pollination", Pods.Ways);
         await CheckAsync("SELECT code FROM dbo.flower_colour;", "colours of flowers", GuessStore.ColourCodes);
         await CheckAsync("SELECT code FROM dbo.garden_place;", "places in a garden", GardenPlace.All.Select(place => place.Code));
         await CheckAsync("SELECT code FROM dbo.guess_kind;", "kinds of guesses", GuessStore.KindCodes);
+        await CheckAsync("SELECT code FROM dbo.gift_source;", "sources of gifts", GiftStore.SourceCodes);
         await CheckAsync("SELECT code FROM dbo.spot;", "spots", SpotCodes.All);
 
         async Task CheckAsync(string sql, string what, IEnumerable<string> expected)
@@ -253,7 +259,7 @@ public sealed class GardenStore
             SELECT {PlantKind.ColumnsOf("other")}, p.public_id, o_pod.public_id, o_pod.pod_number, o_pod.branch_key, other.public_id, other.name, o_pod.pollen_branch_key,
                    o_pod.way_code, o_pod.pollinated_at,
                    (SELECT STRING_AGG(b.seed_number, ',') WITHIN GROUP (ORDER BY b.seed_number) FROM dbo.bred_seed AS b WHERE b.pollination_id = o_pod.pollination_id),
-                   o_pod.flowering, {PlantKind.ColumnsOf("o")}, o_pod.head_number
+                   o_pod.flowering, (SELECT STRING_AGG(b.seed_number, ',') WITHIN GROUP (ORDER BY b.seed_number) FROM dbo.bred_seed AS b WHERE b.pollination_id = o_pod.pollination_id AND b.was_given = 1), {PlantKind.ColumnsOfSeeds("o")}, o_pod.head_number
             FROM dbo.plant AS p {PlantStore.OfGardener}
             CROSS APPLY
             (
@@ -270,24 +276,28 @@ public sealed class GardenStore
             """,
             reader =>
             {
-                var (plant, pollen, seeds) = (reader.GetGuid(10), reader.GetGuid(14), PlantKind.Read(reader, 21));
+                var (plant, pollen, seeds) = (reader.GetGuid(K), reader.GetGuid(K + 4), PlantKind.Read(reader, K + 12));
                 var headAt = reader.FieldCount - 1;
                 var isHidden = seeds.HidesPollenOf(pollen, plant);
                 return (Plant: plant, Pod: new PlantPod(
-                    reader.GetGuid(11),
-                    reader.GetInt16(20),
-                    reader.IsDBNull(12) ? null : reader.GetByte(12),
-                    new PodSite(!reader.IsDBNull(13), reader.IsDBNull(headAt) ? null : reader.GetInt16(headAt)),
-                    isHidden ? null : new PlantLabel(pollen, Work.TextOrNull(reader, 15) ?? PlantKind.Read(reader, 0).Name),
-                    !isHidden && !reader.IsDBNull(16),
-                    Pods.WayOf(reader.GetString(17)),
-                    reader.GetDateTimeOffset(18),
-                    Work.TextOrNull(reader, 19)?.Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToList() ?? [],
+                    reader.GetGuid(K + 1),
+                    reader.GetInt16(K + 10),
+                    reader.IsDBNull(K + 2) ? null : reader.GetByte(K + 2),
+                    new PodSite(!reader.IsDBNull(K + 3), reader.IsDBNull(headAt) ? null : reader.GetInt16(headAt)),
+                    isHidden ? null : new PlantLabel(pollen, Work.TextOrNull(reader, K + 5) ?? PlantKind.Read(reader, 0).Name),
+                    !isHidden && !reader.IsDBNull(K + 6),
+                    Pods.WayOf(reader.GetString(K + 7)),
+                    reader.GetDateTimeOffset(K + 8),
+                    ReadNumbers(reader, K + 9),
+                    ReadNumbers(reader, K + 11),
                     seeds));
             },
             cancellationToken,
             plantId is { } id ? [("@gardener_id", gardenerId), ("@plant_id", id)] : [("@gardener_id", gardenerId)]);
         return rows.ToLookup(row => row.Plant, row => row.Pod);
+
+        static List<int> ReadNumbers(SqlDataReader reader, int column) =>
+            Work.TextOrNull(reader, column)?.Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture)).ToList() ?? [];
     }
 
     /// <summary>Where the pods of a plant grew and since when, in the garden or past, for its replay. None if it isn't the gardener's.</summary>
@@ -317,7 +327,7 @@ public sealed class GardenStore
         Work.ReadAsync(
             connectionString,
             $"""
-            SELECT o_pod.public_id, {PlantKind.ColumnsOf("o")}, o_pod.pollinated_at,
+            SELECT o_pod.public_id, {PlantKind.ColumnsOfSeeds("o")}, o_pod.pollinated_at,
                    bearer.public_id, bearer.name, {PlantKind.ColumnsOf("bearer")},
                    giver.public_id, giver.name, {PlantKind.ColumnsOf("giver")}
             FROM dbo.pollination AS o_pod
@@ -330,16 +340,18 @@ public sealed class GardenStore
             """,
             reader =>
             {
-                var (kind, bearer, giver) = (PlantKind.Read(reader, 1), reader.GetGuid(12), reader.GetGuid(24));
+                var (kind, bearer, giver) = (PlantKind.Read(reader, 1), reader.GetGuid(K + 2), reader.GetGuid((2 * K) + 4));
                 return new Origin(
                     reader.GetGuid(0),
                     kind,
-                    new PlantLabel(bearer, Work.TextOrNull(reader, 13) ?? PlantKind.Read(reader, 14).Name),
-                    kind.HidesPollenOf(giver, bearer) ? null : new PlantLabel(giver, Work.TextOrNull(reader, 25) ?? PlantKind.Read(reader, 26).Name),
-                    reader.GetDateTimeOffset(11));
+                    new PlantLabel(bearer, Work.TextOrNull(reader, K + 3) ?? PlantKind.Read(reader, K + 4).Name),
+                    kind.HidesPollenOf(giver, bearer) ? null : new PlantLabel(giver, Work.TextOrNull(reader, (2 * K) + 5) ?? PlantKind.Read(reader, (2 * K) + 6).Name),
+                    reader.GetDateTimeOffset(K + 1));
             },
             cancellationToken,
             parameters);
+
+    private const int K = PlantKind.Columns; // the columns behind those of a kind
 
     private const string WarningTrait = "WRN";
 
@@ -367,7 +379,7 @@ public sealed class GardenStore
         WHERE p.public_id = @public_id
         ORDER BY d.since;
         """,
-        reader => new Warning(reader.GetDateTimeOffset(10), reader.GetInt32(11) == 1, Work.TextOrNull(reader, 12) ?? PlantKind.Read(reader, 0).Name),
+        reader => new Warning(reader.GetDateTimeOffset(K), reader.GetInt32(K + 1) == 1, Work.TextOrNull(reader, K + 2) ?? PlantKind.Read(reader, 0).Name),
         cancellationToken,
         ("@public_id", publicId));
 
@@ -403,20 +415,20 @@ public sealed class GardenStore
         """,
         reader =>
         {
-            var at = reader.GetDateTimeOffset(10);
-            var (isOwn, isHidden) = (reader.GetInt32(14) == 1, reader.GetInt32(17) == 1);
+            var at = reader.GetDateTimeOffset(K);
+            var (isOwn, isHidden) = (reader.GetInt32(K + 4) == 1, reader.GetInt32(K + 7) == 1);
             var detail = new JsonObject
             {
-                ["way"] = reader.GetString(11),
-                ["result"] = reader.GetInt32(12) == 1 ? "pod" : isOwn ? "rejected" : "not_related",
-                ["side"] = isOwn ? "own" : isHidden ? "unknown" : reader.GetInt32(13) == 1 ? "received" : "gave",
+                ["way"] = reader.GetString(K + 1),
+                ["result"] = reader.GetInt32(K + 2) == 1 ? "pod" : isOwn ? "rejected" : "not_related",
+                ["side"] = isOwn ? "own" : isHidden ? "unknown" : reader.GetInt32(K + 3) == 1 ? "received" : "gave",
             };
-            if (!isOwn && !isHidden && (Work.TextOrNull(reader, 15) ?? PlantKind.Read(reader, 0).Name) is { } other)
+            if (!isOwn && !isHidden && (Work.TextOrNull(reader, K + 5) ?? PlantKind.Read(reader, 0).Name) is { } other)
             {
                 detail["other"] = other;
             }
 
-            if (!reader.IsDBNull(16))
+            if (!reader.IsDBNull(K + 6))
             {
                 detail["flower"] = "branch";
             }
@@ -434,7 +446,8 @@ public sealed class GardenStore
             $"""
             SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause'), p.name,
                    p.place_code, p.cleared_at, p.start_code, p.has_rotted, IIF(p.start_moisture IS NULL, 0, 1), {PlantKind.ColumnsOf("p")},
-                   p_find.region_name, p_find.park_name, p_find.found_at
+                   ISNULL(p_find.region_name, p_gift.region_name), ISNULL(p_find.park_name, p_gift.park_name), ISNULL(p_find.found_at, p_gift.found_at),
+                   p_gift.public_id
             FROM dbo.plant AS p {PlantStore.OfGardener}
             {PlantKind.JoinsOf("p")}
             LEFT JOIN dbo.plant_event AS died WITH (FORCESEEK) ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
@@ -455,7 +468,8 @@ public sealed class GardenStore
                 StartCodes.FromCode(reader.GetString(9)),
                 reader.GetBoolean(10),
                 reader.GetInt32(11) == 1,
-                reader.IsDBNull(22) ? null : new FoundAt(reader.GetString(22), Work.TextOrNull(reader, 23), reader.GetDateTimeOffset(24))),
+                reader.IsDBNull(K + 12) ? null : new FoundAt(reader.GetString(K + 12), Work.TextOrNull(reader, K + 13), reader.GetDateTimeOffset(K + 14)),
+                reader.IsDBNull(K + 15) ? null : reader.GetGuid(K + 15)),
             cancellationToken,
             parameters);
 }
@@ -474,10 +488,11 @@ public sealed class GardenStore
 /// <param name="Start">Whether it was planted as a seed or a sapling.</param>
 /// <param name="HasRotted">Whether it was dead for so long that it went away by itself (ADR 0044).</param>
 /// <param name="IsSelfSown">Whether it came up by itself.</param>
-/// <param name="Found">Where its seed was found in the wild, or null.</param>
+/// <param name="Found">Where its seed was found in the wild, by the gardener or by whoever gave it to them, or null.</param>
+/// <param name="Gift">The gift that its seed came with, or null.</param>
 public sealed record PlantSummary(
     Guid PublicId, DateTimeOffset PlantedAt, LifeStage Stage, bool IsAlive, DateTimeOffset? DiedAt, string? CauseOfDeath, string? Name,
-    PlantKind Kind, GardenPlace? Place, DateTimeOffset? ClearedAt, PlantStart Start, bool HasRotted, bool IsSelfSown, FoundAt? Found)
+    PlantKind Kind, GardenPlace? Place, DateTimeOffset? ClearedAt, PlantStart Start, bool HasRotted, bool IsSelfSown, FoundAt? Found, Guid? Gift = null)
 {
     /// <summary>Whether its packet showed its flowers. Those of a plant that was bred or found are a surprise.</summary>
     public bool IsFromShelf => Kind.Generation == 0 && Found is null;
@@ -502,10 +517,11 @@ public sealed record PodThen(int Flowering, DateTimeOffset PollinatedAt, PodSite
 /// <param name="Way">How it got there.</param>
 /// <param name="PollinatedAt">When.</param>
 /// <param name="Kept">The numbers of the seeds that were kept.</param>
+/// <param name="Given">Those of them that were given to somebody else since.</param>
 /// <param name="Seeds">What kind of plant its seeds are.</param>
 public sealed record PlantPod(
     Guid Id, int Flowering, int? Number, PodSite Site, PlantLabel? Pollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt, IReadOnlyList<int> Kept,
-    PlantKind Seeds);
+    IReadOnlyList<int> Given, PlantKind Seeds);
 
 /// <summary>Where a bred seed comes from (F21). All of it was known to the gardener before the seed was.</summary>
 /// <param name="Pod">Names the pod outside the database.</param>
