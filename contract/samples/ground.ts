@@ -321,7 +321,8 @@ export const journalOfSelfSown = {
     "takenOutAt": null,
     "isInGarden": true,
     "isSelfSown": true,
-    "hasRotted": false
+    "hasRotted": false,
+    "found": null
   },
   "origin": {
     "pod": "00000000-0000-4000-8000-000000000001",
@@ -390,6 +391,7 @@ export const past = [
     "takenOutAt": null,
     "isInGarden": false,
     "isSelfSown": false,
-    "hasRotted": true
+    "hasRotted": true,
+    "found": null
   }
 ] satisfies PastPlant[];

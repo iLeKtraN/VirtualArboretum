@@ -19,7 +19,8 @@ export const journalOfWarner = {
     "takenOutAt": null,
     "isInGarden": true,
     "isSelfSown": false,
-    "hasRotted": false
+    "hasRotted": false,
+    "found": null
   },
   "origin": null,
   "history": [
@@ -127,7 +128,8 @@ export const journalOfStressed = {
     "takenOutAt": null,
     "isInGarden": true,
     "isSelfSown": false,
-    "hasRotted": false
+    "hasRotted": false,
+    "found": null
   },
   "origin": null,
   "history": [
