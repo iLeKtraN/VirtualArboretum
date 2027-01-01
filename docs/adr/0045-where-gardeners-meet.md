@@ -60,6 +60,8 @@ No size brings scattered friends together, so Decision 3 matters more. Empty reg
 
 B was recommended first. Colin asked whether gifts to friends would still be possible. With a few invited friends, B would often leave nobody to give to, so D is recommended now. Offspring of a wild find count as bred.
 
+*Changed 2027-01-01 (Colin; ADR 0048, 5D): wild finds and seasonal seeds can be given to any friend too, so that those who can't travel get seeds from those who do.*
+
 ## Decision 4: what grows wild
 
 ADR 0018 wanted hotspots judged again here. Its plan holds: nothing runs in the background, and it works for a single gardener. What is new is Colin's idea of a living park (W13). Since Phase 3 the program can already run one: a garden that looks after itself, without an owner.
