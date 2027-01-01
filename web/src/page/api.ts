@@ -589,6 +589,42 @@ export interface Device {
   lastSentAt: string | null;
 }
 
+/** Who is signed in. */
+export interface Account {
+  /** Null for the keeper until they choose one. */
+  name: string | null;
+  /** Whether they run the arboretum, and have the page for guests. */
+  isKeeper: boolean;
+}
+
+/** What a link is for. */
+export interface LinkPurpose {
+  /** Who chooses a new password with it, or null if it is for a new guest, who chooses a name too. */
+  name: string | null;
+}
+
+/** The keeper's page for guests. */
+export interface Guests {
+  /** By name. */
+  guests: {
+    id: string;
+    name: string;
+    joinedAt: string;
+    /** False once the keeper has ended it. Their garden stays. */
+    hasAccess: boolean;
+  }[];
+  /** The links that still work, the newest first. What is in them is told only once, as they are made. */
+  invitations: {
+    id: string;
+    /** The guest whose lost password it replaces, or null if it is for somebody new. */
+    guest: string | null;
+    createdAt: string;
+    expiresAt: string;
+  }[];
+  /** How many guests there can be: those with access and the links for somebody new. */
+  most: number;
+}
+
 /** The gardener has to sign in first. */
 export class SignedOutError extends Error {}
 

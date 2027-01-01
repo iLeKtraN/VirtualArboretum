@@ -150,7 +150,18 @@ internal static class NoticeWriter
             }
         }
 
-        var text = NoticeText.Frost(plantName, TimeZoneInfo.ConvertTime(frostAt, world.TimeZone));
+        // By the clock where the plant is. Its own rows are safe to read here, and the gardener's might be locked by a change of place.
+        string? zone;
+        await using (var select = work.Command("""
+            SELECT z.time_zone
+            FROM (SELECT TOP (1) zone_code FROM dbo.plant_spot WHERE plant_id = @plant_id ORDER BY since DESC) AS s JOIN dbo.zone AS z ON z.code = s.zone_code;
+            """))
+        {
+            select.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
+            zone = await select.ExecuteScalarAsync(cancellationToken) as string;
+        }
+
+        var text = NoticeText.Frost(plantName, TimeZoneInfo.ConvertTime(frostAt, PlaceStore.ClockOf(zone, world)));
         return await WriteAsync(work, gardenerId, (plantId, null), now, text, canPush: true, now, cancellationToken);
     }
 

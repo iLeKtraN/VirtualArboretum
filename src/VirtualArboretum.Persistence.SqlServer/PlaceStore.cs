@@ -130,6 +130,20 @@ public sealed class PlaceStore
         await work.CommitAsync(cancellationToken);
     }
 
+    /// <summary>The clock by which a gardener's days go: that of their place, or else the one the program has for everybody (ADR 0047, 4B).</summary>
+    public async Task<TimeZoneInfo> FindClockAsync(long gardenerId, PlantWorld world, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        var zones = await Work.ReadAsync(
+            _connectionString,
+            "SELECT z.time_zone FROM dbo.gardener AS g JOIN dbo.zone AS z ON z.code = g.zone_code WHERE g.gardener_id = @id;",
+            reader => Work.TextOrNull(reader, 0), cancellationToken, ("@id", gardenerId));
+        return ClockOf(zones.FirstOrDefault(), world);
+    }
+
+    internal static TimeZoneInfo ClockOf(string? timeZone, PlantWorld world) =>
+        timeZone is not null && TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var clock) ? clock : world.TimeZone;
+
     internal static void AddZone(Microsoft.Data.SqlClient.SqlCommand command, string? code) =>
         command.Parameters.Add("@zone", SqlDbType.Char, 15).Value = (object?)code ?? DBNull.Value;
 

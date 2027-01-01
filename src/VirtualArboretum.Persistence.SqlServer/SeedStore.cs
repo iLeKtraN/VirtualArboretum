@@ -17,7 +17,7 @@ public sealed class SeedStore
     private readonly PlaceStore _places;
 
     /// <param name="connectionString">The project's database.</param>
-    /// <param name="world">Whose days count, and what packets are worked out from.</param>
+    /// <param name="world">What packets are worked out from.</param>
     /// <param name="shelf">What is on the shelf when.</param>
     /// <param name="clock">World time.</param>
     public SeedStore(string connectionString, PlantWorld world, SeedShelf shelf, TimeProvider clock)
@@ -61,7 +61,7 @@ public sealed class SeedStore
     public async Task<IReadOnlyList<ShelfSeed>> ListAsync(long gardenerId, CancellationToken cancellationToken = default)
     {
         var calendar = await FindCalendarAsync(gardenerId, cancellationToken);
-        var now = calendar.On(Today());
+        var now = calendar.On(await TodayAsync(gardenerId, cancellationToken));
         var rows = await Work.ReadAsync(
             _connectionString,
             """
@@ -103,7 +103,7 @@ public sealed class SeedStore
 
     /// <summary>Whether there is a sapling of a founder on this gardener's shelf now (F30). Any number can be planted.</summary>
     public async Task<bool> HasSaplingAsync(long gardenerId, string founderCode, CancellationToken cancellationToken = default) =>
-        _shelf.Find(founderCode)?.SaplingSeason is { } season && (await FindCalendarAsync(gardenerId, cancellationToken)).On(Today()).Season == season;
+        _shelf.Find(founderCode)?.SaplingSeason is { } season && (await FindCalendarAsync(gardenerId, cancellationToken)).On(await TodayAsync(gardenerId, cancellationToken)).Season == season;
 
     /// <summary>The bred seeds in the drawer, by the pod they came from, the newest first (F20, F21).</summary>
     public async Task<IReadOnlyList<BredSeeds>> ListBredAsync(long gardenerId, CancellationToken cancellationToken = default)
@@ -158,7 +158,7 @@ public sealed class SeedStore
             return TakingOutcome.UnknownSeed;
         }
 
-        var now = (await FindCalendarAsync(gardenerId, cancellationToken)).On(Today());
+        var now = (await FindCalendarAsync(gardenerId, cancellationToken)).On(await TodayAsync(gardenerId, cancellationToken));
         if (entry.Season is null)
         {
             return TakingOutcome.AlwaysThere;
@@ -189,10 +189,10 @@ public sealed class SeedStore
     /// <summary>Tells the gardener once that a new season's seed is on the shelf, in the list only (R29). Not if they have taken it already.</summary>
     public async Task TellNewSeedAsync(long gardenerId, CancellationToken cancellationToken = default)
     {
-        var now = (await FindCalendarAsync(gardenerId, cancellationToken)).On(Today());
+        var now = (await FindCalendarAsync(gardenerId, cancellationToken)).On(await TodayAsync(gardenerId, cancellationToken));
         var founder = _shelf.Entries.Single(entry => entry.Season == now.Season).Founder;
         var midnight = now.Start.ToDateTime(TimeOnly.MinValue);
-        var since = new DateTimeOffset(midnight, _world.TimeZone.GetUtcOffset(midnight)).ToUniversalTime();
+        var since = new DateTimeOffset(midnight, (await _places.FindClockAsync(gardenerId, _world, cancellationToken)).GetUtcOffset(midnight)).ToUniversalTime();
 
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
         string name;
@@ -200,7 +200,8 @@ public sealed class SeedStore
             SELECT name FROM dbo.founder
             WHERE code = @founder_code
                 AND NOT EXISTS (SELECT 1 FROM dbo.taken_seed WHERE gardener_id = @gardener_id AND founder_code = @founder_code AND season_start = @season_start)
-                AND NOT EXISTS (SELECT 1 FROM dbo.notice WHERE gardener_id = @gardener_id AND kind_code = @kind_code AND occurred_at = @since);
+                AND NOT EXISTS (SELECT 1 FROM dbo.notice WHERE gardener_id = @gardener_id AND kind_code = @kind_code
+                    AND occurred_at > DATEADD(DAY, -2, @since) AND occurred_at < DATEADD(DAY, 2, @since)); -- midnight comes at another moment after a change of place
             """))
         {
             find.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
@@ -221,7 +222,8 @@ public sealed class SeedStore
         await work.CommitAsync(cancellationToken);
     }
 
-    private DateOnly Today() => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_clock.GetUtcNow(), _world.TimeZone).Date);
+    private async Task<DateOnly> TodayAsync(long gardenerId, CancellationToken cancellationToken) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_clock.GetUtcNow(), await _places.FindClockAsync(gardenerId, _world, cancellationToken)).Date);
 
     private async Task<SeedCalendar> FindCalendarAsync(long gardenerId, CancellationToken cancellationToken) =>
         await _places.FindAsync(gardenerId, cancellationToken) is { } place ? SeedCalendar.For(place.Hexagon, place.Climate) : SeedCalendar.Usual;

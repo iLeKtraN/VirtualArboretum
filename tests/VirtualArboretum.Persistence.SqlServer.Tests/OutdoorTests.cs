@@ -220,6 +220,7 @@ public class OutdoorTests(TestDatabase database)
         var gardener = await database.AddGardenerAsync();
         var where = Climates.Oslo;
         await SetPlaceAsync(gardener, where);
+        await new PlaceStore(database.ConnectionString).SetTimeZoneAsync(where.Place, "Europe/Oslo", Token);
         var plant = (await PlantAsync(gardener, Spot.Greenhouse)).PublicId!.Value;
         _clock.Now += TimeSpan.FromDays(3);
         await Store().MoveAsync(plant, Spot.Outdoors, cancellationToken: Token); // a seedling by now, late in the year
@@ -239,6 +240,8 @@ public class OutdoorTests(TestDatabase database)
             {
                 told.Add((DateTimeOffset)notices[^1][0]);
                 Assert.Equal("Frost is coming for First annual", notices[^1][1]);
+                var there = TimeZoneInfo.ConvertTime(visit.Spot.FrostAt!.Value, TimeZoneInfo.FindSystemTimeZoneById("Europe/Oslo"));
+                Assert.Equal(NoticeText.Frost("First annual", there).Body, notices[^1][2]); // by the clock at the plant's place
                 Assert.InRange(visit.Spot.FrostAt!.Value - _clock.Now, TimeSpan.FromHours(-1), TimeSpan.FromHours(48));
             }
 
