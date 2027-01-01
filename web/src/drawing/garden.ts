@@ -12,8 +12,9 @@ export const placeFrame = `30 0 ${width - 60} ${height}`;
  * the plant in it if there is one. Rain is left to the whole picture.
  */
 export function drawPlace(spot: 'greenhouse' | 'outdoors', plant: { id: string; looks: Looks } | null, weather: Weather | null, night: number): string {
+  const drawing = plant && drawPlantAlone(plant.looks, plant.id, night, showsFrost(weather), true);
   return (spot === 'greenhouse' ? drawPot(night) : drawBed(night))
-    + (plant === null ? '' : drawPlantAlone(plant.looks, plant.id, night, showsFrost(weather), true))
+    + (drawing && spot === 'outdoors' ? '<g class="sunlit">' + drawing + '</g>' : drawing ?? '')
     + (showsFrost(weather) ? drawWeather(weather, night) : '');
 }
 

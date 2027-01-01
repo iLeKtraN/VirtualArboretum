@@ -972,12 +972,6 @@ textarea {
   outline-offset: -3px;
 }
 
-.rain-over-all {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
 .herbarium section {
   gap: 1rem;
   width: 100%;

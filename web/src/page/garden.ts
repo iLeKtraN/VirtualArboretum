@@ -1,10 +1,11 @@
 import { drawPlace, placeFrame } from '../drawing/garden';
-import { drawWeather, showsRain } from '../drawing/weather';
+import { showsFrost } from '../drawing/weather';
 import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type Garden, type Plant, type Spot } from './api';
 import { go, make, once, setText, type View } from './html';
 import { liveLooks } from './liveLooks';
 import { More, weatherCredits } from './more';
-import { gardenLongitude, sunTurn, tracksSun } from './sun';
+import { GardenSky } from './sky';
+import { gardenCentre, sunTurn, tracksSun } from './sun';
 import { describeCall, describeCareForAll, describeWeather, labelOf, notIdentified, spots, stages } from './words';
 
 const refreshMs = 60_000;
@@ -47,6 +48,7 @@ export class GardenView implements View {
   close(): void {
     this.isClosed = true;
     clearInterval(this.timer);
+    this.beds.outdoors.close();
     document.removeEventListener('visibilitychange', this.onVisible);
   }
 
@@ -57,20 +59,20 @@ export class GardenView implements View {
       return; // an answer that came too late
     }
     this.latest = garden;
-    const { hexagon, worldTime } = garden.environment;
-    const outdoors = (turn?: number) =>
-      this.beds.outdoors.show(garden, (number, plant) => this.fill('outdoors', number, plant), turn);
-    if (hexagon && garden.plants.some(tracksSun)) {
-      void gardenLongitude(hexagon).then((longitude) => {
+    const { hexagon } = garden.environment;
+    const outdoors = (centre: [number, number] | null) =>
+      this.beds.outdoors.show(garden, (number, plant) => this.fill('outdoors', number, plant), centre);
+    if (hexagon && garden.environment.outdoors) {
+      void gardenCentre(hexagon).then((centre) => {
         if (this.latest === garden && !this.isClosed) {
-          outdoors(longitude === null ? undefined : sunTurn(worldTime, longitude));
+          outdoors(centre);
         }
       });
     } else {
-      outdoors();
+      outdoors(null);
     }
     this.beds.greenhouse.show(garden, (number, plant) => this.fill('greenhouse', number, plant));
-    this.isDark = (garden.plants.find(({ spot }) => spot === 'outdoors') ?? garden.plants[0])?.looks.isDaylight === false;
+    this.isDark = !(garden.environment.outdoors ?? garden.environment.greenhouse).isDaylight;
     document.documentElement.toggleAttribute('data-night', this.isDark);
     this.waterAll.hidden = this.feedAll.hidden = garden.plants.every(({ condition }) => condition === 'dead');
   }
@@ -173,36 +175,52 @@ class Bed {
   private shown = '';
   private readonly drawings = new Map<number, { key: string; image: SVGSVGElement }>();
 
+  private sky?: GardenSky;
+
   constructor(private readonly spot: Spot) {
     this.element = make('section', { class: spot, 'aria-label': spots[spot] },
       make('header', {}, make('h2', {}, spot === 'outdoors' ? 'Outdoors' : 'Greenhouse'), this.weather), this.picture, this.credits);
   }
 
-  show({ plants, hasPlace }: Garden, fill: (number: number, plant: Plant | null) => Place, turn?: number): void {
+  close() {
+    this.sky?.close();
+  }
+
+  show({ plants, environment }: Garden, fill: (number: number, plant: Plant | null) => Place, centre: [number, number] | null = null): void {
+    const outside = this.spot === 'outdoors' ? environment.outdoors : null;
+    if (outside && !this.sky) {
+      this.sky = new GardenSky();
+      this.weather.after(this.sky.clock);
+      this.picture.before(this.sky.element);
+    }
+    const turn = centre ? sunTurn(environment.worldTime, centre[1]) : undefined;
     const here = plants.filter(({ spot }) => spot === this.spot).map((plant) => {
       const looks = liveLooks(plant);
       if (tracksSun(plant)) looks.sunTurn = turn;
       return { ...plant, looks };
     });
-    const weather = here.find((plant) => plant.weather !== null)?.weather ?? null;
+    const weather = outside?.weather ?? null;
     setText(this.weather, weather === null ? '' : describeWeather(weather));
     this.credits.replaceChildren(weather === null ? '' : weatherCredits(weather.isReal));
-    if (this.spot === 'outdoors' && !hasPlace) {
+    if (this.spot === 'outdoors' && !outside) {
+      this.sky?.show(environment, centre, this.picture, []);
       this.shown = '';
       this.drawings.clear();
+      this.picture.removeAttribute('data-night');
       this.picture.className = '';
       this.picture.replaceChildren(make('p', {}, 'With the real sun and weather of your place. ', make('a', { href: '#place' }, 'Set your place'), ' to plant outdoors.'));
       return;
     }
 
     // Drawing twelve plants takes a phone a moment, so only when something can be seen of it.
-    const now = JSON.stringify([weather, here.map((plant) => [plant.id, plant.number, plant.name, plant.looks, describeCall(plant)])]);
+    const isNight = !(outside ?? environment.greenhouse).isDaylight;
+    const now = JSON.stringify([showsFrost(weather), isNight, here.map((plant) => [plant.id, plant.number, plant.name, plant.looks, describeCall(plant)])]);
     if (now === this.shown) {
+      this.sky?.show(environment, centre, this.picture, here);
       return;
     }
     this.shown = now;
     const held = this.picture.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.number : undefined;
-    const isNight = here[0]?.looks.isDaylight === false;
     this.picture.toggleAttribute('data-night', isNight);
     const tiles = Array.from({ length: places[this.spot] }, (_, index) => {
       const plant = here.find(({ number }) => number === index + 1) ?? null;
@@ -210,12 +228,7 @@ class Bed {
     });
     this.picture.className = 'bed';
     this.picture.replaceChildren(...tiles);
-    if (weather !== null && showsRain(weather)) {
-      const rain = svg('0 60 360 390', drawWeather(weather, isNight ? 1 : 0));
-      rain.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-      rain.classList.add('picture', 'rain-over-all');
-      this.picture.append(rain);
-    }
+    this.sky?.show(environment, centre, this.picture, here);
     if (held !== undefined) {
       this.picture.querySelector<HTMLElement>(`[data-number="${held}"]`)?.focus({ preventScroll: true });
     }
@@ -224,7 +237,7 @@ class Bed {
   private tile(number: number, plant: Plant | null, { href, onTap, name, call, about, isFree, isCalm }: Place, night: number, weather: Plant['weather']): HTMLElement {
     // Rebuild labels and actions from the current observation, but keep
     // unchanged SVGs when another plant in the bed changes.
-    const key = JSON.stringify([plant?.id, plant?.looks, weather, night]);
+    const key = JSON.stringify([plant?.id, plant?.looks, showsFrost(weather), night]);
     const previous = this.drawings.get(number);
     const image = previous?.key === key ? previous.image : svg(placeFrame, drawPlace(this.spot, plant, weather, night));
     this.drawings.set(number, { key, image });
