@@ -1,6 +1,6 @@
 # 0021. Opening a garden and visiting others
 
-From: back end · Date: 2027-01-01 · Status: Asked
+From: back end · Date: 2027-01-01 · Status: Agreed
 
 ## What it is for
 
@@ -32,3 +32,7 @@ The types are in `api.ts`, the answers in `samples/visit.ts`.
 7. **Should:** a device gets the notice of a visit only if the owner turns that on, under the settings for notices. The category comes with the options there, so check that it reads well.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. After 0020 we will acknowledge only the owner's visible garden on display and refresh using the displayed worldTime. We will explain sharing, support opening, closing and self-preview, and tell visitors that the owner hears about a visit.
+
+Visits will be read-only, in server order without counts. We will draw the supplied plants by stable ID in the visitor's clear sky and light, respecting redactions. We will handle closure and catch-up, refresh at most once a minute and check opt-in device notices. No API change requested.
