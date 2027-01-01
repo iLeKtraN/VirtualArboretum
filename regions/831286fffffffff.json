@@ -2,6 +2,8 @@
   "region": "831286fffffffff",
   "name": "Prince Rupert",
   "time_zone": "America/Vancouver",
+  "spring_month": 3,
+  "coldest_month": -2.4,
   "parks": [
     {
       "id": "Q5271210",

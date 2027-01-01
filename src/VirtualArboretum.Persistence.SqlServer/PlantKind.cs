@@ -6,7 +6,7 @@ namespace VirtualArboretum.Persistence.SqlServer;
 /// What kind of plant one is: a founder's, or a cross (docs/spec/phase-3.md, F24). It comes from its parents alone and says nothing about
 /// its genes.
 /// </summary>
-/// <param name="Generation">0 for one from the seed shelf, and otherwise one more than its older parent's.</param>
+/// <param name="Generation">0 for one from the seed shelf or the wild, and otherwise one more than its older parent's.</param>
 /// <param name="Pure">The founder whose kind it is, or null if it is a cross.</param>
 /// <param name="Cross">The cross that it is, or null.</param>
 /// <param name="Variety">The variety within that, or null (F27).</param>
@@ -27,9 +27,10 @@ public sealed record PlantKind(int Generation, KindName? Pure, CrossName? Cross,
     /// <param name="plant">What the query calls the plant.</param>
     internal static string JoinsOf(string plant) => $"""
         LEFT JOIN dbo.pollination AS {plant}_pod ON {plant}_pod.pollination_id = {plant}.pollination_id
+        LEFT JOIN dbo.wild_find AS {plant}_find WITH (FORCESEEK) ON {plant}_find.wild_find_id = {plant}.wild_find_id
         LEFT JOIN dbo.founder AS {plant}_own ON {plant}.pollination_id IS NULL AND {plant}_own.genome_id = {plant}.genome_id
         LEFT JOIN dbo.variety AS {plant}_variety ON {plant}_variety.variety_id = {plant}.variety_id
-        {JoinsOfSeeds(plant, $"ISNULL({plant}_own.code, {plant}_pod.kind_code)")}
+        {JoinsOfSeeds(plant, $"COALESCE({plant}_find.kind_code, {plant}_own.code, {plant}_pod.kind_code)")}
         """;
 
     /// <summary>The same for the seeds of a pollination, which the query calls the name with <c>_pod</c> behind it.</summary>

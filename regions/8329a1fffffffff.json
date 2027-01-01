@@ -2,6 +2,8 @@
   "region": "8329a1fffffffff",
   "name": "Los Angeles",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": 13.0,
   "parks": [
     {
       "id": "Q1147168",

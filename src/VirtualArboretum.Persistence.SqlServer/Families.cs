@@ -292,13 +292,14 @@ public sealed class Families
                    p.has_sport, p.rested_hours, g.sequence, g.catalogue_version,
                    (SELECT MIN(e.occurred_at) FROM dbo.plant_event AS e WITH (FORCESEEK)
                     WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.StageChanged}' AND JSON_VALUE(e.detail, '$.to') = 'flowering'),
-                   ISNULL(own.code, o.kind_code), o.bred_cross_id, o.plant_id, o.pollen_plant_id,
+                   COALESCE(w.kind_code, own.code, o.kind_code), o.bred_cross_id, o.plant_id, o.pollen_plant_id,
                    IIF(o.branch_key IS NULL, 0, 1), IIF(o.pollen_branch_key IS NULL, 0, 1),
                    IIF(o.plant_id <> o.pollen_plant_id AND o.bred_cross_id IS NOT NULL AND c.identified_at IS NULL, 1, 0)
             FROM dbo.plant AS p
             JOIN dbo.genome AS g ON g.genome_id = p.genome_id
             LEFT JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
             LEFT JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
+            LEFT JOIN dbo.wild_find AS w WITH (FORCESEEK) ON w.wild_find_id = p.wild_find_id
             LEFT JOIN dbo.founder AS own ON p.pollination_id IS NULL AND own.genome_id = p.genome_id
             WHERE p.gardener_id = @gardener_id;
             """,
@@ -329,7 +330,7 @@ public sealed class Families
 
     /// <summary>Any plant the gardener ever had, as far as families go.</summary>
     /// <param name="Kind">The code of its founder, or its cross.</param>
-    /// <param name="Pollen">Where its seed came from, or null for one from the shelf.</param>
+    /// <param name="Pollen">Where its seed came from, or null for one from the shelf or the wild.</param>
     private sealed record Member(
         long PlantId, Guid PublicId, PlantCheckpoint Checkpoint, Genome Genome, DateTimeOffset? FlowersFrom, (string? Founder, long? Cross) Kind, Pollen? Pollen)
     {

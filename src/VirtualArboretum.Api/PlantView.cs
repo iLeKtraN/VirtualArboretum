@@ -132,7 +132,7 @@ internal sealed record PlantView
             Winter = visit.Spot.Winter is { } winter ? new WinterView(visit.IsAsleep, winter.SleepsOn, winter.WakesOn) : null,
             Rest = visit.Spot.IsResting ? new RestView(visit.Spot.SproutsFrom) : null,
             Looks = ShownLooks.Of(summary, visit.Looks, visit.Dna.HasBudded),
-            Dna = summary.Kind.Generation == 0 || visit.Dna.HasBudded ? visit.Dna : visit.Dna.WithoutFlowers(),
+            Dna = summary.IsFromShelf || visit.Dna.HasBudded ? visit.Dna : visit.Dna.WithoutFlowers(),
             OpenFlowers = OpenFlowersView.Create(visit, [.. pollinations.Where(item => item.Number is not null && item.Flowering == visit.Flowering).Select(item => item.Site)]),
             Flowering = visit.Flowering,
             Pods = [.. pollinations.Where(item => item.Number is not null)
@@ -181,13 +181,13 @@ internal sealed record CrossView(Guid Id, string Name, IReadOnlyList<string?> Pa
 internal static class ShownLooks
 {
     /// <summary>
-    /// Holds the flowers of a bred plant back until it has buds: they are a surprise, and something to guess (F21, F22). Those of a plant
+    /// Holds the flowers of a plant that was bred or found back until it has buds: they are a surprise, and something to guess (F21, F22). Those of a plant
     /// from the shelf are on its packet.
     /// </summary>
     public static PlantLooks Of(PlantSummary plant, PlantLooks looks) => Of(plant, looks, HasHeads(looks));
 
     /// <summary>The same for a plant that may have had buds before. What was seen once isn't held back between two flowerings.</summary>
-    public static PlantLooks Of(PlantSummary plant, PlantLooks looks, bool hasBudded) => plant.Kind.Generation == 0 || hasBudded
+    public static PlantLooks Of(PlantSummary plant, PlantLooks looks, bool hasBudded) => plant.IsFromShelf || hasBudded
         ? looks
         : looks with
         {
@@ -311,13 +311,14 @@ internal enum Trouble
 /// <param name="IsInGarden">Whether it still stands in its place.</param>
 /// <param name="IsSelfSown">Whether it came up by itself.</param>
 /// <param name="HasRotted">Whether it was dead for two weeks and went away by itself.</param>
+/// <param name="Found">Where and when its seed was found in the wild, or null.</param>
 internal sealed record PastPlantView(
     Guid Id, string? Name, KindView? Kind, DateTimeOffset PlantedAt, LifeStage Stage, DateTimeOffset? DiedAt, string? CauseOfDeath,
-    DateTimeOffset? TakenOutAt, bool IsInGarden, bool IsSelfSown, bool HasRotted)
+    DateTimeOffset? TakenOutAt, bool IsInGarden, bool IsSelfSown, bool HasRotted, FoundAt? Found)
 {
     public static PastPlantView Create(PlantSummary plant, SeedShelf shelf) => new(
         plant.PublicId, plant.Name, KindView.Create(plant.Kind, shelf), plant.PlantedAt, plant.Stage, plant.DiedAt, plant.CauseOfDeath,
-        plant.TakenOutAt, plant.Place is not null, plant.IsSelfSown, plant.HasRotted);
+        plant.TakenOutAt, plant.Place is not null, plant.IsSelfSown, plant.HasRotted, plant.Found);
 }
 
 /// <summary>A line of history (SPEC §7.5). The page turns it into a sentence.</summary>

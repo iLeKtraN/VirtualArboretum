@@ -129,9 +129,10 @@ internal static class Crosses
     private static async Task<(long Gardener, (string? Kind, long? Cross) Kind)> ReadAsync(Work work, long plant, CancellationToken cancellationToken)
     {
         await using var select = work.Command("""
-            SELECT p.gardener_id, ISNULL(f.code, o.kind_code), o.bred_cross_id
+            SELECT p.gardener_id, COALESCE(w.kind_code, f.code, o.kind_code), o.bred_cross_id
             FROM dbo.plant AS p
             LEFT JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
+            LEFT JOIN dbo.wild_find AS w WITH (FORCESEEK) ON w.wild_find_id = p.wild_find_id
             LEFT JOIN dbo.founder AS f ON p.pollination_id IS NULL AND f.genome_id = p.genome_id
             WHERE p.plant_id = @plant_id;
             """);

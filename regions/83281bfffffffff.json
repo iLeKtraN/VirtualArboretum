@@ -2,6 +2,8 @@
   "region": "83281bfffffffff",
   "name": "Eugene",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": 5.5,
   "parks": [
     {
       "id": "Q1165341",

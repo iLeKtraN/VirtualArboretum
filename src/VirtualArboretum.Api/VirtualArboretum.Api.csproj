@@ -24,6 +24,7 @@
     <Content Include="../../catalogue/*.json" LinkBase="catalogue" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../rules/*.json" LinkBase="rules" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../regions/*.json" LinkBase="regions" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../wild/*.json" LinkBase="wild" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../shelf/seed-shelf.json" LinkBase="shelf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

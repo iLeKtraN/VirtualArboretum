@@ -2,6 +2,8 @@
   "region": "8328d0fffffffff",
   "name": "Everett",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": -7.7,
   "parks": [
     {
       "id": "Q1163799",

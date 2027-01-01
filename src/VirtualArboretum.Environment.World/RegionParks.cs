@@ -37,11 +37,13 @@ public sealed class RegionParks
 
     private readonly IReadOnlyList<Park> _parks;
 
-    private RegionParks(Region region, string name, TimeZoneInfo timeZone, IReadOnlyList<Park> parks)
+    private RegionParks(Region region, string name, TimeZoneInfo timeZone, SeedCalendar calendar, double coldestMonth, IReadOnlyList<Park> parks)
     {
         Region = region;
         Name = name;
         TimeZone = timeZone;
+        Calendar = calendar;
+        ColdestMonth = coldestMonth;
         _parks = parks;
     }
 
@@ -53,6 +55,12 @@ public sealed class RegionParks
 
     /// <summary>Whose Mondays begin its weeks (ADR 0046, X1).</summary>
     public TimeZoneInfo TimeZone { get; }
+
+    /// <summary>Its seasons, the same for everybody in it (M4).</summary>
+    public SeedCalendar Calendar { get; }
+
+    /// <summary>How warm its coldest month usually is, day and night together, in °C at its best-known park.</summary>
+    public double ColdestMonth { get; }
 
     /// <summary>Reads a region's file.</summary>
     /// <exception cref="FormatException">It isn't a region's number, or a park is wrong.</exception>
@@ -84,7 +92,13 @@ public sealed class RegionParks
             throw new FormatException($"A park of region {region} comes or goes on a day that isn't a Monday (ADR 0046, X6).");
         }
 
-        var parks = new RegionParks(region, file.Name, TimeZoneInfo.FindSystemTimeZoneById(file.TimeZone), file.Parks);
+        if (file.SpringMonth is < 1 or > 12)
+        {
+            throw new FormatException($"Region {region} has no such month as {file.SpringMonth}.");
+        }
+
+        var parks = new RegionParks(
+            region, file.Name, TimeZoneInfo.FindSystemTimeZoneById(file.TimeZone), SeedCalendar.WithSpringIn(file.SpringMonth), file.ColdestMonth, file.Parks);
         foreach (var day in file.Parks.SelectMany(park => new[] { park.From, park.Until }).OfType<DateOnly>().Append(DateOnly.MinValue))
         {
             if (parks._parks.Count(park => park.IsThere(day)) > Most)
@@ -97,10 +111,16 @@ public sealed class RegionParks
     }
 
     /// <summary>Writes a region's file.</summary>
-    public static string Write(Region region, string name, string timeZone, IReadOnlyList<Park> parks)
+    /// <param name="region">Which region.</param>
+    /// <param name="name">What it is called.</param>
+    /// <param name="timeZone">Its IANA time zone.</param>
+    /// <param name="springMonth">The first month of its spring.</param>
+    /// <param name="coldestMonth">The mean temperature of its coldest month, in °C.</param>
+    /// <param name="parks">Its parks, best known first.</param>
+    public static string Write(Region region, string name, string timeZone, int springMonth, double coldestMonth, IReadOnlyList<Park> parks)
     {
         ArgumentNullException.ThrowIfNull(region);
-        return JsonSerializer.Serialize(new RegionFile(region.Code, name, timeZone, parks), Format) + "\n";
+        return JsonSerializer.Serialize(new RegionFile(region.Code, name, timeZone, springMonth, coldestMonth, parks), Format) + "\n";
     }
 
     /// <summary>The Monday on which the region's week at a moment began.</summary>
@@ -145,7 +165,7 @@ public sealed class RegionParks
             Math.Round(longitude + (degrees * Math.Sin(direction) / Math.Cos(double.DegreesToRadians(latitude))), 4));
     }
 
-    private sealed record RegionFile(string Region, string Name, string TimeZone, IReadOnlyList<Park> Parks);
+    private sealed record RegionFile(string Region, string Name, string TimeZone, int SpringMonth, double ColdestMonth, IReadOnlyList<Park> Parks);
 }
 
 /// <summary>A place in a region where wild plants grow more densely.</summary>
@@ -187,4 +207,14 @@ public enum ParkType
 
     /// <summary>Made up, where a region has too few real places.</summary>
     Glade,
+}
+
+/// <summary>Every region that has been opened: one file for each in <c>regions/</c>.</summary>
+/// <param name="regions">Their parks.</param>
+public sealed class OpenRegions(IEnumerable<RegionParks> regions)
+{
+    private readonly Dictionary<Region, RegionParks> _regions = regions.ToDictionary(parks => parks.Region);
+
+    /// <summary>A region's parks, or null if it isn't open yet.</summary>
+    public RegionParks? Find(Region region) => _regions.GetValueOrDefault(region);
 }

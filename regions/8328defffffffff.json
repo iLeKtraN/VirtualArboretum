@@ -2,6 +2,8 @@
   "region": "8328defffffffff",
   "name": "Vancouver",
   "time_zone": "America/Vancouver",
+  "spring_month": 3,
+  "coldest_month": -1.8,
   "parks": [
     {
       "id": "Q1126258",

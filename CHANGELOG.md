@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- Wild plants and finds (Phase 4, part 1, step 2; ADR 0046): `wild/wild-populations.v0001.json` says what grows wild, `WildFlora` works out each week's plants of a region, and a gardener can take three seeds a week home and sow them. Migration `0029_wild_finds.sql`, tried on a scratch SQL Server only; the API won't start without it. Regions' files now say when spring begins and how cold the coldest month is. Request 0018 to the front end. Raises W20, G33 and G34. Architecture v0.48.
 - Regions and their parks (Phase 4, part 1, step 1; ADR 0046): a program that chooses a region's parks from Wikidata, files for 64 regions from San Diego to northern British Columbia, made-up glades where there are too few parks, and `GET /api/region`. No migration. Request 0017 asks the front end for the map. Raises W19. Architecture v0.47.
 - Phase 4 spec v1.1: what a cared-for living park gives its region (Colin's choice). Documents only.
 - Accepted ADR `docs/adr/0046-the-wild.md`: how the region's map, parks, wild plants, finds and sightings work (Phase 4, part 1), with a count of the parks in Wikidata. Closes W8. Documents only.

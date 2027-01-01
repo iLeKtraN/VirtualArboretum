@@ -2,6 +2,8 @@
   "region": "8329a9fffffffff",
   "name": "Hollister",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": 9.7,
   "parks": [
     {
       "id": "Q1783768",

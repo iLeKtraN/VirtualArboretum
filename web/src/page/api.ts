@@ -310,6 +310,49 @@ export interface Park {
   longitude: number;
 }
 
+/** What grows wild around the gardener this week. `GET /api/region/wild` answers `{ wild }`, null without a place or while the region isn't open. */
+export interface Wild {
+  /** The Monday on which the week began. `POST /api/region/wild/{number}/take` wants it back as `week`. */
+  weekStarted: string;
+  /** How many seeds can still be taken this week: 3 to 0. */
+  findsLeft: number;
+  /** 24 to 36. The same for everybody in the region. */
+  plants: WildPlant[];
+}
+
+export interface WildPlant {
+  /** Names it for this week. */
+  number: number;
+  /** The `id` of its park, or null for the open country. */
+  park: string | null;
+  kind: WildKind;
+  state: 'leaves' | 'flowers' | 'pods' | 'asleep';
+  /** By daylight. The colour and form of its flowers are null while it has none. */
+  looks: Looks;
+  dna: Dna;
+  /** Whether the gardener has taken a seed of it. */
+  isTaken: boolean;
+}
+
+export interface WildKind {
+  name: string;
+  latinName: string | null;
+}
+
+/** Where and when a seed was found. `park` is null for the open country. */
+export interface FoundAt {
+  region: string;
+  park: string | null;
+  at: string;
+}
+
+/** A seed from the wild in the drawer. `POST /api/garden` sows it with `find` in place of `seed`. */
+export interface Find {
+  id: string;
+  kind: WildKind;
+  found: FoundAt;
+}
+
 /** In centimetres. */
 export interface HeightRange {
   from: number;
@@ -352,6 +395,8 @@ export interface PastPlant {
   isSelfSown?: boolean;
   /** Whether it was dead for two weeks and went away by itself. Always sent; not yet read by the page (request 0015). */
   hasRotted?: boolean;
+  /** Where its seed was found in the wild, or null. Always sent; not yet read by the page (request 0018). */
+  found?: FoundAt | null;
 }
 
 export type SpecimenGroup = 'kind' | 'flower_colour' | 'petal_form' | 'leaf_form' | 'hidden_trait';
@@ -371,7 +416,7 @@ export interface Specimen {
 /** A plant in a family tree. */
 export interface Relative {
   plant: PastPlant;
-  /** Null for one from the shelf. `pollen` is null if it isn't known, because insects brought it and the cross isn't identified. */
+  /** Null for one from the shelf or the wild. `pollen` is null if it isn't known, because insects brought it and the cross isn't identified. */
   parents: { seed: PlantLabel; pollen: PlantLabel | null; isPollenUnknown: boolean } | null;
   /** At its best in flower. Null if it hasn't flowered. */
   looks: Looks | null;
@@ -431,7 +476,7 @@ export interface GuessHelp {
 /** All that is kept about one plant. `history` and `notes` come newest first. */
 export interface Journal {
   plant: PastPlant;
-  /** Null for a plant from the seed shelf. */
+  /** Null for a plant from the seed shelf or the wild. */
   origin: Origin | null;
   history: HistoryLine[];
   notes: Note[];

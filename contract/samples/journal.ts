@@ -19,7 +19,8 @@ export const journal = {
     "takenOutAt": null,
     "isInGarden": true,
     "isSelfSown": false,
-    "hasRotted": false
+    "hasRotted": false,
+    "found": null
   },
   "origin": null,
   "history": [
@@ -299,7 +300,8 @@ export const journalOfDead = {
     "takenOutAt": null,
     "isInGarden": true,
     "isSelfSown": false,
-    "hasRotted": false
+    "hasRotted": false,
+    "found": null
   },
   "origin": null,
   "history": [
@@ -406,7 +408,8 @@ export const journalOfBred = {
     "takenOutAt": null,
     "isInGarden": true,
     "isSelfSown": false,
-    "hasRotted": false
+    "hasRotted": false,
+    "found": null
   },
   "origin": {
     "pod": "00000000-0000-4000-8000-000000000006",
@@ -475,7 +478,8 @@ export const family = {
         "takenOutAt": null,
         "isInGarden": true,
         "isSelfSown": false,
-        "hasRotted": false
+        "hasRotted": false,
+        "found": null
       },
       "parents": null,
       "looks": {
@@ -536,7 +540,8 @@ export const family = {
         "takenOutAt": null,
         "isInGarden": true,
         "isSelfSown": false,
-        "hasRotted": false
+        "hasRotted": false,
+        "found": null
       },
       "parents": null,
       "looks": {
@@ -605,7 +610,8 @@ export const family = {
         "takenOutAt": null,
         "isInGarden": true,
         "isSelfSown": false,
-        "hasRotted": false
+        "hasRotted": false,
+        "found": null
       },
       "parents": {
         "seed": {
@@ -649,7 +655,8 @@ export const herbarium = [
       "takenOutAt": null,
       "isInGarden": true,
       "isSelfSown": false,
-      "hasRotted": false
+      "hasRotted": false,
+      "found": null
     },
     "looks": {
       "heightCm": 131.5,
@@ -713,7 +720,8 @@ export const herbarium = [
       "takenOutAt": null,
       "isInGarden": true,
       "isSelfSown": false,
-      "hasRotted": false
+      "hasRotted": false,
+      "found": null
     },
     "looks": {
       "heightCm": 4,
@@ -777,7 +785,8 @@ export const herbarium = [
       "takenOutAt": null,
       "isInGarden": true,
       "isSelfSown": false,
-      "hasRotted": false
+      "hasRotted": false,
+      "found": null
     },
     "looks": {
       "heightCm": 35,
@@ -841,7 +850,8 @@ export const herbarium = [
       "takenOutAt": null,
       "isInGarden": true,
       "isSelfSown": false,
-      "hasRotted": false
+      "hasRotted": false,
+      "found": null
     },
     "looks": {
       "heightCm": 6.5,
@@ -910,7 +920,8 @@ export const herbarium = [
       "takenOutAt": null,
       "isInGarden": true,
       "isSelfSown": false,
-      "hasRotted": false
+      "hasRotted": false,
+      "found": null
     },
     "looks": {
       "heightCm": 131.5,
@@ -974,7 +985,8 @@ export const herbarium = [
       "takenOutAt": null,
       "isInGarden": true,
       "isSelfSown": false,
-      "hasRotted": false
+      "hasRotted": false,
+      "found": null
     },
     "looks": {
       "heightCm": 35,
@@ -1038,7 +1050,8 @@ export const herbarium = [
       "takenOutAt": null,
       "isInGarden": true,
       "isSelfSown": false,
-      "hasRotted": false
+      "hasRotted": false,
+      "found": null
     },
     "looks": {
       "heightCm": 67.5,
@@ -1125,7 +1138,8 @@ export const herbarium = [
       "takenOutAt": null,
       "isInGarden": true,
       "isSelfSown": false,
-      "hasRotted": false
+      "hasRotted": false,
+      "found": null
     },
     "looks": {
       "heightCm": 131.5,
@@ -1189,7 +1203,8 @@ export const herbarium = [
       "takenOutAt": null,
       "isInGarden": true,
       "isSelfSown": false,
-      "hasRotted": false
+      "hasRotted": false,
+      "found": null
     },
     "looks": {
       "heightCm": 131.5,
@@ -1253,7 +1268,8 @@ export const herbarium = [
       "takenOutAt": null,
       "isInGarden": true,
       "isSelfSown": false,
-      "hasRotted": false
+      "hasRotted": false,
+      "found": null
     },
     "looks": {
       "heightCm": 67.5,
