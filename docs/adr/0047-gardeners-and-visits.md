@@ -1,6 +1,6 @@
 # 0047. Gardeners and visits (Phase 4, part 2)
 
-Date: 2026-12-31 · Status: **Proposed**
+Date: 2026-12-31 · Status: **Accepted** by Colin 2027-01-01: 1A, 2A, 3B, 4B, 5A, 6B, Y1 to Y15 (Y8 is Colin's own)
 
 How guests join, have a garden of their own, visit each other and leave. The rules are M12 to M22 of `docs/spec/phase-4.md`, which is approved. This asks what they leave open.
 
@@ -128,9 +128,9 @@ Requests 0020 to 0022 ask the front end for the pages, one with each step.
 - New by-hand work: an invitation and a Tailscale share for each guest, now and then a lost password, and opening a region for somebody who lives elsewhere.
 - **The heaviest part is responsibility, not code.** From the first guest on, others' gardens depend on this PC and its backups.
 
-## Recommendation
+## Decision
 
-1A, 2A, 3B, 4B, 5A, 6B, with Y1 to Y15.
+All as recommended, accepted by Colin 2027-01-01: 1A, 2A, 3B, 4B, 5A, 6B, with Y1 to Y15.
 
 ## Consequences
 
