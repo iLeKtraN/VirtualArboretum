@@ -1,6 +1,6 @@
 # 0044. Soil, shade and self-sown seedlings
 
-Date: 2027-01-01 · Status: **Proposed**. Nothing is built
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31, all as recommended: 1B, 2B, 3B, 4A, 5D, 6A, 7B, 8B, 9B, 10B, 11A and E1 to E14. One number in 2B is open again, see "Checked again". Nothing is built yet
 
 Phase 3, part 4 (`docs/spec/phase-3.md`, F36 to F43) asks for a first garden that looks after itself, outdoors only. Its numbers were to be found by simulating whole years before anything is built. This does that, and lists what has to be decided. It answers W17 (soil moisture for each place) and says what becomes of G21 (past lives when rules change).
 
@@ -184,6 +184,21 @@ With 10B and 11A the plants' own rules need no new version: shade, cover and roo
 
 **Order, each with its own pull request:** (1) soil, leaves, shade and roots, with the migration; (2) seeds in the ground and seedlings; (3) notices, journal and the warning trait. G29 (flowers on a mutated branch) and G30 (mixing hues) don't touch any of this and stay open.
 
+## Checked again with everything together (2026-12-31)
+
+The trials above changed one thing at a time, before water was shared and seeds rotted. After Colin's decision all choices were tried together, over three years and with twice as many gardens (36 for each city). Oslo and Singapore do as well as before. **Seattle does less well than the 18 gardens above said:** there 83% of the gardens have three living plants on 80 days or more of all three years, not 9 of 10. Winterwake is alive after three years in about 4 of 10, not in 7 of 10. Without shared water it is 80% and 5 of 10, so the earlier figures were mostly luck.
+
+| Option | Seattle, all three years | Waterings a year, tended | For | Against |
+| --- | --- | --- | --- | --- |
+| **A. Ask for 60 days instead of 80, and keep 50% shade and cover (recommended)** | 97% | 67 | Care keeps the worth that 1B gives it | A lower aim |
+| B. Keep 80 days, with 60% shade and cover | 100% | 37 | A livelier garden when left alone | Nearly half the watering goes |
+
+Oslo and Singapore reach both. The picture at the top shows the 18 gardens of the first trials.
+
 ## Recommendation
 
 **1B, 2B, 3B, 4A, 5D, 6A, 7B, 8B, 9B, 10B, 11A**, with E1 to E14.
+
+## Decision
+
+**Accepted by Colin, 2026-12-31, all as recommended.** 5D is Colin's own idea.
