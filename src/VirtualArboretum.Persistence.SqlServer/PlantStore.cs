@@ -70,6 +70,19 @@ public sealed partial class PlantStore
         CancellationToken cancellationToken = default) =>
         PlantAsync(gardenerId, new Seed(FounderCode: null, podId, IsFromDrawer: true, PlantStart.Seed), randomSeed, name, spot, number, cancellationToken);
 
+    /// <summary>Sows a seed that the gardener found in the wild, which uses it up (ADR 0046).</summary>
+    /// <param name="gardenerId">Whose plant it is.</param>
+    /// <param name="findId">The find.</param>
+    /// <param name="randomSeed">The plant's own seed for chance, which must be different for every plant.</param>
+    /// <param name="name">What the gardener calls it, or null.</param>
+    /// <param name="spot">Where to plant it. Outdoors needs a place.</param>
+    /// <param name="number">Which place in the spot, or null for the first free one.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public Task<PlantingResult> PlantFoundAsync(
+        long gardenerId, Guid findId, long randomSeed, string? name = null, Spot spot = Spot.Greenhouse, int? number = null,
+        CancellationToken cancellationToken = default) =>
+        PlantAsync(gardenerId, new Seed(FounderCode: null, Pod: null, IsFromDrawer: true, PlantStart.Seed, findId), randomSeed, name, spot, number, cancellationToken);
+
     private async Task<PlantingResult> PlantAsync(
         long gardenerId, Seed seed, long randomSeed, string? name, Spot spot, int? number, CancellationToken cancellationToken)
     {
@@ -89,16 +102,24 @@ public sealed partial class PlantStore
 
         long genomeId;
         Genome genome;
-        long? bredSeedId, pollinationId, varietyId;
-        await using (var find = work.Command(seed.Pod is null
+        long? bredSeedId, pollinationId, varietyId, wildFindId;
+        await using (var find = work.Command(seed.Find is not null
             ? """
-            SELECT g.genome_id, g.sequence, g.catalogue_version, NULL, NULL, NULL
+            SELECT g.genome_id, g.sequence, g.catalogue_version, NULL, NULL, NULL, w.wild_find_id
+            FROM dbo.wild_find AS w
+            JOIN dbo.genome AS g ON g.genome_id = w.genome_id
+            WHERE w.public_id = @find AND w.gardener_id = @gardener_id
+                AND NOT EXISTS (SELECT 1 FROM dbo.plant AS p WITH (FORCESEEK) WHERE p.wild_find_id = w.wild_find_id);
+            """
+            : seed.Pod is null
+            ? """
+            SELECT g.genome_id, g.sequence, g.catalogue_version, NULL, NULL, NULL, NULL
             FROM dbo.founder AS f
             JOIN dbo.genome AS g ON g.genome_id = f.genome_id
             WHERE f.code = @code;
             """
             : $"""
-            SELECT TOP (1) g.genome_id, g.sequence, g.catalogue_version, b.bred_seed_id, o.pollination_id, {PlantKind.VarietyOf("o", "p", "giver")}
+            SELECT TOP (1) g.genome_id, g.sequence, g.catalogue_version, b.bred_seed_id, o.pollination_id, {PlantKind.VarietyOf("o", "p", "giver")}, NULL
             FROM dbo.pollination AS o
             JOIN dbo.plant AS p ON p.plant_id = o.plant_id
             JOIN dbo.plant AS giver WITH (FORCESEEK) ON giver.plant_id = o.pollen_plant_id
@@ -110,24 +131,26 @@ public sealed partial class PlantStore
         {
             find.Parameters.Add("@code", SqlDbType.VarChar, 32).Value = (object?)seed.FounderCode ?? DBNull.Value;
             find.Parameters.Add("@pod", SqlDbType.UniqueIdentifier).Value = (object?)seed.Pod ?? DBNull.Value;
+            find.Parameters.Add("@find", SqlDbType.UniqueIdentifier).Value = (object?)seed.Find ?? DBNull.Value;
             find.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = gardenerId;
             await using var reader = await find.ExecuteReaderAsync(cancellationToken);
             if (!await reader.ReadAsync(cancellationToken))
             {
-                return new PlantingResult(seed.Pod is null ? PlantingOutcome.UnknownFounder : PlantingOutcome.NotInDrawer, null);
+                return new PlantingResult(seed.FounderCode is not null ? PlantingOutcome.UnknownFounder : PlantingOutcome.NotInDrawer, null);
             }
 
             genomeId = reader.GetInt64(0);
             genome = Genome.Parse(reader.GetString(1), _world.GetCatalogue(reader.GetInt32(2)));
             (bredSeedId, pollinationId) = reader.IsDBNull(3) ? ((long?)null, (long?)null) : (reader.GetInt64(3), reader.GetInt64(4));
             varietyId = reader.IsDBNull(5) ? null : Convert.ToInt64(reader.GetValue(5), null);
+            wildFindId = reader.IsDBNull(6) ? null : reader.GetInt64(6);
         }
 
         var now = Now();
         await EnsureGardenAsync(work, gardenerId, now, cancellationToken);
         var plantedAt = StepGrid.AtOrAfter(now);
         var (publicId, plantId) = await InsertPlantAsync(
-            work, new NewPlant(gardenerId, place, genomeId, genome, name, randomSeed, plantedAt, seed.Start, pollinationId, varietyId), cancellationToken);
+            work, new NewPlant(gardenerId, place, genomeId, genome, name, randomSeed, plantedAt, seed.Start, pollinationId, varietyId, WildFindId: wildFindId), cancellationToken);
 
         // Without a seed nothing is committed, so the plant above was never there.
         if (seed is { IsFromDrawer: true, FounderCode: { } code } && !await UseTakenSeedAsync(work, gardenerId, code, plantId, cancellationToken))
@@ -163,17 +186,18 @@ public sealed partial class PlantStore
             INSERT dbo.plant
                 (gardener_id, genome_id, name, random_seed, planted_at, stage, is_alive, biological_age_s, state_as_of,
                  state_format_version, state, next_event_at, next_event_kind, has_sport, rules_version, compression_factor, place_code, pollination_id, variety_id,
-                 start_code, flowering, woke_at, size_share, pruned_heads, new_heads, height_seconds, node_seconds, start_moisture)
+                 start_code, flowering, woke_at, size_share, pruned_heads, new_heads, height_seconds, node_seconds, start_moisture, wild_find_id)
             OUTPUT inserted.public_id, inserted.plant_id
             VALUES
                 (@gardener_id, @genome_id, @name, @random_seed, @planted_at, @stage, @is_alive, @biological_age_s, @state_as_of,
                  @state_format_version, @state, @next_event_at, @next_event_kind, @has_sport, @rules_version, @compression_factor, @place_code, @pollination_id, @variety_id,
-                 @start_code, @flowering, @woke_at, @size_share, @pruned_heads, @new_heads, @height_seconds, @node_seconds, @start_moisture);
+                 @start_code, @flowering, @woke_at, @size_share, @pruned_heads, @new_heads, @height_seconds, @node_seconds, @start_moisture, @wild_find_id);
             """);
         insert.Parameters.Add("@start_code", SqlDbType.VarChar, 32).Value = StartCodes.ToCode(plant.Start);
         insert.Parameters.Add("@place_code", SqlDbType.VarChar, 32).Value = plant.Place.Code;
         insert.Parameters.Add("@pollination_id", SqlDbType.BigInt).Value = (object?)plant.PollinationId ?? DBNull.Value;
         insert.Parameters.Add("@variety_id", SqlDbType.BigInt).Value = (object?)plant.VarietyId ?? DBNull.Value;
+        insert.Parameters.Add("@wild_find_id", SqlDbType.BigInt).Value = (object?)plant.WildFindId ?? DBNull.Value;
         insert.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = plant.GardenerId;
         insert.Parameters.Add("@genome_id", SqlDbType.BigInt).Value = plant.GenomeId;
         insert.Parameters.Add("@name", SqlDbType.NVarChar, 40).Value = (object?)plant.Name ?? DBNull.Value;
@@ -999,13 +1023,13 @@ public sealed partial class PlantStore
         command.Parameters.Add("@compression_factor", SqlDbType.Float).Value = _world.CompressionFactor;
     }
 
-    /// <summary>What to plant: a founder's seed or sapling, or a seed from a pod.</summary>
-    private sealed record Seed(string? FounderCode, Guid? Pod, bool IsFromDrawer, PlantStart Start);
+    /// <summary>What to plant: a founder's seed or sapling, a seed from a pod, or a find.</summary>
+    private sealed record Seed(string? FounderCode, Guid? Pod, bool IsFromDrawer, PlantStart Start, Guid? Find = null);
 
     /// <summary>A plant whose life begins. It has water of its own to start with only if it came up by itself.</summary>
     private sealed record NewPlant(
         long GardenerId, GardenPlace Place, long GenomeId, Genome Genome, string? Name, long RandomSeed, DateTimeOffset PlantedAt, PlantStart Start,
-        long? PollinationId, long? VarietyId, double? StartWater = null);
+        long? PollinationId, long? VarietyId, double? StartWater = null, long? WildFindId = null);
 
     /// <summary>
     /// A plant as read under the lock. Its name is that of its kind if the gardener gave it none. Without a place it was cleared. The variety

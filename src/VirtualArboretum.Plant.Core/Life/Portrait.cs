@@ -75,6 +75,10 @@ internal sealed class Portrait(PlantLife life)
         return new Growth(age, height, hasLeavesAlone ? Math.Min(_growsOnFor, before.NodeSeconds + grown) : before.NodeSeconds);
     }
 
+    /// <summary>The growth of a plant that was left to grow, with the biological seconds that it had leaves alone after its first flowering.</summary>
+    public Growth GrownTo(long age, long leavesAlone) =>
+        new(age, Math.Min(age, _fullBloom) + Math.Min(_growsOnFor, leavesAlone), Math.Min(_growsOnFor, leavesAlone));
+
     /// <summary>The height in cm of a plant that has grown so far.</summary>
     /// <param name="growth">How far it has grown.</param>
     /// <param name="sizeShare">The share of its full size that its care lets it reach.</param>

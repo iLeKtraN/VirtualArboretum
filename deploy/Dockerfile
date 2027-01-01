@@ -17,6 +17,7 @@ COPY regions/ regions/
 COPY rules/ rules/
 COPY shelf/ shelf/
 COPY src/ src/
+COPY wild/ wild/
 COPY --from=page /repo/src/VirtualArboretum.Api/wwwroot/ src/VirtualArboretum.Api/wwwroot/
 RUN dotnet publish src/VirtualArboretum.Api -c Release -o /out/api \
  && dotnet publish src/VirtualArboretum.Migrations -c Release -o /out/migrations

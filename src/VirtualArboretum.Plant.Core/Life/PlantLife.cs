@@ -248,6 +248,62 @@ public sealed class PlantLife
         }
     }
 
+    /// <summary>
+    /// A healthy plant of these genes at some point of its life, for one that grows wild and isn't lived hour by hour (ADR 0046). Nothing
+    /// hidden has been found on it, and its flowers are told only while it has some.
+    /// </summary>
+    /// <param name="state">What it is doing.</param>
+    /// <param name="through">How far through that it is, from 0 to 1.</param>
+    /// <param name="years">How old it is among those that flower again and again, from 0 to 1.</param>
+    public (PlantLooks Looks, PlantDna Dna) ShowGrown(GrownState state, double through, double years)
+    {
+        var start = Start();
+        var flowers = Plan.EndOf(LifeStage.Vegetative);
+        var (cycle, offset, leavesAlone, leafyFrom) = (1, 0L, 0L, Plan.EndOf(LifeStage.Seedling));
+        if (Plan.LeavesBetween is { } leaves)
+        {
+            // Full-grown or nearly so, and not old yet.
+            var round = Plan.EndOf(LifeStage.Seeding) - flowers + leaves;
+            var most = Math.Max(2, (int)((Plan.AgesFrom - flowers) / round));
+            cycle = 2 + (int)((0.3 + (0.6 * years)) * (most - 2));
+            offset = (cycle - 1) * round;
+            leafyFrom = flowers + offset - leaves;
+            leavesAlone = (cycle - 1) * Math.Max(0, Math.Min(leaves, Portrait.BudsFormAt(offset) - leafyFrom));
+        }
+
+        var (from, to, stage, spent) = state switch
+        {
+            GrownState.Flowers => (Portrait.FullBloom + offset, Plan.EndOf(LifeStage.Flowering) + offset, LifeStage.Flowering, 0.5 * through),
+
+            // All pods are there once it is halfway.
+            GrownState.Pods => (Halfway(LifeStage.Seeding) + offset, Plan.EndOf(LifeStage.Seeding) + offset - 1, LifeStage.Seeding, 1),
+            _ => (Cycles ? leafyFrom : Halfway(LifeStage.Vegetative), Math.Max(leafyFrom, Portrait.BudsFormAt(offset) - 1), LifeStage.Vegetative, 0.0),
+        };
+        var growth = Portrait.GrownTo((long)double.Lerp(from, Math.Max(from, to), through), leavesAlone);
+        var plant = start with
+        {
+            Stage = stage,
+            BiologicalAgeSeconds = growth.Age,
+            HeightSeconds = growth.HeightSeconds,
+            NodeSeconds = growth.NodeSeconds,
+            State = start.State with
+            {
+                Development = start.State.Development with { Cycle = cycle, RebloomOffsetSeconds = offset },
+                Pruning = start.State.Pruning with { SpentFlowers = PlantState.Round(spent) },
+                Dormancy = state == GrownState.Asleep && Rest is not null ? new PlantDormancy(DormancyReason.Winter, start.AsOf) : null,
+            },
+        };
+        var looks = Portrait.Draw(plant, isDaylight: true, autumn: 0);
+        var dna = Portrait.ReadDna(plant, looks, autumn: 0);
+        return state == GrownState.Flowers
+            ? (looks, dna)
+            : (looks with { Plant = looks.Plant with { FlowerColour = null, PetalForm = null } }, dna.WithoutFlowers());
+
+        long Halfway(LifeStage part) => (Plan.EndOf(part - 1) + Plan.EndOf(part)) / 2;
+    }
+
+    private bool Cycles => Plan.LeavesBetween is not null;
+
     /// <summary>What can be seen of the plant (SPEC §6).</summary>
     /// <param name="plant">A checkpoint, or the plant as projected to this moment.</param>
     /// <param name="now">The moment. Day and night change with the steps, as they do for growth.</param>

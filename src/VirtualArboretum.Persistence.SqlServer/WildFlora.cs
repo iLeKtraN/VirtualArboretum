@@ -1,0 +1,72 @@
+using VirtualArboretum.Environment.World;
+using VirtualArboretum.Plant.Core;
+using VirtualArboretum.Plant.Core.Genetics;
+using VirtualArboretum.Plant.Core.Life;
+
+namespace VirtualArboretum.Persistence.SqlServer;
+
+/// <summary>
+/// Works out what grows wild in a region in a week (docs/spec/phase-4.md, M4 to M8). Nothing is stored: the same region and week always
+/// give the same plants, to everybody.
+/// </summary>
+internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations> populations, IReadOnlyDictionary<string, Genome> founders)
+{
+    /// <summary>About 30 a week, and never fewer than 24 (ADR 0046, 2B).</summary>
+    private const int Fewest = 24;
+    private const int Most = 36;
+    private const double OpenCountryShare = 0.4;
+
+    /// <summary>Every wild plant of a week, numbered from 1.</summary>
+    public IReadOnlyList<WildPlant> List(RegionParks region, DateOnly week)
+    {
+        ArgumentNullException.ThrowIfNull(region);
+        var population = populations.Where(version => version.CountsFrom <= week).MaxBy(version => version.CountsFrom)
+            ?? populations.MinBy(version => version.CountsFrom)!;
+        var parks = region.In(week);
+        var random = new RandomSource(region.Region.Seed);
+        var season = (YearPart)region.Calendar.On(week).Season;
+        var count = Fewest + random.NextIndex(week.DayNumber, "wild.count", Most - Fewest + 1);
+        var inOpenCountry = (int)Math.Round(OpenCountryShare * count);
+        var firstPark = random.NextIndex(week.DayNumber, "wild.first_park", parks.Count);
+        return [.. Enumerable.Range(1, count).Select(Grow)];
+
+        WildPlant Grow(int number)
+        {
+            // Shared out evenly. Which parks get one more changes from week to week.
+            var park = number <= inOpenCountry ? null : parks[(firstPark + number - inOpenCountry - 1) % parks.Count];
+            var draw = (week.DayNumber * 1000L) + number;
+            var seed = BitConverter.DoubleToInt64Bits(random.NextUnit(draw, "wild.plant_1")) ^ (BitConverter.DoubleToInt64Bits(random.NextUnit(draw, "wild.plant_2")) << 20);
+            var own = new RandomSource(seed);
+            var kind = park is not null && own.NextUnit(0, "wild.is_favourite") < population.FavouriteShare
+                ? population.ChooseKind(region.Region.Seed, random.NextUnit(0, $"wild.favourite.{park.Id}"))
+                : population.ChooseKind(region.Region.Seed, own.NextUnit(0, "wild.kind"));
+            var isUncommon = own.NextUnit(0, "wild.is_uncommon") < (park is null ? population.Uncommon.OpenCountry : population.Uncommon.Parks);
+            var genome = population.Draw(kind, founders[kind.Founder], world.NewestCatalogue, region.Region.Seed, seed, isUncommon);
+            var life = world.CreateLife(genome, seed, DateTimeOffset.UnixEpoch, world.CurrentRules.Version);
+
+            // What sleeps in the cold does so where winters are cold enough.
+            var state = season == YearPart.Winter && life.Rest is { } rest && region.ColdestMonth < rest.SleepsBelow ? GrownState.Asleep : kind.Seasons[season];
+            return new WildPlant(number, park, kind.Founder, state, genome, seed, isUncommon, life, own);
+        }
+    }
+
+    /// <summary>The genes of the seed that a gardener gets from a wild plant: of its own pollen, and always the same one (ADR 0046, 5B).</summary>
+    public Genome SeedFor(WildPlant plant, long gardenerId)
+    {
+        ArgumentNullException.ThrowIfNull(plant);
+        var seed = BitConverter.DoubleToInt64Bits(new RandomSource(plant.Seed).NextUnit(gardenerId, "wild.seed"));
+        return Inheritance.Cross(plant.Genome, plant.Genome, world.NewestCatalogue, seed);
+    }
+}
+
+/// <summary>A plant that grows wild this week. Its genes and whether it is uncommon are never told (X2).</summary>
+/// <param name="Number">Which of the week's, from 1.</param>
+/// <param name="Park">Where it grows, or null for the open country.</param>
+/// <param name="Founder">The code of the founder whose kind it is.</param>
+/// <param name="State">What it is doing.</param>
+internal sealed record WildPlant(
+    int Number, Park? Park, string Founder, GrownState State, Genome Genome, long Seed, bool IsUncommon, PlantLife Life, RandomSource Random)
+{
+    /// <summary>What can be seen of it.</summary>
+    public (PlantLooks Looks, PlantDna Dna) Show() => Life.ShowGrown(State, Random.NextUnit(0, "wild.through"), Random.NextUnit(0, "wild.years"));
+}

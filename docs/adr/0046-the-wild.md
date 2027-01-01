@@ -129,7 +129,16 @@ The front end designs it. This is what the API makes possible.
 
 **Step 1 as built, 2026-12-31.** Nine parks for each region: with 18 wild plants in parks, each has two. At first they stand at least 15 km apart, with at most three parks, three reserves, two gardens, two theme parks and one each of the rest; where that gives fewer than nine, they may stand closer and repeat. 64 regions are open from San Diego to northern British Columbia, and inland as far as Fresno, Bend and Lytton. Left closed for now are Haida Gwaii (one park listed, and its middle is at sea) and five stretches of coast and mountains with no settlement to name them after. Three places were struck out by hand: a private home, a theme park that closed in the 1970s, and an inn.
 
-The front end gets a request for step 1 (0017), and another for step 2. The migration needs Colin's go-ahead for the real database.
+**Step 2 as built, 2026-12-31.** Migration 0029. About 40 of 100 wild plants grow in the open country, and the rest are shared out evenly among the parks. Details that the decisions left open:
+
+- **Uncommon:** 4 in 10 uncommon plants carry one copy of a first step, and 6 in 10 show another colour, petal form, leaf form or glands. A first step is one of six rare traits.
+- **Regions differ** by a factor of at most 2 up or down for each kind and each gene, and by 15% in height.
+- **A park's own kind** makes up 4 in 10 of its plants, besides those that come by chance.
+- **Seasons:** in spring about a third of the wild plants flower, in summer six in ten, in autumn a quarter, and in winter one in ten. Winterwake and Goldenbough sleep in winter only where the coldest month is cold enough for that, so not in Southern California.
+- **The region's seasons** are in its file, and so is the mean of its coldest month (NASA POWER, 2017 to 2026).
+- **Tried** with about 15,000 plants, in every region and season, as a test: none shows a hidden trait.
+
+The front end gets a request for step 1 (0017), and another for step 2 (0018). The migration needs Colin's go-ahead for the real database.
 
 ## One-person test
 

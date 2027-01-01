@@ -52,11 +52,11 @@ public class RegionTests
         foreach (var (latitude, longitude) in new[] { (47.61, -122.33), (0.0, 0.0), (88.0, 10.0), (-17.0, 179.9), (70.0, -179.0) })
         {
             var region = Region.At(latitude, longitude);
-            var parks = Read(RegionParks.Write(region, "Somewhere", "Etc/UTC", [])).In(new DateOnly(2027, 1, 4));
+            var parks = Read(RegionParks.Write(region, "Somewhere", "Etc/UTC", 3, 4.5, [])).In(new DateOnly(2027, 1, 4));
             Assert.Equal(RegionParks.Fewest, parks.Count);
             Assert.Equal(RegionParks.Fewest, parks.DistinctBy(park => park.Name).Count());
             Assert.All(parks, park => Assert.Equal((ParkType.Glade, true), (park.Type, region.Contains(park.Latitude, park.Longitude))));
-            Assert.Equal(parks, Read(RegionParks.Write(region, "Somewhere", "Etc/UTC", [])).In(new DateOnly(2028, 1, 3))); // always the same ones
+            Assert.Equal(parks, Read(RegionParks.Write(region, "Somewhere", "Etc/UTC", 3, 4.5, [])).In(new DateOnly(2028, 1, 3))); // always the same ones
         }
     }
 
@@ -116,7 +116,7 @@ public class RegionTests
 
     private static RegionParks Read(string json) => RegionParks.Parse(json);
 
-    private static string Write(params Park[] parks) => RegionParks.Write(Seattle, "Seattle", "America/Los_Angeles", parks);
+    private static string Write(params Park[] parks) => RegionParks.Write(Seattle, "Seattle", "America/Los_Angeles", 3, 4.5, parks);
 
     private static Park Park(int number) => Place($"P{number}", 47.4 + (0.03 * number), -122.3, ParkType.Park);
 

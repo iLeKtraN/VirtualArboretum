@@ -2,6 +2,8 @@
   "region": "8328dafffffffff",
   "name": "Whistler",
   "time_zone": "America/Vancouver",
+  "spring_month": 3,
+  "coldest_month": -8.0,
   "parks": [
     {
       "id": "Q1206060",

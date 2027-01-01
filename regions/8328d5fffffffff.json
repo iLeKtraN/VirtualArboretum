@@ -2,6 +2,8 @@
   "region": "8328d5fffffffff",
   "name": "Seattle",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": 4.1,
   "parks": [
     {
       "id": "Q3044487",

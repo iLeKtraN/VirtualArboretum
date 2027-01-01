@@ -37,6 +37,17 @@ public sealed class SeedCalendar
 
     private SeedCalendar(int springMonth) => _springMonth = springMonth;
 
+    /// <summary>For a place whose first month of spring is known, from 1 to 12.</summary>
+    public static SeedCalendar WithSpringIn(int month)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(month, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(month, 12);
+        return new SeedCalendar(month);
+    }
+
+    /// <summary>The first month of spring, from 1 to 12.</summary>
+    public int SpringMonth => _springMonth;
+
     /// <summary>For a gardener without a place: the seasons north of the equator.</summary>
     public static SeedCalendar Usual { get; } = new(3);
 

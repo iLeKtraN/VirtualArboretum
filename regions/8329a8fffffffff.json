@@ -2,6 +2,8 @@
   "region": "8329a8fffffffff",
   "name": "Visalia",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": 11.8,
   "parks": [
     {
       "id": "Q7199751",

@@ -2,6 +2,8 @@
   "region": "8329acfffffffff",
   "name": "Solvang",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": 12.5,
   "parks": [
     {
       "id": "Q3290802",

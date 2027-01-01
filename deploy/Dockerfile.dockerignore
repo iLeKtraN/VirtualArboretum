@@ -11,6 +11,7 @@
 !shelf/
 !src/
 !web/
+!wild/
 **/bin/
 **/obj/
 **/node_modules/

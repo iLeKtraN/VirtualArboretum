@@ -2,6 +2,8 @@
   "region": "8329adfffffffff",
   "name": "San Luis Obispo",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": 11.0,
   "parks": [
     {
       "id": "Q5081455",

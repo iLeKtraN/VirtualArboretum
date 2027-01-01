@@ -2,6 +2,8 @@
   "region": "831280fffffffff",
   "name": "Kitimat",
   "time_zone": "America/Vancouver",
+  "spring_month": 3,
+  "coldest_month": -8.6,
   "parks": [
     {
       "id": "Q6478861",

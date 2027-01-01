@@ -2,6 +2,8 @@
   "region": "832836fffffffff",
   "name": "Stockton",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": 9.7,
   "parks": [
     {
       "id": "Q5050958",

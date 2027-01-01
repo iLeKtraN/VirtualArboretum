@@ -1,24 +1,38 @@
 using VirtualArboretum.Environment.World;
 using VirtualArboretum.Persistence.SqlServer;
+using VirtualArboretum.Plant.Core.Life;
 
 namespace VirtualArboretum.Api;
 
-/// <summary>The part of the world that the gardener shares with others, and its parks (docs/spec/phase-4.md, M1 to M3).</summary>
+/// <summary>The part of the world that the gardener shares with others, and its parks and what grows wild there (docs/spec/phase-4.md, M1 to M10).</summary>
 internal static class RegionRequests
 {
-    public static void Map(RouteGroupBuilder api) => api.MapGet("/region", GetAsync);
+    public static void Map(RouteGroupBuilder api)
+    {
+        api.MapGet("/region", GetAsync);
+        api.MapGet("/region/wild", LookAroundAsync);
+        api.MapPost("/region/wild/{number:int}/take", TakeAsync);
+        api.MapGet("/seeds/found", ListFindsAsync);
+    }
 
     private static async Task<CurrentRegion> GetAsync(Gardener gardener, PlaceStore places, OpenRegions regions, TimeProvider clock, CancellationToken stop) =>
         new(await places.FindAsync(gardener.Id, stop) is { } place ? RegionView.Create(Region.Of(place.Hexagon), regions, clock.GetUtcNow()) : null);
-}
 
-/// <summary>Every region that has been opened: one file for each in <c>regions/</c>.</summary>
-internal sealed class OpenRegions(IEnumerable<RegionParks> regions)
-{
-    private readonly Dictionary<Region, RegionParks> _regions = regions.ToDictionary(parks => parks.Region);
+    private static async Task<CurrentWild> LookAroundAsync(Gardener gardener, FindStore finds, SeedShelf shelf, CancellationToken stop) =>
+        new(await finds.LookAroundAsync(gardener.Id, stop) is { } week ? WildView.Create(week, shelf) : null);
 
-    /// <summary>A region's parks, or null if it isn't open yet.</summary>
-    public RegionParks? Find(Region region) => _regions.GetValueOrDefault(region);
+    private static async Task<IResult> TakeAsync(int number, TakeRequest request, Gardener gardener, FindStore finds, SeedShelf shelf, CancellationToken stop) =>
+        await finds.TakeAsync(gardener.Id, request.Week, number, stop) switch
+        {
+            FindingOutcome.NoneLeft => Results.Problem("You have taken three seeds this week. There are new plants on Monday.", statusCode: StatusCodes.Status409Conflict),
+            FindingOutcome.WeekIsOver => Results.Problem("A new week has begun, and other plants grow there now.", statusCode: StatusCodes.Status409Conflict),
+            FindingOutcome.NoSuchPlant => Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound),
+            FindingOutcome.NoOpenRegion => Results.Problem("Your region isn't open.", statusCode: StatusCodes.Status409Conflict),
+            _ => Results.Ok(await ListFindsAsync(gardener, finds, shelf, stop)),
+        };
+
+    private static async Task<IEnumerable<FindView>> ListFindsAsync(Gardener gardener, FindStore finds, SeedShelf shelf, CancellationToken stop) =>
+        (await finds.ListInDrawerAsync(gardener.Id, stop)).Select(find => new FindView(find.Id, WildKindView.Create(find.Kind, shelf), find.Found));
 }
 
 /// <summary>The gardener's region, or null if they haven't set a place.</summary>
@@ -50,3 +64,40 @@ internal sealed record RegionView(
 
 /// <summary>A place where wild plants grow more densely.</summary>
 internal sealed record ParkView(string Id, string Name, ParkType Type, double Latitude, double Longitude);
+
+/// <summary>What grows wild this week, or null without a place or while the region isn't open.</summary>
+internal sealed record CurrentWild(WildView? Wild);
+
+/// <summary>A week's wild plants.</summary>
+/// <param name="WeekStarted">The Monday on which the week began. It is sent back when a seed is taken.</param>
+/// <param name="FindsLeft">How many seeds can still be taken this week.</param>
+/// <param name="Plants">All of them. Nothing says which are uncommon (X2).</param>
+internal sealed record WildView(DateOnly WeekStarted, int FindsLeft, IReadOnlyList<WildPlantView> Plants)
+{
+    public static WildView Create(WildWeek week, SeedShelf shelf) => new(
+        week.Week, week.FindsLeft,
+        [.. week.Plants.Select(plant => new WildPlantView(
+            plant.Number, plant.Park?.Id, WildKindView.Create(plant.Kind, shelf), plant.State, plant.Looks, plant.Dna, plant.IsTaken))]);
+}
+
+/// <summary>A wild plant.</summary>
+/// <param name="Number">Which of the week's.</param>
+/// <param name="Park">The id of its park, or null for the open country.</param>
+/// <param name="Kind">What kind it is.</param>
+/// <param name="State">What it is doing.</param>
+/// <param name="Looks">What the picture is drawn from.</param>
+/// <param name="Dna">The same in the plant language.</param>
+/// <param name="IsTaken">Whether the gardener has taken a seed of it.</param>
+internal sealed record WildPlantView(int Number, string? Park, WildKindView Kind, GrownState State, PlantLooks Looks, PlantDna Dna, bool IsTaken);
+
+/// <summary>What a wild plant or find is called.</summary>
+internal sealed record WildKindView(string Name, string? LatinName)
+{
+    public static WildKindView Create(KindName kind, SeedShelf shelf) => new(kind.Name, shelf.Find(kind.Code)?.LatinName);
+}
+
+/// <summary>Which week's plant to take a seed of, so that nobody gets another one at midnight on Sunday.</summary>
+internal sealed record TakeRequest(DateOnly Week);
+
+/// <summary>A seed from the wild in the drawer. What it will become isn't told (X3).</summary>
+internal sealed record FindView(Guid Id, WildKindView Kind, FoundAt Found);

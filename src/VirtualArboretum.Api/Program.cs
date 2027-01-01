@@ -43,6 +43,7 @@ var world = new PlantWorld(
     gardenRules,
     timeZone);
 var shelf = ReadFiles("shelf", "*.json", SeedShelf.Parse).Single();
+var wild = ReadFiles("wild", "*.json", WildPopulations.Parse);
 var pushSettings = PushSettings.Read(builder.Configuration);
 var deliveries = Channel.CreateBounded<long>(1000);
 
@@ -55,6 +56,8 @@ builder.Services.AddSingleton(new GardenStore(connectionString));
 builder.Services.AddSingleton(new CrossStore(connectionString));
 builder.Services.AddSingleton(new PlaceStore(connectionString));
 builder.Services.AddSingleton(new OpenRegions(ReadFiles("regions", "*.json", RegionParks.Parse)));
+builder.Services.AddSingleton(services => new FindStore(
+    connectionString, world, wild, services.GetRequiredService<OpenRegions>(), services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(_ => new PowerClimate());
 builder.Services.AddSingleton(_ => new OpenMeteo());
 builder.Services.AddSingleton(services => new PlantStore(connectionString, world, services.GetRequiredService<TimeProvider>(), deliveries.Writer));
@@ -106,7 +109,7 @@ PageFiles.Use(app);
 // Only what is large. These repeat nothing from the request, so compressing them over https gives nothing away.
 app.UseWhen(
     context => context.Request.Path.Value is { } path
-        && (path is "/api/garden" or "/api/herbarium" || path.EndsWith("/replay", StringComparison.Ordinal)),
+        && (path is "/api/garden" or "/api/herbarium" or "/api/region/wild" || path.EndsWith("/replay", StringComparison.Ordinal)),
     large => large.UseResponseCompression());
 app.UseAuthentication();
 app.UseAuthorization();

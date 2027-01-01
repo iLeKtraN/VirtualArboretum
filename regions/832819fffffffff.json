@@ -2,6 +2,8 @@
   "region": "832819fffffffff",
   "name": "Bandon",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": 8.0,
   "parks": [
     {
       "id": "Q1034258",

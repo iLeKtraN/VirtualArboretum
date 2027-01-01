@@ -2,6 +2,8 @@
   "region": "832802fffffffff",
   "name": "Eureka",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": 5.7,
   "parks": [
     {
       "id": "Q2894242",

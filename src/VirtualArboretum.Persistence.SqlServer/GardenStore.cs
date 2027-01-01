@@ -422,7 +422,8 @@ public sealed class GardenStore
             _connectionString,
             $"""
             SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause'), p.name,
-                   p.place_code, p.cleared_at, p.start_code, p.has_rotted, IIF(p.start_moisture IS NULL, 0, 1), {PlantKind.ColumnsOf("p")}
+                   p.place_code, p.cleared_at, p.start_code, p.has_rotted, IIF(p.start_moisture IS NULL, 0, 1), {PlantKind.ColumnsOf("p")},
+                   p_find.region_name, p_find.park_name, p_find.found_at
             FROM dbo.plant AS p
             {PlantKind.JoinsOf("p")}
             LEFT JOIN dbo.plant_event AS died WITH (FORCESEEK) ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
@@ -442,7 +443,8 @@ public sealed class GardenStore
                 reader.IsDBNull(8) ? null : reader.GetDateTimeOffset(8),
                 StartCodes.FromCode(reader.GetString(9)),
                 reader.GetBoolean(10),
-                reader.GetInt32(11) == 1),
+                reader.GetInt32(11) == 1,
+                reader.IsDBNull(22) ? null : new FoundAt(reader.GetString(22), Work.TextOrNull(reader, 23), reader.GetDateTimeOffset(24))),
             cancellationToken,
             parameters);
 }
@@ -461,10 +463,14 @@ public sealed class GardenStore
 /// <param name="Start">Whether it was planted as a seed or a sapling.</param>
 /// <param name="HasRotted">Whether it was dead for so long that it went away by itself (ADR 0044).</param>
 /// <param name="IsSelfSown">Whether it came up by itself.</param>
+/// <param name="Found">Where its seed was found in the wild, or null.</param>
 public sealed record PlantSummary(
     Guid PublicId, DateTimeOffset PlantedAt, LifeStage Stage, bool IsAlive, DateTimeOffset? DiedAt, string? CauseOfDeath, string? Name,
-    PlantKind Kind, GardenPlace? Place, DateTimeOffset? ClearedAt, PlantStart Start, bool HasRotted, bool IsSelfSown)
+    PlantKind Kind, GardenPlace? Place, DateTimeOffset? ClearedAt, PlantStart Start, bool HasRotted, bool IsSelfSown, FoundAt? Found)
 {
+    /// <summary>Whether its packet showed its flowers. Those of a plant that was bred or found are a surprise.</summary>
+    public bool IsFromShelf => Kind.Generation == 0 && Found is null;
+
     /// <summary>When it was taken out alive, or null.</summary>
     public DateTimeOffset? TakenOutAt => IsAlive ? ClearedAt : null;
 }

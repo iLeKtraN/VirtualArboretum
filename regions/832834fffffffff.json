@@ -2,6 +2,8 @@
   "region": "832834fffffffff",
   "name": "San Jose",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": 11.8,
   "parks": [
     {
       "id": "Q1754233",

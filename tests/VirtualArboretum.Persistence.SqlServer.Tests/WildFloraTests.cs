@@ -1,0 +1,162 @@
+using VirtualArboretum.Environment.World;
+using VirtualArboretum.Environment.World.Tests;
+using VirtualArboretum.Plant.Core.Genetics;
+using VirtualArboretum.Plant.Core.Life;
+using VirtualArboretum.Plant.Core.Tests.Genetics;
+using VirtualArboretum.Tests.Shared;
+
+namespace VirtualArboretum.Persistence.SqlServer.Tests;
+
+/// <summary>What grows wild (docs/spec/phase-4.md, M4 to M8; ADR 0046), tried with many thousands of plants. It needs no database.</summary>
+public class WildFloraTests
+{
+    private static readonly DateOnly FirstWeek = new(2026, 12, 28);
+
+    public static IReadOnlyList<WildPopulations> Populations { get; } = [.. Read("wild").Select(WildPopulations.Parse)];
+
+    public static IReadOnlyList<RegionParks> Regions { get; } = [.. Read("regions").Select(RegionParks.Parse)];
+
+    private static readonly WildPopulations Population = Populations[^1];
+    private static readonly Dictionary<string, Genome> Founders = Population.Kinds.ToDictionary(kind => kind.Founder, kind => ReviewedFiles.Founder(kind.Founder));
+    private static readonly Dictionary<string, string> ShelfForms = Founders.ToDictionary(founder => founder.Key, founder => FormsOf(founder.Value));
+    private static readonly WildFlora Flora = new(TestDatabase.World, Populations, Founders);
+
+    // Every region, four weeks a year apart from the next by a season.
+    private static readonly Lazy<List<(RegionParks Region, DateOnly Week, IReadOnlyList<WildPlant> Plants)>> Year = new(() =>
+        [.. Regions.AsParallel().AsOrdered().SelectMany(region => Enumerable.Range(0, 8).Select(number => FirstWeek.AddDays(number * 7 * 13))
+            .Select(week => (region, week, Flora.List(region, week))))]);
+
+    private static IEnumerable<WildPlant> All => Year.Value.SelectMany(week => week.Plants);
+
+    // M4 and M5: 2B of the ADR.
+    [Fact]
+    public void EachWeekHasAboutThirtyPlantsInTheOpenCountryAndEveryPark()
+    {
+        Assert.All(Year.Value, week =>
+        {
+            Assert.InRange(week.Plants.Count, 24, 36);
+            Assert.Equal(Enumerable.Range(1, week.Plants.Count), week.Plants.Select(plant => plant.Number));
+            Assert.InRange(week.Plants.Count(plant => plant.Park is null) / (double)week.Plants.Count, 0.37, 0.43);
+            var parks = week.Region.In(week.Week);
+            var counts = parks.Select(park => week.Plants.Count(plant => plant.Park == park)).ToList();
+            Assert.True(counts.Min() >= 1 && counts.Max() - counts.Min() <= 1);
+        });
+        Assert.InRange(Year.Value.Average(week => week.Plants.Count), 29, 31);
+
+        // The same for everybody, and another set each week.
+        var (region, first, plants) = Year.Value[0];
+        Assert.Equal(plants.Select(plant => plant.Genome.CanonicalText), Flora.List(region, first).Select(plant => plant.Genome.CanonicalText));
+        Assert.Empty(plants.Select(plant => plant.Seed).Intersect(Flora.List(region, first.AddDays(7)).Select(plant => plant.Seed)));
+    }
+
+    // M6 and M8: no hidden trait ever shows, and nothing says more than the eye sees.
+    [Fact]
+    public void NoWildPlantShowsAHiddenTrait()
+    {
+        Assert.True(All.Count() > 10_000);
+        Assert.All(All, plant =>
+        {
+            Assert.Empty(Phenotype.Express(plant.Genome).Traits);
+            if (!plant.IsUncommon)
+            {
+                Assert.Equal(ShelfForms[plant.Founder], FormsOf(plant.Genome));
+                Assert.DoesNotContain(Carried(plant.Genome), allele => allele.IsPrimed);
+            }
+            else
+            {
+                Assert.True(FormsOf(plant.Genome) != ShelfForms[plant.Founder] ^ Carried(plant.Genome).Count(allele => allele.IsPrimed) == 1);
+            }
+        });
+    }
+
+    // M8 and 4C.
+    [Fact]
+    public void ParksHaveMoreUncommonPlantsAndRegionsDiffer()
+    {
+        var open = All.Where(plant => plant.Park is null).Average(plant => plant.IsUncommon ? 1 : 0);
+        var parks = All.Where(plant => plant.Park is not null).Average(plant => plant.IsUncommon ? 1.0 : 0);
+        Assert.InRange(open, 0.08, 0.12);
+        Assert.InRange(parks, 0.13, 0.17);
+
+        // Every kind is found, in every region, in the end.
+        var total = All.Count();
+        Assert.All(All.CountBy(plant => plant.Founder), kind => Assert.InRange(kind.Value / (double)total, 0.03, 0.25));
+        Assert.Equal(Founders.Count, All.DistinctBy(plant => plant.Founder).Count());
+
+        // A region's own share of a kind is between a half and twice what it usually is, and that stays so.
+        var shares = Regions.Select(region => Enumerable.Range(0, 4000).Count(number => Population.ChooseKind(region.Region.Seed, number / 4000.0).Founder == "annual-01") / 4000.0).ToList();
+        Assert.True(shares.Max() > 2 * shares.Min());
+        Assert.InRange(shares.Min(), 0.04, 0.16);
+        Assert.InRange(shares.Max(), 0.16, 0.45);
+
+        // Each park has more of one kind, which grows elsewhere too.
+        var region = Regions.Single(region => region.Name == "Seattle");
+        var weeks = Enumerable.Range(0, 100).SelectMany(number => Flora.List(region, FirstWeek.AddDays(7 * number))).ToList();
+        foreach (var park in weeks.Where(plant => plant.Park is not null).GroupBy(plant => plant.Park!.Id).Where(park => park.Count() >= 60))
+        {
+            var favourite = park.CountBy(plant => plant.Founder).MaxBy(kind => kind.Value);
+            Assert.InRange(favourite.Value / (double)park.Count(), 0.35, 0.8);
+            Assert.Contains(weeks, plant => plant.Park?.Id != park.Key && plant.Founder == favourite.Key);
+        }
+    }
+
+    // 3B: every season has flowers, and a plant without any keeps its colour to itself.
+    [Fact]
+    public void PlantsFollowTheSeasonsOfTheirRegion()
+    {
+        foreach (var (region, week, plants) in Year.Value)
+        {
+            var season = region.Calendar.On(week).Season;
+            foreach (var plant in plants)
+            {
+                var (looks, dna) = plant.Show();
+                var isInFlower = plant.State == GrownState.Flowers;
+                Assert.Equal(isInFlower, looks.Flowers.Opened - looks.Flowers.Spent > 0);
+                Assert.Equal(isInFlower, looks.Plant.FlowerColour is not null);
+                Assert.Equal(isInFlower, dna.Genes["FLC"] is not null);
+                Assert.Equal(plant.State == GrownState.Pods, looks.Flowers.Pods > 0);
+                Assert.Equal(plant.State == GrownState.Asleep, looks.Bush?.IsAsleep == true);
+                Assert.True(looks.HeightCm > 2 && looks is { Browning: 0, Droop: 0, Branch: null } && (looks.LeafPairs > 0 || plant.State == GrownState.Asleep), $"{plant.Founder} {plant.State} {looks}");
+                if (plant.State == GrownState.Asleep)
+                {
+                    Assert.True(season == Season.Winter && plant.Founder is "shrub-01" or "goldenbough-01");
+                }
+            }
+        }
+
+        // Regions' shares differ, but there is always something to see.
+        Assert.All(
+            Year.Value.GroupBy(week => week.Region.Calendar.On(week.Week).Season),
+            season => Assert.True(season.SelectMany(week => week.Plants).Average(plant => plant.State == GrownState.Flowers ? 1 : 0) > 0.04));
+    }
+
+    // 5B: one seed for each gardener, which looks like the wild plant or like what it carries.
+    [Fact]
+    public void AGardenerGetsTheSameSeedEveryTime()
+    {
+        var plant = All.First();
+        Assert.Equal(Flora.SeedFor(plant, 7).CanonicalText, Flora.SeedFor(plant, 7).CanonicalText);
+        Assert.True(Enumerable.Range(1, 20).Select(gardener => Flora.SeedFor(plant, gardener).CanonicalText).Distinct().Count() > 10);
+
+        // As rare as in seeds from a garden.
+        var seeds = All.Take(8000).Select(wild => Phenotype.Express(Flora.SeedFor(wild, 7))).ToList();
+        Assert.InRange(seeds.Count(seed => seed.Traits.Count > 0) / 8000.0, 0.0001, 0.03);
+    }
+
+    private static string FormsOf(Genome genome)
+    {
+        var shown = Phenotype.Express(genome);
+        return string.Join(' ', genome.Catalogue.Loci.OfType<DiscreteLocus>().Where(locus => locus.Role == LocusRole.Ordinary && locus.Code is "FLC" or "FLD" or "LFC" or "GLD")
+            .Select(locus => $"{locus.Code}={shown.GetAllele(locus.Code).Symbol}"));
+    }
+
+    private static IEnumerable<Allele> Carried(Genome genome)
+    {
+        var loci = genome.Catalogue.Loci.OfType<DiscreteLocus>().ToDictionary(locus => locus.Code);
+        return genome.CanonicalText.Split([' ', '\n', '|'], StringSplitOptions.RemoveEmptyEntries).Select(gene => gene.Split('='))
+            .Where(gene => gene.Length == 2 && loci.ContainsKey(gene[0])).Select(gene => loci[gene[0]].Alleles.First(allele => allele.Symbol == gene[1]));
+    }
+
+    private static IEnumerable<string> Read(string folder) =>
+        Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "TestData", folder), "*.json").Order(StringComparer.Ordinal).Select(File.ReadAllText);
+}

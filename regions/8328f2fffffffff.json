@@ -2,6 +2,8 @@
   "region": "8328f2fffffffff",
   "name": "Hood River",
   "time_zone": "America/Los_Angeles",
+  "spring_month": 3,
+  "coldest_month": -1.1,
   "parks": [
     {
       "id": "Q670490",

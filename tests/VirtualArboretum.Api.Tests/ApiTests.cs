@@ -60,6 +60,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("GET", "/api/place")]
     [InlineData("PUT", "/api/place")]
     [InlineData("GET", "/api/region")]
+    [InlineData("GET", "/api/region/wild")]
+    [InlineData("POST", "/api/region/wild/1/take")]
+    [InlineData("GET", "/api/seeds/found")]
     [InlineData("GET", "/api/plants")]
     [InlineData("GET", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000")]
     [InlineData("GET", "/api/seeds")]
@@ -321,6 +324,59 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             await ReadAsync(await _page.PutAsJsonAsync("/api/place", new { hexagon = place.Hexagon.Code }, Token));
             return (await GetAsync("/api/region"))["region"]!;
         }
+    }
+
+    // M4 to M10 of Phase 4; X2 to X4 of ADR 0046. FindStore's own tests go further.
+    [Fact]
+    public async Task ASeedIsFoundInTheWildAndSown()
+    {
+        await SignInAsync(_page, Password);
+        Assert.Null((await GetAsync("/api/region/wild"))["wild"]);
+        Assert.Equal(HttpStatusCode.Conflict, (await _page.PostAsJsonAsync("/api/region/wild/1/take", new { week = "2027-03-08" }, Token)).StatusCode);
+
+        await new PlaceStore(database.ConnectionString).AddClimateAsync(Places.Seattle.Place, Places.Seattle.Climate, Token);
+        await ReadAsync(await _page.PutAsJsonAsync("/api/place", new { hexagon = Places.Seattle.Place.Code }, Token));
+        var wild = (await GetAsync("/api/region/wild"))["wild"]!;
+        Assert.Equal(("2027-03-08", 3), ((string)wild["weekStarted"]!, (int)wild["findsLeft"]!));
+        var plants = wild["plants"]!.AsArray();
+        var parks = (await GetAsync("/api/region"))["region"]!["parks"]!.AsArray().Select(park => (string)park!["id"]!).ToHashSet();
+        Assert.Equal(parks, plants.Select(plant => (string?)plant!["park"]).OfType<string>().ToHashSet());
+
+        // Nothing tells more than the eye sees.
+        Assert.Equal(["dna", "isTaken", "kind", "looks", "number", "park", "state"], plants[0]!.AsObject().Select(field => field.Key).Order());
+
+        var chosen = plants.First(plant => (string)plant!["state"]! == "flowers" && plant["park"] is not null)!;
+        var take = $"/api/region/wild/{(int)chosen["number"]!}/take";
+        Assert.Equal(HttpStatusCode.Conflict, (await _page.PostAsJsonAsync(take, new { week = "2027-03-01" }, Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _page.PostAsJsonAsync("/api/region/wild/99/take", new { week = "2027-03-08" }, Token)).StatusCode);
+        var drawer = await PostAsync(take, new { week = "2027-03-08" });
+        Assert.Equal(drawer.ToJsonString(), (await GetAsync("/api/seeds/found")).ToJsonString());
+        Assert.Equal(["found", "id", "kind"], Assert.Single(drawer.AsArray())!.AsObject().Select(field => field.Key).Order());
+
+        wild = (await GetAsync("/api/region/wild"))["wild"]!;
+        Assert.Equal(2, (int)wild["findsLeft"]!);
+
+        // The sample has one plant for each thing that they do, and the one that was taken.
+        var few = wild["plants"]!.AsArray().Where(plant => (bool)plant!["isTaken"]!)
+            .Concat(wild["plants"]!.AsArray().GroupBy(plant => (string)plant!["state"]!).Select(state => state.First(plant => !(bool)plant!["isTaken"]!)))
+            .OrderBy(plant => (int)plant!["number"]!).Select(plant => plant!.DeepClone()).ToArray();
+        wild["plants"] = new JsonArray(few);
+
+        var find = (string)drawer[0]!["id"]!;
+        Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync("/api/garden", new { find, seed = "annual-01" }, Token)).StatusCode);
+        var id = (string)(await PostAsync("/api/garden", new { find }))["plant"]!["id"]!;
+        Assert.Equal(HttpStatusCode.Conflict, (await _page.PostAsJsonAsync("/api/garden", new { find }, Token)).StatusCode);
+        Assert.Empty((await GetAsync("/api/seeds/found")).AsArray());
+
+        // Its flowers are a surprise, as those of a seed from a pod.
+        Assert.Null((await GetAsync($"/api/garden/{id}"))["plant"]!["looks"]!["plant"]!["flowerColour"]);
+        var journal = await GetAsync($"/api/plants/{id}");
+        Assert.Equal("Seattle", (string)journal["plant"]!["found"]!["region"]!);
+        Assert.Null(journal["origin"]);
+        ContractSamples.Check("wild",
+            ("week", "Wild", "What grows wild this week. The real answer has 24 to 36 plants; here is one for each thing that they do, and one whose seed was taken.", wild),
+            ("finds", "Find[]", "The seeds from the wild in the drawer, which is also the answer to taking one.", drawer),
+            ("journal", "Journal", "The journal of a plant that was sown from a find, just after.", journal));
     }
 
     // F1, F5, F6, F8 and F11 over HTTP. PlantStore's own tests go further.
