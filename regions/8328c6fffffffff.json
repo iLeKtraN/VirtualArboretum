@@ -1,0 +1,70 @@
+{
+  "region": "8328c6fffffffff",
+  "name": "Aberdeen",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q5148099",
+      "name": "Colonel Bob Wilderness",
+      "type": "reserve",
+      "latitude": 47.4,
+      "longitude": -123.75
+    },
+    {
+      "id": "Q1810449",
+      "name": "Leadbetter Point State Park",
+      "type": "park",
+      "latitude": 46.615,
+      "longitude": -124.06
+    },
+    {
+      "id": "Q2576597",
+      "name": "Willapa National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 46.4417,
+      "longitude": -123.967
+    },
+    {
+      "id": "Q5598361",
+      "name": "Grays Harbor National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 46.9739,
+      "longitude": -123.931
+    },
+    {
+      "id": "Q5598315",
+      "name": "Grayland Beach State Park",
+      "type": "park",
+      "latitude": 46.7886,
+      "longitude": -124.093
+    },
+    {
+      "id": "Q5608934",
+      "name": "Griffiths-Priday Ocean State Park",
+      "type": "park",
+      "latitude": 47.1304,
+      "longitude": -124.177
+    },
+    {
+      "id": "Q2045561",
+      "name": "Pacific Pines State Park",
+      "type": "park",
+      "latitude": 46.5096,
+      "longitude": -124.055
+    },
+    {
+      "id": "Q21189415",
+      "name": "Kurt Cobain Memorial Park",
+      "type": "park",
+      "latitude": 46.984,
+      "longitude": -123.8055
+    },
+    {
+      "id": "Q4949033",
+      "name": "Bottle Beach State Park",
+      "type": "park",
+      "latitude": 46.8887,
+      "longitude": -124.039
+    }
+  ]
+}

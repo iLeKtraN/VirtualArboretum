@@ -1,0 +1,70 @@
+{
+  "region": "8328d4fffffffff",
+  "name": "Enumclaw",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q944329",
+      "name": "Mount Rainier National Park",
+      "type": "park",
+      "latitude": 46.85,
+      "longitude": -121.75
+    },
+    {
+      "id": "Q1624333",
+      "name": "Crystal Mountain",
+      "type": "resort",
+      "latitude": 46.9278,
+      "longitude": -121.482
+    },
+    {
+      "id": "Q2840094",
+      "name": "Alpine Lakes Wilderness",
+      "type": "reserve",
+      "latitude": 47.5656,
+      "longitude": -121.178
+    },
+    {
+      "id": "Q2978766",
+      "name": "Clearwater Wilderness",
+      "type": "reserve",
+      "latitude": 47.0578,
+      "longitude": -121.824
+    },
+    {
+      "id": "Q3516078",
+      "name": "Tatoosh Wilderness",
+      "type": "reserve",
+      "latitude": 46.7,
+      "longitude": -121.65
+    },
+    {
+      "id": "Q1800913",
+      "name": "Lake Easton State Park",
+      "type": "park",
+      "latitude": 47.2554,
+      "longitude": -121.201
+    },
+    {
+      "id": "Q7048344",
+      "name": "Nolte State Park",
+      "type": "park",
+      "latitude": 47.2699,
+      "longitude": -121.94
+    },
+    {
+      "id": "Q6478493",
+      "name": "Lake Wilderness Arboretum",
+      "type": "garden",
+      "latitude": 47.3806,
+      "longitude": -122.041
+    },
+    {
+      "id": "Q5440732",
+      "name": "Federation Forest State Park",
+      "type": "park",
+      "latitude": 47.154,
+      "longitude": -121.693
+    }
+  ]
+}

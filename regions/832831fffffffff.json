@@ -1,0 +1,70 @@
+{
+  "region": "832831fffffffff",
+  "name": "Ukiah",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q4793960",
+      "name": "Armstrong Redwoods State Natural Reserve",
+      "type": "park",
+      "latitude": 38.5381,
+      "longitude": -123.01
+    },
+    {
+      "id": "Q7405916",
+      "name": "Salt Point State Park",
+      "type": "park",
+      "latitude": 38.5736,
+      "longitude": -123.326
+    },
+    {
+      "id": "Q7562170",
+      "name": "Sonoma Coast State Park",
+      "type": "park",
+      "latitude": 38.369,
+      "longitude": -123.074
+    },
+    {
+      "id": "Q5518219",
+      "name": "Galbreath Wildlands Preserve",
+      "type": "reserve",
+      "latitude": 38.8708,
+      "longitude": -123.264
+    },
+    {
+      "id": "Q7207939",
+      "name": "Point Arena State Marine Reserve & Point Arena State Marine Conservation Area",
+      "type": "reserve",
+      "latitude": 38.962,
+      "longitude": -123.768
+    },
+    {
+      "id": "Q120727372",
+      "name": "Jenner Headlands Preserve",
+      "type": "reserve",
+      "latitude": 38.47,
+      "longitude": -123.1331
+    },
+    {
+      "id": "Q4823046",
+      "name": "Austin Creek State Recreation Area",
+      "type": "park",
+      "latitude": 38.5669,
+      "longitude": -123.053
+    },
+    {
+      "id": "Q14682209",
+      "name": "Hendy Woods State Park",
+      "type": "park",
+      "latitude": 39.0667,
+      "longitude": -123.4667
+    },
+    {
+      "id": "Q5297519",
+      "name": "Doran Regional Park",
+      "type": "park",
+      "latitude": 38.314,
+      "longitude": -123.043
+    }
+  ]
+}

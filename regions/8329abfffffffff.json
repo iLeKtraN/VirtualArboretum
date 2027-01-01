@@ -1,0 +1,70 @@
+{
+  "region": "8329abfffffffff",
+  "name": "Fresno",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q180402",
+      "name": "Yosemite National Park",
+      "type": "park",
+      "latitude": 37.7425,
+      "longitude": -119.5375
+    },
+    {
+      "id": "Q1332987",
+      "name": "Sierra National Forest",
+      "type": "reserve",
+      "latitude": 37.4167,
+      "longitude": -119.167
+    },
+    {
+      "id": "Q5503166",
+      "name": "Fresno Chaffee Zoo",
+      "type": "zoo",
+      "latitude": 36.7522,
+      "longitude": -119.822
+    },
+    {
+      "id": "Q7414391",
+      "name": "San Joaquin Experimental Range",
+      "type": "reserve",
+      "latitude": 37.05,
+      "longitude": -119.43
+    },
+    {
+      "id": "Q5021049",
+      "name": "California State Mining and Mineral Museum",
+      "type": "reserve",
+      "latitude": 37.4642,
+      "longitude": -119.948
+    },
+    {
+      "id": "Q5099846",
+      "name": "China Peak",
+      "type": "resort",
+      "latitude": 37.2297,
+      "longitude": -119.1583
+    },
+    {
+      "id": "Q6713283",
+      "name": "M. Young Botanic Garden",
+      "type": "garden",
+      "latitude": 36.7236,
+      "longitude": -120.06
+    },
+    {
+      "id": "Q35186112",
+      "name": "Hensley Lake Recreation Area",
+      "type": "park",
+      "latitude": 37.1203,
+      "longitude": -119.8825
+    },
+    {
+      "id": "Q49471851",
+      "name": "Ada Givens Park",
+      "type": "park",
+      "latitude": 37.3072,
+      "longitude": -120.4533
+    }
+  ]
+}

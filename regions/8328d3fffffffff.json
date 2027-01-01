@@ -1,0 +1,70 @@
+{
+  "region": "8328d3fffffffff",
+  "name": "Abbotsford",
+  "time_zone": "America/Vancouver",
+  "parks": [
+    {
+      "id": "Q37849",
+      "name": "Bridal Veil Falls Provincial Park",
+      "type": "park",
+      "latitude": 49.1825,
+      "longitude": -121.7419
+    },
+    {
+      "id": "Q953516",
+      "name": "E. C. Manning Provincial Park",
+      "type": "park",
+      "latitude": 49.0667,
+      "longitude": -120.7833
+    },
+    {
+      "id": "Q7425735",
+      "name": "Sasquatch Provincial Park",
+      "type": "park",
+      "latitude": 49.35,
+      "longitude": -121.7
+    },
+    {
+      "id": "Q3442763",
+      "name": "Ross Lake National Recreation Area",
+      "type": "reserve",
+      "latitude": 48.6731,
+      "longitude": -121.245
+    },
+    {
+      "id": "Q3326014",
+      "name": "Mount Baker Wilderness",
+      "type": "reserve",
+      "latitude": 48.8081,
+      "longitude": -121.743
+    },
+    {
+      "id": "Q3342774",
+      "name": "Noisy–Diobsud Wilderness",
+      "type": "reserve",
+      "latitude": 48.6556,
+      "longitude": -121.571
+    },
+    {
+      "id": "Q5712297",
+      "name": "Sasquatch Mountain Resort",
+      "type": "resort",
+      "latitude": 49.3769,
+      "longitude": -121.935
+    },
+    {
+      "id": "Q5278703",
+      "name": "Dinotown",
+      "type": "theme_park",
+      "latitude": 49.0742,
+      "longitude": -121.9732
+    },
+    {
+      "id": "Q123515709",
+      "name": "Castle Fun Park",
+      "type": "theme_park",
+      "latitude": 49.0392,
+      "longitude": -122.2233
+    }
+  ]
+}

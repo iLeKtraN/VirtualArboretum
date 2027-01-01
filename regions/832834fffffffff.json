@@ -1,0 +1,70 @@
+{
+  "region": "832834fffffffff",
+  "name": "San Jose",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q1754233",
+      "name": "Monterey Bay Aquarium",
+      "type": "zoo",
+      "latitude": 36.6183,
+      "longitude": -121.9015
+    },
+    {
+      "id": "Q7128500",
+      "name": "Palo Alto Baylands Nature Preserve",
+      "type": "reserve",
+      "latitude": 37.4596,
+      "longitude": -122.106
+    },
+    {
+      "id": "Q2775027",
+      "name": "Gilroy Gardens",
+      "type": "theme_park",
+      "latitude": 37.0053,
+      "longitude": -121.628
+    },
+    {
+      "id": "Q4833333",
+      "name": "Año Nuevo State Park",
+      "type": "park",
+      "latitude": 37.1331,
+      "longitude": -122.333
+    },
+    {
+      "id": "Q7368869",
+      "name": "Rosicrucian Park",
+      "type": "park",
+      "latitude": 37.334,
+      "longitude": -121.923
+    },
+    {
+      "id": "Q5719910",
+      "name": "Henry Cowell Redwoods State Park",
+      "type": "park",
+      "latitude": 37.0167,
+      "longitude": -122.05
+    },
+    {
+      "id": "Q5767000",
+      "name": "Monterey Bay National Marine Sanctuary",
+      "type": "reserve",
+      "latitude": 36.8,
+      "longitude": -122.5
+    },
+    {
+      "id": "Q5364281",
+      "name": "Elkhorn Slough National Estuarine Research Reserve",
+      "type": "reserve",
+      "latitude": 36.8168,
+      "longitude": -121.7292
+    },
+    {
+      "id": "Q7414901",
+      "name": "San Mateo Arboretum",
+      "type": "garden",
+      "latitude": 37.5609,
+      "longitude": -122.321
+    }
+  ]
+}

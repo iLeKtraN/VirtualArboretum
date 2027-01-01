@@ -1,0 +1,49 @@
+{
+  "region": "831284fffffffff",
+  "name": "Terrace",
+  "time_zone": "America/Vancouver",
+  "parks": [
+    {
+      "id": "Q868775",
+      "name": "Anhluut'ukwsim Laxmihl Angwinga'asanskwhl Nisga'a",
+      "type": "park",
+      "latitude": 55.1167,
+      "longitude": -128.867
+    },
+    {
+      "id": "Q17074844",
+      "name": "Kleanza Creek Provincial Park",
+      "type": "park",
+      "latitude": 54.5986,
+      "longitude": -128.3958
+    },
+    {
+      "id": "Q6418365",
+      "name": "Kitsumkalum Provincial Park",
+      "type": "park",
+      "latitude": 54.7219,
+      "longitude": -128.7711
+    },
+    {
+      "id": "Q6418668",
+      "name": "Kitwanga Mountain Provincial Park",
+      "type": "park",
+      "latitude": 55.1083,
+      "longitude": -128.142
+    },
+    {
+      "id": "Q22565544",
+      "name": "Seven Sisters Provincial Park",
+      "type": "park",
+      "latitude": 54.9556,
+      "longitude": -128.0131
+    },
+    {
+      "id": "Q7539847",
+      "name": "Sleeping Beauty Mountain Provincial Park",
+      "type": "park",
+      "latitude": 54.5919,
+      "longitude": -128.7692
+    }
+  ]
+}

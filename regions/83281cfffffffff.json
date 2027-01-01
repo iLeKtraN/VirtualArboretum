@@ -1,0 +1,70 @@
+{
+  "region": "83281cfffffffff",
+  "name": "Crescent City",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q191824",
+      "name": "Redwood National Park",
+      "type": "park",
+      "latitude": 41.5292,
+      "longitude": -124.0583
+    },
+    {
+      "id": "Q63863168",
+      "name": "Redwood National and State Parks",
+      "type": "reserve",
+      "latitude": 41.3739,
+      "longitude": -123.9981
+    },
+    {
+      "id": "Q1187702",
+      "name": "Oregon Caves National Monument and Preserve",
+      "type": "reserve",
+      "latitude": 42.0956,
+      "longitude": -123.4058
+    },
+    {
+      "id": "Q6419646",
+      "name": "Klamath National Forest",
+      "type": "reserve",
+      "latitude": 41.5003,
+      "longitude": -123.3333
+    },
+    {
+      "id": "Q2660872",
+      "name": "Jedediah Smith Redwoods State Park",
+      "type": "park",
+      "latitude": 41.7817,
+      "longitude": -124.101
+    },
+    {
+      "id": "Q5186092",
+      "name": "Crissey Field State Recreation Site",
+      "type": "park",
+      "latitude": 42.0017,
+      "longitude": -124.2108
+    },
+    {
+      "id": "Q5598940",
+      "name": "Great Cats World Park",
+      "type": "zoo",
+      "latitude": 42.1412,
+      "longitude": -123.659
+    },
+    {
+      "id": "Q11826608",
+      "name": "Prairie Creek Redwoods State Park",
+      "type": "park",
+      "latitude": 41.4038,
+      "longitude": -124.038
+    },
+    {
+      "id": "Q5252948",
+      "name": "Del Norte Coast Redwoods State Park",
+      "type": "park",
+      "latitude": 41.6708,
+      "longitude": -124.117
+    }
+  ]
+}

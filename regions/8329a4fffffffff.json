@@ -1,0 +1,70 @@
+{
+  "region": "8329a4fffffffff",
+  "name": "San Diego",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q818395",
+      "name": "San Diego Zoo",
+      "type": "zoo",
+      "latitude": 32.7361,
+      "longitude": -117.1514
+    },
+    {
+      "id": "Q2276588",
+      "name": "Legoland California",
+      "type": "theme_park",
+      "latitude": 33.1282,
+      "longitude": -117.3117
+    },
+    {
+      "id": "Q3079127",
+      "name": "Cleveland National Forest",
+      "type": "reserve",
+      "latitude": 33.3,
+      "longitude": -116.8
+    },
+    {
+      "id": "Q3364040",
+      "name": "Cuyamaca Rancho State Park",
+      "type": "park",
+      "latitude": 32.9333,
+      "longitude": -116.567
+    },
+    {
+      "id": "Q4944563",
+      "name": "Border Field State Park",
+      "type": "park",
+      "latitude": 32.5344,
+      "longitude": -117.123
+    },
+    {
+      "id": "Q7415028",
+      "name": "San Onofre State Beach",
+      "type": "park",
+      "latitude": 33.3792,
+      "longitude": -117.573
+    },
+    {
+      "id": "Q27968884",
+      "name": "Pine Creek Wilderness",
+      "type": "reserve",
+      "latitude": 32.7664,
+      "longitude": -116.598
+    },
+    {
+      "id": "Q8024063",
+      "name": "Windansea Beach",
+      "type": "reserve",
+      "latitude": 32.8311,
+      "longitude": -117.281
+    },
+    {
+      "id": "Q7126133",
+      "name": "Pala Casino Resort and Spa",
+      "type": "resort",
+      "latitude": 33.363,
+      "longitude": -117.084
+    }
+  ]
+}

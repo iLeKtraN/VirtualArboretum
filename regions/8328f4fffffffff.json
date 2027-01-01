@@ -1,0 +1,70 @@
+{
+  "region": "8328f4fffffffff",
+  "name": "Salem",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q3079173",
+      "name": "Willamette National Forest",
+      "type": "reserve",
+      "latitude": 44.1095,
+      "longitude": -122.1835
+    },
+    {
+      "id": "Q1699315",
+      "name": "Silver Falls State Park",
+      "type": "park",
+      "latitude": 44.8564,
+      "longitude": -122.6086
+    },
+    {
+      "id": "Q14709316",
+      "name": "Waldo Park",
+      "type": "park",
+      "latitude": 44.9437,
+      "longitude": -123.028
+    },
+    {
+      "id": "Q3457251",
+      "name": "Bull of the Woods Wilderness",
+      "type": "reserve",
+      "latitude": 44.8707,
+      "longitude": -122.1173
+    },
+    {
+      "id": "Q5048213",
+      "name": "Cascadia County Park",
+      "type": "park",
+      "latitude": 44.3982,
+      "longitude": -122.473
+    },
+    {
+      "id": "Q6120905",
+      "name": "Peavy Arboretum",
+      "type": "garden",
+      "latitude": 44.6567,
+      "longitude": -123.2322
+    },
+    {
+      "id": "Q7420407",
+      "name": "Santiam State Forest",
+      "type": "reserve",
+      "latitude": 44.7165,
+      "longitude": -122.4179
+    },
+    {
+      "id": "Q543379",
+      "name": "Oregon Garden",
+      "type": "garden",
+      "latitude": 44.995,
+      "longitude": -122.79
+    },
+    {
+      "id": "Q5375362",
+      "name": "Enchanted Forest",
+      "type": "theme_park",
+      "latitude": 44.8331,
+      "longitude": -123.0082
+    }
+  ]
+}

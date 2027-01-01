@@ -1,0 +1,70 @@
+{
+  "region": "83298dfffffffff",
+  "name": "Markleeville",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q2898163",
+      "name": "Stanislaus National Forest",
+      "type": "reserve",
+      "latitude": 38.2503,
+      "longitude": -120.0003
+    },
+    {
+      "id": "Q5018624",
+      "name": "Calaveras Big Trees State Park",
+      "type": "park",
+      "latitude": 38.2728,
+      "longitude": -120.291
+    },
+    {
+      "id": "Q5371108",
+      "name": "Emigrant Wilderness",
+      "type": "reserve",
+      "latitude": 38.1853,
+      "longitude": -119.765
+    },
+    {
+      "id": "Q5611540",
+      "name": "Grover Hot Springs State Park",
+      "type": "park",
+      "latitude": 38.7014,
+      "longitude": -119.839
+    },
+    {
+      "id": "Q6317507",
+      "name": "Hoover Wilderness",
+      "type": "reserve",
+      "latitude": 38.1131,
+      "longitude": -119.3769
+    },
+    {
+      "id": "Q4876586",
+      "name": "Bear Valley Mountain Resort",
+      "type": "resort",
+      "latitude": 38.4922,
+      "longitude": -120.0067
+    },
+    {
+      "id": "Q49512915",
+      "name": "Lahontan National Fish Hatchery",
+      "type": "park",
+      "latitude": 38.8862,
+      "longitude": -119.6984
+    },
+    {
+      "id": "Q5287887",
+      "name": "Dodge Ridge Ski Area",
+      "type": "resort",
+      "latitude": 38.1896,
+      "longitude": -119.956
+    },
+    {
+      "id": "Q6415898",
+      "name": "Kirkwood Mountain Resort",
+      "type": "resort",
+      "latitude": 38.684,
+      "longitude": -120.068
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "region": "83281bfffffffff",
+  "name": "Eugene",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q1165341",
+      "name": "Siuslaw National Forest",
+      "type": "reserve",
+      "latitude": 44.3333,
+      "longitude": -123.917
+    },
+    {
+      "id": "Q1701071",
+      "name": "Oregon Dunes National Recreation Area",
+      "type": "reserve",
+      "latitude": 43.7242,
+      "longitude": -124.177
+    },
+    {
+      "id": "Q1688281",
+      "name": "Jessie M. Honeyman Memorial State Park",
+      "type": "park",
+      "latitude": 43.9289,
+      "longitude": -124.1069
+    },
+    {
+      "id": "Q5048206",
+      "name": "Cascades Raptor Center",
+      "type": "zoo",
+      "latitude": 43.9874,
+      "longitude": -123.08
+    },
+    {
+      "id": "Q7101248",
+      "name": "Oregon Islands National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 44.1832,
+      "longitude": -124.1221
+    },
+    {
+      "id": "Q7544414",
+      "name": "Smelt Sands State Recreation Site",
+      "type": "park",
+      "latitude": 44.322,
+      "longitude": -124.1057
+    },
+    {
+      "id": "Q4713779",
+      "name": "Alderwood State Wayside",
+      "type": "park",
+      "latitude": 44.1551,
+      "longitude": -123.423
+    },
+    {
+      "id": "Q9002880",
+      "name": "Hendricks Park",
+      "type": "garden",
+      "latitude": 44.035,
+      "longitude": -123.058
+    },
+    {
+      "id": "Q23135017",
+      "name": "Three Rivers Resort",
+      "type": "resort",
+      "latitude": 43.9805,
+      "longitude": -124.0872
+    }
+  ]
+}

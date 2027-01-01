@@ -1,0 +1,70 @@
+{
+  "region": "8329a0fffffffff",
+  "name": "Anaheim",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q181185",
+      "name": "Disneyland",
+      "type": "theme_park",
+      "latitude": 33.809,
+      "longitude": -117.919
+    },
+    {
+      "id": "Q7413436",
+      "name": "San Bernardino National Forest",
+      "type": "reserve",
+      "latitude": 34.0611,
+      "longitude": -116.9603
+    },
+    {
+      "id": "Q3983829",
+      "name": "California Botanic Garden",
+      "type": "garden",
+      "latitude": 34.1117,
+      "longitude": -117.716
+    },
+    {
+      "id": "Q5288555",
+      "name": "Doheny State Beach",
+      "type": "park",
+      "latitude": 33.4608,
+      "longitude": -117.678
+    },
+    {
+      "id": "Q6923450",
+      "name": "Mount San Jacinto State Park",
+      "type": "park",
+      "latitude": 33.8,
+      "longitude": -116.6667
+    },
+    {
+      "id": "Q5101211",
+      "name": "Chino Hills State Park",
+      "type": "park",
+      "latitude": 33.9544,
+      "longitude": -117.702
+    },
+    {
+      "id": "Q7099598",
+      "name": "Orange County Zoo",
+      "type": "zoo",
+      "latitude": 33.7964,
+      "longitude": -117.751
+    },
+    {
+      "id": "Q7548326",
+      "name": "Snow Valley Mountain Resort",
+      "type": "resort",
+      "latitude": 34.2234,
+      "longitude": -117.037
+    },
+    {
+      "id": "Q19647862",
+      "name": "Otay Mountain Wilderness",
+      "type": "reserve",
+      "latitude": 33.5944,
+      "longitude": -116.845
+    }
+  ]
+}

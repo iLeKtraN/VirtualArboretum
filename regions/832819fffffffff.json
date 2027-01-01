@@ -1,0 +1,70 @@
+{
+  "region": "832819fffffffff",
+  "name": "Bandon",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q1034258",
+      "name": "Cape Arago State Park",
+      "type": "park",
+      "latitude": 43.3062,
+      "longitude": -124.393
+    },
+    {
+      "id": "Q5428345",
+      "name": "Face Rock State Scenic Viewpoint",
+      "type": "park",
+      "latitude": 43.1068,
+      "longitude": -124.4348
+    },
+    {
+      "id": "Q49471704",
+      "name": "10th Street Park",
+      "type": "park",
+      "latitude": 43.3572,
+      "longitude": -124.2211
+    },
+    {
+      "id": "Q4854673",
+      "name": "Bandon Marsh National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 43.148,
+      "longitude": -124.3896
+    },
+    {
+      "id": "Q7568508",
+      "name": "South Slough National Estuarine Research Reserve",
+      "type": "reserve",
+      "latitude": 43.2854,
+      "longitude": -124.322
+    },
+    {
+      "id": "Q2366672",
+      "name": "Sunset Bay State Park",
+      "type": "park",
+      "latitude": 43.3334,
+      "longitude": -124.372
+    },
+    {
+      "id": "Q7457245",
+      "name": "Seven Devils State Recreation Site",
+      "type": "park",
+      "latitude": 43.2351,
+      "longitude": -124.39
+    },
+    {
+      "id": "Q4854675",
+      "name": "Bandon State Natural Area",
+      "type": "park",
+      "latitude": 43.0565,
+      "longitude": -124.4348
+    },
+    {
+      "id": "Q49473753",
+      "name": "Barview State Wayside",
+      "type": "park",
+      "latitude": 43.3447,
+      "longitude": -124.3167
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "region": "8328dafffffffff",
+  "name": "Whistler",
+  "time_zone": "America/Vancouver",
+  "parks": [
+    {
+      "id": "Q1206060",
+      "name": "Whistler Blackcomb",
+      "type": "resort",
+      "latitude": 50.1163,
+      "longitude": -122.9571
+    },
+    {
+      "id": "Q37272",
+      "name": "Nairn Falls Provincial Park",
+      "type": "park",
+      "latitude": 50.2937,
+      "longitude": -122.819
+    },
+    {
+      "id": "Q7244673",
+      "name": "Princess Louisa Marine Provincial Park",
+      "type": "park",
+      "latitude": 50.21,
+      "longitude": -123.7769
+    },
+    {
+      "id": "Q865553",
+      "name": "Birkenhead Lake Provincial Park",
+      "type": "park",
+      "latitude": 50.5833,
+      "longitude": -122.75
+    },
+    {
+      "id": "Q898427",
+      "name": "Brandywine Falls Provincial Park",
+      "type": "park",
+      "latitude": 50.0353,
+      "longitude": -123.119
+    },
+    {
+      "id": "Q4922766",
+      "name": "Blackcomb Glacier Provincial Park",
+      "type": "park",
+      "latitude": 50.0917,
+      "longitude": -122.8708
+    },
+    {
+      "id": "Q5021712",
+      "name": "Callaghan Lake Provincial Park",
+      "type": "park",
+      "latitude": 50.2072,
+      "longitude": -123.1883
+    },
+    {
+      "id": "Q5131607",
+      "name": "Clendinning Provincial Park",
+      "type": "park",
+      "latitude": 50.4167,
+      "longitude": -123.733
+    },
+    {
+      "id": "Q7898746",
+      "name": "Upper Lillooet Provincial Park",
+      "type": "park",
+      "latitude": 50.6833,
+      "longitude": -123.6167
+    }
+  ]
+}

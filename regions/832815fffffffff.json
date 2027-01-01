@@ -1,0 +1,70 @@
+{
+  "region": "832815fffffffff",
+  "name": "Redding",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q7993904",
+      "name": "Whiskeytown–Shasta–Trinity National Recreation Area",
+      "type": "reserve",
+      "latitude": 40.6253,
+      "longitude": -122.559
+    },
+    {
+      "id": "Q2435716",
+      "name": "Turtle Bay Exploration Park",
+      "type": "garden",
+      "latitude": 40.5911,
+      "longitude": -122.378
+    },
+    {
+      "id": "Q5143020",
+      "name": "Coleman National Fish Hatchery",
+      "type": "park",
+      "latitude": 40.4006,
+      "longitude": -122.144
+    },
+    {
+      "id": "Q3155267",
+      "name": "Ishi Wilderness",
+      "type": "reserve",
+      "latitude": 40.1347,
+      "longitude": -121.755
+    },
+    {
+      "id": "Q8033374",
+      "name": "Woodson Bridge State Recreation Area",
+      "type": "park",
+      "latitude": 39.9174,
+      "longitude": -122.0914
+    },
+    {
+      "id": "Q6460928",
+      "name": "LaTour Demonstration State Forest",
+      "type": "reserve",
+      "latitude": 40.64,
+      "longitude": -121.703
+    },
+    {
+      "id": "Q49473325",
+      "name": "Ayer Park",
+      "type": "park",
+      "latitude": 40.1836,
+      "longitude": -122.2358
+    },
+    {
+      "id": "Q4754167",
+      "name": "Anderson River Park",
+      "type": "park",
+      "latitude": 40.4699,
+      "longitude": -122.266
+    },
+    {
+      "id": "Q49518396",
+      "name": "Livingston Stone National Fish Hatchery",
+      "type": "park",
+      "latitude": 40.7167,
+      "longitude": -122.4258
+    }
+  ]
+}

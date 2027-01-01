@@ -1,0 +1,70 @@
+{
+  "region": "8329a8fffffffff",
+  "name": "Visalia",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q7199751",
+      "name": "Pixley National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 35.9172,
+      "longitude": -119.362
+    },
+    {
+      "id": "Q14682945",
+      "name": "Kern National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 35.7458,
+      "longitude": -119.618
+    },
+    {
+      "id": "Q5196878",
+      "name": "Cutler Park",
+      "type": "park",
+      "latitude": 36.35,
+      "longitude": -119.228
+    },
+    {
+      "id": "Q7673704",
+      "name": "Tachi Palace",
+      "type": "resort",
+      "latitude": 36.2369,
+      "longitude": -119.7656
+    },
+    {
+      "id": "Q49472071",
+      "name": "Albany Park",
+      "type": "park",
+      "latitude": 35.7847,
+      "longitude": -119.2606
+    },
+    {
+      "id": "Q49473369",
+      "name": "Babe Ruth Ballpark",
+      "type": "park",
+      "latitude": 36.2178,
+      "longitude": -119.3619
+    },
+    {
+      "id": "Q49528067",
+      "name": "Mooneys Grove Park",
+      "type": "park",
+      "latitude": 36.2806,
+      "longitude": -119.3089
+    },
+    {
+      "id": "Q49473035",
+      "name": "Ash Street Park",
+      "type": "park",
+      "latitude": 36.3019,
+      "longitude": -119.2028
+    },
+    {
+      "id": "Q49474509",
+      "name": "Berry Park",
+      "type": "park",
+      "latitude": 36.5653,
+      "longitude": -119.6125
+    }
+  ]
+}

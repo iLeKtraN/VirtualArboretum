@@ -1,0 +1,70 @@
+{
+  "region": "8328a9fffffffff",
+  "name": "Bend",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q3079128",
+      "name": "Deschutes National Forest",
+      "type": "reserve",
+      "latitude": 44,
+      "longitude": -121.5
+    },
+    {
+      "id": "Q611986",
+      "name": "Smith Rock State Park",
+      "type": "park",
+      "latitude": 44.3693,
+      "longitude": -121.138
+    },
+    {
+      "id": "Q5187852",
+      "name": "Crooked River National Grassland",
+      "type": "reserve",
+      "latitude": 44.54,
+      "longitude": -121.11
+    },
+    {
+      "id": "Q1983417",
+      "name": "Newberry National Volcanic Monument",
+      "type": "reserve",
+      "latitude": 43.8357,
+      "longitude": -121.2836
+    },
+    {
+      "id": "Q7852480",
+      "name": "Tumalo State Park",
+      "type": "park",
+      "latitude": 44.1271,
+      "longitude": -121.332
+    },
+    {
+      "id": "Q376817",
+      "name": "Hoodoo",
+      "type": "resort",
+      "latitude": 44.409,
+      "longitude": -121.872
+    },
+    {
+      "id": "Q6464422",
+      "name": "La Pine State Park",
+      "type": "park",
+      "latitude": 43.7762,
+      "longitude": -121.529
+    },
+    {
+      "id": "Q14709191",
+      "name": "Petersen Rock Garden",
+      "type": "garden",
+      "latitude": 44.203,
+      "longitude": -121.262
+    },
+    {
+      "id": "Q374882",
+      "name": "The Cove Palisades State Park",
+      "type": "park",
+      "latitude": 44.6036,
+      "longitude": -121.2767
+    }
+  ]
+}

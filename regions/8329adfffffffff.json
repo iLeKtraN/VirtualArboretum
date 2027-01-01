@@ -1,0 +1,70 @@
+{
+  "region": "8329adfffffffff",
+  "name": "San Luis Obispo",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q5081455",
+      "name": "Charles Paddock Zoo",
+      "type": "zoo",
+      "latitude": 35.4667,
+      "longitude": -120.6703
+    },
+    {
+      "id": "Q5055451",
+      "name": "Cayucos State Beach",
+      "type": "park",
+      "latitude": 35.4486,
+      "longitude": -120.906
+    },
+    {
+      "id": "Q12061991",
+      "name": "Montaña de Oro State Park",
+      "type": "park",
+      "latitude": 35.2639,
+      "longitude": -120.862
+    },
+    {
+      "id": "Q5613220",
+      "name": "Guadalupe–Nipomo Dunes",
+      "type": "reserve",
+      "latitude": 34.976,
+      "longitude": -120.65
+    },
+    {
+      "id": "Q5691720",
+      "name": "Hearst San Simeon State Park",
+      "type": "park",
+      "latitude": 35.5903,
+      "longitude": -121.0717
+    },
+    {
+      "id": "Q7191573",
+      "name": "Piedras Blancas State Marine Reserve and Marine Conservation Area",
+      "type": "reserve",
+      "latitude": 35.6847,
+      "longitude": -121.3264
+    },
+    {
+      "id": "Q11688583",
+      "name": "Leaning Pine Arboretum",
+      "type": "garden",
+      "latitude": 35.3106,
+      "longitude": -120.663
+    },
+    {
+      "id": "Q5522092",
+      "name": "Garcia Wilderness",
+      "type": "reserve",
+      "latitude": 35.2489,
+      "longitude": -120.31
+    },
+    {
+      "id": "Q63971983",
+      "name": "Allegretto Vineyard Resort",
+      "type": "resort",
+      "latitude": 35.6473,
+      "longitude": -120.6704
+    }
+  ]
+}

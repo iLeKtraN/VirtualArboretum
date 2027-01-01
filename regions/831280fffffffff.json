@@ -1,0 +1,70 @@
+{
+  "region": "831280fffffffff",
+  "name": "Kitimat",
+  "time_zone": "America/Vancouver",
+  "parks": [
+    {
+      "id": "Q6478861",
+      "name": "Lakelse Lake Provincial Park",
+      "type": "park",
+      "latitude": 54.3833,
+      "longitude": -128.517
+    },
+    {
+      "id": "Q5175073",
+      "name": "Coste Rocks Provincial Park",
+      "type": "park",
+      "latitude": 53.8069,
+      "longitude": -128.787
+    },
+    {
+      "id": "Q5210141",
+      "name": "Dala-Kildala Rivers Estuaries Provincial Park",
+      "type": "park",
+      "latitude": 53.835,
+      "longitude": -128.504
+    },
+    {
+      "id": "Q5325021",
+      "name": "Eagle Bay Provincial Park",
+      "type": "park",
+      "latitude": 53.8013,
+      "longitude": -128.71
+    },
+    {
+      "id": "Q5638932",
+      "name": "Hai Lake–Mount Herman Provincial Park",
+      "type": "park",
+      "latitude": 54.4167,
+      "longitude": -128.5958
+    },
+    {
+      "id": "Q6418225",
+      "name": "Kitimat River Provincial Park",
+      "type": "park",
+      "latitude": 54.1114,
+      "longitude": -128.6089
+    },
+    {
+      "id": "Q6478862",
+      "name": "Lakelse Lake Wetlands Provincial Park",
+      "type": "park",
+      "latitude": 54.3361,
+      "longitude": -128.5861
+    },
+    {
+      "id": "Q6960835",
+      "name": "Nalbeelah Creek Wetlands Provincial Park",
+      "type": "park",
+      "latitude": 54.1444,
+      "longitude": -128.5764
+    },
+    {
+      "id": "Q116303625",
+      "name": "Atna River Provincial Park",
+      "type": "park",
+      "latitude": 53.975,
+      "longitude": -127.9083
+    }
+  ]
+}

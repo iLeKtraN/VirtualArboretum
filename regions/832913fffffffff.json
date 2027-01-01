@@ -1,0 +1,70 @@
+{
+  "region": "832913fffffffff",
+  "name": "Santa Maria",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q5528327",
+      "name": "Gaviota State Park",
+      "type": "park",
+      "latitude": 34.4903,
+      "longitude": -120.229
+    },
+    {
+      "id": "Q49506468",
+      "name": "Jalama Beach County Park",
+      "type": "park",
+      "latitude": 34.5108,
+      "longitude": -120.5006
+    },
+    {
+      "id": "Q130534348",
+      "name": "Chumash Heritage National Marine Sanctuary",
+      "type": "reserve",
+      "latitude": 34.4833,
+      "longitude": -121.0167
+    },
+    {
+      "id": "Q7208160",
+      "name": "Point Sal State Beach",
+      "type": "park",
+      "latitude": 34.9014,
+      "longitude": -120.648
+    },
+    {
+      "id": "Q48806593",
+      "name": "Jack and Laura Dangermond Preserve",
+      "type": "reserve",
+      "latitude": 34.56,
+      "longitude": -120.402
+    },
+    {
+      "id": "Q118418235",
+      "name": "OstrichLand USA",
+      "type": "zoo",
+      "latitude": 34.6072,
+      "longitude": -120.1766
+    },
+    {
+      "id": "Q7307687",
+      "name": "Refugio State Beach",
+      "type": "park",
+      "latitude": 34.4622,
+      "longitude": -120.073
+    },
+    {
+      "id": "Q49471857",
+      "name": "Adam Park",
+      "type": "park",
+      "latitude": 34.9356,
+      "longitude": -120.4425
+    },
+    {
+      "id": "Q49472571",
+      "name": "Anderson Recreation Center",
+      "type": "park",
+      "latitude": 34.6408,
+      "longitude": -120.4592
+    }
+  ]
+}

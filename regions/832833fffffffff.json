@@ -1,0 +1,70 @@
+{
+  "region": "832833fffffffff",
+  "name": "Chico",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q6816692",
+      "name": "Mendocino National Forest",
+      "type": "reserve",
+      "latitude": 39.5625,
+      "longitude": -122.8125
+    },
+    {
+      "id": "Q4904289",
+      "name": "Bidwell–Sacramento River State Park",
+      "type": "park",
+      "latitude": 39.7494,
+      "longitude": -122.0011
+    },
+    {
+      "id": "Q20667768",
+      "name": "Berryessa Snow Mountain National Monument",
+      "type": "reserve",
+      "latitude": 39.2167,
+      "longitude": -122.7667
+    },
+    {
+      "id": "Q5150247",
+      "name": "Colusa National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 39.1574,
+      "longitude": -122.043
+    },
+    {
+      "id": "Q5130755",
+      "name": "Clear Lake State Park",
+      "type": "park",
+      "latitude": 39.01,
+      "longitude": -122.809
+    },
+    {
+      "id": "Q106916561",
+      "name": "Hoberg's Resort",
+      "type": "resort",
+      "latitude": 38.8436,
+      "longitude": -122.7244
+    },
+    {
+      "id": "Q49472003",
+      "name": "Ajax Field",
+      "type": "park",
+      "latitude": 39.5144,
+      "longitude": -122.1919
+    },
+    {
+      "id": "Q5253656",
+      "name": "Delevan National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 39.3166,
+      "longitude": -122.101
+    },
+    {
+      "id": "Q7397018",
+      "name": "Sacramento River National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 39.7069,
+      "longitude": -121.954
+    }
+  ]
+}

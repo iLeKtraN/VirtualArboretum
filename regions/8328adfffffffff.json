@@ -1,0 +1,70 @@
+{
+  "region": "8328adfffffffff",
+  "name": "Silver Lake",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q4362277",
+      "name": "Fort Rock Cave",
+      "type": "park",
+      "latitude": 43.3785,
+      "longitude": -121.1016
+    },
+    {
+      "id": "Q3079171",
+      "name": "Winema National Forest",
+      "type": "reserve",
+      "latitude": 42.9374,
+      "longitude": -121.814
+    },
+    {
+      "id": "Q5501644",
+      "name": "Fremont–Winema National Forest",
+      "type": "reserve",
+      "latitude": 42.9375,
+      "longitude": -121.3125
+    },
+    {
+      "id": "Q7637355",
+      "name": "Summer Lake Wildlife Area",
+      "type": "reserve",
+      "latitude": 42.9517,
+      "longitude": -120.7633
+    },
+    {
+      "id": "Q5561489",
+      "name": "Gilchrist State Forest",
+      "type": "park",
+      "latitude": 43.4508,
+      "longitude": -121.7035
+    },
+    {
+      "id": "Q49475118",
+      "name": "Bluejay Spring Research Natural Area",
+      "type": "park",
+      "latitude": 42.9297,
+      "longitude": -121.5456
+    },
+    {
+      "id": "Q6419644",
+      "name": "Klamath Marsh National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 42.9347,
+      "longitude": -121.6699
+    },
+    {
+      "id": "Q49472520",
+      "name": "Ana Reservoir County Park",
+      "type": "park",
+      "latitude": 42.9983,
+      "longitude": -120.7497
+    },
+    {
+      "id": "Q49476457",
+      "name": "Cabin Lake Wildlife Area",
+      "type": "park",
+      "latitude": 43.25,
+      "longitude": -121.2178
+    }
+  ]
+}

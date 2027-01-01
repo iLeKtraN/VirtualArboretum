@@ -1,0 +1,70 @@
+{
+  "region": "8329aafffffffff",
+  "name": "Independence",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q152660",
+      "name": "Sequoia National Park",
+      "type": "park",
+      "latitude": 36.5647,
+      "longitude": -118.7728
+    },
+    {
+      "id": "Q936623",
+      "name": "Kings Canyon National Park",
+      "type": "park",
+      "latitude": 36.7893,
+      "longitude": -118.6729
+    },
+    {
+      "id": "Q1701164",
+      "name": "John Muir Wilderness",
+      "type": "reserve",
+      "latitude": 36.9758,
+      "longitude": -118.812
+    },
+    {
+      "id": "Q4713613",
+      "name": "Alder Creek Grove",
+      "type": "reserve",
+      "latitude": 36.1855,
+      "longitude": -118.628
+    },
+    {
+      "id": "Q4929727",
+      "name": "Blue Ridge National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 36.2798,
+      "longitude": -118.845
+    },
+    {
+      "id": "Q49474754",
+      "name": "Big Pine Triangle County Park",
+      "type": "park",
+      "latitude": 37.1731,
+      "longitude": -118.2889
+    },
+    {
+      "id": "Q6924983",
+      "name": "Mountain Home Grove",
+      "type": "reserve",
+      "latitude": 36.24,
+      "longitude": -118.6718
+    },
+    {
+      "id": "Q4818851",
+      "name": "Atwell Mill Grove",
+      "type": "reserve",
+      "latitude": 36.4658,
+      "longitude": -118.6806
+    },
+    {
+      "id": "Q5579923",
+      "name": "Golden Trout Wilderness",
+      "type": "reserve",
+      "latitude": 36.3,
+      "longitude": -118.322
+    }
+  ]
+}

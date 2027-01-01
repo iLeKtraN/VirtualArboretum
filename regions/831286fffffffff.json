@@ -1,0 +1,70 @@
+{
+  "region": "831286fffffffff",
+  "name": "Prince Rupert",
+  "time_zone": "America/Vancouver",
+  "parks": [
+    {
+      "id": "Q5271210",
+      "name": "Diana Lake Provincial Park",
+      "type": "park",
+      "latitude": 54.228,
+      "longitude": -130.163
+    },
+    {
+      "id": "Q5419544",
+      "name": "Exchamsiks River Provincial Park",
+      "type": "park",
+      "latitude": 54.3358,
+      "longitude": -129.2961
+    },
+    {
+      "id": "Q6403239",
+      "name": "Khutzeymateen Grizzly Bear Sanctuary",
+      "type": "park",
+      "latitude": 54.628,
+      "longitude": -129.783
+    },
+    {
+      "id": "Q7487527",
+      "name": "Shames Mountain Ski Area",
+      "type": "resort",
+      "latitude": 54.4842,
+      "longitude": -128.954
+    },
+    {
+      "id": "Q96385641",
+      "name": "Kennedy Island Conservancy",
+      "type": "reserve",
+      "latitude": 54.0361,
+      "longitude": -130.1875
+    },
+    {
+      "id": "Q109974745",
+      "name": "Gamble Creek Ecological Reserve",
+      "type": "reserve",
+      "latitude": 54.2053,
+      "longitude": -130.0208
+    },
+    {
+      "id": "Q6418352",
+      "name": "Kitson Island Marine Provincial Park",
+      "type": "park",
+      "latitude": 54.1792,
+      "longitude": -130.3169
+    },
+    {
+      "id": "Q5463864",
+      "name": "Foch-Gilttoyees Provincial Park",
+      "type": "park",
+      "latitude": 53.877,
+      "longitude": -129.139
+    },
+    {
+      "id": "Q5565136",
+      "name": "Gitnadoiks River Provincial Park",
+      "type": "park",
+      "latitude": 54.1667,
+      "longitude": -129.1667
+    }
+  ]
+}

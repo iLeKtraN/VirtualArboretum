@@ -59,6 +59,7 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("GET", "/api/herbarium")]
     [InlineData("GET", "/api/place")]
     [InlineData("PUT", "/api/place")]
+    [InlineData("GET", "/api/region")]
     [InlineData("GET", "/api/plants")]
     [InlineData("GET", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000")]
     [InlineData("GET", "/api/seeds")]
@@ -286,6 +287,40 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Contains("moved", kinds);
         Assert.True((bool)(await GetAsync($"/api/plants/{id}/replay"))["isExact"]!);
         Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync($"/api/garden/{id}/place", new { spot = "windowsill" }, Token)).StatusCode);
+    }
+
+    // M1 to M3 of Phase 4; X1 and X8 of ADR 0046.
+    [Fact]
+    public async Task APlaceHasARegionWithParks()
+    {
+        await SignInAsync(_page, Password);
+        Assert.Null((await GetAsync("/api/region"))["region"]); // no place, no region
+
+        // Oslo's isn't open yet.
+        var oslo = await LiveInAsync(Places.Oslo);
+        Assert.Equal((false, 0), ((bool)oslo["isOpen"]!, oslo["parks"]!.AsArray().Count));
+        Assert.Null(oslo["name"]);
+        Assert.Null(oslo["nextWeekAt"]);
+
+        // Sunday evening in Seattle is Monday in UTC, and still the old week.
+        _clock.Now = new DateTimeOffset(2027, 3, 22, 6, 59, 0, TimeSpan.Zero);
+        var seattle = await LiveInAsync(Places.Seattle);
+        Assert.Equal((true, "Seattle", "2027-03-15"), ((bool)seattle["isOpen"]!, (string)seattle["name"]!, (string)seattle["weekStarted"]!));
+        Assert.Equal(new DateTimeOffset(2027, 3, 22, 7, 0, 0, TimeSpan.Zero), (DateTimeOffset)seattle["nextWeekAt"]!);
+        Assert.Contains(seattle["parks"]!.AsArray(), park => (string)park!["type"]! == "theme_park");
+        ContractSamples.Check("region",
+            ("open", "Region", "A region with its parks.", seattle),
+            ("notOpen", "Region", "A region that hasn't been opened yet.", oslo));
+
+        _clock.Now += TimeSpan.FromMinutes(1);
+        Assert.Equal("2027-03-22", (string)(await GetAsync("/api/region"))["region"]!["weekStarted"]!);
+
+        async Task<JsonNode> LiveInAsync((Hexagon Hexagon, Climate Climate) place)
+        {
+            await new PlaceStore(database.ConnectionString).AddClimateAsync(place.Hexagon, place.Climate, Token);
+            await ReadAsync(await _page.PutAsJsonAsync("/api/place", new { hexagon = place.Hexagon.Code }, Token));
+            return (await GetAsync("/api/region"))["region"]!;
+        }
     }
 
     // F1, F5, F6, F8 and F11 over HTTP. PlantStore's own tests go further.

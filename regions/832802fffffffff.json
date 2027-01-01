@@ -1,0 +1,70 @@
+{
+  "region": "832802fffffffff",
+  "name": "Eureka",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q2894242",
+      "name": "Humboldt Redwoods State Park",
+      "type": "park",
+      "latitude": 40.3119,
+      "longitude": -123.972
+    },
+    {
+      "id": "Q3079148",
+      "name": "Shasta–Trinity National Forest",
+      "type": "reserve",
+      "latitude": 40.7353,
+      "longitude": -122.942
+    },
+    {
+      "id": "Q5609792",
+      "name": "Grizzly Creek Redwoods State Park",
+      "type": "park",
+      "latitude": 40.4853,
+      "longitude": -123.906
+    },
+    {
+      "id": "Q12354573",
+      "name": "Headwaters Forest Reserve",
+      "type": "reserve",
+      "latitude": 40.6377,
+      "longitude": -124.08
+    },
+    {
+      "id": "Q4785253",
+      "name": "Arcata Community Forest",
+      "type": "reserve",
+      "latitude": 40.8754,
+      "longitude": -124.0573
+    },
+    {
+      "id": "Q6651721",
+      "name": "Little River State Beach",
+      "type": "park",
+      "latitude": 41.0161,
+      "longitude": -124.11
+    },
+    {
+      "id": "Q7452551",
+      "name": "Sequoia Park Zoo",
+      "type": "zoo",
+      "latitude": 40.777,
+      "longitude": -124.145
+    },
+    {
+      "id": "Q13091131",
+      "name": "Humboldt Botanical Gardens",
+      "type": "garden",
+      "latitude": 40.697,
+      "longitude": -124.2
+    },
+    {
+      "id": "Q4832137",
+      "name": "Azalea State Natural Reserve",
+      "type": "park",
+      "latitude": 40.9183,
+      "longitude": -124.08
+    }
+  ]
+}

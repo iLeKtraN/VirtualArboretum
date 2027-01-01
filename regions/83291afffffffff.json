@@ -1,0 +1,70 @@
+{
+  "region": "83291afffffffff",
+  "name": "Carmel-by-the-Sea",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q1453771",
+      "name": "Julia Pfeiffer Burns State Park",
+      "type": "park",
+      "latitude": 36.1681,
+      "longitude": -121.67
+    },
+    {
+      "id": "Q3819170",
+      "name": "Andrew Molera State Park",
+      "type": "park",
+      "latitude": 36.2833,
+      "longitude": -121.833
+    },
+    {
+      "id": "Q5043315",
+      "name": "Carmel River State Beach",
+      "type": "park",
+      "latitude": 36.5322,
+      "longitude": -121.9269
+    },
+    {
+      "id": "Q131325183",
+      "name": "Rana Creek Preserve",
+      "type": "reserve",
+      "latitude": 36.44,
+      "longitude": -121.6353
+    },
+    {
+      "id": "Q7920226",
+      "name": "Ventana Wilderness",
+      "type": "reserve",
+      "latitude": 36.25,
+      "longitude": -121.667
+    },
+    {
+      "id": "Q58440667",
+      "name": "Berwick Manor and Orchard",
+      "type": "garden",
+      "latitude": 36.5234,
+      "longitude": -121.8122
+    },
+    {
+      "id": "Q6484394",
+      "name": "Landels-Hill Big Creek",
+      "type": "reserve",
+      "latitude": 36.0667,
+      "longitude": -121.5833
+    },
+    {
+      "id": "Q2083517",
+      "name": "Pfeiffer Big Sur State Park",
+      "type": "park",
+      "latitude": 36.2476,
+      "longitude": -121.782
+    },
+    {
+      "id": "Q5523791",
+      "name": "Garrapata State Park",
+      "type": "park",
+      "latitude": 36.4694,
+      "longitude": -121.91
+    }
+  ]
+}

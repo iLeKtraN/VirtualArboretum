@@ -1,0 +1,70 @@
+{
+  "region": "8328d0fffffffff",
+  "name": "Everett",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q1163799",
+      "name": "North Cascades National Park",
+      "type": "park",
+      "latitude": 48.4831,
+      "longitude": -120.9114
+    },
+    {
+      "id": "Q3079176",
+      "name": "Mount Baker–Snoqualmie National Forest",
+      "type": "reserve",
+      "latitude": 47.766,
+      "longitude": -121.378
+    },
+    {
+      "id": "Q3108308",
+      "name": "Glacier Peak Wilderness",
+      "type": "reserve",
+      "latitude": 48.1125,
+      "longitude": -121.114
+    },
+    {
+      "id": "Q2921717",
+      "name": "Boulder River Wilderness",
+      "type": "reserve",
+      "latitude": 48.225,
+      "longitude": -121.808
+    },
+    {
+      "id": "Q2160759",
+      "name": "Rockport State Park",
+      "type": "park",
+      "latitude": 48.4882,
+      "longitude": -121.615
+    },
+    {
+      "id": "Q6922750",
+      "name": "Mount Pilchuck State Park",
+      "type": "park",
+      "latitude": 48.0517,
+      "longitude": -121.7861
+    },
+    {
+      "id": "Q7615484",
+      "name": "Stevens Pass Ski Area",
+      "type": "resort",
+      "latitude": 47.7447,
+      "longitude": -121.089
+    },
+    {
+      "id": "Q7312006",
+      "name": "Remlinger Farms",
+      "type": "theme_park",
+      "latitude": 47.6403,
+      "longitude": -121.902
+    },
+    {
+      "id": "Q3132929",
+      "name": "Henry M. Jackson Wilderness",
+      "type": "reserve",
+      "latitude": 47.9714,
+      "longitude": -121.342
+    }
+  ]
+}

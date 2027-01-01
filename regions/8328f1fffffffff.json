@@ -1,0 +1,70 @@
+{
+  "region": "8328f1fffffffff",
+  "name": "Astoria",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q1658579",
+      "name": "Oswald West State Park",
+      "type": "park",
+      "latitude": 45.7698,
+      "longitude": -123.96
+    },
+    {
+      "id": "Q2990890",
+      "name": "Three Arch Rocks National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 45.4623,
+      "longitude": -123.9887
+    },
+    {
+      "id": "Q30061575",
+      "name": "Lewis and Clark National Historical Park",
+      "type": "reserve",
+      "latitude": 46.1336,
+      "longitude": -123.8775
+    },
+    {
+      "id": "Q37935480",
+      "name": "Ecola State Park",
+      "type": "park",
+      "latitude": 45.9229,
+      "longitude": -123.969
+    },
+    {
+      "id": "Q897038",
+      "name": "Bradley State Scenic Viewpoint",
+      "type": "park",
+      "latitude": 46.1709,
+      "longitude": -123.4368
+    },
+    {
+      "id": "Q6537216",
+      "name": "Lewis and Clark National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 46.2165,
+      "longitude": -123.6346
+    },
+    {
+      "id": "Q7441827",
+      "name": "Seaside Aquarium",
+      "type": "zoo",
+      "latitude": 45.9953,
+      "longitude": -123.9292
+    },
+    {
+      "id": "Q5522403",
+      "name": "Garden of Surging Waves",
+      "type": "garden",
+      "latitude": 46.1881,
+      "longitude": -123.831
+    },
+    {
+      "id": "Q1438487",
+      "name": "Fort Columbia State Park",
+      "type": "park",
+      "latitude": 46.2601,
+      "longitude": -123.9188
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "region": "8328f0fffffffff",
+  "name": "Portland",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q753064",
+      "name": "Mill Ends Park",
+      "type": "park",
+      "latitude": 45.5162,
+      "longitude": -122.6732
+    },
+    {
+      "id": "Q812894",
+      "name": "Beacon Rock State Park",
+      "type": "park",
+      "latitude": 45.6617,
+      "longitude": -122.016
+    },
+    {
+      "id": "Q1576731",
+      "name": "Rooster Rock State Park",
+      "type": "park",
+      "latitude": 45.5446,
+      "longitude": -122.236
+    },
+    {
+      "id": "Q7332744",
+      "name": "Ridgefield National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 45.8069,
+      "longitude": -122.743
+    },
+    {
+      "id": "Q7802254",
+      "name": "Tillamook State Forest",
+      "type": "reserve",
+      "latitude": 45.5393,
+      "longitude": -123.289
+    },
+    {
+      "id": "Q7850601",
+      "name": "Tualatin River National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 45.3819,
+      "longitude": -122.832
+    },
+    {
+      "id": "Q5417255",
+      "name": "Evergreen Wings and Waves Waterpark",
+      "type": "theme_park",
+      "latitude": 45.204,
+      "longitude": -123.15
+    },
+    {
+      "id": "Q5674016",
+      "name": "International Reptile Rescue",
+      "type": "zoo",
+      "latitude": 45.2148,
+      "longitude": -122.634
+    },
+    {
+      "id": "Q5815281",
+      "name": "Leach Botanical Garden",
+      "type": "garden",
+      "latitude": 45.4741,
+      "longitude": -122.534
+    }
+  ]
+}
