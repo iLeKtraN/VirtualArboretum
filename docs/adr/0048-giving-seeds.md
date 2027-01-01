@@ -1,6 +1,6 @@
 # 0048. Giving seeds and following a garden (Phase 4, part 3)
 
-Date: 2027-01-01 · Status: **Proposed**, with Decision 5 decided by Colin the same day: any seed can go to anybody in any region. Nothing is built until Colin has chosen the rest
+Date: 2027-01-01 · Status: **Accepted** by Colin 2027-01-01: 1B, 2A, 3A, 4C, 5D (Colin's own), 6A, 7B, 8B, 9A, G1 to G15
 
 How a seed goes from one gardener's drawer to another's, and how somebody follows a garden. The rules are M23 to M29 of `docs/spec/phase-4.md`, which is approved. This asks what they leave open.
 
@@ -131,7 +131,7 @@ M28 says that news are a first flower and a newly named variety.
 | G14 | News of a first flower waits until the owner has had it on the screen. If the garden is closed, the news end, and opening it again doesn't bring them back: one has to follow again | M28, and the one moment of ADR 0047, 1A |
 | G15 | How many follow a garden is shown to nobody | M19 |
 
-## To build, once accepted
+## To build
 
 Two steps, each a pull request of its own. Each migration is applied to the real database only with Colin's go-ahead.
 
@@ -148,13 +148,13 @@ As with part 2, this can be built before anybody is invited. Until there is a gu
 - No by-hand work for Colin. Names can be rude, but everybody is invited and known, and who is bothered can switch gifts off.
 - The riskiest part is the label: several pages read a plant's parents and cross from other plants, and each has to work for a plant that has none in the garden. Tests go through every such page with a gift.
 
-## Recommendation
+## Decision
 
-**1B, 2A, 3A, 4C, 6A, 7B, 8B, 9A**, with G1 to G15. Decision 5 is made: 5D.
+Accepted by Colin, 2027-01-01: **1B, 2A, 3A, 4C, 5D, 6A, 7B, 8B, 9A**, with G1 to G15. 5D is Colin's own; the rest is as recommended.
 
-## Consequences, if accepted
+## Consequences
 
-- The Phase 4 spec is changed where this is narrower or wider than it: M23 (only to those who allow it), and "Show it to Ada" as a new rule.
-- M24, 3D of ADR 0045 and the row on travellers in `ARCHITECTURE.md` are already changed, with 5D.
+- The Phase 4 spec is changed (v1.4): M23 (only to those who allow it), M24 (5D), and "Show it to Ada" and letting a seed go as M29a and M29b.
+- 3D of ADR 0045 and the row on travellers in `ARCHITECTURE.md` are changed, with 5D.
 - W20 closes with 8B.
 - Seeds from one garden then live in another. The rule that nobody writes in somebody else's garden (ADR 0047) gets its one exception: a gift arrives in the other's drawer.
