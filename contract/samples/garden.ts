@@ -165,6 +165,7 @@ export const sown = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -329,6 +330,7 @@ export const sown = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -493,6 +495,7 @@ export const sown = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -657,6 +660,7 @@ export const sown = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     }
@@ -954,6 +958,7 @@ export const inFlower = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -1145,6 +1150,7 @@ export const inFlower = {
       ],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -1425,6 +1431,7 @@ export const inFlower = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -1589,6 +1596,7 @@ export const inFlower = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": "2027-03-26T08:00:00+00:00",
       "causeOfDeath": "neglect"
     },
@@ -1766,6 +1774,7 @@ export const inFlower = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -1936,6 +1945,7 @@ export const inFlower = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     }
@@ -2224,6 +2234,7 @@ export const late = {
       ],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -2410,6 +2421,7 @@ export const late = {
       ],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -2603,6 +2615,7 @@ export const late = {
       ],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -2767,6 +2780,7 @@ export const late = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": "2027-03-26T08:00:00+00:00",
       "causeOfDeath": "neglect"
     },
@@ -2944,6 +2958,7 @@ export const late = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -3112,6 +3127,7 @@ export const late = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": false,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     }

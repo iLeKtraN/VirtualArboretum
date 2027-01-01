@@ -31,6 +31,15 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     /// <summary>About somebody who looked at the garden (docs/spec/phase-4.md, M18).</summary>
     public const string GardenVisited = "garden_visited";
 
+    /// <summary>About somebody who follows the garden (docs/spec/phase-4.md, M28).</summary>
+    public const string GardenFollowed = "garden_followed";
+
+    /// <summary>About what is new in a garden that the gardener follows (M28).</summary>
+    public const string GardenNews = "garden_news";
+
+    /// <summary>About a flower from a seed that the gardener gave (M29a).</summary>
+    public const string FlowerShown = "flower_shown";
+
     /// <summary>About seeds that somebody gave (docs/spec/phase-4.md, M23).</summary>
     public const string SeedGiven = "seed_given";
 
@@ -43,6 +52,7 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
         PlantEventKinds.NeedsWater, PlantEventKinds.NeedsFood, PlantEventKinds.Stressed, Wilting, PlantEventKinds.Dying,
         PlantEventKinds.Recovered, PlantEventKinds.Died, PlantEventKinds.StageChanged, PlantEventKinds.Dormant,
         PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed, FrostComing, NewSeed, Sighting, GardenVisited, SeedGiven, PlantEventKinds.Outgrowing,
+        GardenFollowed, GardenNews, FlowerShown,
     ];
 
     /// <summary>The notice that backups have stopped.</summary>
@@ -74,6 +84,38 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     /// <param name="visitor">Their name, or null for a keeper who hasn't chosen one.</param>
     public static NoticeText Visit(string? visitor) => new(
         GardenVisited, $"{visitor ?? "The keeper of the arboretum"} visited your garden", "They looked around. Nobody else is told.");
+
+    /// <summary>The notice that somebody follows the garden.</summary>
+    /// <param name="follower">Their name, or null for a keeper who hasn't chosen one.</param>
+    public static NoticeText Followed(string? follower) => new(
+        GardenFollowed, $"{follower ?? "The keeper of the arboretum"} follows your garden",
+        "They hear of first flowers, once you have seen them, and of varieties that you name. Closing your garden ends it.");
+
+    /// <summary>The notice of what is new in a garden that the gardener follows.</summary>
+    /// <param name="owner">Whose garden.</param>
+    /// <param name="flowers">The plants that flowered for the first time.</param>
+    /// <param name="varieties">The varieties that were named.</param>
+    public static NoticeText News(string owner, IReadOnlyList<string> flowers, IReadOnlyList<string> varieties)
+    {
+        List<string> parts = [];
+        if (flowers.Count > 0)
+        {
+            parts.Add($"In flower for the first time: {Names(flowers)}.");
+        }
+
+        if (varieties.Count > 0)
+        {
+            parts.Add($"{(varieties.Count == 1 ? "A new variety" : "New varieties")}: {Names(varieties)}.");
+        }
+
+        return new NoticeText(GardenNews, $"News from {owner}'s garden", string.Join(' ', parts));
+    }
+
+    /// <summary>The notice that somebody shows a flower from a seed that the gardener gave.</summary>
+    /// <param name="owner">Whose plant it is.</param>
+    /// <param name="kind">What kind it is.</param>
+    public static NoticeText Flower(string owner, string kind) => new(
+        FlowerShown, $"{owner} shows you a flower from your seed", $"This is how the {kind} looks in flower.");
 
     /// <summary>The notice that somebody gave seeds.</summary>
     /// <param name="giver">Their name.</param>
@@ -112,7 +154,7 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     }
 
     // At most three by name, or it gets too long for a phone.
-    private static string Names(IReadOnlyList<string> names) => names.Count <= 3
+    private static string Names(IReadOnlyList<string> names) => names.Count == 1 ? names[0] : names.Count <= 3
         ? $"{string.Join(", ", names.SkipLast(1))} and {names[^1]}"
         : $"{string.Join(", ", names.Take(3))} and {names.Count - 3} more";
 

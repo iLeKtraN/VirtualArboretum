@@ -25,6 +25,7 @@ export const journal = {
   },
   "origin": null,
   "gift": null,
+  "canShowTo": null,
   "history": [
     {
       "at": "2027-04-11T10:20:00+00:00",
@@ -308,6 +309,7 @@ export const journalOfDead = {
   },
   "origin": null,
   "gift": null,
+  "canShowTo": null,
   "history": [
     {
       "at": "2027-03-26T08:00:00+00:00",
@@ -448,6 +450,7 @@ export const journalOfBred = {
     "pollinatedAt": "2027-04-06T10:20:00+00:00"
   },
   "gift": null,
+  "canShowTo": null,
   "history": [
     {
       "at": "2027-04-11T10:20:00+00:00",

@@ -201,6 +201,7 @@ export const selfSown = {
       "pods": [],
       "rejectsOwnPollen": false,
       "isSelfSown": true,
+      "canShowTo": null,
       "diedAt": null,
       "causeOfDeath": null
     }
@@ -345,6 +346,7 @@ export const journalOfSelfSown = {
     "pollinatedAt": "2027-04-08T00:00:00+00:00"
   },
   "gift": null,
+  "canShowTo": null,
   "history": [
     {
       "at": "2027-04-27T05:00:00+00:00",

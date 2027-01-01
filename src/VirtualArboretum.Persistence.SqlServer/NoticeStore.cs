@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 
 namespace VirtualArboretum.Persistence.SqlServer;
 
@@ -30,9 +31,12 @@ public sealed class NoticeStore
             _connectionString,
             """
             SELECT TOP (@limit) n.public_id, n.kind_code, n.level_code, n.title, n.body, n.occurred_at, p.public_id,
-                   CAST(IIF(n.read_at IS NULL, 0, 1) AS bit), COUNT(IIF(n.read_at IS NULL, 1, NULL)) OVER ()
+                   CAST(IIF(n.read_at IS NULL, 0, 1) AS bit), COUNT(IIF(n.read_at IS NULL, 1, NULL)) OVER (),
+                   flower.public_id, f.looks
             FROM dbo.notice AS n
             LEFT JOIN dbo.plant AS p ON p.plant_id = n.plant_id
+            LEFT JOIN dbo.shown_flower AS f ON f.notice_id = n.notice_id
+            LEFT JOIN dbo.plant AS flower WITH (FORCESEEK) ON flower.plant_id = f.plant_id
             WHERE n.gardener_id = @gardener_id AND n.in_app = 1 AND n.dismissed_at IS NULL
             ORDER BY n.notice_id DESC;
             """,
@@ -40,7 +44,8 @@ public sealed class NoticeStore
                 Unread: reader.GetInt32(8),
                 Notice: new Notice(
                     reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
-                    reader.GetDateTimeOffset(5), reader.IsDBNull(6) ? null : reader.GetGuid(6), reader.GetBoolean(7))),
+                    reader.GetDateTimeOffset(5), reader.IsDBNull(6) ? null : reader.GetGuid(6), reader.GetBoolean(7),
+                    reader.IsDBNull(9) ? null : new NoticeFlower(reader.GetGuid(9), JsonSerializer.Deserialize<JsonElement>(reader.GetString(10))))),
             cancellationToken,
             ("@gardener_id", gardenerId),
             ("@limit", (long)limit));
@@ -221,8 +226,14 @@ public sealed record NoticeList(int Unread, IReadOnlyList<Notice> Notices);
 /// <param name="OccurredAt">When it happened, which can be long before anyone could tell.</param>
 /// <param name="PlantId">The plant it is about, or null.</param>
 /// <param name="IsRead">Whether the gardener has seen it.</param>
+/// <param name="Flower">The flower that somebody shows with it, or null.</param>
 public sealed record Notice(
-    Guid Id, string Kind, string Level, string Title, string Body, DateTimeOffset OccurredAt, Guid? PlantId, bool IsRead);
+    Guid Id, string Kind, string Level, string Title, string Body, DateTimeOffset OccurredAt, Guid? PlantId, bool IsRead, NoticeFlower? Flower);
+
+/// <summary>A flower that somebody shows.</summary>
+/// <param name="Id">Gives its picture the same shape as in its own garden. The plant can't be opened with it.</param>
+/// <param name="Looks">How it was at its best in flower, as the API sends looks.</param>
+public sealed record NoticeFlower(Guid Id, JsonElement Looks);
 
 /// <summary>What a gardener can choose from.</summary>
 public sealed record NoticeOptions(

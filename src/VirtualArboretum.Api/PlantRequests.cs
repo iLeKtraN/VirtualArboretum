@@ -35,6 +35,7 @@ internal static class PlantRequests
             PastPlantView.Create(plant, shelf),
             await garden.FindOriginAsync(id, stop) is { } origin ? OriginView.Create(origin, shelf) : null,
             plant.Gift is { } giftId && (await gifts.ListAsync(gardener.Id, stop)).FirstOrDefault(each => each.Id == giftId) is { } gift ? GiftView.Create(gift, world.NameTrait, shelf) : null,
+            plant.CanShowTo,
             history.Select(entry => HistoryView.Create(entry, world.NameTrait)),
             await notes.ListAsync(gardener.Id, id, stop),
             await guesses.ListAsync(gardener.Id, id, stop),
@@ -156,7 +157,7 @@ internal sealed record NameRequest(string? Name);
 /// is null if it is from the shelf, the wild or somebody else, and its gift is the label that came with it from them.
 /// </summary>
 internal sealed record PlantHistory(
-    PastPlantView Plant, OriginView? Origin, GiftView? Gift, IEnumerable<HistoryView> History, IReadOnlyList<PlantNote> Notes, IReadOnlyList<PlantGuess> Guesses,
+    PastPlantView Plant, OriginView? Origin, GiftView? Gift, string? CanShowTo, IEnumerable<HistoryView> History, IReadOnlyList<PlantNote> Notes, IReadOnlyList<PlantGuess> Guesses,
     IReadOnlyList<GuessKind> Questions);
 
 /// <summary>A plant with its ancestors and offspring, three generations each way (F25).</summary>
