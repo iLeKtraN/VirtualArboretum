@@ -1,6 +1,6 @@
 # 0050. The living park (Phase 4, part 5)
 
-Date: 2027-01-01 · Status: **Proposed**
+Date: 2027-01-01 · Status: **Accepted** by Colin 2027-01-01: 1C, 2C, 3B, 4B, 5A, 6C, 7B, 8A, 9A, 10B, R1, R2 and R4 to R13. R3 has become Decision 11, which is **proposed**
 
 A garden in each region that nobody owns, tended by everybody, and names by poll. The rules are M37 to M43 of `docs/spec/phase-4.md`, and what a cared-for park gives back (A to D, chosen by Colin 2026-12-31). This asks what they leave open. It is the last part of Phase 4.
 
@@ -99,6 +99,12 @@ It counts among the three finds of the week, whichever option.
 
 Without a park, or if nothing bore pods, the wild stays as it is today.
 
+**Colin chose C, 2027-01-01.** So:
+
+- A wild plant can be a cross. It has the name that the cross has in the region's park. If nobody has identified it yet, it has its made-up name and its parents aren't told. It can't be identified in the wild, only in the park.
+- A find from it is a seed of that cross, with a label like that of any bred seed. Its gardener identifies it in their own garden, as they would a gift.
+- Pollen from such a plant keeps its cross, as P2 of ADR 0049 says for a neighbour's. The table for pollen from outside gets room for it.
+
 ## Decision 7: to whom the park's pollen goes (C)
 
 The park takes over the 15% that M30 keeps for other gardens, until there are open gardens in the region that share pollen; then they share it.
@@ -121,12 +127,20 @@ Most guests will have a region to themselves. A cross of Summer ember and Spring
 
 In a gardener's own garden their own name for the cross stays (M43).
 
+**Colin chose A, 2027-01-01, with a poll that ends after a set time and is won by the most votes.** That replaces M41's half of the active gardeners and its five. Read so:
+
+- The finder's name is used at once, marked as proposed, and stands first. Each other gardener of the region can suggest one.
+- The poll lasts two weeks. The name with the most votes wins, however few voted. If there is a tie that includes the finder's name, or nobody votes, the finder's name stays. In any other tie, the one suggested first wins.
+- It begins once at least two gardeners live in the region. Until then the finder's name stays proposed, so that somebody who joins later has a say.
+
 ## Decision 9: who votes
 
 | Option | For | Against |
 | --- | --- | --- |
 | A. Gardeners of the region where the cross was found | They know the plant | Rarely five |
 | **B. Every gardener who has looked in during the last four weeks (recommended)** | Fits 8B. That is also who counts as active | Some vote on a plant they haven't seen, so the poll shows its picture |
+
+**Colin chose A, 2027-01-01.** With 8A's poll nobody has to wait for five.
 
 ## Decision 10: whose name stands in the park's journal (D)
 
@@ -140,13 +154,35 @@ The journal says what flowered, what was found and who watered, by name and with
 
 Whoever names a cross is its finder by name for everybody, so that is said before they name it.
 
+## Decision 11: zones, so that parks differ from place to place
+
+Colin, 2027-01-01, on R3: could seven regions, one in the middle and the six around it, make a zone with its own set of starting breeds?
+
+**Yes, and nearly for free.** The hexagons are made that way: each of size 2 holds seven of size 3, one in the middle and six around it. So a region's code already tells its zone, and nothing has to be drawn or stored. The 64 open regions lie in 17 zones. Three of those are open in full (around Portland, Roseburg and Visalia). Los Angeles and San Diego share one. Seattle, Vancouver and Portland are in three different ones.
+
+There are seven annuals, one shrub and one tree today. So a zone's own breeds are a choice among these, in its own colours and forms.
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. Only the park's first sowing follows the zone | The least to build | The two seeds a week from the wild bring every kind, so parks would soon grow alike again |
+| **B. Each zone is home to four of the seven annuals, in the park and in the wild. Three of four annuals that grow there are of those, and the others are rare guests. The zone also has a colour and a form that are more common there (recommended)** | Zones differ for good. Something uncommon can still turn up. A seed from another zone is worth giving | A new version of what grows wild, which starts on a Monday and has to be tried with thousands of plants |
+| C. As B, and the other three never grow there | The strongest difference | Whoever lives there meets them only on the shelf or through others |
+
+With B:
+
+- The program chooses the four, always the same ones for a zone. Zones side by side never have the same four, and among the four there is always one for spring, one for summer and one for autumn or winter.
+- Winterwake and Goldenbough grow in every zone. The seed shelf stays the same for everybody.
+- A new kind, when there is one, can have home zones from its first day. That is where zones will differ most.
+- Regions within a zone still differ a little, as now (ADR 0046, 4C).
+- The map and the park say which zone it is only if the front end finds that useful.
+
 ## Small rules
 
 | # | Rule | Why |
 | --- | --- | --- |
 | R1 | The park is called after its region, "Seattle's living park". It is a made-up place, and isn't put in one of the region's real parks | Nothing is claimed of a real place |
 | R2 | Its weather and seasons are those at the middle of the region | M2: nobody's hexagon |
-| R3 | It is sown with five annuals and a Winterwake in each bed, and one Goldenbough, in the wild forms of its region | Each park is different from the start |
+| R3 | It is sown with five annuals of its zone and a Winterwake in each bed, and one Goldenbough, in the wild forms of its region | Decision 11 |
 | R4 | Two seeds a week blow in from that week's wild plants. At most three shrubs or trees come up in each bed | The trial |
 | R5 | Insects work there as in a garden: its own plants first, and a tenth from the wild | M30 |
 | R6 | Everybody sees the park by their own time of day, as on a visit. Nothing in it is hidden as a first flower, because nobody owns it. Hidden traits show once the plant shows them | ADR 0047, Y8 |
@@ -162,11 +198,11 @@ Whoever names a cross is its finder by name for everybody, so that is said befor
 
 Each step has its own migration, request and go-ahead.
 
-1. **The park** (migration 0037, request 0026): growing, looking, watering, taking seed, the notice. The program works it out as a garden of four beds, so a garden has to be able to belong to nobody.
-2. **What it gives back** (0038, 0027): children in the wild, pollen for the gardens, the journal.
-3. **Names and polls** (0039, 0028): identifying, the finder's name, and then the poll. The poll can wait until five gardeners are active.
+1. **The park** (migration 0037, request 0026): the zones, growing, looking, watering, taking seed, the notice. The program works it out as a garden of four beds, so a garden has to be able to belong to nobody.
+2. **What it gives back** (0038, 0027): children in the wild, crosses among them, pollen for the gardens, the journal.
+3. **Names and polls** (0039, 0028): identifying, the finder's name, and then the poll. The poll can wait until a region has two gardeners.
 
-Pollen between gardens (ADR 0049, step 2) doesn't come with the park, if Decision 7 is B. It waits until two gardeners share a region.
+Pollen between gardens (ADR 0049, step 2) doesn't come with the park, if Decision 7 is B. It waits until two gardeners share a region, and so do the polls.
 
 Tests: a park comes out the same in whichever order people look at it and water, and two who water or take the same seed at once don't get in each other's way; it has at least three living plants on 350 days of each year alone, in Seattle and Los Angeles; the first real plant is unchanged; nothing says more about a gardener than they chose; and a year without a visit is worked out quickly enough, in parts if needed.
 
@@ -177,6 +213,10 @@ Tests: a park comes out the same in whichever order people look at it and water,
 - The riskiest part is step 1: until now every plant belongs to a gardener, in many queries.
 - Step 3 has the least to give while there are few guests. It can be left out without loss to the rest.
 
-## Recommended
+## Decision
+
+**Accepted by Colin, 2027-01-01: 1C, 2C, 3B, 4B, 5A, 6C, 7B, 8A, 9A, 10B.** Colin's own: 6C, 8A with a poll that ends by itself, 9A, and the idea of zones.
+
+## What was recommended
 
 **1C, 2C, 3B, 4B, 5A, 6B, 7B, 8B, 9B, 10B,** with R1 to R13.

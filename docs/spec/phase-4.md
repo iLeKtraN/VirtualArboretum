@@ -1,6 +1,6 @@
 # Specification: Phase 4, Where Gardeners Meet
 
-Version 1.5 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
+Version 1.6 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
 
 Choices behind it: `../adr/0045-where-gardeners-meet.md` and `../adr/0018-seed-seasons-and-wild-hotspots.md`. It adds to the approved specs of Phases 1 to 3 and keeps the principles in `engagement.md`. For people Colin invites, perhaps up to ten.
 
@@ -95,7 +95,7 @@ Only for insects, and only outdoors. Its design comes with a simulation.
 | # | Rule |
 | --- | --- |
 | M30 | Insects bring pollen from four sources. To start from: the same plant 50%, other plants of the garden 25%, open gardens of the region 15%, wild plants of the region 10%. A source with nothing in flower leaves its share to the others, in proportion (ADR 0049, 1A) |
-| M31 | Wild pollen is built first. Pollen between gardens follows once two gardeners share a region, or with the living park (ADR 0049, 4B) |
+| M31 | Wild pollen is built first. Pollen between gardens follows once two gardeners share a region (ADR 0049, 4B). Until then the living park takes that share, and its pollen reaches every garden outdoors in the region (ADR 0050, 7B) |
 | M32 | Only open gardens give and get pollen from each other, and only if both gardeners switched that on. The switch says that neighbours can find out that one lives nearby, and is off until chosen (ADR 0049, 6B). Only what can be crossed gives a pod, as today |
 | M33 | The parent from outside stays unknown until the gardener identifies the cross in flower **and** knows that kind, by having grown it or having seen it in the wild, a park or another garden. Before that, the page says only that the pollen came from outside |
 | M34 | For a plant of another garden, identifying names its kind or cross and the garden, unless that has closed since. The other gardener is then told once. Nothing tells of hidden genes (ADR 0049, 7B) |
@@ -108,17 +108,17 @@ Can be left out if it no longer appeals. Its design starts with simulated years,
 
 | # | Rule |
 | --- | --- |
-| M37 | A region can have one **living park**: a garden outdoors that nobody owns, with plants that grow, seed themselves and die by the same rules as at home |
-| M38 | Everybody in the region can water there. Nobody can cut, move or take out a plant. People from other regions can look |
-| M39 | Seed can be taken only from what the park doesn't need, and it counts as a find |
-| M40 | Insects cross its plants. Whoever first **identifies** an unknown cross there is credited for good, and names it first. That name is used at once, marked as proposed |
-| M41 | A **poll** settles the final name once at least five gardeners are active. The finder's name stands first, and others can suggest one each. To start from: two weeks, and at least half of the active gardeners must vote. If too few do, the finder's name stays proposed |
+| M37 | A region can have one **living park**: a garden outdoors that nobody owns, with plants that grow, seed themselves and die by the same rules as at home. It has 32 places in four beds, two of them on a stream, and begins with the region's first gardener (ADR 0050) |
+| M38 | Everybody in the region can water there, one bed at a time. Nobody can cut, move or take out a plant. People from other regions can look |
+| M39 | Of each ripe pod one seed stays. The others can be taken, and count as finds |
+| M40 | Insects cross its plants. Whoever first **identifies** an unknown cross there is credited for good, and names it first. That name is used at once in that region, marked as proposed |
+| M41 | A **poll** among the region's gardeners settles the final name. The finder's name stands first, and others can suggest one each. It ends after two weeks, and the most votes win. In a tie, or without votes, the finder's name stays. It begins once the region has two gardeners (Colin; ADR 0050, 8A and 9A) |
 | M42 | A name that won is final. Polls are told in the list of notices, several in one. Colin can take an unsuitable name off at any time; the made-up name then stands in |
 | M43 | Names in a gardener's own garden are only theirs to give, as now |
 
 ### What a cared-for park gives back
 
-Colin, 2026-12-31: consider how a living park may benefit its region, so that people are drawn to visit and care for it. **Colin chose A to D together, the same day.** Part 5's design works out the numbers. What limited the answer: no speed-ups and no rewards for opening the page (`engagement.md`), the same number of finds in every region, and mutations as rare as anywhere (ADR 0018).
+Colin, 2026-12-31: consider how a living park may benefit its region, so that people are drawn to visit and care for it. **Colin chose A to D together, the same day.** Part 5's design works out the numbers. ADR 0050 did: crosses spread into the wild too (6C), and the park's pollen reaches every garden in the region, not only open ones (7B). What limited the answer: no speed-ups and no rewards for opening the page (`engagement.md`), the same number of finds in every region, and mutations as rare as anywhere (ADR 0018).
 
 | Option | For | Against |
 | --- | --- | --- |
@@ -173,6 +173,7 @@ Each migration needs Colin's go-ahead for the real database. The front end gets 
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.6 | 2027-01-01 | ADR 0050 accepted: M31 (the park's pollen), M37 to M41 (the park's size, watering and seed, and polls within the region that end by themselves) |
 | 1.5 | 2027-01-01 | ADR 0049 accepted: M30 (shares in proportion), M31 (when gardens are joined), M32 (a switch for it) and M34 (the other gardener is told) |
 | 1.4 | 2027-01-01 | ADR 0048 accepted: M23 (a switch for taking gifts), M29a (showing a first flower to the giver) and M29b (letting a seed go) |
 | 1.3 | 2027-01-01 | M24: wild finds and seasonal seeds can be given in any region too (Colin; ADR 0048, 5D) |
