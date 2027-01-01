@@ -63,6 +63,11 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("GET", "/api/region/wild")]
     [InlineData("POST", "/api/region/wild/1/take")]
     [InlineData("GET", "/api/seeds/found")]
+    [InlineData("GET", "/api/region/sighting")]
+    [InlineData("PUT", "/api/region/sighting/note")]
+    [InlineData("GET", "/api/sightings")]
+    [InlineData("PATCH", "/api/sightings/7b1a3c1e-0000-4000-8000-000000000000")]
+    [InlineData("DELETE", "/api/sightings/7b1a3c1e-0000-4000-8000-000000000000")]
     [InlineData("GET", "/api/plants")]
     [InlineData("GET", "/api/plants/7b1a3c1e-0000-4000-8000-000000000000")]
     [InlineData("GET", "/api/seeds")]
@@ -377,6 +382,73 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
             ("week", "Wild", "What grows wild this week. The real answer has 24 to 36 plants; here is one for each thing that they do, and one whose seed was taken.", wild),
             ("finds", "Find[]", "The seeds from the wild in the drawer, which is also the answer to taking one.", drawer),
             ("journal", "Journal", "The journal of a plant that was sown from a find, just after.", journal));
+    }
+
+    // M9 of Phase 4.
+    [Fact]
+    public async Task ASightingIsSeenToldOnceAndNoted()
+    {
+        await SignInAsync(_page, Password);
+        await _page.PostAsJsonAsync("/api/push/devices", new { subscription = _pushService.Subscription }, Token);
+        object[] rules = [new { channel = "web_push", category = "wild", kind = (string?)null, minLevel = "info", isEnabled = true }];
+        Assert.Equal(HttpStatusCode.NoContent, (await _page.PutAsJsonAsync("/api/notices/settings", new { rules }, Token)).StatusCode);
+        var watch = _program.Services.GetRequiredService<SightingWatch>();
+        await watch.CheckAsync(Token);
+        Assert.Null((await GetAsync("/api/region/sighting"))["sighting"]);
+        Assert.Equal(HttpStatusCode.Conflict, (await _page.PutAsJsonAsync("/api/region/sighting/note", new { }, Token)).StatusCode);
+
+        // Day by day through the spring, until it is there.
+        await new PlaceStore(database.ConnectionString).AddClimateAsync(Places.Seattle.Place, Places.Seattle.Climate, Token);
+        await ReadAsync(await _page.PutAsJsonAsync("/api/place", new { hexagon = Places.Seattle.Place.Code }, Token));
+        JsonNode? seen = null;
+        for (var day = 0; seen is null; day++)
+        {
+            Assert.True(day < 80);
+            _clock.Now += TimeSpan.FromDays(1);
+            await SignInAsync(_page, Password);
+            await watch.CheckAsync(Token);
+            seen = (await GetAsync("/api/region/sighting"))["sighting"];
+        }
+
+        Assert.Equal(("lantern_meadow", "Spring lantern", false, 12), ((string)seen["code"]!, (string)seen["kind"]!["name"]!, (bool)seen["isNoted"]!, seen["plants"]!.AsArray().Count));
+        var (from, until) = ((DateTimeOffset)seen["startedAt"]!, (DateTimeOffset)seen["endsAt"]!);
+        Assert.Equal(TimeSpan.FromDays(14), until - from);
+        Assert.True(from <= _clock.Now && _clock.Now < from.AddDays(1)); // told on its first day
+
+        // Told once, in the list, and never on a device, whatever the gardener chose.
+        _clock.Now += TimeSpan.FromDays(3);
+        await watch.CheckAsync(Token);
+        var notice = Assert.Single((await GetAsync("/api/notices"))["notices"]!.AsArray())!;
+        Assert.Equal(("sighting", "A meadow of Spring lantern"), ((string)notice["kind"]!, (string)notice["title"]!));
+        Assert.StartsWith($"A whole meadow has come into flower at once. You can see it at {(string)seen["park"]!["name"]!} until ", (string)notice["body"]!, StringComparison.Ordinal);
+        await Sender.SendDueAsync(Token);
+        Assert.Empty(_pushService.Messages);
+
+        // Noted without words, and then with some.
+        Assert.Equal(HttpStatusCode.NoContent, (await _page.PutAsJsonAsync("/api/region/sighting/note", new { }, Token)).StatusCode);
+        Assert.Null(Assert.Single((await GetAsync("/api/sightings")).AsArray())!["text"]);
+        Assert.Equal(HttpStatusCode.NoContent, (await _page.PutAsJsonAsync("/api/region/sighting/note", new { text = "Yellow as far as I could see." }, Token)).StatusCode);
+        var noted = await GetAsync("/api/sightings");
+        var note = Assert.Single(noted.AsArray())!;
+        Assert.Equal(("Seattle", "Yellow as far as I could see."), ((string)note["region"]!, (string)note["text"]!));
+        seen = (await GetAsync("/api/region/sighting"))["sighting"]!;
+        Assert.True((bool)seen["isNoted"]!);
+        seen["plants"] = new JsonArray([.. seen["plants"]!.AsArray().Take(2).Select(plant => plant!.DeepClone())]);
+        ContractSamples.Check("sighting",
+            ("sighting", "Sighting", "Something to see for two weeks. The real answer has all 12 plants of the meadow.", seen),
+            ("noted", "SightingNote[]", "The sightings in the gardener's journal.", noted));
+
+        // It is over, and the note stays, until the gardener takes it out.
+        _clock.Now = until;
+        await SignInAsync(_page, Password);
+        Assert.Null((await GetAsync("/api/region/sighting"))["sighting"]);
+        var path = $"/api/sightings/{(string)note["id"]!}";
+        Assert.Equal(HttpStatusCode.BadRequest, (await _page.PatchAsJsonAsync(path, new { text = new string('a', 1001) }, Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _page.PatchAsJsonAsync(path, new { text = "" }, Token)).StatusCode);
+        Assert.Null((await GetAsync("/api/sightings"))[0]!["text"]);
+        Assert.Equal(HttpStatusCode.NoContent, (await _page.DeleteAsync(path, Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _page.DeleteAsync(path, Token)).StatusCode);
+        Assert.Empty((await GetAsync("/api/sightings")).AsArray());
     }
 
     // F1, F5, F6, F8 and F11 over HTTP. PlantStore's own tests go further.

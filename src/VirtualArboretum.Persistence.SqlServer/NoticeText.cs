@@ -25,6 +25,9 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     /// <summary>About the seed shelf (docs/spec/phase-2.md, R29).</summary>
     public const string NewSeed = "new_seed";
 
+    /// <summary>About the gardener's region (docs/spec/phase-4.md, M9).</summary>
+    public const string Sighting = "sighting";
+
     /// <summary>The one that tells of something still to come (docs/spec/phase-2.md, R16).</summary>
     public const string FrostComing = "frost_coming";
 
@@ -33,7 +36,7 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     [
         PlantEventKinds.NeedsWater, PlantEventKinds.NeedsFood, PlantEventKinds.Stressed, Wilting, PlantEventKinds.Dying,
         PlantEventKinds.Recovered, PlantEventKinds.Died, PlantEventKinds.StageChanged, PlantEventKinds.Dormant,
-        PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed, FrostComing, NewSeed, PlantEventKinds.Outgrowing,
+        PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed, FrostComing, NewSeed, Sighting, PlantEventKinds.Outgrowing,
     ];
 
     /// <summary>The notice that backups have stopped.</summary>
@@ -51,6 +54,15 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
         NewSeed,
         $"{seedName} is on the seed shelf",
         string.Create(CultureInfo.InvariantCulture, $"You can take a seed until {lastDay:MMMM d} and plant it whenever you like. It comes back every year."));
+
+    /// <summary>The notice that there is something to see in the region.</summary>
+    /// <param name="sighting">What it is.</param>
+    /// <param name="parkName">Where it is.</param>
+    /// <param name="lastDay">The last day it can be seen.</param>
+    public static NoticeText SightingAt(Sighting sighting, string parkName, DateOnly lastDay) => new(
+        Sighting,
+        sighting.Name,
+        string.Create(CultureInfo.InvariantCulture, $"{sighting.Description} You can see it at {parkName} until {lastDay:MMMM d}."));
 
     /// <summary>The notice that it will freeze where a plant is.</summary>
     /// <param name="plantName">What the gardener calls the plant, or null.</param>

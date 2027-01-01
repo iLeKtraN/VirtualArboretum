@@ -34,7 +34,7 @@ What each field means stands beside it in `web/src/page/api.ts` and `web/src/dra
 
 ## Sample answers
 
-`samples/*.ts` are answers of the real program with a real database. They show a plant as a seed, in flower, with a ripe pod, with a mutated branch and after it was cut, dead, asleep for the winter and out of season. `tree.ts` shows the first tree in the greenhouse, and `ground.ts` seeds on the ground and a plant that came up by itself. `region.ts` shows a region with its parks and one that isn't open yet, and `wild.ts` what grows wild there, a seed taken home and the plant sown from it. `neighbours.ts` shows the journals of a plant that warned its neighbours and of the one that was stressed.
+`samples/*.ts` are answers of the real program with a real database. They show a plant as a seed, in flower, with a ripe pod, with a mutated branch and after it was cut, dead, asleep for the winter and out of season. `tree.ts` shows the first tree in the greenhouse, and `ground.ts` seeds on the ground and a plant that came up by itself. `region.ts` shows a region with its parks and one that isn't open yet, and `wild.ts` what grows wild there, a seed taken home and the plant sown from it. `sighting.ts` shows something to see for two weeks, and the journal's note of it. `neighbours.ts` shows the journals of a plant that warned its neighbours and of the one that was stressed.
 
 - `dotnet test` fails when the API no longer answers so. It needs the test database (`AGENTS.md`).
 - `npm run typecheck` in `web/` fails when `api.ts` doesn't describe an answer.

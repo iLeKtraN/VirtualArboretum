@@ -20,8 +20,7 @@ internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations>
     public IReadOnlyList<WildPlant> List(RegionParks region, DateOnly week)
     {
         ArgumentNullException.ThrowIfNull(region);
-        var population = populations.Where(version => version.CountsFrom <= week).MaxBy(version => version.CountsFrom)
-            ?? populations.MinBy(version => version.CountsFrom)!;
+        var population = PopulationIn(week);
         var parks = region.In(week);
         var random = new RandomSource(region.Region.Seed);
         var season = (YearPart)region.Calendar.On(week).Season;
@@ -49,6 +48,37 @@ internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations>
             return new WildPlant(number, park, kind.Founder, state, genome, seed, isUncommon, life, own);
         }
     }
+
+    /// <summary>The park that a sighting is in. Nobody expects a meadow at an aquarium, so green places come first.</summary>
+    public static Park ParkOf(RegionParks region, DateOnly start)
+    {
+        ArgumentNullException.ThrowIfNull(region);
+        var parks = region.In(start);
+        var green = parks.Where(park => park.Type is ParkType.Park or ParkType.Reserve or ParkType.Garden or ParkType.Glade).ToList();
+        var choice = green.Count > 0 ? green : parks;
+        return choice[new RandomSource(region.Region.Seed).NextIndex(start.DayNumber, "sighting.park", choice.Count)];
+    }
+
+    /// <summary>How the plants of a sighting look. They are common ones, so they show what their kind does on the shelf.</summary>
+    public IEnumerable<(PlantLooks Looks, PlantDna Dna)> Show(Sighting sighting, RegionParks region, DateOnly start)
+    {
+        ArgumentNullException.ThrowIfNull(sighting);
+        ArgumentNullException.ThrowIfNull(region);
+        var population = PopulationIn(start);
+        var kind = population.Kinds.Single(kind => kind.Founder == sighting.Founder);
+        var random = new RandomSource(region.Region.Seed);
+        return Enumerable.Range(1, sighting.Plants).Select(number =>
+        {
+            var seed = BitConverter.DoubleToInt64Bits(random.NextUnit((start.DayNumber * 1000L) + number, "sighting.plant"));
+            var own = new RandomSource(seed);
+            var genome = population.Draw(kind, founders[kind.Founder], world.NewestCatalogue, region.Region.Seed, seed, isUncommon: false);
+            return world.CreateLife(genome, seed, DateTimeOffset.UnixEpoch, world.CurrentRules.Version)
+                .ShowGrown(sighting.State, own.NextUnit(0, "wild.through"), sighting.IsOld ? 1 : own.NextUnit(0, "wild.years"));
+        });
+    }
+
+    private WildPopulations PopulationIn(DateOnly week) =>
+        populations.Where(version => version.CountsFrom <= week).MaxBy(version => version.CountsFrom) ?? populations.MinBy(version => version.CountsFrom)!;
 
     /// <summary>The genes of the seed that a gardener gets from a wild plant: of its own pollen, and always the same one (ADR 0046, 5B).</summary>
     public Genome SeedFor(WildPlant plant, long gardenerId)

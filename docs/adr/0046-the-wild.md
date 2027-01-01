@@ -138,7 +138,15 @@ The front end designs it. This is what the API makes possible.
 - **The region's seasons** are in its file, and so is the mean of its coldest month (NASA POWER, 2017 to 2026).
 - **Tried** with about 15,000 plants, in every region and season, as a test: none shows a hidden trait.
 
-The front end gets a request for step 1 (0017), and another for step 2 (0018). The migration needs Colin's go-ahead for the real database.
+**Step 3 as built, 2026-12-31.** Migration 0030. Details that the decisions left open:
+
+- A sighting lasts from a Monday to the Monday two weeks later, in the region's own time. The Monday lies between the 2nd and the 10th week of the season, for Winterwake between the 9th and the 11th, and differs from year to year and from region to region.
+- It is in one of the region's parks, reserves, gardens or glades. Zoos and theme parks are used only where there is none of those.
+- Its plants are common ones, and show what their kind shows on the shelf.
+- It is noted in the journal with or without words, and belongs to no plant. The note can be changed and removed at any time.
+- The notice is of the lowest level, in a category of its own, and never goes to a device, whatever the gardener chose for devices.
+
+The front end gets a request for step 1 (0017), another for step 2 (0018) and one for step 3 (0019). The migration needs Colin's go-ahead for the real database.
 
 ## One-person test
 

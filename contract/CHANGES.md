@@ -4,6 +4,7 @@ Newest first. **Goes** means that a field is still sent, but will be removed onc
 
 | Date | Change |
 | --- | --- |
+| 2026-12-31 | **New:** something to see in the region for two weeks in each season (request 0019). `GET /api/region/sighting`, `PUT /api/region/sighting/note`, `GET /api/sightings`, `PATCH` and `DELETE /api/sightings/{id}`, and the notice `sighting` in the new category `wild`. **New sample:** `sighting.ts`. **Changed:** a wild plant with pods now tells `FLN` and `FLZ` in its `dna`, because without them the pods can't be drawn where they belong |
 | 2026-12-31 | **New:** wild plants and seeds from them (request 0018). `GET /api/region/wild`, `POST /api/region/wild/{number}/take`, `GET /api/seeds/found`, `find` in `POST /api/garden`, and `found` on past plants. **New sample:** `wild.ts`. **Changed:** a plant whose `origin` is `null` can now also come from the wild, and then `found` says where |
 | 2026-12-31 | **New:** `GET /api/region`, the part of the world that the gardener shares with others: its name, its parks and when its week changes (request 0017). **New sample:** `region.ts`. Nothing else changes |
 | 2026-12-31 | **New:** `neighbour_warned` in a journal, with `detail.other`, and `detail.other` in the `trait_discovered` of the trait `WRN` (request 0016). **New sample:** `neighbours.ts`. **Changed:** the notice as a plant sprouts that nobody planted says that it came up by itself |
