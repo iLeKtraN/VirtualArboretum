@@ -1,0 +1,175 @@
+# 0044. Soil, shade and self-sown seedlings
+
+Date: 2027-01-01 · Status: **Proposed**. Nothing is built
+
+Phase 3, part 4 (`docs/spec/phase-3.md`, F36 to F43) asks for a first garden that looks after itself, outdoors only. Its numbers were to be found by simulating whole years before anything is built. This does that, and lists what has to be decided. It answers W17 (soil moisture for each place) and says what becomes of G21 (past lives when rules change).
+
+Settled and not reopened: outdoors only, seedlings only in free places, shade never slows growth, no pests or helpers, no rule names a kind of plant (ADR 0034, 0039).
+
+## What the trials show
+
+![Living plants outdoors in Seattle, Oslo, Singapore and Phoenix, with part 4 and as today](images/0044-left-alone.png)
+
+- **It works.** As recommended, a garden that was tended for three months went on by itself for three years in Seattle, Oslo and Singapore, in all 18 trials of each. Today the same garden is dead within seven weeks.
+- **It isn't steady.** In Seattle it has about four plants in spring, one in August, five in October and one in winter. Seeds in the ground wait for rain and for spring, and then it comes back.
+- **The spec's aim can't be met in Seattle as it is worded**, not even with the strongest numbers tried. See Decision 2.
+- **Phoenix needs its gardener**, as the spec expects. Everything there dies each May.
+- **Care stays worth it.** A tended garden in Seattle has about twice as many days with flowers as an untended one (406 against 210 a year, added up over all plants), and seven living plants all year.
+- **A garden begun in autumn isn't ready.** Tended only from October to January, it had about one plant left a year later, and in Oslo mostly none. It needs one summer.
+
+**How it was tried.** The plant core as it is, in a throwaway program, with eight places, one Winterwake and six annuals sown on 15 April. Hourly temperature and rain of 2016 to 2024 came from NASA POWER for the middle of each city, and drying was worked out from them. 18 to 24 gardens for each line below, unless it says otherwise. Simplified: food arrives once a day, each plant leaves one to three pods, and two of five seeds are crosses. NASA's figures are averages over a large square, so real gardens can be drier or wetter.
+
+## Decision 1. How much shade and ground cover help
+
+Shade is from taller neighbours in leaf. Cover is from fallen leaves and dead plants. Each takes up to a share off how fast a place dries.
+
+| Seattle, one year | Waterings a year, tended | Winterwake alive after a year alone | Living plants, average of the year alone | Days in flower, alone |
+| --- | --- | --- | --- | --- |
+| Today | 275 | 0% | 0.1 | 10 |
+| A. Gentle: 30% each | 132 | 16% | 2.5 | 134 |
+| **B. Middle: 50% each (recommended)** | 59 | 95% | 2.5 | 210 |
+| C. Strong: 70% each | 16 | 100% | 2.9 | 260 |
+
+Waterings are counted for each of seven plants. The roots of Decision 3 are in all three, at 30% for A and 70% for B and C.
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. Gentle | The gardener matters most | In Seattle the shrub, the heart of the garden, mostly dies in its first dry summer |
+| **B. Middle (recommended)** | The shrub lives through most summers, and there is still something to water about once a week | A tended garden needs about a fifth of today's watering |
+| C. Strong | The safest garden | Watering nearly ends, at 16 a year for seven plants |
+
+## Decision 2. What counts as a garden that looks after itself
+
+The spec says: after a year alone, at least three living plants in 9 of 10 trials, in Seattle and Singapore. The year ends in mid-July, when Seattle is dry. Reached there: 41% with B, 66% with C. In Singapore 100% (8 gardens).
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. Keep the aim, with stronger numbers | No change to the spec | Even C misses it, and anything stronger makes watering pointless |
+| **B. New wording: left alone for three years, it has at least three living plants on 80 days or more of each year, in 9 of 10 trials, in Seattle, Oslo and Singapore (recommended)** | Says what a garden with seasons does, and for longer. Reached in all 54 trials | The garden may look nearly empty on the day somebody comes back |
+| C. Count seeds in the ground as living | Simple. Nearly always reached | A bare garden would pass |
+
+## Decision 3. Deep roots
+
+ADR 0043 (T3) left open whether a tree finds its own water.
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. No such rule | One rule less | With shade and cover at 50%, no Winterwake got through its first year alone in Seattle (8 gardens) |
+| **B. The woodier and taller a plant, the slower its own place dries, up to 70% from a height of 1 m (recommended)** | 95% get through the first year and 72% are there after three. It goes by two properties, so it holds for every later plant | Outdoors a grown Winterwake or tree hardly needs its gardener |
+| C. As B, up to 50% | In between | 54% after one year, 33% after three |
+
+## Decision 4. Who shades whom
+
+| Option | For | Against |
+| --- | --- | --- |
+| **A. Every plant in leaf shades the places beside, before and behind it, if what stands there is shorter. From 1 m tall it gives all the shade it can (recommended)** | No kind is named. A tall annual helps a little, and where a plant stands begins to matter | The tree shades no more than Winterwake |
+| B. As A, and from 3 m it shades the whole garden | A tree feels like one | In 18 trials over three years it gave no more living plants, and then it doesn't matter where things stand |
+| C. Only woody plants | What F38 says by name | Needs a line between woody and not, which ADR 0039 did away with |
+
+## Decision 5. Soil moisture (W17)
+
+| Option | For | Against |
+| --- | --- | --- |
+| **A. Each place outdoors has its moisture. While a plant stands there, its water meter is that moisture, as now; when the place is empty, the weather goes on wetting and drying it (recommended)** | The meter, the care rules and the saved plants stay as they are. Soil stays wet or dry between two plants | Neighbours don't share water |
+| B. Moisture of the soil and water in the plant, side by side | Truer. Neighbours could share | Two meters to explain, all care rates to balance again, and past lives would change |
+| C. Leave it with the plant | No work | Seeds can't wait for rain, which is what carries the garden through a dry summer |
+
+## Decision 6. How the soil feeds a plant
+
+| Option | For | Against |
+| --- | --- | --- |
+| **A. The soil tops up the plant's own meter a little each day, never above full, as long as it has food. Feeding works as before (recommended)** | The meter keeps its meaning, and the soil can't burn roots | A tended garden needs feeding about 40 times a year instead of 170, for seven plants |
+| B. Only self-sown plants feed from the soil | Planted ones need as much care as now | Two plants side by side follow different rules, for no reason one can see |
+| C. Food is only in the soil, and the plant's meter goes | One store | Changes every plant's life, in the greenhouse too |
+
+Without any food in the soil the garden doesn't last: no garden in Seattle had three plants after a year. How much there is at the start makes hardly any difference. Both were tried with shade at 60%.
+
+## Decision 7. How long a dead plant stays
+
+F7 leaves it until the gardener clears it. F39 lets it rot away.
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. One week | The liveliest garden: 2.9 plants alive after a year (at 60% shade and cover) | A gardener on holiday finds it gone |
+| **B. Two weeks (recommended)** | Long enough to be seen. 2.6 plants | |
+| C. Four weeks | Hard to miss | 2.4 plants. Places stay blocked for as long as an annual lives |
+
+However it goes, it stands among the past plants with its journal and cause of death.
+
+## Decision 8. Where seedlings may come up
+
+Seeds that fell lie in the garden as a whole. On any day in the growing season a free place with moist soil has a chance of 1 in 10 that one of them comes up there.
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. In every free place, with one switch for the garden | What F39 says | All or nothing: a place kept for a special seed fills up |
+| **B. As A, with the switch on each place, on at first (recommended)** | The gardener can keep a place free, or have a wild corner | Eight switches for the front end to show |
+| C. In every free place but two | Always room to plant | Two empty places even in a garden left alone |
+
+## Decision 9. Seeds of a plant that has rotted
+
+The spec promises that seeds in ripe pods aren't lost while the gardener is away (C8).
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. They fall, and can't be picked any more | Simple, and true to life | Breaks the promise |
+| **B. They fall, and can be picked up from the ground until they come up. The newest 24 can come up (recommended)** | Nothing is lost except by growing. The pods are stored already | A long list after years alone |
+| C. They go into the drawer by themselves | Nothing is lost | Then nothing sows itself |
+
+At most 12 seeds fall from one plant, those of its last flowering. A Winterwake can bear some 260 in its life, and would otherwise fill the garden with its own.
+
+## Decision 10. Day by day or hour by hour
+
+F42 says that the plants outdoors are worked out together, hour by hour.
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. Hour by hour | As written | Every plant has to be taken through every hour together. Much of how plants are saved and replayed has to be rebuilt |
+| **B. Day by day: at the start of each day the garden settles how much shade, cover and food each place gets, and then each plant lives that day alone, hour by hour as now (recommended)** | The plant core hardly changes. A visit at any hour gives the same result. Three years of a whole garden took about 0.3 seconds | A plant moved at noon begins to shade the next day |
+| C. Each plant alone, with its neighbours as they were at the last visit | Least work | Breaks C5: how often someone looks would change what happens |
+
+## Decision 11. Past lives and replays (G21)
+
+| Option | For | Against |
+| --- | --- | --- |
+| **A. Keep with each plant what it got each day: how much slower it dried, and its food (recommended)** | A replay needs nothing but the plant's own rows. Days before part 4 have none, so every life so far stays exactly as it was | Up to 2,920 small rows a year for a garden |
+| B. Work the whole garden out again for each replay | Nothing to store | Slower each year, and needs every plant that ever stood there |
+| C. Keep pictures of the past instead of replaying | Nothing can change | Much more to store, and a new way for what works now |
+
+With 10B and 11A the plants' own rules need no new version: shade, cover and roots arrive as slower drying, and food as one new value of the environment. So G21 doesn't block part 4. It stays open only for a later change to the plants' own rules or to how fast they live. This differs from F42, which expected part 4 to close it.
+
+## Small rules
+
+| | Proposed | Instead |
+| --- | --- | --- |
+| **E1.** Fallen leaves | A plant gives back three quarters of the food it takes: some each day, more when it drops its leaves for winter, the rest when it dies. Half falls on its own place and half on its neighbours | All of it: food never runs short, and feeding means less |
+| **E2.** How leaves rot | Half in six weeks that are warm enough to grow. So leaves of autumn still cover the ground in spring | Three weeks, and little is left by summer |
+| **E3.** Clearing a dead plant | What it gives back stays in its place | It is carried away: tidying would starve the garden |
+| **E4.** Sowing by hand | The gardener waters the place while sowing, so a planted seed starts moist, as now | It starts in the soil as it is, perhaps bone dry |
+| **E5.** Moving a plant | It takes its moisture along, and the place it leaves keeps the same. Food and leaves stay behind | It gets the moisture of its new place |
+| **E6.** The first day | Each place starts with a little food and no leaves. An empty one is moist | Empty soil: no difference after a few weeks |
+| **E7.** A seedling comes up | One line in the list of notices and in its journal. Nothing on a device | A message for each: about 20 a year |
+| **E8.** Its needs | Shown on the page. Messages to a device only once the gardener has cared for it or named it | As for every plant. A garden left alone would call all summer |
+| **E9.** Family | It has parents, generation and cross like any bred seed, and counts for varieties. Another parent brought by insects stays unknown until identified | It counts for nothing |
+| **E10.** Empty places | They dry half as fast, as there are no leaves to drink. This is the number the sleeping shrub has | As fast as with a plant |
+| **E11.** When a seed comes up | Soil at least 60% moist, in the growing season | At any moisture: nearly half as many seedlings again, and twice as many die of thirst |
+| **E12.** Sticky traps (`CARN`) | They go on finding poor soil everywhere, as now | They follow the food in the place. Better with roles and helpers later |
+| **E13.** The trait that warns neighbours (`WRN`, F40) | Found when a plant beside it becomes stressed while it is awake itself. It then stands in both journals, and changes nothing else | It also protects the neighbours: a new rule to balance |
+| **E14.** Living plants taken out | They leave nothing behind, and their seeds fall | As when they die |
+
+## What it takes
+
+- **Migration 0026:** a table for the soil of each place (moisture, food, leaves, the switch, and the day it is worked out to), one for what each plant got each day, one for the seeds in the ground, and the moisture a self-sown plant started with. It waits for Colin's go-ahead, as always.
+- **`rules/garden-rules.json`** gets the numbers, each influence on its own (F43). Each kept day names the version.
+- **Plant core:** one new value from the environment, the food from the soil. Every life so far comes out the same, and a test keeps it so.
+- **Catching up:** the garden goes forward a day at a time, with insects in the same round, because this year's seedlings bear next year's pods. This is the largest piece of work.
+- **The simulation** becomes a test (C10), with the weather of the trials beside it.
+- **Front end:** it will want each place's moisture, leaves, food, seeds and switch. Only new fields, in a request once this is accepted.
+- **Spec:** F7, F36, F38, F39, F42, C8 and the aim get the wording that is chosen.
+- **One-person test:** no new service, dependency or job.
+
+**Order, each with its own pull request:** (1) soil, leaves, shade and roots, with the migration; (2) seeds in the ground and seedlings; (3) notices, journal and the warning trait. G29 (flowers on a mutated branch) and G30 (mixing hues) don't touch any of this and stay open.
+
+## Recommendation
+
+**1B, 2B, 3B, 4A, 5A, 6A, 7B, 8B, 9B, 10B, 11A**, with E1 to E14.
