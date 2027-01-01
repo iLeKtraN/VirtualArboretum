@@ -98,6 +98,64 @@ public sealed partial class ApiTests
         static async Task<HttpStatusCode> TakeAsync(HttpClient page, bool isOn) => (await page.PutAsJsonAsync("/api/gifts/taking", new { isOn }, Token)).StatusCode;
     }
 
+    // M33 of Phase 4. As if an insect had brought the pollen from a wild plant of a kind that the gardener has never met.
+    [Fact]
+    public async Task PollenFromOutsideIsToldOnceItsKindHasBeenMet()
+    {
+        await SignInAsync(_page, Password);
+        var (pod, white, cross) = await BreedAsync();
+        await _page.PutAsJsonAsync($"/api/crosses/{cross}/name", new { name = "Evening Lantern" }, Token); // in place of a made-up one
+        await database.RowsAsync("""
+            DECLARE @pollination bigint = (SELECT pollination_id FROM dbo.pollination WHERE public_id = @pod);
+            INSERT dbo.outside_pollen (pollination_id, kind_code, genome, catalogue_version, region_code, region_name, week_start, plant_number)
+            SELECT @pollination, 'annual-03', g.sequence, g.catalogue_version, '8328d5fffffffff', N'Seattle', '2027-03-08', 7
+            FROM dbo.founder AS f JOIN dbo.genome AS g ON g.genome_id = f.genome_id WHERE f.code = 'annual-03';
+            UPDATE dbo.plant SET genome_id = (SELECT genome_id FROM dbo.founder WHERE code = 'annual-02') WHERE gardener_id = @id;
+            BEGIN TRANSACTION;
+            DISABLE TRIGGER dbo.trg_pollination_immutable ON dbo.pollination;
+            UPDATE dbo.pollination SET way_code = 'by_insects', pollen_plant_id = NULL WHERE pollination_id = @pollination;
+            ENABLE TRIGGER dbo.trg_pollination_immutable ON dbo.pollination;
+            COMMIT;
+            UPDATE dbo.bred_cross SET identified_at = NULL WHERE gardener_id = @id;
+            """, ("@pod", pod), ("@id", _gardener));
+        var hidden = (await PodAsync())!;
+        Assert.Equal("""{"kind":null,"region":null}""", hidden["outside"]!.ToJsonString());
+        Assert.Null(hidden["pollen"]);
+
+        var child = (Guid)(await PostAsync("/api/garden", new { pod }))["plant"]!["id"]!;
+        await database.RowsAsync( // what it inherits is left to chance, and the sample should stay the same
+            "UPDATE dbo.plant SET genome_id = (SELECT genome_id FROM dbo.founder WHERE code = 'annual-02'), random_seed = 1 WHERE public_id = @plant;", ("@plant", child));
+        for (var step = 0; !(bool)(await GetAsync($"/api/garden/{child}"))["plant"]!["openFlowers"]!["plant"]!; step++)
+        {
+            Assert.True(step < 90);
+            _clock.Now += TimeSpan.FromHours(12);
+            await PostAsync("/api/garden/care", new { action = "water", requestId = Guid.NewGuid() });
+            await PostAsync("/api/garden/care", new { action = "feed", requestId = Guid.NewGuid() });
+        }
+
+        var refused = await PostAsync($"/api/garden/{child}/identify", new { });
+        Assert.Equal((null, true), (refused["newCross"], (bool)refused["isKindUnknown"]!));
+        var before = (await GetAsync($"/api/plants/{child}"))["origin"]!;
+        Assert.Equal("""{"kind":null,"region":null}""", before["outside"]!.ToJsonString());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync("/api/kinds/seen", new { }, Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _page.PostAsJsonAsync("/api/kinds/seen", new { kinds = new[] { "annual-03" } }, Token)).StatusCode);
+        var identified = await PostAsync($"/api/garden/{child}/identify", new { });
+        Assert.Equal(("Tall amber", false), ((string)identified["plant"]!["kind"]!["cross"]!["parents"]![1]!, (bool)identified["isKindUnknown"]!));
+        var known = (await PodAsync())!;
+        Assert.Equal("""{"kind":{"code":"annual-03","name":"Tall amber"},"region":"Seattle"}""", known["outside"]!.ToJsonString());
+        ContractSamples.Check("outside",
+            ("podBefore", "Pod", "A pod whose pollen an insect brought from a wild plant, before its cross is identified.", hidden),
+            ("podAfter", "Pod", "The same pod afterwards.", known),
+            ("refused", "Identified", "Identifying it is refused, because the gardener has never met that kind.", refused),
+            ("identified", "Identified", "Once they have, it is identified.", identified),
+            ("journal", "Journal", "The journal of the plant from such a seed.", await GetAsync($"/api/plants/{child}")),
+            ("bearer", "Journal", "The journal of the plant that bore the pod.", await GetAsync($"/api/plants/{white}")),
+            ("family", "Family", "The family of the plant from such a seed.", await GetAsync($"/api/plants/{child}/family")));
+
+        async Task<JsonNode?> PodAsync() => (await GetAsync($"/api/garden/{white}"))["plant"]!["pods"]!.AsArray().Single(each => (Guid)each!["id"]! == pod)!.DeepClone();
+    }
+
     [GeneratedRegex(@"\b(Ada|Guest) \d+")]
     private static partial Regex NumberedName();
 

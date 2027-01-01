@@ -35,8 +35,8 @@ public sealed class TestDatabase : IAsyncLifetime
     public static PlantWorld World { get; } = CreateWorld(GardenRules);
 
     /// <summary>The same world with other numbers for the garden.</summary>
-    public static PlantWorld CreateWorld(GardenRules gardenRules) =>
-        new([TestGenetics.Catalogue, TestGenetics.BreedingCatalogue, TestShrub.Catalogue, TestTree.Catalogue], [Rules], compressionFactor: 9, new FixedEnvironment(), gardenRules);
+    public static PlantWorld CreateWorld(GardenRules gardenRules, WildWorld? wild = null) =>
+        new([TestGenetics.Catalogue, TestGenetics.BreedingCatalogue, TestShrub.Catalogue, TestTree.Catalogue], [Rules], compressionFactor: 9, new FixedEnvironment(), gardenRules) { Wild = wild };
 
     /// <summary>The database, or a skipped test if there is no server.</summary>
     public string ConnectionString

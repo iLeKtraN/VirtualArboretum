@@ -25,7 +25,8 @@ internal sealed class Insects(long gardenSeed, InsectRules rules)
     /// <param name="hour">The start of the hour.</param>
     /// <param name="plant">A plant with an open flower outdoors.</param>
     /// <param name="open">All of those, this one included, by their number.</param>
-    public InsectVisit? VisitTo(DateTimeOffset hour, OpenPlant plant, IReadOnlyList<OpenPlant> open)
+    /// <param name="wild">How many wild plants are in flower whose pollen fits.</param>
+    public InsectVisit? VisitTo(DateTimeOffset hour, OpenPlant plant, IReadOnlyList<OpenPlant> open, int wild = 0)
     {
         var step = StepOf(hour);
         if (Draw("visit") >= rules.VisitsPerHour)
@@ -34,11 +35,16 @@ internal sealed class Insects(long gardenSeed, InsectRules rules)
         }
 
         var others = open.Where(other => other.Number != plant.Number).ToList();
-        var giver = others.Count == 0 || Draw("own") < rules.OwnPollenShare
-            ? plant
-            : others[_random.NextIndex(step, Purpose("giver"), others.Count)];
-        return new InsectVisit(
-            IsOnBranch(plant, "to_branch"), giver, IsOnBranch(giver, "from_branch"));
+        var (fromGarden, fromWild) = (others.Count > 0 ? rules.GardenShare : 0, wild > 0 ? rules.WildShare : 0);
+        var source = Draw("own") * (rules.OwnPollenShare + fromGarden + fromWild);
+        var isToBranch = IsOnBranch(plant, "to_branch");
+        if (fromWild > 0 && source >= rules.OwnPollenShare + fromGarden)
+        {
+            return new InsectVisit(isToBranch, null, IsFromBranch: false, _random.NextIndex(step, Purpose("wild"), wild));
+        }
+
+        var giver = fromGarden == 0 || source < rules.OwnPollenShare ? plant : others[_random.NextIndex(step, Purpose("giver"), others.Count)];
+        return new InsectVisit(isToBranch, giver, IsOnBranch(giver, "from_branch"));
 
         bool IsOnBranch(OpenPlant on, string what) => on.HasOpenBranch && (!on.HasOpenFlower || Draw(what) < rules.BranchShare);
 
@@ -76,6 +82,7 @@ internal sealed record OpenPlant(int Number, bool HasOpenFlower, bool HasOpenBra
 
 /// <summary>Pollen that an insect brings.</summary>
 /// <param name="IsToBranch">Whether it comes to the plant's mutated branch.</param>
-/// <param name="From">The plant it is from, which can be the same one.</param>
+/// <param name="From">The plant it is from, which can be the same one, or null if it is from the wild.</param>
 /// <param name="IsFromBranch">Whether it is from that plant's mutated branch.</param>
-internal sealed record InsectVisit(bool IsToBranch, OpenPlant From, bool IsFromBranch);
+/// <param name="Wild">Which of the wild plants it is from, from 0, if it is.</param>
+internal sealed record InsectVisit(bool IsToBranch, OpenPlant? From, bool IsFromBranch, int Wild = 0);

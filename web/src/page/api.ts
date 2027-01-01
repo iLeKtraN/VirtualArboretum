@@ -170,6 +170,8 @@ export interface Pod {
   pollen: PlantLabel | null;
   isOwnPollen: boolean;
   isPollenFromBranch: boolean;
+  /** Not null if the pollen came from outside the garden. `pollen` is null then. */
+  outside?: OutsidePollen | null;
   way: 'by_hand' | 'by_itself' | 'by_insects';
   pollinatedAt: string;
   /** Which of the three were kept, from 1. */
@@ -189,6 +191,8 @@ export interface Origin {
   seedParent: PlantLabel;
   /** Null as for a pod. */
   pollenParent: PlantLabel | null;
+  /** As for a pod. */
+  outside?: OutsidePollen | null;
   pollinatedAt: string;
 }
 
@@ -425,6 +429,24 @@ export interface GiftParent {
   looks: Looks | null;
   /** The hidden traits seen on it. */
   traits: string[];
+  /** Whether it was a wild plant, from which an insect brought the pollen. Then only `kind` is known. Always sent; not yet read by the page (request 0025). */
+  isWild?: boolean;
+}
+
+/** The answer to identifying a cross. `isKindUnknown` is true if one of its parents is a kind that the gardener has never met. Then nothing is identified. */
+export interface Identified {
+  newCross: { id: string; name: string } | null;
+  isKindUnknown?: boolean;
+  plant: Plant;
+}
+
+/**
+ * Pollen that an insect brought from a wild plant. Both are null until the cross is identified: then say only that it came from outside.
+ * Always sent; not yet read by the page (request 0025).
+ */
+export interface OutsidePollen {
+  kind: { code: string; name: string } | null;
+  region: string | null;
 }
 
 /** The seeds of one gift in the drawer: `GET /api/gifts`. `POST /api/garden` sows one with `gift` in place of `seed`. */
@@ -513,7 +535,7 @@ export interface Specimen {
 export interface Relative {
   plant: PastPlant;
   /** Null for one from the shelf or the wild. `pollen` is null if it isn't known, because insects brought it and the cross isn't identified. */
-  parents: { seed: PlantLabel; pollen: PlantLabel | null; isPollenUnknown: boolean } | null;
+  parents: { seed: PlantLabel; pollen: PlantLabel | null; isPollenUnknown: boolean; outside?: OutsidePollen | null } | null;
   /** At its best in flower. Null if it hasn't flowered. */
   looks: Looks | null;
   /** The hidden traits seen on it. */
@@ -735,7 +757,7 @@ export const api = {
   pollinate: (id: string, pollen: { from: string; fromBranch: boolean; onBranch: boolean; flower: number; flowering: number; requestId: string }) =>
     read<{ outcome: 'pollinated' | 'own_pollen_rejected' | 'not_related'; newCross: { id: string; name: string } | null; plant: Plant }>('POST', `garden/${id}/pollen`, pollen),
   /** Only while it is in flower. `newCross` is null if it was identified before. */
-  identify: (id: string) => read<{ newCross: { id: string; name: string } | null; plant: Plant }>('POST', `garden/${id}/identify`),
+  identify: (id: string) => read<Identified>('POST', `garden/${id}/identify`),
   /** Keeping a seed again changes nothing. */
   keepSeeds: async (id: string, pod: string, seeds: number[]): Promise<Plant> =>
     (await read<{ plant: Plant }>('POST', `garden/${id}/pods/${pod}/seeds`, { seeds })).plant,

@@ -73,6 +73,21 @@ public sealed record PlantKind(int Generation, KindName? Pure, CrossName? Cross,
     /// </summary>
     internal bool HidesPollenOf(Guid pollenPlant, Guid seedPlant) => Cross is { IsIdentified: false } && pollenPlant != seedPlant;
 
+    /// <summary>The columns that <see cref="ReadOutside"/> takes, for a query with <see cref="JoinOfOutside"/>.</summary>
+    internal static string ColumnsOfOutside(string seeds) => $"{seeds}_outside.kind_code, {seeds}_outside_kind.name, {seeds}_outside.region_name";
+
+    /// <summary>Joins what is known of pollen from outside the garden to a pollination, which the query calls the name with <c>_pod</c> behind it.</summary>
+    internal static string JoinOfOutside(string seeds) => $"""
+        LEFT JOIN dbo.outside_pollen AS {seeds}_outside WITH (FORCESEEK) ON {seeds}_outside.pollination_id = {seeds}_pod.pollination_id
+        LEFT JOIN dbo.founder AS {seeds}_outside_kind ON {seeds}_outside_kind.code = {seeds}_outside.kind_code
+        """;
+
+    /// <summary>Where the pollen for seeds of this kind came from, if from outside. Nothing else is told before the cross is identified (ADR 0049, P3).</summary>
+    internal OutsidePollen? ReadOutside(SqlDataReader reader, int first) =>
+        reader.IsDBNull(first) ? null
+        : Cross is { IsIdentified: false } ? new OutsidePollen(null, null)
+        : new OutsidePollen(new KindName(reader.GetString(first), reader.GetString(first + 1)), reader.GetString(first + 2));
+
     /// <summary>Its name, or null for a plant from a genome that is no founder's.</summary>
     public string? Name => (Pure?.Name ?? Cross?.Name) is { } name && Variety is not null ? $"{name} '{Variety.Name}'" : Pure?.Name ?? Cross?.Name;
 
@@ -119,6 +134,11 @@ public sealed record VarietyName(Guid Id, string Name, bool IsGiven = false, str
 /// <param name="Code">The founder's code.</param>
 /// <param name="Name">Its common name.</param>
 public sealed record KindName(string Code, string Name);
+
+/// <summary>Pollen that an insect brought from outside the garden (docs/spec/phase-4.md, M33).</summary>
+/// <param name="Kind">The kind of the wild plant that it came from. Null while the cross isn't identified.</param>
+/// <param name="Region">The region where that grew. Null like the kind. It tells where the gardener lives, so nobody else may see it.</param>
+public sealed record OutsidePollen(KindName? Kind, string? Region);
 
 /// <summary>A plant as another one's journal or a seed names it.</summary>
 /// <param name="Id">Names it outside the database.</param>

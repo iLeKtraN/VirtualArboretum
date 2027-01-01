@@ -582,7 +582,8 @@ export const drawer = [
         "id": "00000000-0000-4000-8000-000000000004",
         "name": "Bert"
       },
-      "pollinatedAt": "2027-04-06T10:20:00+00:00"
+      "pollinatedAt": "2027-04-06T10:20:00+00:00",
+      "outside": null
     },
     "inDrawer": 1
   }

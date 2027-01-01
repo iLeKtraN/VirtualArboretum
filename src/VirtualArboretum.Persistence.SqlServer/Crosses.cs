@@ -36,6 +36,19 @@ internal static class Crosses
     {
         var (gardener, seed) = await ReadAsync(work, seedPlant, cancellationToken);
         var pollen = pollenPlant == seedPlant ? seed : (await ReadAsync(work, pollenPlant, cancellationToken)).Kind;
+        return await FindOrAddAsync(work, gardener, seed, pollen, identifiedAt, cancellationToken);
+    }
+
+    /// <summary>The same for pollen of a founder's kind that an insect brought from outside the garden.</summary>
+    public static async Task<(string? Kind, long? Cross)> FindOrAddWithKindAsync(Work work, long seedPlant, string pollenKind, CancellationToken cancellationToken)
+    {
+        var (gardener, seed) = await ReadAsync(work, seedPlant, cancellationToken);
+        return await FindOrAddAsync(work, gardener, seed, (pollenKind, null), identifiedAt: null, cancellationToken);
+    }
+
+    private static async Task<(string? Kind, long? Cross)> FindOrAddAsync(
+        Work work, long gardener, (string? Kind, long? Cross) seed, (string? Kind, long? Cross) pollen, DateTimeOffset? identifiedAt, CancellationToken cancellationToken)
+    {
         if (seed == pollen)
         {
             return seed;

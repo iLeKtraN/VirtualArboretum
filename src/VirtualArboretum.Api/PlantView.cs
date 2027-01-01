@@ -238,13 +238,14 @@ internal sealed record FlowerView(bool IsOnBranch, int Number);
 /// <param name="Kept">Which of its three seeds were kept, from 1.</param>
 /// <param name="Given">Which of those were given to somebody since. To whom isn't kept.</param>
 /// <param name="SeedsAre">What cross or variety its seeds are called, or null if they are simply of a kind from the shelf.</param>
+/// <param name="Outside">Set if the pollen came from outside the garden. It then says from what and where, once that is known.</param>
 internal sealed record PodView(
     Guid Id, int Flowering, bool IsRipe, bool IsOnBranch, FlowerView? Flower, PlantLabel? Pollen, bool IsOwnPollen, bool IsPollenFromBranch, PollinationWay Way, DateTimeOffset PollinatedAt,
-    IReadOnlyList<int> Kept, IReadOnlyList<int> Given, string? SeedsAre)
+    IReadOnlyList<int> Kept, IReadOnlyList<int> Given, string? SeedsAre, OutsidePollen? Outside)
 {
     public static PodView Create(PlantPod pod, Guid plant, bool isRipe) =>
         new(pod.Id, pod.Flowering, isRipe, pod.Site.IsOnBranch, pod.Site.Head is { } head ? new FlowerView(pod.Site.IsOnBranch, head) : null, pod.Pollen, pod.Pollen?.Id == plant, pod.IsPollenFromBranch, pod.Way, pod.PollinatedAt, pod.Kept, pod.Given,
-            pod.Seeds is { Cross: null, Variety: null } ? null : pod.Seeds.Name);
+            pod.Seeds is { Cross: null, Variety: null } ? null : pod.Seeds.Name, pod.Outside);
 }
 
 /// <summary>Where a bred seed or plant comes from (F21).</summary>
@@ -254,10 +255,11 @@ internal sealed record PodView(
 /// <param name="SeedParent">The plant that bore the pod.</param>
 /// <param name="PollenParent">The plant that the pollen came from, which can be the same one. Null as for a pod.</param>
 /// <param name="PollinatedAt">When.</param>
-internal sealed record OriginView(Guid Pod, KindView Kind, int Generation, PlantLabel SeedParent, PlantLabel? PollenParent, DateTimeOffset PollinatedAt)
+/// <param name="Outside">As for a pod.</param>
+internal sealed record OriginView(Guid Pod, KindView Kind, int Generation, PlantLabel SeedParent, PlantLabel? PollenParent, DateTimeOffset PollinatedAt, OutsidePollen? Outside)
 {
     public static OriginView Create(Origin origin, SeedShelf shelf) => new(
-        origin.Pod, KindView.Create(origin.Kind, shelf)!, origin.Kind.Generation, origin.SeedParent, origin.PollenParent, origin.PollinatedAt);
+        origin.Pod, KindView.Create(origin.Kind, shelf)!, origin.Kind.Generation, origin.SeedParent, origin.PollenParent, origin.PollinatedAt, origin.Outside);
 }
 
 /// <summary>A meter.</summary>

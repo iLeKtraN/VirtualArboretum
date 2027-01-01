@@ -64,6 +64,7 @@ public sealed partial class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("POST", "/api/garden/seen")]
     [InlineData("GET", "/api/seeds/bred")]
     [InlineData("PUT", "/api/crosses/7b1a3c1e-0000-4000-8000-000000000000/name")]
+    [InlineData("POST", "/api/kinds/seen")]
     [InlineData("GET", "/api/gifts")]
     [InlineData("POST", "/api/gifts")]
     [InlineData("GET", "/api/gifts/taking")]

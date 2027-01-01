@@ -287,6 +287,12 @@ public sealed class GiftStore
         }
 
         var seed = await DescribeAsync(origin.SeedParent.Id);
+        if (origin.Outside is { } outside)
+        {
+            // Without the region, which would tell where the giver lives (ADR 0049, P6).
+            return (seed, outside.Kind is { } kind ? new GiftParent(Guid.NewGuid(), null, kind.Name, null, [], IsWild: true) : null);
+        }
+
         return (seed, origin.PollenParent is not { } pollen ? null : pollen.Id == seed.Id ? seed : await DescribeAsync(pollen.Id));
 
         async Task<GiftParent> DescribeAsync(Guid plant)
@@ -370,7 +376,7 @@ public sealed class GiftStore
                 SELECT o.bred_cross_id, {PlantKind.VarietyOf("o", "p", "giver")}
                 FROM dbo.pollination AS o
                 JOIN dbo.plant AS p WITH (FORCESEEK) ON p.plant_id = o.plant_id
-                JOIN dbo.plant AS giver WITH (FORCESEEK) ON giver.plant_id = o.pollen_plant_id
+                LEFT JOIN dbo.plant AS giver WITH (FORCESEEK) ON giver.plant_id = o.pollen_plant_id
                 WHERE o.public_id = @id;
                 """,
             { Gift: not null } => "SELECT bred_cross_id, variety_id FROM dbo.seed_gift WHERE public_id = @id;",
@@ -489,7 +495,8 @@ public sealed record SeedGift(
 /// <param name="Kind">What kind it was.</param>
 /// <param name="Looks">How it looked at its finest in flower, as the API sends looks, or null if it hadn't flowered.</param>
 /// <param name="Traits">Codes of the hidden traits that were seen on it.</param>
-public sealed record GiftParent(Guid Id, string? Name, string? Kind, JsonElement? Looks, IReadOnlyList<string> Traits);
+/// <param name="IsWild">Whether it was a wild plant, from which an insect brought the pollen. Then nobody saw it, and it has no looks.</param>
+public sealed record GiftParent(Guid Id, string? Name, string? Kind, JsonElement? Looks, IReadOnlyList<string> Traits, bool IsWild = false);
 
 /// <summary>Whether a flower was shown to whoever gave its seed, and why not.</summary>
 public enum ShowingOutcome

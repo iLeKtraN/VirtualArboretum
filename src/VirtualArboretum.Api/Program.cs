@@ -40,6 +40,8 @@ if (isNewPassword)
 }
 
 var timeZone = TimeZoneInfo.FindSystemTimeZoneById(Required("Plants:TimeZone"));
+var wild = ReadFiles("wild", "wild-populations.v*.json", WildPopulations.Parse);
+var regions = new OpenRegions(ReadFiles("regions", "*.json", RegionParks.Parse));
 var gardenRules = ReadFiles("rules", "garden-rules.json", GardenRules.Parse).Single();
 var world = new PlantWorld(
     ReadFiles("catalogue", "*.json", GeneCatalogue.Parse),
@@ -47,9 +49,8 @@ var world = new PlantWorld(
     builder.Configuration.GetValue<double>("Plants:CompressionFactor"),
     new FixedEnvironment(new FixedEnvironmentSettings { TimeZone = timeZone, HeadroomCentimetres = gardenRules.Greenhouse.CeilingCm }),
     gardenRules,
-    timeZone);
+    timeZone) { Wild = new WildWorld(wild, regions) };
 var shelf = ReadFiles("shelf", "*.json", SeedShelf.Parse).Single();
-var wild = ReadFiles("wild", "wild-populations.v*.json", WildPopulations.Parse);
 var sightings = Sightings.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "wild", "sightings.json")));
 var pushSettings = PushSettings.Read(builder.Configuration);
 var deliveries = Channel.CreateBounded<long>(1000);
@@ -62,7 +63,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(new GardenStore(connectionString));
 builder.Services.AddSingleton(new CrossStore(connectionString));
 builder.Services.AddSingleton(new PlaceStore(connectionString));
-builder.Services.AddSingleton(new OpenRegions(ReadFiles("regions", "*.json", RegionParks.Parse)));
+builder.Services.AddSingleton(regions);
 builder.Services.AddSingleton(services => new FindStore(
     connectionString, world, wild, services.GetRequiredService<OpenRegions>(), services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new SightingStore(

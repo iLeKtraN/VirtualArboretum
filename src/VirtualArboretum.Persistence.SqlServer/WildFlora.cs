@@ -89,6 +89,11 @@ internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations>
     }
 }
 
+/// <summary>What grows wild, and where.</summary>
+/// <param name="Populations">Every version of what grows wild.</param>
+/// <param name="Regions">Every open region.</param>
+public sealed record WildWorld(IReadOnlyList<WildPopulations> Populations, OpenRegions Regions);
+
 /// <summary>A plant that grows wild this week. Its genes and whether it is uncommon are never told (X2).</summary>
 /// <param name="Number">Which of the week's, from 1.</param>
 /// <param name="Park">Where it grows, or null for the open country.</param>

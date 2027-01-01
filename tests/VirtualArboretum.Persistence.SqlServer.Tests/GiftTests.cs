@@ -100,7 +100,7 @@ public class GiftTests(TestDatabase database)
         Assert.Equal(GivingOutcome.Given, await GiveAsync(ada, cleo, new SeedSource(Pod: pod)));
         var sown = (await Store.PlantGivenAsync(cleo.GardenerId, Assert.Single(await Gifts.ListAsync(cleo.GardenerId, Token)).Id, 1, cancellationToken: Token)).PublicId!.Value;
         await LiveUntilAsync(cleo.GardenerId, LifeStage.Flowering, sown);
-        var known = (await Crosses.IdentifyAsync(cleo.GardenerId, sown, _clock.Now, Token))!;
+        var known = (await Crosses.IdentifyAsync(cleo.GardenerId, sown, _clock.Now, Token)).Cross!;
         Assert.Equal((true, gifts[0].Kind.Cross!.PollenParent), (known.IsIdentified, known.PollenParent));
         Assert.True(Assert.Single(await Gifts.ListAsync(cleo.GardenerId, Token)).IsPollenUnknown);
         Assert.Equal(1, await database.ScalarAsync("SELECT COUNT(*) FROM dbo.bred_cross WHERE gardener_id = @id AND identified_at IS NULL;", ("@id", ada.GardenerId)));

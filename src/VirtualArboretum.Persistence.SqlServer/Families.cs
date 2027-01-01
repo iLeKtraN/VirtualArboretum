@@ -57,7 +57,7 @@ public sealed class Families
             var summary = summaries[member.PublicId];
             var (flowering, traits) = await _herbarium.ReadInFlowerAsync(summary, cancellationToken);
             relatives.Add(new Relative(summary, member.Pollen is null ? null : new Parents(
-                LabelOf(member.Pollen.Bearer)!, member.Pollen.IsGiverHidden ? null : LabelOf(member.Pollen.Giver), member.Pollen.IsGiverHidden), flowering, traits));
+                LabelOf(member.Pollen.Bearer)!, member.Pollen.IsGiverHidden ? null : LabelOf(member.Pollen.Giver), member.Pollen.IsGiverHidden, member.Pollen.Outside), flowering, traits));
         }
 
         var line = summaries[plantId].Kind.Variety is null ? FindLine(members, self) : null;
@@ -209,9 +209,9 @@ public sealed class Families
     private static Line? FindLine(Dictionary<long, Member> members, Member self)
     {
         // Those with an unknown parent are left out, or a line would tell which of them have the same one.
-        var bred = members.Values.Where(member => member.Pollen is { IsGiverHidden: false }).ToList();
+        var bred = members.Values.Where(member => member.Pollen is { IsGiverKnown: true }).ToList();
         var starts = new List<Start>();
-        if (self.Pollen is { IsGiverHidden: false } pollen)
+        if (self.Pollen is { IsGiverKnown: true } pollen)
         {
             starts.Add(pollen.Start);
             if (WithinLine(self) is { } earlier)
@@ -229,8 +229,8 @@ public sealed class Families
 
         // Both parents came from the same start, and neither flower was on a mutated branch.
         Start? WithinLine(Member member) =>
-            member.Pollen is { IsFromBranch: false, IsGiverHidden: false } own
-            && members.GetValueOrDefault(own.Bearer)?.Pollen is { IsGiverHidden: false } bearers
+            member.Pollen is { IsFromBranch: false, IsGiverKnown: true } own
+            && members.GetValueOrDefault(own.Bearer)?.Pollen is { IsGiverKnown: true } bearers
             && members.GetValueOrDefault(own.Giver)?.Pollen?.Start == bearers.Start ? bearers.Start : null;
 
         Line Follow(Start start)
@@ -254,7 +254,7 @@ public sealed class Families
         // A plant is always younger than its parents.
         foreach (var plant in members.Values.OrderBy(member => member.PlantId))
         {
-            if (plant.Pollen is { IsFromBranch: false } pollen && carriers.Contains(pollen.Bearer) && carriers.Contains(pollen.Giver)
+            if (plant.Pollen is { IsFromBranch: false, Outside: null } pollen && carriers.Contains(pollen.Bearer) && carriers.Contains(pollen.Giver)
                 && looks.CanBe(plant.Phenotype, plant.Checkpoint))
             {
                 carriers.Add(plant.PlantId);
@@ -303,11 +303,13 @@ public sealed class Families
                     WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.StageChanged}' AND JSON_VALUE(e.detail, '$.to') = 'flowering'),
                    COALESCE(w.kind_code, own.code, o.kind_code, t.kind_code), ISNULL(o.bred_cross_id, t.bred_cross_id), o.plant_id, o.pollen_plant_id,
                    IIF(o.branch_key IS NULL, 0, 1), IIF(o.pollen_branch_key IS NULL, 0, 1),
-                   IIF(o.plant_id <> o.pollen_plant_id AND o.bred_cross_id IS NOT NULL AND c.identified_at IS NULL, 1, 0)
+                   IIF((o.pollen_plant_id IS NULL OR o.plant_id <> o.pollen_plant_id) AND o.bred_cross_id IS NOT NULL AND c.identified_at IS NULL, 1, 0), x.kind_code, wild.name, x.region_name
             FROM dbo.plant AS p
             JOIN dbo.genome AS g ON g.genome_id = p.genome_id
             LEFT JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
             LEFT JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
+            LEFT JOIN dbo.outside_pollen AS x WITH (FORCESEEK) ON x.pollination_id = o.pollination_id
+            LEFT JOIN dbo.founder AS wild ON wild.code = x.kind_code
             LEFT JOIN dbo.wild_find AS w WITH (FORCESEEK) ON w.wild_find_id = p.wild_find_id
             LEFT JOIN dbo.seed_gift AS t WITH (FORCESEEK) ON t.seed_gift_id = p.seed_gift_id
             LEFT JOIN dbo.founder AS own ON p.pollination_id IS NULL AND own.genome_id = p.genome_id
@@ -335,8 +337,13 @@ public sealed class Families
             reader.IsDBNull(12) ? null : reader.GetDateTimeOffset(12),
             (Work.TextOrNull(reader, 13), reader.IsDBNull(14) ? null : reader.GetInt64(14)),
             reader.IsDBNull(15) ? null : new Pollen(
-                reader.GetInt64(15), reader.GetInt64(16), reader.GetInt32(17) == 1, reader.GetInt32(18) == 1, reader.GetInt32(19) == 1));
+                reader.GetInt64(15), reader.IsDBNull(16) ? Nobody : reader.GetInt64(16), reader.GetInt32(17) == 1, reader.GetInt32(18) == 1, reader.GetInt32(19) == 1,
+                reader.IsDBNull(20) ? null
+                : reader.GetInt32(19) == 1 ? new OutsidePollen(null, null)
+                : new OutsidePollen(new KindName(reader.GetString(20), reader.GetString(21)), reader.GetString(22))));
     }
+
+    private const long Nobody = 0; // no plant's row
 
     /// <summary>Any plant the gardener ever had, as far as families go.</summary>
     /// <param name="Kind">The code of its founder, or its cross.</param>
@@ -352,15 +359,18 @@ public sealed class Families
         public bool IsCounted => Checkpoint.AsOf >= FlowersFrom?.AddDays(1);
 
         /// <summary>Those that may be told of.</summary>
-        public IEnumerable<long> KnownParents => Pollen is null ? [] : Pollen.IsGiverHidden ? [Pollen.Bearer] : [Pollen.Bearer, Pollen.Giver];
+        public IEnumerable<long> KnownParents => Pollen is null ? [] : !Pollen.IsGiverKnown ? [Pollen.Bearer] : [Pollen.Bearer, Pollen.Giver];
 
         /// <summary>The hidden traits it has shown itself, not only on its branch.</summary>
         public IEnumerable<string> ShownTraits => Checkpoint.State.DiscoveredTraits.Where(Phenotype.HasTrait);
     }
 
     /// <summary>The pollination that a plant came from.</summary>
-    private sealed record Pollen(long Bearer, long Giver, bool IsBearerBranch, bool IsGiverBranch, bool IsGiverHidden)
+    private sealed record Pollen(long Bearer, long Giver, bool IsBearerBranch, bool IsGiverBranch, bool IsGiverHidden, OutsidePollen? Outside)
     {
+        /// <summary>Whether its other parent is a plant of the garden that may be told of.</summary>
+        public bool IsGiverKnown => !IsGiverHidden && Outside is null;
+
         public bool IsFromBranch => IsBearerBranch || IsGiverBranch;
 
         /// <summary>The same whichever of the two bore the seed.</summary>
@@ -445,7 +455,8 @@ public sealed record Relative(PlantSummary Plant, Parents? Parents, PlantMoment?
 /// <param name="Seed">The plant that bore the seed.</param>
 /// <param name="Pollen">The plant that the pollen came from, which can be the same one.</param>
 /// <param name="IsPollenUnknown">Whether that isn't known, because insects brought it and the cross isn't identified.</param>
-public sealed record Parents(PlantLabel Seed, PlantLabel? Pollen, bool IsPollenUnknown);
+/// <param name="Outside">Where it came from, if from outside the garden. Then <c>Pollen</c> is null.</param>
+public sealed record Parents(PlantLabel Seed, PlantLabel? Pollen, bool IsPollenUnknown, OutsidePollen? Outside);
 
 /// <summary>How far a line is on its way to being a variety (F26).</summary>
 /// <param name="State">What is missing, if anything.</param>

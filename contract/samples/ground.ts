@@ -21,7 +21,8 @@ export const ground = [
         "id": "00000000-0000-4000-8000-000000000002",
         "name": "First annual"
       },
-      "pollinatedAt": "2027-04-08T00:00:00+00:00"
+      "pollinatedAt": "2027-04-08T00:00:00+00:00",
+      "outside": null
     },
     "seeds": [
       1,
@@ -343,7 +344,8 @@ export const journalOfSelfSown = {
       "id": "00000000-0000-4000-8000-000000000002",
       "name": "First annual"
     },
-    "pollinatedAt": "2027-04-08T00:00:00+00:00"
+    "pollinatedAt": "2027-04-08T00:00:00+00:00",
+    "outside": null
   },
   "gift": null,
   "canShowTo": null,

@@ -301,9 +301,12 @@ public sealed partial class ApiTests
             VALUES (@id, NULL, NEWID(), @now, 'shelf', 'annual-01', 0, 0);
             INSERT dbo.given_seed (seed_gift_id, seed_number, genome_id)
             SELECT SCOPE_IDENTITY(), 1, genome_id FROM dbo.founder WHERE code = 'annual-01';
+            INSERT dbo.seen_kind (gardener_id, kind_code) VALUES (@id, 'annual-01');
+            INSERT dbo.outside_pollen (pollination_id, kind_code, genome, catalogue_version, region_code, region_name, week_start, plant_number)
+            SELECT pollination_id, 'annual-01', N'x', 1, '8328d5fffffffff', N'x', '2027-03-01', 1 FROM dbo.pollination WHERE public_id = @pod;
             INSERT dbo.shown_flower (plant_id, shown_at, looks) SELECT plant_id, @now, '{}' FROM dbo.plant WHERE public_id = @white;
             INSERT dbo.garden_follow (follower_id, owner_id, since, flowers_until, varieties_until) VALUES (@id, @keeper, @now, @now, @now), (@keeper, @id, @now, @now, @now);
-            """, ("@id", gardener), ("@now", _clock.Now), ("@white", white), ("@keeper", _gardener));
+            """, ("@id", gardener), ("@now", _clock.Now), ("@pod", Guid.Parse(pod)), ("@white", white), ("@keeper", _gardener));
         await plants.TurnDaysAsync(gardener, Token);
 
         static JsonNode Find(JsonNode garden, Guid plant) => garden["plants"]!.AsArray().Single(each => (Guid)each!["id"]! == plant)!;

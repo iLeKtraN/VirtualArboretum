@@ -71,7 +71,8 @@ export const gifts = [
           "branch": null,
           "bush": null
         },
-        "traits": []
+        "traits": [],
+        "isWild": false
       },
       "pollenParent": {
         "id": "00000000-0000-4000-8000-000000000004",
@@ -116,7 +117,8 @@ export const gifts = [
           "branch": null,
           "bush": null
         },
-        "traits": []
+        "traits": [],
+        "isWild": false
       },
       "isPollenUnknown": false,
       "found": null
@@ -238,7 +240,8 @@ export const journal = {
         "branch": null,
         "bush": null
       },
-      "traits": []
+      "traits": [],
+      "isWild": false
     },
     "pollenParent": {
       "id": "00000000-0000-4000-8000-000000000004",
@@ -283,7 +286,8 @@ export const journal = {
         "branch": null,
         "bush": null
       },
-      "traits": []
+      "traits": [],
+      "isWild": false
     },
     "isPollenUnknown": false,
     "found": null
@@ -404,7 +408,8 @@ export const family = {
             "branch": null,
             "bush": null
           },
-          "traits": []
+          "traits": [],
+          "isWild": false
         },
         "pollenParent": {
           "id": "00000000-0000-4000-8000-000000000004",
@@ -449,7 +454,8 @@ export const family = {
             "branch": null,
             "bush": null
           },
-          "traits": []
+          "traits": [],
+          "isWild": false
         },
         "isPollenUnknown": false,
         "found": null
