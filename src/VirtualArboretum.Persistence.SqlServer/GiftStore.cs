@@ -167,6 +167,67 @@ public sealed class GiftStore
         return all.Count > 0;
     }
 
+    /// <summary>
+    /// Shows a flower from a given seed to whoever gave it, with a notice and its picture (7B). It can be done once, and doing it again changes nothing.
+    /// </summary>
+    /// <param name="owner">Whose plant it is.</param>
+    /// <param name="plantId">The plant.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<ShowingOutcome> ShowFlowerAsync(Account owner, Guid plantId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        if (await _garden.FindPlantAsync(owner.GardenerId, plantId, cancellationToken) is not { } plant)
+        {
+            return ShowingOutcome.NoSuchPlant;
+        }
+
+        var inFlower = plant.CanShowTo is null ? null : (await _herbarium.ReadInFlowerAsync(plant, cancellationToken)).InFlower;
+        var giver = (await Work.ReadAsync(
+            _connectionString, "SELECT g.giver_id FROM dbo.plant AS p WITH (FORCESEEK) JOIN dbo.seed_gift AS g ON g.seed_gift_id = p.seed_gift_id WHERE p.public_id = @plant AND g.giver_id IS NOT NULL;",
+            reader => reader.GetInt64(0), cancellationToken, ("@plant", plantId))).FirstOrDefault();
+        var now = _clock.GetUtcNow();
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        await LockAsync(work, giver == 0 ? [owner.GardenerId] : [owner.GardenerId, giver], cancellationToken);
+        await using (var find = work.Command("SELECT 1 FROM dbo.shown_flower AS f JOIN dbo.plant AS p WITH (FORCESEEK) ON p.plant_id = f.plant_id WHERE p.public_id = @plant;"))
+        {
+            find.Parameters.Add("@plant", SqlDbType.UniqueIdentifier).Value = plantId;
+            if (await find.ExecuteScalarAsync(cancellationToken) is not null)
+            {
+                return ShowingOutcome.Shown;
+            }
+        }
+
+        if (inFlower is null)
+        {
+            return ShowingOutcome.NothingToShow;
+        }
+
+        var onceFor = $"{owner.PublicId}:{plantId}";
+        var written = await NoticeWriter.WriteAsync(
+            work, giver, source: null, now, NoticeText.Flower(owner.Name ?? "The keeper of the arboretum", plant.Kind.Name!), canPush: true, now, cancellationToken, onceFor);
+        await using (var insert = work.Command("""
+            INSERT dbo.shown_flower (plant_id, shown_at, looks, notice_id)
+            SELECT plant_id, @now, @looks, (SELECT notice_id FROM dbo.notice WITH (FORCESEEK) WHERE gardener_id = @giver AND dedupe_key = @key)
+            FROM dbo.plant WITH (FORCESEEK) WHERE public_id = @plant;
+            """))
+        {
+            insert.Parameters.Add("@plant", SqlDbType.UniqueIdentifier).Value = plantId;
+            insert.Parameters.Add("@giver", SqlDbType.BigInt).Value = giver;
+            insert.Parameters.Add("@looks", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(inFlower.Looks, Format);
+            insert.Parameters.Add("@key", SqlDbType.VarChar, 100).Value = $"{NoticeText.FlowerShown}:{onceFor}";
+            Work.AddTime(insert, "@now", now);
+            await insert.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await work.CommitAsync(cancellationToken);
+        foreach (var delivery in written)
+        {
+            _deliveries?.TryWrite(delivery);
+        }
+
+        return ShowingOutcome.Shown;
+    }
+
     /// <summary>Every gift the gardener ever got, the newest first, with how many of its seeds are still in the drawer.</summary>
     public async Task<IReadOnlyList<SeedGift>> ListAsync(long gardenerId, CancellationToken cancellationToken = default) => await Work.ReadAsync(
         _connectionString,
@@ -429,6 +490,19 @@ public sealed record SeedGift(
 /// <param name="Looks">How it looked at its finest in flower, as the API sends looks, or null if it hadn't flowered.</param>
 /// <param name="Traits">Codes of the hidden traits that were seen on it.</param>
 public sealed record GiftParent(Guid Id, string? Name, string? Kind, JsonElement? Looks, IReadOnlyList<string> Traits);
+
+/// <summary>Whether a flower was shown to whoever gave its seed, and why not.</summary>
+public enum ShowingOutcome
+{
+    /// <summary>It was, now or before.</summary>
+    Shown,
+
+    /// <summary>It hasn't flowered, came with no gift, or there is nobody any more to show it to.</summary>
+    NothingToShow,
+
+    /// <summary>The gardener has no such plant.</summary>
+    NoSuchPlant,
+}
 
 /// <summary>Whether seeds were given, and why not.</summary>
 public enum GivingOutcome

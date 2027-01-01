@@ -286,6 +286,8 @@ public sealed partial class ApiTests
             ["POST /api/plants/{id:guid}/variety"] = new { name = "Mine" },
             ["POST /api/region/wild/{number:int}/take"] = new { week = "2027-03-01" },
             ["PUT /api/crosses/{id:guid}/name"] = new { name = "Mine" },
+            ["POST /api/plants/{id:guid}/show"] = null,
+            ["PUT /api/gardens/{id:guid}/follow"] = null, // closed
             ["PUT /api/garden/soil/{number:int}"] = new { seedsComeUp = true },
             ["PUT /api/plants/{id:guid}/name"] = new { name = "Mine" },
             ["PUT /api/plants/{id:guid}/notes/{noteId:guid}"] = new { text = "Mine" },
@@ -295,7 +297,7 @@ public sealed partial class ApiTests
         // They name nobody else and change only what is one's own, or are the keeper's, which has tests of its own above.
         string[] elsewhere =
         [
-            "DELETE /api/session", "POST /api/session", "POST /api/invitation", "POST /api/invitation/accept", "PUT /api/account/name", "PUT /api/account/password", "POST /api/account/leave",
+            "DELETE /api/session", "DELETE /api/gardens/{id:guid}/follow", "POST /api/session", "POST /api/invitation", "POST /api/invitation/accept", "PUT /api/account/name", "PUT /api/account/password", "POST /api/account/leave",
             "POST /api/push/devices", "PUT /api/notices/settings", "PUT /api/place", "PUT /api/garden/open", "PUT /api/gifts/taking", "POST /api/garden/seen", "POST /api/seeds/{code}/take",
         ];
 

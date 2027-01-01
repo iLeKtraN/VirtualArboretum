@@ -100,6 +100,8 @@ export interface Plant {
   plantedAt: string;
   /** Whether it came up by itself. Always sent; not yet read by the page (request 0015). */
   isSelfSown?: boolean;
+  /** Who gave its seed, while its flower can be shown to them. Always sent; not yet read by the page (request 0024). */
+  canShowTo?: string | null;
   seenAt: string;
   stage: Stage;
   condition: Condition;
@@ -576,6 +578,8 @@ export interface Journal {
   origin: Origin | null;
   /** The label of its seed, if somebody gave it. Always sent; not yet read by the page (request 0023). */
   gift?: Gift | null;
+  /** As for a plant in the garden. Always sent; not yet read by the page (request 0024). */
+  canShowTo?: string | null;
   history: HistoryLine[];
   notes: Note[];
   guesses: Guess[];
@@ -617,6 +621,8 @@ export interface Notice {
   occurredAt: string;
   plantId: string | null;
   isRead: boolean;
+  /** With `flower_shown`: the flower, to draw. Its plant can't be opened. Always sent; not yet read by the page (request 0024). */
+  flower?: { id: string; looks: Looks } | null;
 }
 
 /** `unread` counts older ones too, which aren't in the list. */
@@ -862,6 +868,8 @@ export interface OpenGarden {
   id: string;
   /** Its owner's name. */
   name: string;
+  /** Whether one hears its news. Always sent; not yet read by the page (request 0024). */
+  isFollowed?: boolean;
 }
 
 /** Somebody's garden as others may see it, by the visitor's own hour and without what its owner hasn't seen yet. */

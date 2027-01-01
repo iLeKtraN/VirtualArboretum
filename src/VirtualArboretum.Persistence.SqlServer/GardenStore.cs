@@ -100,6 +100,11 @@ public sealed class GardenStore
         await CheckAsync("SELECT code FROM dbo.flower_colour;", "colours of flowers", GuessStore.ColourCodes);
         await CheckAsync("SELECT code FROM dbo.garden_place;", "places in a garden", GardenPlace.All.Select(place => place.Code));
         await CheckAsync("SELECT code FROM dbo.guess_kind;", "kinds of guesses", GuessStore.KindCodes);
+        if ((await Work.ReadAsync(_connectionString, "SELECT OBJECT_ID('dbo.garden_follow');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database has no table for who follows a garden. Has every migration been applied?");
+        }
+
         await CheckAsync("SELECT code FROM dbo.gift_source;", "sources of gifts", GiftStore.SourceCodes);
         await CheckAsync("SELECT code FROM dbo.spot;", "spots", SpotCodes.All);
 
@@ -447,7 +452,12 @@ public sealed class GardenStore
             SELECT p.public_id, p.planted_at, p.stage, p.is_alive, died.occurred_at, JSON_VALUE(died.detail, '$.cause'), p.name,
                    p.place_code, p.cleared_at, p.start_code, p.has_rotted, IIF(p.start_moisture IS NULL, 0, 1), {PlantKind.ColumnsOf("p")},
                    ISNULL(p_find.region_name, p_gift.region_name), ISNULL(p_find.park_name, p_gift.park_name), ISNULL(p_find.found_at, p_gift.found_at),
-                   p_gift.public_id
+                   p_gift.public_id,
+                   (SELECT giver.name FROM dbo.account AS giver WITH (FORCESEEK)
+                    WHERE giver.gardener_id = p_gift.giver_id AND giver.access_ended_at IS NULL AND giver.leaving_since IS NULL
+                        AND NOT EXISTS (SELECT 1 FROM dbo.shown_flower AS f WHERE f.plant_id = p.plant_id)
+                        AND EXISTS (SELECT 1 FROM dbo.plant_event AS e WITH (FORCESEEK)
+                                    WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.StageChanged}' AND JSON_VALUE(e.detail, '$.to') = 'flowering'))
             FROM dbo.plant AS p {PlantStore.OfGardener}
             {PlantKind.JoinsOf("p")}
             LEFT JOIN dbo.plant_event AS died WITH (FORCESEEK) ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
@@ -469,7 +479,8 @@ public sealed class GardenStore
                 reader.GetBoolean(10),
                 reader.GetInt32(11) == 1,
                 reader.IsDBNull(K + 12) ? null : new FoundAt(reader.GetString(K + 12), Work.TextOrNull(reader, K + 13), reader.GetDateTimeOffset(K + 14)),
-                reader.IsDBNull(K + 15) ? null : reader.GetGuid(K + 15)),
+                reader.IsDBNull(K + 15) ? null : reader.GetGuid(K + 15),
+                Work.TextOrNull(reader, K + 16)),
             cancellationToken,
             parameters);
 }
@@ -490,9 +501,11 @@ public sealed class GardenStore
 /// <param name="IsSelfSown">Whether it came up by itself.</param>
 /// <param name="Found">Where its seed was found in the wild, by the gardener or by whoever gave it to them, or null.</param>
 /// <param name="Gift">The gift that its seed came with, or null.</param>
+/// <param name="CanShowTo">Who gave its seed, once it has flowered and until it was shown to them (M29a). Otherwise null.</param>
 public sealed record PlantSummary(
     Guid PublicId, DateTimeOffset PlantedAt, LifeStage Stage, bool IsAlive, DateTimeOffset? DiedAt, string? CauseOfDeath, string? Name,
-    PlantKind Kind, GardenPlace? Place, DateTimeOffset? ClearedAt, PlantStart Start, bool HasRotted, bool IsSelfSown, FoundAt? Found, Guid? Gift = null)
+    PlantKind Kind, GardenPlace? Place, DateTimeOffset? ClearedAt, PlantStart Start, bool HasRotted, bool IsSelfSown, FoundAt? Found, Guid? Gift = null,
+    string? CanShowTo = null)
 {
     /// <summary>Whether its packet showed its flowers. Those of a plant that was bred or found are a surprise.</summary>
     public bool IsFromShelf => Kind.Generation == 0 && Found is null;

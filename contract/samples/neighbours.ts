@@ -25,6 +25,7 @@ export const journalOfWarner = {
   },
   "origin": null,
   "gift": null,
+  "canShowTo": null,
   "history": [
     {
       "at": "2027-05-12T00:00:00+00:00",
@@ -136,6 +137,7 @@ export const journalOfStressed = {
   },
   "origin": null,
   "gift": null,
+  "canShowTo": null,
   "history": [
     {
       "at": "2027-05-12T00:00:00+00:00",

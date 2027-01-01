@@ -15,6 +15,7 @@ internal static class GiftRequests
         api.MapGet("/gifts/people", async (Gardener gardener, GiftStore gifts, CancellationToken stop) =>
             (await gifts.ListTakersAsync(gardener.Id, stop)).Select(taker => new SeedTakerView(taker.Id, taker.Name)));
         api.MapPost("/seeds/let-go", LetGoAsync);
+        api.MapPost("/plants/{id:guid}/show", ShowAsync);
     }
 
     private static async Task<IEnumerable<GiftsView>> ListAsync(Gardener gardener, GiftStore gifts, PlantWorld world, SeedShelf shelf, CancellationToken stop) =>
@@ -66,6 +67,22 @@ internal static class GiftRequests
         return await gifts.LetGoAsync(gardener.Id, seeds, request.Keep, stop)
             ? Results.NoContent()
             : Results.Problem("There is no such seed in your drawer.", statusCode: StatusCodes.Status404NotFound);
+    }
+
+    // Caught up first, because a flower that opened since the plant was last saved counts too.
+    private static async Task<IResult> ShowAsync(Guid id, Gardener gardener, GardenStore garden, PlantStore plants, GiftStore gifts, CancellationToken stop)
+    {
+        if (await garden.FindPlantAsync(gardener.Id, id, stop) is { Place: not null })
+        {
+            await plants.CatchUpAsync(id, stop);
+        }
+
+        return await gifts.ShowFlowerAsync(gardener.Account, id, stop) switch
+        {
+            ShowingOutcome.NoSuchPlant => Results.Problem("There is no such plant.", statusCode: StatusCodes.Status404NotFound),
+            ShowingOutcome.NothingToShow => Results.Problem("There is no flower of it to show, or nobody to show it to.", statusCode: StatusCodes.Status409Conflict),
+            _ => Results.NoContent(),
+        };
     }
 
     private static SeedSource? SourceOf(Guid? pod, string? seed, Guid? find, Guid? gift, SeedShelf shelf) =>

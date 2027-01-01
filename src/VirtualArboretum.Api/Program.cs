@@ -70,6 +70,7 @@ builder.Services.AddSingleton(services => new SightingStore(
 builder.Services.AddSingleton(_ => new PowerClimate());
 builder.Services.AddSingleton(_ => new OpenMeteo());
 builder.Services.AddSingleton(services => new PlantStore(connectionString, world, services.GetRequiredService<TimeProvider>(), deliveries.Writer));
+builder.Services.AddSingleton(services => new FollowStore(connectionString, world, services.GetRequiredService<TimeProvider>(), deliveries.Writer));
 builder.Services.AddSingleton(services => new VisitStore(connectionString, world, services.GetRequiredService<TimeProvider>(), deliveries.Writer));
 builder.Services.AddSingleton(services => new NoteStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new GuessStore(
@@ -91,6 +92,8 @@ builder.Services.AddSingleton<LeavingWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<LeavingWatch>());
 builder.Services.AddSingleton<ShelfWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<ShelfWatch>());
+builder.Services.AddSingleton<NewsWatch>();
+builder.Services.AddHostedService(services => services.GetRequiredService<NewsWatch>());
 builder.Services.AddSingleton<SightingWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SightingWatch>());
 if (pushSettings is not null)

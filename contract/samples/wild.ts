@@ -549,6 +549,7 @@ export const journal = {
   },
   "origin": null,
   "gift": null,
+  "canShowTo": null,
   "history": [],
   "notes": [],
   "guesses": [],

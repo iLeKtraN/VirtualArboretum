@@ -5,7 +5,8 @@ import type { OpenGarden, VisitedGarden } from '../../web/src/page/api';
 export const gardens = [
   {
     "id": "00000000-0000-4000-8000-000000000001",
-    "name": "Ada"
+    "name": "Ada",
+    "isFollowed": false
   }
 ] satisfies OpenGarden[];
 

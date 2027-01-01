@@ -195,6 +195,7 @@ export const discovered = {
   ],
   "rejectsOwnPollen": false,
   "isSelfSown": false,
+  "canShowTo": null,
   "diedAt": null,
   "causeOfDeath": null
 } satisfies Plant;

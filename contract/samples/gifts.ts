@@ -288,6 +288,7 @@ export const journal = {
     "isPollenUnknown": false,
     "found": null
   },
+  "canShowTo": null,
   "history": [],
   "notes": [],
   "guesses": [],

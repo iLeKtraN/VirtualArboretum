@@ -16,9 +16,28 @@ internal static class VisitRequests
         api.MapPut("/garden/open", OpenAsync);
         api.MapPost("/garden/seen", SeeAsync);
         api.MapGet("/garden/as-visitor", LookAtOwnAsync);
-        api.MapGet("/gardens", async (Gardener gardener, VisitStore visits, CancellationToken stop) =>
-            (await visits.ListOpenAsync(gardener.Id, stop)).Select(garden => new OpenGardenView(garden.Id, garden.Name)));
+        api.MapGet("/gardens", ListAsync);
         api.MapGet("/gardens/{id:guid}", VisitAsync);
+        api.MapPut("/gardens/{id:guid}/follow", FollowAsync);
+        api.MapDelete("/gardens/{id:guid}/follow", StopFollowingAsync);
+    }
+
+    private static async Task<IEnumerable<OpenGardenView>> ListAsync(Gardener gardener, VisitStore visits, FollowStore follows, CancellationToken stop)
+    {
+        var followed = await follows.ListAsync(gardener.Id, stop);
+        return (await visits.ListOpenAsync(gardener.Id, stop)).Select(garden => new OpenGardenView(garden.Id, garden.Name, followed.Contains(garden.GardenerId)));
+    }
+
+    private static async Task<IResult> FollowAsync(Guid id, Gardener gardener, VisitStore visits, FollowStore follows, CancellationToken stop) =>
+        (await visits.ListOpenAsync(gardener.Id, stop)).FirstOrDefault(garden => garden.Id == id) is { } open && await follows.FollowAsync(gardener.Account, open.GardenerId, stop)
+            ? Results.NoContent()
+            : NotOpen();
+
+    // The same answer whether there is such a garden or not.
+    private static async Task<IResult> StopFollowingAsync(Guid id, Gardener gardener, FollowStore follows, CancellationToken stop)
+    {
+        await follows.StopAsync(gardener.Id, id, stop);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> OpenAsync(DoorView request, Gardener gardener, VisitStore visits, CancellationToken stop)
@@ -49,7 +68,7 @@ internal static class VisitRequests
     {
         if ((await visits.ListOpenAsync(gardener.Id, stop)).FirstOrDefault(garden => garden.Id == id) is not { } open)
         {
-            return Results.Problem("That garden isn't open.", statusCode: StatusCodes.Status404NotFound);
+            return NotOpen();
         }
 
         if (await LookAsync(open.GardenerId, open.Name, gardener, plants, places, world, shelf, clock, stop) is not { } garden)
@@ -73,6 +92,8 @@ internal static class VisitRequests
         return await plants.VisitAsync(owner, isDaylight, stop) is { } garden ? VisitedGardenView.Create(name, isDaylight, garden, shelf) : null;
     }
 
+    private static IResult NotOpen() => Results.Problem("That garden isn't open.", statusCode: StatusCodes.Status404NotFound);
+
     private static IResult TryAgain() => Results.Problem(
         "This garden is still catching up. Try again in a minute.", statusCode: StatusCodes.Status503ServiceUnavailable);
 }
@@ -87,7 +108,8 @@ internal sealed record SeenRequest(DateTimeOffset WorldTime);
 /// <summary>A garden that can be visited.</summary>
 /// <param name="Id">Names it.</param>
 /// <param name="Name">Whose it is.</param>
-internal sealed record OpenGardenView(Guid Id, string Name);
+/// <param name="IsFollowed">Whether the gardener hears its news.</param>
+internal sealed record OpenGardenView(Guid Id, string Name, bool IsFollowed);
 
 /// <summary>Somebody's garden, as others may see it.</summary>
 /// <param name="Name">Whose it is. Null only for one's own, before the keeper has a name.</param>

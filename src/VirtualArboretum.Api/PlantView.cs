@@ -82,6 +82,9 @@ internal sealed record PlantView
     /// <summary>Whether it came up by itself, from a seed on the ground.</summary>
     public required bool IsSelfSown { get; init; }
 
+    /// <summary>Who gave its seed, once it has flowered and until the flower was shown to them. Otherwise null.</summary>
+    public required string? CanShowTo { get; init; }
+
     /// <summary>When it died, or null.</summary>
     public required DateTimeOffset? DiedAt { get; init; }
 
@@ -138,6 +141,7 @@ internal sealed record PlantView
             Pods = [.. pollinations.Where(item => item.Number is not null)
                 .Select(pod => PodView.Create(pod, summary.PublicId, visit.HasRipePods(pod.Flowering)))],
             RejectsOwnPollen = pollinations.Any(item => item.Number is null && item.Pollen?.Id == summary.PublicId),
+            CanShowTo = summary.CanShowTo,
             DiedAt = summary.DiedAt,
             CauseOfDeath = summary.CauseOfDeath,
         };
