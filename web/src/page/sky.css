@@ -1,0 +1,106 @@
+.outdoors time {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.outdoors .sky {
+  position: relative;
+  overflow: hidden;
+  height: clamp(6rem, 18vw, 9rem);
+  margin-bottom: -0.5rem;
+  border: 1.5px solid var(--ink);
+  border-bottom: none;
+  background-image: linear-gradient(transparent, currentColor);
+  pointer-events: none;
+}
+
+.outdoors .bed {
+  background-image: linear-gradient(color-mix(in srgb, var(--light) 23%, transparent), transparent 67%);
+}
+
+.sky > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sky .sun, .sky .moon {
+  width: 1.25rem;
+  height: 1.25rem;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #fffef1;
+}
+
+.sky .sun {
+  box-shadow: 0 0 12px 5px #fff8bfad, 0 0 42px 20px #ffdb9aab;
+}
+
+.sky .ridge {
+  opacity: 0.43;
+}
+
+.sky .ridge + .ridge {
+  opacity: 0.77;
+}
+
+.sky .mist {
+  background: linear-gradient(transparent, #d2dbddbe 83%);
+}
+
+.sky .vapour {
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  filter: blur(0.6px);
+}
+
+@keyframes sky-gust {
+  0%, 65%, 100% { transform: none; }
+  80% { transform: translate(calc(sin(var(--bearing)) * var(--gust)), calc(-1 * cos(var(--bearing)) * var(--gust))); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sky.ease, .sky.ease > * {
+    transition: opacity 35s, color 35s, background-color 35s, top 55s linear, left 55s linear;
+  }
+
+  .sky.ease .snowfall, .sky.ease .shower {
+    transition: opacity 7s;
+  }
+
+  .sky.ease + .bed {
+    transition: --light 35s;
+  }
+
+  .sky .vapour {
+    translate: calc(sin(var(--bearing)) * var(--drift)) calc(-1 * cos(var(--bearing)) * var(--drift));
+  }
+
+  .sky .low {
+    animation: sky-gust 18s ease-in-out infinite;
+  }
+
+  .sky.ease .vapour {
+    transition: opacity 35s, --bearing 15s, --drift 15s;
+  }
+}
+
+@property --bearing {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: true;
+}
+
+@property --drift {
+  syntax: "<percentage>";
+  initial-value: 0%;
+  inherits: true;
+}
+
+@property --light {
+  syntax: "<color>";
+  initial-value: transparent;
+  inherits: false;
+}

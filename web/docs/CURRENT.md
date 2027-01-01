@@ -1,4 +1,4 @@
-# Front-end state after request 0012
+# Front-end state during FE.5
 
 Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING-ON-THE-PAGE.md)
 
@@ -47,8 +47,18 @@ Three Edge 159 runs pooled per [review procedure](WORKING-ON-THE-PAGE.md#goldenb
 
 ## Contract review
 
-- [0007](../../contract/requests/0007-draw-the-sky.md) agreed in #76. Sky work remains pending.
+- [0007](../../contract/requests/0007-draw-the-sky.md) agreed in #76. First pass below.
 - [0012](../../contract/requests/0012-a-range-of-heights.md) uses one formatter for the shelf, planting forms, packet image labels and Journal hints. Only the illustration uses the packet’s first-flower height. Live and past plants retain measured heights. All 348 tests, TypeScript and production build passed. Edge accessibility snapshots matched visible ranges on all nine shelf and nine planting packets.
+
+## FE.5 first pass for review
+
+Based on main at `d6c7e8e`. PR #81 retired the exact guess-help height. [0013](../../contract/requests/0013-representative-plant-templates.md) delivered revision 1 in #82. All three `views.inLeaf` draw with stable local variation in tests. Use state height and stem count plus WOD for placement. Vary only local ID, size and rotation. Scenery stays out of the live bundle.
+
+[Atmosphere](../src/page/atmosphere.ts) derives visible light from world time, SunCalc and the H3 centre. Civil time is for the clock alone. The service supplies moon phase and each bed's biological daylight. [GardenSky](../src/page/sky.ts) keeps a single sky above the outdoor grid even when empty. The minute refresh eases observations for the same place, with immediate updates after gaps of five minutes or for reduced motion. The greenhouse keeps its own light. Missing total cover suppresses direct sun, moon and stars. Temperature and precipitation still govern rain, frost and snow.
+
+361 tests including the 22 generation examples, both typechecks and the production build passed. Edge checked ten scenarios at 360 and 1366 px, including sky-only refresh with focus and SVG retention. The sample's Phoenix zone differs from its Seattle-area H3 centre. Preserve both values as supplied.
+
+FE.5a should refine the compact panorama against j3e, especially cloud depth, dawn colour and light on plants. FE.5b should add sustained wind, foliage response and precipitation motion. Currently wind offsets clouds with a gust on the low layer, snow is visible in the sky with frost in the bed, and existing rain continues over the grid. FE.5c needs performance comparisons and physical phone testing. No live service test yet.
 
 ## Greenhouse clearance proposal
 
