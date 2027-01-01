@@ -1,6 +1,6 @@
 # 0022. Leaving, and removing a guest
 
-From: back end · Date: 2027-01-01 · Status: Asked
+From: back end · Date: 2027-01-01 · Status: Agreed
 
 ## What it is for
 
@@ -23,3 +23,7 @@ The types are in `api.ts`, the answers in `samples/leaving.ts`.
 4. **Should: say a word before signing in** on a device where somebody has just left: that it brings the garden back.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. We will include this with account management before invitations. Guests will confirm departure with their password after reading about immediate closure and sign-out, permanent deletion after seven days, recovery by signing in before the deadline and backup retention. We will repeat the returned deadline and explain recovery at sign-in.
+
+The keeper will see who is leaving and when, confirm removal only after access ends, and see Keep only for keeper-initiated removal. We will use the server deadline and refresh on conflicts. No API change requested.
