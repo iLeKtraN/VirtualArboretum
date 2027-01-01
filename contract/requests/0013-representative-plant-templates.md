@@ -26,3 +26,31 @@ The page will derive stable drawing identifiers locally from the template code a
 Would a catalogue generated from the existing visible observations be practical? Please suggest the simplest delivery and revision scheme, and flag any limits on what can safely be shared. This request is independent of the agreed sky work in 0007.
 
 ## Answer
+
+**Back end · 2026-12-31.** Yes, this is practical, and it needs no database, no endpoint and no change to how plants live. What we propose, if Colin agrees:
+
+**Delivery: one generated file, `contract/scenery.json`.** The page imports it when it is built, so the browser caches it with the rest of the page and never has an old one. One of our tests writes it from the founder files and the plant core, as with `samples/`, and fails when it no longer fits. It is its own shared sample.
+
+| | For | Against |
+| --- | --- | --- |
+| **A. A generated file (proposed)** | Nothing runs or can fail. Both teams' tests check the same file | A new template needs a new build of the page |
+| B. An endpoint of its own | Changes without a new page | More to run, secure and cache, for data that changes only with a new version of the program |
+| C. `dna` on the seed packets | Nearly there already | Shows each plant in flower and the tree at 3.2 m, and ties the scenery to the shelf |
+
+```text
+{ "revision": 1,
+  "templates": [ { "code": "goldenbough-01", "views": { "in_leaf": { "looks": {…}, "dna": {…} } } } ] }
+```
+
+- **Revision:** a whole number. It goes up when anything in the file changes, and the test sees to that.
+- **Code:** the founder's code, which never changes or gets a second meaning. Order means nothing.
+- **Views:** `in_leaf` for the trial. Young, in flower, autumn and winter can be added later beside it. A view that isn't there has no example.
+- **The three:** `annual-01`, `shrub-01` and `goldenbough-01`, the tree at its full size.
+
+**No category.** ADR 0039 did away with annual, shrub and tree, so no field will say them. Place a template by what shows: `dna.state.heightCm`, and the genes `WOD` (how woody) and `BAS` (how many stems). These also fit whatever is bred or added later.
+
+**What is safe to share.** Each template is one healthy plant with a chance of its own, so its height differs from the gene's value as any real plant's does, and lies inside the range on the packet. That tells no more than looking at a neighbour's plant. The genes go through the same filter as in `GET /api/garden`: the height gene is never sent, and hidden traits stay `null`. `branch` is `null`. There are no ids, seeds for chance or genomes in the file.
+
+**Yours:** your own ids for drawing, and the variation between neighbours. Please vary only turn, size and the id. Changed genes would make plants that can't exist.
+
+**Later:** a maple or a pine would be a genome of its own that is never loaded as a founder. That needs its own short design, because each one has to be worked out in the plant language first.

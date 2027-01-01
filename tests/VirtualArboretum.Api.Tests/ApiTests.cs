@@ -627,9 +627,9 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         var day = DateOnly.FromDateTime(_clock.Now.UtcDateTime);
 
         var help = await GetAsync($"{first}/guess-help");
-        Assert.InRange((double)help["heightCm"]!, 40, 90);
         Assert.InRange((double)help["lifeDays"]!, 15, 35);
-        Assert.True((int)help["growsToCm"]!["from"]! < (double)help["heightCm"]! && (int)help["growsToCm"]!["to"]! > (double)help["heightCm"]!);
+        Assert.Equal((55, 75), ((int)help["growsToCm"]!["from"]!, (int)help["growsToCm"]!["to"]!));
+        Assert.False(help.AsObject().ContainsKey("heightCm")); // the exact one (request 0012)
         Assert.Empty(help["earlier"]!.AsArray());
 
         foreach (var wrong in new object[]

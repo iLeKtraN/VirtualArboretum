@@ -182,7 +182,7 @@ public sealed class GuessStore
             earlier.Add(life with { GreatestHeightCm = replay.Moments.Max(moment => moment.Looks.HeightCm) });
         }
 
-        return new GuessHelp(packet?.Looks.HeightCm, packet?.GrowsToCm, packet?.LifeDays, earlier);
+        return new GuessHelp(packet?.GrowsToCm, packet?.LifeDays, earlier);
     }
 
     private async Task<(bool IsBred, Genome Genome)?> FindSeedAsync(long gardenerId, Guid plantId, CancellationToken cancellationToken)
@@ -245,11 +245,10 @@ public enum GuessOutcome
 public sealed record PlantGuess(GuessKind Kind, DateOnly? Date = null, int? Number = null, FlowerColour? Colour = null);
 
 /// <summary>What helps with a guess.</summary>
-/// <param name="HeightCm">The height at its first flower, or null for a bred seed. To be removed once the page tells <paramref name="GrowsToCm"/>.</param>
 /// <param name="GrowsToCm">How tall the seed packet said it can get, or null for a bred seed.</param>
 /// <param name="LifeDays">The number of days on the seed packet, or null for a bred seed.</param>
 /// <param name="Earlier">The gardener's last few plants before this one, newest first.</param>
-public sealed record GuessHelp(double? HeightCm, HeightRange? GrowsToCm, double? LifeDays, IReadOnlyList<EarlierLife> Earlier);
+public sealed record GuessHelp(HeightRange? GrowsToCm, double? LifeDays, IReadOnlyList<EarlierLife> Earlier);
 
 /// <summary>How an earlier plant did.</summary>
 /// <param name="Name">What the gardener called it, or null.</param>
