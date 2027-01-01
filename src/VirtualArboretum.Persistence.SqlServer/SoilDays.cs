@@ -84,7 +84,7 @@ internal sealed class SoilDays(SoilRules rules, NeedRules needs)
 
     /// <summary>Seeds that have rotted become a little food, for the whole garden.</summary>
     public static SoilPlace[] RotSeeds(IReadOnlyList<SoilPlace> soil, double food) =>
-        [.. soil.Select(place => place with { Leaves = PlantState.Round(place.Leaves + (food / Places)) })];
+        [.. soil.Select(place => place with { Leaves = PlantState.Round(place.Leaves + (food / soil.Count)) })];
 
     private SoilPlace Rot(SoilPlace place, bool isWarm)
     {

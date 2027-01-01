@@ -133,6 +133,12 @@ public sealed partial class ApiTests
         }
 
         await _program.Services.GetRequiredService<PlantStore>().TurnDaysAsync(_gardener, Token);
+
+        // A living park stays when its last gardener leaves, and that somebody watered it, without who it was.
+        await database.RowsAsync("""
+            INSERT dbo.gardener (display_name) VALUES (N'A park');
+            INSERT dbo.park (region_code, region_name, gardener_id, begun_at) VALUES ('8312d2fffffffff', N'x', SCOPE_IDENTITY(), @now);
+            """, ("@now", _clock.Now));
         var nobody = await ReadAllAsync();
 
         // Two guests in one place. Ada has one of everything.
@@ -149,7 +155,7 @@ public sealed partial class ApiTests
         var full = await ReadAllAsync();
         var reference = (await database.RowsAsync("SELECT OBJECT_NAME(object_id) FROM sys.columns WHERE name = 'sort_order' OR OBJECT_NAME(object_id) LIKE 'catalogue_%' OR OBJECT_NAME(object_id) = 'schema_version';"))
             .Select(row => (string)row[0]).ToHashSet();
-        Assert.DoesNotContain(full.Keys, table => !reference.Contains(table) && full[table] == nobody[table]);
+        Assert.DoesNotContain(full.Keys, table => table != "park" && !reference.Contains(table) && full[table] == nobody[table]);
         var neighbours = await LookAsync();
 
         // Only what belongs to somebody who leaves can go, and only this way.
@@ -190,6 +196,7 @@ public sealed partial class ApiTests
         await _program.Services.GetRequiredService<AccountStore>().LeaveAsync(second, Token);
         _clock.Now += TimeSpan.FromDays(7);
         await CheckLeavingAsync(_program);
+        Assert.Equal(1, (int)(await database.ScalarAsync("DELETE dbo.park_watering WHERE region_code = '8312d2fffffffff' AND gardener_id IS NULL; SELECT @@ROWCOUNT;"))!);
         Assert.Equal(nobody, await ReadAllAsync());
 
         async Task<bool> RefusesAsync(string table) =>
@@ -301,6 +308,7 @@ public sealed partial class ApiTests
             VALUES (@id, NULL, NEWID(), @now, 'shelf', 'annual-01', 0, 0);
             INSERT dbo.given_seed (seed_gift_id, seed_number, genome_id)
             SELECT SCOPE_IDENTITY(), 1, genome_id FROM dbo.founder WHERE code = 'annual-01';
+            INSERT dbo.park_watering (region_code, bed_number, gardener_id, watered_at, client_request_id) VALUES ('8312d2fffffffff', 1, @id, @now, NEWID());
             INSERT dbo.seen_kind (gardener_id, kind_code) VALUES (@id, 'annual-01');
             INSERT dbo.outside_pollen (pollination_id, kind_code, genome, catalogue_version, region_code, region_name, week_start, plant_number)
             SELECT pollination_id, 'annual-01', N'x', 1, '8328d5fffffffff', N'x', '2027-03-01', 1 FROM dbo.pollination WHERE public_id = @pod;

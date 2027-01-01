@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Channels;
 using Microsoft.Data.SqlClient;
+using VirtualArboretum.Environment.World;
 
 namespace VirtualArboretum.Persistence.SqlServer;
 
@@ -150,6 +151,96 @@ public sealed class GiftStore
         return GivingOutcome.Given;
     }
 
+    /// <summary>
+    /// Takes one seed from a ripe pod in a living park home (ADR 0050, 5A). One of each pod always stays, and it counts among the week's finds. It
+    /// comes with a label like a gift's, only that nobody gave it. Sending it again doesn't take a second one.
+    /// </summary>
+    /// <param name="seen">The park, just looked at.</param>
+    /// <param name="region">Its region, where the gardener lives.</param>
+    /// <param name="gardenerId">Who takes it.</param>
+    /// <param name="pod">From which pod.</param>
+    /// <param name="requestId">Made up for each try.</param>
+    /// <param name="world">What works out the seed's genes.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<ParkSeedOutcome> TakeFromParkAsync(
+        SeenPark seen, RegionParks region, long gardenerId, Guid pod, Guid requestId, PlantWorld world, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(seen);
+        ArgumentNullException.ThrowIfNull(region);
+        ArgumentNullException.ThrowIfNull(world);
+        var park = seen.Park.GardenerId;
+        if ((await Work.ReadAsync(
+            _connectionString, "SELECT 1 FROM dbo.seed_gift WITH (FORCESEEK) WHERE giver_id = @park AND client_request_id = @request AND gardener_id = @id;",
+            reader => reader.GetInt32(0), cancellationToken, ("@park", park), ("@request", requestId), ("@id", gardenerId))).Count > 0)
+        {
+            return ParkSeedOutcome.Taken;
+        }
+
+        // A pod that was ripe stays so, and its plant can only rot away, which is looked at again below.
+        if (!seen.Garden.Plants.Any(plant => plant.Pods.Any(each => each.Id == pod && each.Flowering <= plant.LastRipeFlowering))
+            || await DescribeParentsAsync(park, pod, cancellationToken) is not { } parents)
+        {
+            return ParkSeedOutcome.NoSuchPod;
+        }
+
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        await LockAsync(work, [park, gardenerId], cancellationToken);
+        var (pollination, seeds) = (0L, new List<int>());
+        await using (var select = work.Command("""
+            SELECT o.pollination_id, b.seed_number
+            FROM dbo.pollination AS o
+            JOIN dbo.plant AS p WITH (FORCESEEK) ON p.plant_id = o.plant_id
+            LEFT JOIN dbo.bred_seed AS b WITH (FORCESEEK) ON b.pollination_id = o.pollination_id
+            WHERE o.public_id = @pod AND p.gardener_id = @park AND p.place_code IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM dbo.seed_gift WITH (FORCESEEK) WHERE giver_id = @park AND client_request_id = @request);
+            """))
+        {
+            select.Parameters.Add("@pod", SqlDbType.UniqueIdentifier).Value = pod;
+            select.Parameters.Add("@park", SqlDbType.BigInt).Value = park;
+            select.Parameters.Add("@request", SqlDbType.UniqueIdentifier).Value = requestId;
+            await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                pollination = reader.GetInt64(0);
+                seeds.AddRange(reader.IsDBNull(1) ? [] : [reader.GetByte(1)]);
+            }
+        }
+
+        if (pollination == 0)
+        {
+            // Either it came twice at the same moment, or the plant is gone.
+            return await HasTakenAsync() ? ParkSeedOutcome.Taken : ParkSeedOutcome.NoSuchPod;
+        }
+
+        var now = _clock.GetUtcNow();
+        if (Pods.SeedsInEach - seeds.Count <= 1)
+        {
+            return ParkSeedOutcome.LastOne;
+        }
+
+        if (await FindStore.CountFindsLeftAsync(work, gardenerId, region, now, cancellationToken) == 0)
+        {
+            return ParkSeedOutcome.NoneLeft;
+        }
+
+        await Pods.KeepAsync(work, pollination, [Enumerable.Range(1, Pods.SeedsInEach).Except(seeds).First()], world, now, cancellationToken);
+        var source = new SeedSource(Pod: pod);
+        var given = (await ReadSeedsAsync(work, park, source, cancellationToken)).Single(seed => seed.IsInDrawer);
+        await InsertAsync(work, park, gardenerId, source, [given], parents, requestId, now, cancellationToken);
+        await LeaveDrawerAsync(work, [given], wasGiven: true, now, cancellationToken);
+        await work.CommitAsync(cancellationToken);
+        return ParkSeedOutcome.Taken;
+
+        async Task<bool> HasTakenAsync()
+        {
+            await using var find = work.Command("SELECT 1 FROM dbo.seed_gift WITH (FORCESEEK) WHERE giver_id = @park AND client_request_id = @request AND gardener_id = @id;");
+            find.Parameters.Add("@park", SqlDbType.BigInt).Value = park;
+            find.Parameters.Add("@request", SqlDbType.UniqueIdentifier).Value = requestId;
+            find.Parameters.Add("@id", SqlDbType.BigInt).Value = gardenerId;
+            return await find.ExecuteScalarAsync(cancellationToken) is not null;
+        }
+    }
+
     /// <summary>Lets seeds in the drawer go until only so many of them are left (8B). Doing it again changes nothing. False if there never were any.</summary>
     /// <param name="gardenerId">Whose drawer.</param>
     /// <param name="seeds">Which.</param>
@@ -234,11 +325,13 @@ public sealed class GiftStore
         $"""
         SELECT {PlantKind.ColumnsOfGift("g")}, g_gift.public_id, giver.name, g_gift.given_at, g_gift.source_code, breeder.name, g_gift.pollinated_at, g_gift.is_pollen_unknown,
                g_gift.seed_parent, g_gift.pollen_parent, g_gift.region_name, g_gift.park_name, g_gift.found_at,
-               (SELECT COUNT(*) FROM dbo.given_seed AS s WHERE s.seed_gift_id = g_gift.seed_gift_id AND s.plant_id IS NULL AND s.gone_at IS NULL)
+               (SELECT COUNT(*) FROM dbo.given_seed AS s WHERE s.seed_gift_id = g_gift.seed_gift_id AND s.plant_id IS NULL AND s.gone_at IS NULL),
+               park.region_name
         FROM dbo.seed_gift AS g_gift WITH (FORCESEEK)
         {PlantKind.JoinsOfGift("g")}
         LEFT JOIN dbo.account AS giver WITH (FORCESEEK) ON giver.gardener_id = g_gift.giver_id
         LEFT JOIN dbo.account AS breeder WITH (FORCESEEK) ON breeder.gardener_id = g_gift.bred_by_id
+        LEFT JOIN dbo.park AS park WITH (FORCESEEK) ON park.gardener_id = g_gift.bred_by_id
         WHERE g_gift.gardener_id = @gardener_id
         ORDER BY g_gift.given_at DESC, g_gift.seed_gift_id DESC;
         """,
@@ -250,7 +343,7 @@ public sealed class GiftStore
                 Enum.GetValues<GiftSource>().First(source => CodeOf(source) == reader.GetString(K + 3)), Work.TextOrNull(reader, K + 4),
                 reader.IsDBNull(K + 5) ? null : reader.GetDateTimeOffset(K + 5), ReadParent(reader, K + 7), ReadParent(reader, K + 8), reader.GetBoolean(K + 6),
                 reader.IsDBNull(K + 9) ? null : new FoundAt(reader.GetString(K + 9), Work.TextOrNull(reader, K + 10), reader.GetDateTimeOffset(K + 11)),
-                reader.GetInt32(K + 12));
+                reader.GetInt32(K + 12), Work.TextOrNull(reader, K + 13));
         },
         cancellationToken,
         ("@gardener_id", gardenerId));
@@ -485,9 +578,10 @@ public enum GiftSource
 /// <param name="IsPollenUnknown">Whether an insect brought the pollen and the giver didn't know from where.</param>
 /// <param name="Found">Where they were found in the wild, or null.</param>
 /// <param name="InDrawer">How many of the seeds are in the drawer still.</param>
+/// <param name="LivingPark">The region in whose living park they grew, or null. <paramref name="By"/> is null then, and so is <paramref name="From"/> for who took them there.</param>
 public sealed record SeedGift(
     Guid Id, PlantKind Kind, string? From, DateTimeOffset GivenAt, GiftSource Source, string? By, DateTimeOffset? PollinatedAt, GiftParent? SeedParent,
-    GiftParent? PollenParent, bool IsPollenUnknown, FoundAt? Found, int InDrawer);
+    GiftParent? PollenParent, bool IsPollenUnknown, FoundAt? Found, int InDrawer, string? LivingPark = null);
 
 /// <summary>A parent on a label, as the giver knew it.</summary>
 /// <param name="Id">The same for the same plant, and gives its picture its shape. It can't be looked up.</param>
@@ -509,6 +603,22 @@ public enum ShowingOutcome
 
     /// <summary>The gardener has no such plant.</summary>
     NoSuchPlant,
+}
+
+/// <summary>Whether a seed was taken from a living park, and why not.</summary>
+public enum ParkSeedOutcome
+{
+    /// <summary>It is in the drawer.</summary>
+    Taken,
+
+    /// <summary>There is no such pod, or it isn't ripe.</summary>
+    NoSuchPod,
+
+    /// <summary>Only the seed that stays in the park is left in it.</summary>
+    LastOne,
+
+    /// <summary>The gardener has taken this week's three.</summary>
+    NoneLeft,
 }
 
 /// <summary>Whether seeds were given, and why not.</summary>

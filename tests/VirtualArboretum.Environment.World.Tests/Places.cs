@@ -23,6 +23,10 @@ internal static class Places
         [30, 31, 32, 32, 32, 31, 31, 31, 31, 31, 31, 30], [24, 24, 25, 25, 26, 25, 25, 25, 25, 25, 24, 24],
         [220, 105, 150, 155, 165, 135, 150, 150, 130, 165, 250, 320], [13, 9, 13, 14, 14, 12, 14, 14, 13, 15, 18, 18]);
 
+    public static readonly (Hexagon Place, Climate Climate) LosAngeles = Make(Region.HexagonAt(34.05, -118.24).Code,
+        [18, 18, 19, 22, 23, 27, 31, 31, 30, 27, 23, 19], [8, 8, 9, 11, 12, 15, 18, 19, 18, 15, 12, 9],
+        [97, 90, 79, 15, 9, 1, 0, 8, 3, 6, 26, 82], [6, 7, 8, 2, 2, 0, 0, 0, 1, 2, 3, 5]);
+
     public static OutdoorEnvironment Outdoors(this (Hexagon Place, Climate Climate) where, Dictionary<DateTimeOffset, WeatherHour>? known = null) =>
         new(where.Place, where.Climate, Rules.Outdoors!, known ?? []);
 

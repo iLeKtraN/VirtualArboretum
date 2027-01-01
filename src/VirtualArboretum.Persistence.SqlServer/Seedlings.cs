@@ -35,6 +35,9 @@ internal sealed class Seedlings(long gardenSeed, SeedlingRules rules)
         ((long)_random.NextIndex(StepOf(day), PurposeOf("plant.high", index), int.MaxValue) << 32)
         | (uint)_random.NextIndex(StepOf(day), PurposeOf("plant.low", index), int.MaxValue);
 
+    /// <summary>By which the seeds that blow into a park on a day are chosen from the region's wild plants.</summary>
+    public double OrderOf(DateTimeOffset day, int plant) => _random.NextUnit(StepOf(day), PurposeOf("blows_in", plant));
+
     private static long StepOf(DateTimeOffset day) => (day - DateTimeOffset.UnixEpoch).Ticks / StepGrid.Step.Ticks;
 
     private static string PurposeOf(string what, int index) => string.Create(CultureInfo.InvariantCulture, $"seedlings.{what}.{index}");

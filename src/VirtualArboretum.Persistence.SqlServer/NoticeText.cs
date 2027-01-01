@@ -43,6 +43,9 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     /// <summary>About seeds that somebody gave (docs/spec/phase-4.md, M23).</summary>
     public const string SeedGiven = "seed_given";
 
+    /// <summary>About the living park of the gardener's region (ADR 0050, R9).</summary>
+    public const string ParkDry = "park_dry";
+
     /// <summary>The one that tells of something still to come (docs/spec/phase-2.md, R16).</summary>
     public const string FrostComing = "frost_coming";
 
@@ -52,7 +55,7 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
         PlantEventKinds.NeedsWater, PlantEventKinds.NeedsFood, PlantEventKinds.Stressed, Wilting, PlantEventKinds.Dying,
         PlantEventKinds.Recovered, PlantEventKinds.Died, PlantEventKinds.StageChanged, PlantEventKinds.Dormant,
         PlantEventKinds.Revived, PlantEventKinds.TraitDiscovered, PlantEventKinds.SportArose, BackupFailed, FrostComing, NewSeed, Sighting, GardenVisited, SeedGiven, PlantEventKinds.Outgrowing,
-        GardenFollowed, GardenNews, FlowerShown,
+        GardenFollowed, GardenNews, FlowerShown, ParkDry,
     ];
 
     /// <summary>The notice that backups have stopped.</summary>
@@ -79,6 +82,10 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
         Sighting,
         sighting.Name,
         string.Create(CultureInfo.InvariantCulture, $"{sighting.Description} You can see it at {parkName} until {lastDay:MMMM d}."));
+
+    /// <summary>The notice that the region's living park is dry.</summary>
+    /// <param name="region">What the region is called.</param>
+    public static NoticeText DryPark(string region) => new(ParkDry, $"{region}'s living park is dry", "A bed there could use water. Anybody who lives in the region can give it.");
 
     /// <summary>The notice that somebody came to look.</summary>
     /// <param name="visitor">Their name, or null for a keeper who hasn't chosen one.</param>

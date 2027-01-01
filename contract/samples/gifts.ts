@@ -121,7 +121,8 @@ export const gifts = [
         "isWild": false
       },
       "isPollenUnknown": false,
-      "found": null
+      "found": null,
+      "livingPark": null
     },
     "inDrawer": 2
   }
@@ -290,7 +291,8 @@ export const journal = {
       "isWild": false
     },
     "isPollenUnknown": false,
-    "found": null
+    "found": null,
+    "livingPark": null
   },
   "canShowTo": null,
   "history": [],
@@ -458,7 +460,8 @@ export const family = {
           "isWild": false
         },
         "isPollenUnknown": false,
-        "found": null
+        "found": null,
+        "livingPark": null
       }
     }
   ],

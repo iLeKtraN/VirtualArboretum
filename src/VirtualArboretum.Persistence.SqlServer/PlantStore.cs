@@ -300,7 +300,7 @@ public sealed partial class PlantStore
         """
         SELECT p.public_id
         FROM dbo.plant AS p
-        WHERE p.is_alive = 1 AND p.place_code IS NOT NULL
+        WHERE p.is_alive = 1 AND p.place_code IS NOT NULL AND p.place_code NOT LIKE 'park[_]%' -- nobody is told anything of those
             AND (p.next_event_at <= @now
                 OR (p.state_as_of <= @hour_ago
                     AND (SELECT TOP (1) s.spot_code FROM dbo.plant_spot AS s WHERE s.plant_id = p.plant_id ORDER BY s.since DESC) = 'outdoors'))
@@ -655,7 +655,7 @@ public sealed partial class PlantStore
 
     private async Task TellFrostAsync(Work work, StoredPlant stored, PlantVisit visit, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (!stored.IsWild && visit.Spot.FrostAt is { } frostAt && !stored.Surroundings.HasFrozenLately(now))
+        if (!stored.IsWild && !stored.IsInPark && visit.Spot.FrostAt is { } frostAt && !stored.Surroundings.HasFrozenLately(now))
         {
             work.Deliveries.AddRange(await NoticeWriter.TellFrostAsync(
                 work, stored.GardenerId, stored.PlantId, stored.Name, frostAt, _world, now, cancellationToken));
@@ -861,7 +861,7 @@ public sealed partial class PlantStore
             Work.AddTime(insert, "@occurred_at", item.OccurredAt);
             var eventId = (long)(await insert.ExecuteScalarAsync(cancellationToken))!;
 
-            if (NoticeText.Create(item, stored.Name, _world.NameTrait, stored.IsSelfSown) is { } notice)
+            if (!stored.IsInPark && NoticeText.Create(item, stored.Name, _world.NameTrait, stored.IsSelfSown) is { } notice)
             {
                 var canPush = now - until is not { TotalDays: > 1 } && !stored.IsWild && item == advance.Events.Last(other => other.Kind == item.Kind)
                     && NoticeWriter.IsCurrent(item, advance.Checkpoint, _world.CurrentRules);
@@ -1104,6 +1104,8 @@ public sealed partial class PlantStore
         bool IsWild,
         bool IsVisited)
     {
+        public bool IsInPark => Place is { Bed: > 0 };
+
         /// <summary>The world around it, once it has been looked up for some moment.</summary>
         public Surroundings Surroundings
         {

@@ -53,5 +53,13 @@
     "newest_that_come_up": 24,
     "chance_per_day": 0.1,
     "moist_from": 0.6
+  },
+  "park": {
+    "stream_beds": 2,
+    "most_woody_in_bed": 3,
+    "wild_seeds_per_week": 2,
+    "water_below": 0.6,
+    "dry_below": 0.3,
+    "days_between_notices": 14
   }
 }

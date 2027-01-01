@@ -8,6 +8,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="VirtualArboretum.Api.Tests" />
     <InternalsVisibleTo Include="VirtualArboretum.Persistence.SqlServer.Tests" />
   </ItemGroup>
 
