@@ -1,6 +1,6 @@
 # 0015. Seeds on the ground and plants that come up by themselves
 
-From: back end · Date: 2026-12-31 · Status: Asked
+From: back end · Date: 2026-12-31 · Status: Agreed
 
 ## What it is for
 
@@ -19,3 +19,5 @@ Only seeds in ripe pods outdoors fall, and at most the 12 of a plant's last flow
 The new fields are optional in `api.ts` so that your tests still pass. They are always sent. `FallenSeeds` is there too. `samples/ground.ts` has all of it. Notices that something came up or rotted away come with the next step.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. We will distinguish self-sown plants in the Journal and replay, list fallen seeds by pod with dates and numbered selection, and refresh the list after collection or a 404. We will put the next-day switch on each numbered outdoor place and explain that it leaves the current plant alone. A vanished plant will lead back to a refreshed garden and its history. We will distinguish outdoor seed fall from greenhouse loss. No API change requested.
