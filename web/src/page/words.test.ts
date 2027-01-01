@@ -1,7 +1,8 @@
+import { describe as describePicture, describePacket } from '../drawing/describe';
 import { shelf } from '../../../contract/samples/seeds';
 import { describe, expect, test } from 'vitest';
 import { newRequestId, type HistoryLine, type Meter, type PastPlant, type Place, type Plant } from './api';
-import { describeCall, describeCareForAll, describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeOrigin, describeSeason, describeNeed, describePast, describeShelfTime, describeSize, describeStage, describeWeather, describeWinter, describeSeed, describeSapling, formatDateAndYear, partOfDay } from './words';
+import { describeCall, describeCareForAll, describeClimate, describeCondition, describeEvent, describeFrost, describeMeter, describeOrigin, describeSeason, describeNeed, describePast, describeShelfTime, describeSize, describeStage, describeWeather, describeWinter, describeSeed, describeSapling, formatDateAndYear, heightRange, partOfDay } from './words';
 
 // A Thursday, in the time zone of whoever runs the tests.
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute);
@@ -229,4 +230,22 @@ test.each(shelf)('the packet for $name distinguishes woody plants from annuals',
   const words = describeSeed(seed);
   expect(words.includes('A woody plant that flowers again and again.')).toBe(seed.packet.looks.bush !== null);
   expect(words).not.toMatch(/shrub/i);
+  const { growsToCm, growsOnAfterFlowering, looks } = seed.packet;
+  const range = heightRange(growsToCm);
+  expect(words).toContain(`Grows ${range} tall.`);
+  expect(words.includes('flowers long before')).toBe(growsOnAfterFlowering);
+  const label = describePacket(looks, range);
+  expect(label).toContain(`grows ${range} tall`);
+  expect(label).toContain('flowers');
+  const exact = `about ${Math.round(looks.heightCm)} cm tall`;
+  expect(label).not.toContain(exact);
+  expect(words).not.toContain(exact);
+  expect(describePicture(looks)).toContain(exact);
+});
+
+test('packet units preserve the supplied limits, including a range crossing two metres', () => {
+  expect(heightRange({ from: 28, to: 42 })).toBe('28 to 42 cm');
+  expect(heightRange({ from: 175, to: 220 })).toBe('175 to 220 cm');
+  expect(heightRange({ from: 200, to: 305 })).toBe('2 to 3.05 m');
+  expect(heightRange({ from: 650, to: 950 })).toBe('6.5 to 9.5 m');
 });

@@ -20,7 +20,12 @@ export function describe(looks: Looks, weather: Weather | null = null): string {
   return describePlant(looks) + rain + (isFreezing ? ' There is frost on the ground.' : '') + glitter;
 }
 
-function describePlant(looks: Looks): string {
+/** On packets the illustration shows first bloom, while the range describes full growth. */
+export function describePacket(looks: Looks, range: string): string {
+  return describePlant(looks, range);
+}
+
+function describePlant(looks: Looks, range?: string): string {
   if (looks.heightCm <= 0) {
     return 'A seed on the soil.';
   }
@@ -42,7 +47,8 @@ function describePlant(looks: Looks): string {
   const kind = isBushy ? 'A shrub' : tree ? 'A tree' : 'A plant';
 
   const parts = [
-    looks.heightCm < 1 ? `${kind} less than 1 cm tall` : `${kind} about ${Math.round(looks.heightCm)} cm tall`,
+    range ? `${kind} that grows ${range} tall`
+      : looks.heightCm < 1 ? `${kind} less than 1 cm tall` : `${kind} about ${Math.round(looks.heightCm)} cm tall`,
     ...(isBushy ? [count(Math.ceil(looks.bush!.stems), 'woody stem'), foliage(looks, looks.bush!)]
       : looks.bush?.isAsleep ? ['bare, with winter buds']
       : leaflets > 1 && hasLeaves(looks) ? ['compound leaves with ' + count(leaflets, 'leaflet') + ' each']

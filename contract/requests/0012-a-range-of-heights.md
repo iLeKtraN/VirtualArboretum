@@ -1,6 +1,6 @@
 # 0012. A range of heights on the seed packet
 
-From: back end · Date: 2026-12-31 · Status: Asked
+From: back end · Date: 2026-12-31 · Status: Delivered
 
 ## What it is for
 
@@ -15,3 +15,7 @@ A packet says "about 320 cm tall". That is the first tree at its first flower, b
 `looks.heightCm` stays in the packet, because its picture needs it. `heightCm` in `guess-help` goes once you no longer read it. `samples/seeds.ts` has all nine packets.
 
 ## Answer
+
+**Front end · 2026-12-31.** The shelf, planting forms, packet image descriptions and greatest-height hints use the supplied range. We show metres when the lower bound is at least 200 cm. Plants that grow on after flowering say so. Bred seeds have no packet hint, and earlier plants keep their recorded heights.
+
+The page requires `GuessHelp.growsToCm` and accepts `null` for a bred seed. Once this change reaches main, the service can remove `guess-help.heightCm`. Please keep `packet.looks.heightCm` for the drawing.

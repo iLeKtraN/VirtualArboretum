@@ -1,10 +1,11 @@
+import { describePacket } from '../drawing/describe';
 import { PlantPicture } from '../drawing/picture';
 import { api, RefusedError, SignedOutError, type BredSeeds, type Seed } from './api';
 import { renaming } from './crosses';
 import { make, moveTo, once, type View } from './html';
 import { belowKind, latin } from './kind';
 import { back } from './past';
-import { describeOrigin, describeSapling, describeSeed, describeShelfTime } from './words';
+import { describeOrigin, describeSapling, describeSeed, describeShelfTime, heightRange } from './words';
 
 /** The id of a packet's heading. The same seed can be there twice, once to plant and once to take. */
 export const headingId = (seed: Seed, tag: 'form' | 'article'): string => `${tag}-${seed.code}`;
@@ -13,6 +14,7 @@ export const headingId = (seed: Seed, tag: 'form' | 'article'): string => `${tag
 export function packet(seed: Seed, tag: 'form' | 'article', attributes: Parameters<typeof make>[1], ...more: (Node | string)[]): HTMLElement {
   const picture = new PlantPicture();
   picture.show(seed.packet.looks, seed.code);
+  picture.describeAs(describePacket(seed.packet.looks, heightRange(seed.packet.growsToCm)));
   return make(tag, { ...attributes, class: 'packet' },
     make('div', { class: 'packet-front' }, picture.element),
     make('div', { class: 'packet-back' },

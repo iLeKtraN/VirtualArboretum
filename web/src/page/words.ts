@@ -1,5 +1,5 @@
 import type { Looks } from '../drawing/looks';
-import type { CareAction, CauseOfDeath, HistoryLine, Kind, Meter, Origin, PastPlant, Place, Plant, PlantLabel, Seed, Spot, Stage, Trouble, Weather } from './api';
+import type { CareAction, CauseOfDeath, HeightRange, HistoryLine, Kind, Meter, Origin, PastPlant, Place, Plant, PlantLabel, Seed, Spot, Stage, Trouble, Weather } from './api';
 
 /** Everything the page says about a plant. Times are in the device's own time zone (SPEC §7.2). */
 
@@ -245,9 +245,15 @@ export const careDone: Record<CareAction, string> = {
   touch: 'The leaves closed.',
 };
 
+/** The service has already rounded both ends of the range. */
+export function heightRange({ from, to }: HeightRange): string {
+  return from >= 200 ? `${from / 100} to ${to / 100} m` : `${from} to ${to} cm`;
+}
+
 export function describeSeed({ packet }: Seed): string {
-  const { looks, lifeDays } = packet;
-  const about = `${flowersOf(looks)}, about ${Math.round(looks.heightCm)} cm tall.`;
+  const { looks, lifeDays, growsToCm, growsOnAfterFlowering } = packet;
+  const about = `${flowersOf(looks)}. Grows ${heightRange(growsToCm)} tall.`
+    + (growsOnAfterFlowering ? ' It flowers long before reaching its full height.' : '');
   return looks.bush === null ? `${about} Well kept, it lives about ${count(Math.round(lifeDays), 'day')}.`
     : `${about} A woody plant that flowers again and again. Outdoors it sleeps through the cold. Well kept, it lives about ${count(Math.round(lifeDays / 365), 'year')}.`;
 }
