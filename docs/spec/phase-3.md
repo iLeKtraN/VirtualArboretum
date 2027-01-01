@@ -1,6 +1,6 @@
 # Specification: Phase 3, A Garden
 
-Version 1.6.2 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
+Version 1.6.3 · Status: **Approved** by Colin 2026-12-26 (Q1 B, Q2 D, Q3 B; F16 changed the same day) · Owner: Colin
 
 F14 to F18 were changed on 2026-12-31 (ADR 0041). The program does it; the page follows when the front end lets a flower be tapped.
 
@@ -150,7 +150,7 @@ Outdoors only. The numbers are found by simulating whole years, and written in a
 | F37 | **Leaves and dead plants** left in place turn into food for that place and its neighbours over some weeks, and cover the ground meanwhile |
 | F38 | **Shade and cover** slow drying, by up to half each. A plant in leaf shades the places next to it where something shorter stands, or nothing. Tall woody plants have deep roots, and their own place dries up to 70% slower. Shade never slows growth, because the world only opens and shuts the gate |
 | F39 | **Self-sown seedlings.** A dead plant outdoors rots away after two weeks and frees its place, if it isn't cleared before. Seeds the gardener doesn't pick fall when their plant is cleared or has rotted, at most 12 from one plant. They can be picked up from the ground until they come up, and rot after two years. In the growing season the newest 24 can come up in a free place outdoors with moist soil, but never on their own in the greenhouse. The gardener can turn this off for each place |
-| F40 | A trait that warns its neighbours can be found from now on |
+| F40 | A trait that warns its neighbours can be found from now on: when a plant right beside it outdoors is stressed as a day begins, and it is in leaf and awake itself. Both journals tell of it, and nothing else changes |
 | F41 | The gardener stays welcome but not needed. A tended garden flowers more and holds rarer lines. An untended one keeps going where the climate allows |
 | F42 | The plants outdoors are worked out together, day by day: at the start of a day the garden settles what each place gets, and each plant then lives that day hour by hour. What a plant got is kept with it, so its replay stays exact, and its life before the first such day stays as it was. G21 stays open only for changes to the plants' own rules |
 | F43 | What a garden remembers has a version number, and each influence between plants is a rule of its own, so that roles, pests and helpers can be added later (ADR 0034) |
@@ -195,6 +195,7 @@ Each migration needs Colin's go-ahead for the real database. The open tries of P
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.6.3 | 2026-12-31 | Part 4, step 3 is built: F40 and the notice that a plant came up by itself. F40 says when the trait shows (ADR 0044, E13) |
 | 1.6.2 | 2026-12-31 | Part 4, step 2 is built: F39, C5 with seedlings, C8 and C10 in Seattle's weather. Left: notices, journal and F40 |
 | 1.6.1 | 2026-12-31 | Part 4, step 1 is built: F36 to F38 and F42, with C5 tested for soil and shade. F39 to F41 and the aim wait for the seedlings |
 | 1.6 | 2026-12-31 | Part 4 decided (Colin; ADR 0044): F7, F36, F38, F39, F42, C8 and the aim. Not built yet |

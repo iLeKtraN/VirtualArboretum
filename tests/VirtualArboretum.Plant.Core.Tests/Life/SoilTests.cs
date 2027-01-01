@@ -76,6 +76,32 @@ public class SoilTests
             isGiven((int)Math.Floor((worldTime - PlantedAt).TotalHours)) ? _world.Sample(worldTime) with { FoodFromSoil = food, WaterFromNeighbours = water } : _world.Sample(worldTime);
     }
 
+    // F40: it shows by a neighbour's stress, in leaf and awake, and nothing about the plant changes by that.
+    [Fact]
+    public void AWarningPlantIsFoundByTheStressOfItsNeighbour()
+    {
+        var beside = new Beside(hour => hour is 1 or 240 or 264);
+        var life = new TestLife(TestGenetics.FounderWith("WRN=W"), environment: beside).Live(14, TestLife.WhenNeeded);
+        var found = Assert.Single(life.Events, item => item.Kind == "trait_discovered" && item.Detail!.Contains("WRN", StringComparison.Ordinal));
+        Assert.Equal(life.PlantedAt.AddHours(240), found.OccurredAt, TimeSpan.FromHours(1)); // as a seed it noticed nothing
+
+        var alone = new TestLife(TestGenetics.FounderWith("WRN=W")).Live(14, TestLife.WhenNeeded);
+        Assert.DoesNotContain(alone.Events, item => item.Detail?.Contains("WRN", StringComparison.Ordinal) == true);
+        Assert.Equal((alone.Now.Stage, alone.Now.BiologicalAgeSeconds, alone.Now.State.Needs, alone.Now.State.Condition), (life.Now.Stage, life.Now.BiologicalAgeSeconds, life.Now.State.Needs, life.Now.State.Condition));
+
+        var primed = new TestLife(TestGenetics.FounderWith("WRN=p"), environment: beside).Live(14, TestLife.WhenNeeded);
+        Assert.DoesNotContain(primed.Events, item => item.Detail?.Contains("WRN", StringComparison.Ordinal) == true);
+    }
+
+    private sealed class Beside(Func<int, bool> isStressed) : IEnvironment
+    {
+        private static readonly DateTimeOffset PlantedAt = new TestLife().PlantedAt;
+        private readonly FixedEnvironment _world = new();
+
+        public EnvironmentSnapshot Sample(DateTimeOffset worldTime) =>
+            _world.Sample(worldTime) with { IsNeighbourStressed = isStressed((int)Math.Floor((worldTime - PlantedAt).TotalHours)) };
+    }
+
     // E4: only what comes up by itself starts with what the soil holds.
     [Fact]
     public void ASeedThatComesUpByItselfStartsWithTheWaterOfItsPlace()

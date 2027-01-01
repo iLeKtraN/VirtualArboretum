@@ -125,6 +125,11 @@ public class NoticeTests(TestDatabase database)
             Assert.Matches("^2 plants (need|are|have) [a-z ]+$", both.Title);
             Assert.Equal("Rosa and What it is.", both.Body);
         });
+        var sprouted = new PlantEvent(Morning, PlantEventKinds.StageChanged, """{"from":"seed","to":"seedling"}""");
+        Assert.Equal(
+            new NoticeText("stage_changed", "Rosa has come up by itself", "It grew from a seed that fell in your garden."),
+            NoticeText.Create(sprouted, "Rosa", code => code, isSelfSown: true));
+        Assert.Equal("A seedling has come up by itself", NoticeText.Create(sprouted, null, code => code, isSelfSown: true)!.Title);
         Assert.Equal("Your plant needs water", NoticeText.Create(new PlantEvent(Morning, PlantEventKinds.NeedsWater), null, code => code)!.Title);
         Assert.Equal(
             new NoticeText("frost_coming", "Frost is coming for Rosa", "It is expected from Monday at 3 AM. The greenhouse is safe."),

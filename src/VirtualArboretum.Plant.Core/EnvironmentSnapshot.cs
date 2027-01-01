@@ -73,6 +73,9 @@ public sealed record EnvironmentSnapshot
             : throw new ArgumentOutOfRangeException(nameof(WaterFromNeighbours), value, "Must be from -1 to 1.");
     }
 
+    /// <summary>Whether a plant right beside this one is stressed or worse in the hour that starts now (ADR 0044, E13).</summary>
+    public bool IsNeighbourStressed { get; init; }
+
     /// <summary>Whether a planted seed may start its life, or rests until its season comes.</summary>
     public bool SeedsMaySprout { get; init; } = true;
 

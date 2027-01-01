@@ -1,5 +1,6 @@
 using VirtualArboretum.Environment.World;
 using VirtualArboretum.Plant.Core.Life;
+using VirtualArboretum.Plant.Core.Tests.Genetics;
 using VirtualArboretum.Tests.Shared;
 using Climates = VirtualArboretum.Environment.World.Tests.Places;
 
@@ -191,11 +192,68 @@ public class SeedlingTests(TestDatabase database)
         }
 
         Assert.Equal(0, await CountPushesAsync(seedling.PublicId));
+        Assert.Equal(1, await database.ScalarAsync(
+            "SELECT COUNT(*) FROM dbo.notice AS n JOIN dbo.plant AS p ON p.plant_id = n.plant_id WHERE p.public_id = @id AND n.title LIKE '% has come up by itself' AND n.in_app = 1;",
+            ("@id", seedling.PublicId))); // E7
         Assert.NotEqual(0, await CountPushesAsync(parent));
 
         async Task<int> CountPushesAsync(Guid plant) => (int)(await database.ScalarAsync(
             "SELECT COUNT(*) FROM dbo.notice_delivery AS d JOIN dbo.notice AS n ON n.notice_id = d.notice_id JOIN dbo.plant AS p ON p.plant_id = n.plant_id WHERE p.public_id = @id;",
             ("@id", plant)))!;
+    }
+
+    // F40: whoever looks, and whenever, it is found on the same day, and both journals tell it.
+    [Fact]
+    public async Task APlantThatWarnsIsFoundBesideAStressedOne()
+    {
+        await database.AddFounderAsync("warns", TestGenetics.FounderWith("WRN=W"));
+        List<(Guid Warner, Guid Dry)> pairs = [];
+        foreach (var _ in Enumerable.Range(0, 2))
+        {
+            var gardener = await AddGardenerAsync(Climates.Oslo);
+            await LetNothingComeUpAsync(gardener);
+            pairs.Add((await PlantAsync(gardener, "warns", 2), await PlantAsync(gardener, "annual-01", 3)));
+        }
+
+        // Only the one that warns is cared for.
+        for (var day = 0; day < 40; day++)
+        {
+            foreach (var (warner, _) in pairs)
+            {
+                await Store.RecordCareAsync(warner, CareAction.Water, Guid.NewGuid(), Token);
+            }
+
+            for (var hour = 0; hour < 24; hour += 6)
+            {
+                _clock.Now += TimeSpan.FromHours(6);
+                await Store.CatchUpAsync(pairs[0].Dry, Token);
+            }
+        }
+
+        List<(string, DateTimeOffset, string?)> told = [];
+        foreach (var (warner, dry) in pairs)
+        {
+            var (found, heard) = (await ReadAsync(warner, PlantEventKinds.TraitDiscovered), await ReadAsync(dry, HistoryEntry.NeighbourWarned));
+            Assert.Equal(found.OccurredAt, heard.OccurredAt);
+            Assert.Contains("\"trait\":\"WRN\",\"other\":\"annual-01\"".Replace("annual-01", await NameOfAsync(dry), StringComparison.Ordinal), found.Event!.Detail, StringComparison.Ordinal);
+            Assert.Contains($"\"other\":\"{await NameOfAsync(warner)}\"", heard.Event!.Detail, StringComparison.Ordinal);
+            Assert.True((await Store.ReplayAsync(warner, Token))!.IsExact);
+            Assert.True((await Store.ReplayAsync(dry, Token))!.IsExact);
+            told.Add((found.Event.Detail!, found.OccurredAt, heard.Event.Detail));
+        }
+
+        Assert.Equal(told[0], told[1]);
+
+        async Task<Guid> PlantAsync(long gardener, string founder, int number) => (await Store.PlantFounderAsync(
+            gardener, founder, randomSeed: 1, spot: Spot.Outdoors, number: number, cancellationToken: Token)).PublicId!.Value;
+
+        async Task<long> OwnerAsync(Guid plant) => (long)(await database.ScalarAsync("SELECT gardener_id FROM dbo.plant WHERE public_id = @id;", ("@id", plant)))!;
+
+        async Task<string> NameOfAsync(Guid plant) => (await FindAsync(await OwnerAsync(plant), plant)).Kind.Name!;
+
+        async Task<HistoryEntry> ReadAsync(Guid plant, string kind) => Assert.Single(
+            (await Garden.ReadHistoryAsync(await OwnerAsync(plant), plant, Token))!,
+            entry => entry.Event?.Kind == kind && (kind != PlantEventKinds.TraitDiscovered || entry.Event.Detail!.Contains("WRN", StringComparison.Ordinal)));
     }
 
     // Decision 8 and F39: a place can be kept free, and nothing comes up in the greenhouse or falls there.

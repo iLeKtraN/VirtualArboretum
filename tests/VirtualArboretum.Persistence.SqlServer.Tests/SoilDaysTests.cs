@@ -90,6 +90,28 @@ public class SoilDaysTests
         }
     }
 
+    // E13: side by side or one behind the other, not across a corner. One that sleeps or is dead is not stressed.
+    [Fact]
+    public void APlantIsBesideAStressedOne()
+    {
+        var (life, grown) = Grown("annual-01", days: 10);
+        Assert.Equal([null, null, 7L, null, null, null, null, null], Beside(ConditionBand.Stressed));
+        Assert.Equal([null, null, 7L, null, null, null, null, null], Beside(ConditionBand.Dying));
+        Assert.All(Beside(ConditionBand.Healthy), Assert.Null);
+        Assert.All(Beside(ConditionBand.Stressed, plant => Asleep(plant, Yesterday)), Assert.Null);
+        Assert.All(Beside(ConditionBand.Stressed, plant => plant with { IsAlive = false }), Assert.Null);
+
+        long?[] Beside(ConditionBand band, Func<PlantCheckpoint, PlantCheckpoint>? change = null)
+        {
+            var stressed = grown with { State = grown.State with { Condition = grown.State.Condition with { Band = band } } };
+            var plants = Nobody.ToArray();
+            plants[1] = new SoilPlant(life, change?.Invoke(stressed) ?? stressed, LastDay: null, Id: 7);
+            plants[2] = new SoilPlant(life, grown, LastDay: null, Id: 8);
+            plants[4] = new SoilPlant(life, grown, LastDay: null, Id: 9); // across the corner
+            return [.. Turn(_ => 0.5, plants).Days.Select(day => day?.StressedNeighbour)];
+        }
+    }
+
     // E1: a third of a day's food falls on the same day, and three quarters of what falls becomes food again.
     [Fact]
     public void APlantGivesBackPartOfWhatItTook()

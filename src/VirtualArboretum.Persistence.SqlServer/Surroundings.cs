@@ -94,7 +94,7 @@ internal sealed record Surroundings(SoilEnvironment Garden, Spot Spot, string? Z
     private static async Task<List<PlantDay>> ReadDaysAsync(Work work, long plantId, DateTimeOffset from, CancellationToken cancellationToken)
     {
         await using var select = work.Command("""
-            SELECT since, drying_share, food, water, biological_age_s, food_kept FROM dbo.plant_day
+            SELECT since, drying_share, food, water, biological_age_s, food_kept, stressed_neighbour_id FROM dbo.plant_day
             WHERE plant_id = @plant_id
                 AND since >= ISNULL((SELECT MAX(since) FROM dbo.plant_day WHERE plant_id = @plant_id AND since <= @from), @from)
             ORDER BY since;
@@ -107,7 +107,7 @@ internal sealed record Surroundings(SoilEnvironment Garden, Spot Spot, string? Z
         {
             days.Add(new PlantDay(
                 reader.GetDateTimeOffset(0), (double)reader.GetDecimal(1), (double)reader.GetDecimal(2), (double)reader.GetDecimal(3), reader.GetInt64(4),
-                (double)reader.GetDecimal(5)));
+                (double)reader.GetDecimal(5), reader.IsDBNull(6) ? null : reader.GetInt64(6)));
         }
 
         return days;

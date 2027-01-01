@@ -155,7 +155,7 @@ internal sealed class SoilDays(SoilRules rules, NeedRules needs)
                 food = state.Dormancy is null && stage > LifeStage.Seed
                     ? PlantState.Round(Math.Clamp(1 - state.Needs.Nutrients, 0, Math.Min(place.Food, rules.Food.MostPerDay)))
                     : 0;
-                days[index] = new PlantDay(at, drying, food, flows[index], plant.Checkpoint.BiologicalAgeSeconds, kept[index]);
+                days[index] = new PlantDay(at, drying, food, flows[index], plant.Checkpoint.BiologicalAgeSeconds, kept[index], StressedBeside(index));
             }
 
             soil[index] = place with
@@ -167,6 +167,11 @@ internal sealed class SoilDays(SoilRules rules, NeedRules needs)
         }
 
         return (soil, days);
+
+        // By how it stands as the day begins, so that it doesn't matter who looked at it in between (E13).
+        long? StressedBeside(int index) => Enumerable.Range(0, Places)
+            .Where(other => IsBeside(index, other) && living[other]?.Checkpoint.State is { Dormancy: null, Condition.Band: >= ConditionBand.Stressed })
+            .Select(other => (long?)living[other]!.Id).FirstOrDefault();
 
         double Flow(int index) => rests[index] ? 0 : PlantState.Round(Enumerable.Range(0, Places)
             .Where(other => other != index && !rests[other])
@@ -220,7 +225,8 @@ internal sealed record SoilPlace(double Moisture, DateTimeOffset MoistureAt, dou
 /// <param name="Life">Its life.</param>
 /// <param name="Checkpoint">As it is now, or as it died.</param>
 /// <param name="LastDay">What it got the last time that a day began while it was outdoors, or null if that never happened.</param>
-internal sealed record SoilPlant(PlantLife Life, PlantCheckpoint Checkpoint, PlantDay? LastDay);
+/// <param name="Id">Its number in the database.</param>
+internal sealed record SoilPlant(PlantLife Life, PlantCheckpoint Checkpoint, PlantDay? LastDay, long Id = 0);
 
 /// <summary>What a plant got from its garden on one day, and how it stood then. It is kept for good, for replays (ADR 0044, Decision 11).</summary>
 /// <param name="Since">When the day started.</param>
@@ -229,4 +235,6 @@ internal sealed record SoilPlant(PlantLife Life, PlantCheckpoint Checkpoint, Pla
 /// <param name="Water">What its neighbours gave it in the first hour, or below 0 what it gave them.</param>
 /// <param name="BiologicalAgeSeconds">How old it was.</param>
 /// <param name="FoodKept">The food that it took outdoors and hasn't given back.</param>
-internal sealed record PlantDay(DateTimeOffset Since, double DryingShare, double Food, double Water, long BiologicalAgeSeconds, double FoodKept);
+/// <param name="StressedNeighbour">The id of a plant right beside it that was stressed or worse then, or null.</param>
+internal sealed record PlantDay(
+    DateTimeOffset Since, double DryingShare, double Food, double Water, long BiologicalAgeSeconds, double FoodKept, long? StressedNeighbour = null);

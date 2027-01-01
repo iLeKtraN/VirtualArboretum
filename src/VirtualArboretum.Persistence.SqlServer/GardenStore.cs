@@ -80,6 +80,11 @@ public sealed class GardenStore
             throw new InvalidOperationException("The database has no table for seeds on the ground. Has every migration been applied?");
         }
 
+        if ((await Work.ReadAsync(_connectionString, "SELECT COL_LENGTH('dbo.plant_day', 'stressed_neighbour_id');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database keeps no neighbours with a plant's days. Has every migration been applied?");
+        }
+
         await CheckAsync("SELECT code FROM dbo.plant_start;", "ways to start", StartCodes.All);
         await CheckAsync("SELECT code FROM dbo.pollination_way;", "ways of pollination", Pods.Ways);
         await CheckAsync("SELECT code FROM dbo.flower_colour;", "colours of flowers", GuessStore.ColourCodes);
@@ -188,6 +193,14 @@ public sealed class GardenStore
             ("@public_id", publicId));
 
         var pollen = await ReadPollenAsync(publicId, cancellationToken);
+        var warnings = await ReadWarningsAsync(publicId, cancellationToken);
+        if (warnings.Find(warning => warning.IsWarner) is { } own)
+        {
+            events = [.. events.Select(entry => entry.OccurredAt == own.At && IsWarning(entry.Event!) ? entry with { Event = own.AddTo(entry.Event!) } : entry)];
+        }
+
+        var heard = warnings.Where(warning => !warning.IsWarner)
+            .Select(warning => new HistoryEntry(warning.At, warning.AddTo(new PlantEvent(warning.At, HistoryEntry.NeighbourWarned)), null));
 
         // Outdoors to outdoors is a change of place. Which hexagon isn't told.
         var moves = await Work.ReadAsync(
@@ -220,7 +233,7 @@ public sealed class GardenStore
         HistoryEntry[] end = plant.TakenOutAt is { } takenOutAt ? [new HistoryEntry(takenOutAt, new PlantEvent(takenOutAt, HistoryEntry.TakenOut), null)] : [];
 
         // OrderBy keeps the order of equals, so each log stays in its own order.
-        return [.. moves.Concat(care).Concat(pollen).Concat(events).Concat(end).OrderBy(entry => StepGrid.AtOrBefore(entry.OccurredAt)).Reverse()];
+        return [.. moves.Concat(care).Concat(pollen).Concat(events).Concat(heard).Concat(end).OrderBy(entry => StepGrid.AtOrBefore(entry.OccurredAt)).Reverse()];
     }
 
     /// <summary>
@@ -316,6 +329,50 @@ public sealed class GardenStore
             },
             cancellationToken,
             parameters);
+
+    private const string WarningTrait = "WRN";
+
+    private static bool IsWarning(PlantEvent item) =>
+        item.Kind == PlantEventKinds.TraitDiscovered && JsonNode.Parse(item.Detail!)!["trait"]!.GetValue<string>() == WarningTrait;
+
+    // When a plant was found to warn its neighbours, and which of them was stressed then. It stands in both journals (F40).
+    private Task<List<Warning>> ReadWarningsAsync(Guid publicId, CancellationToken cancellationToken) => Work.ReadAsync(
+        _connectionString,
+        $"""
+        SELECT {PlantKind.ColumnsOf("other")}, d.since, IIF(d.warner_id = p.plant_id, 1, 0), other.name
+        FROM dbo.plant AS p
+        CROSS APPLY
+        (
+            SELECT stressed_neighbour_id AS other_id, plant_id AS warner_id, since FROM dbo.plant_day WITH (FORCESEEK)
+            WHERE plant_id = p.plant_id AND stressed_neighbour_id IS NOT NULL
+            UNION ALL
+            SELECT plant_id, plant_id, since FROM dbo.plant_day WITH (FORCESEEK)
+            WHERE stressed_neighbour_id = p.plant_id AND stressed_neighbour_id IS NOT NULL
+        ) AS d
+        JOIN dbo.plant_event AS e WITH (FORCESEEK) ON e.plant_id = d.warner_id AND e.occurred_at = d.since
+            AND e.kind = '{PlantEventKinds.TraitDiscovered}' AND JSON_VALUE(e.detail, '$.trait') = '{WarningTrait}'
+        JOIN dbo.plant AS other ON other.plant_id = d.other_id
+        {PlantKind.JoinsOf("other")}
+        WHERE p.public_id = @public_id
+        ORDER BY d.since;
+        """,
+        reader => new Warning(reader.GetDateTimeOffset(10), reader.GetInt32(11) == 1, Work.TextOrNull(reader, 12) ?? PlantKind.Read(reader, 0).Name),
+        cancellationToken,
+        ("@public_id", publicId));
+
+    private sealed record Warning(DateTimeOffset At, bool IsWarner, string? Other)
+    {
+        public PlantEvent AddTo(PlantEvent item)
+        {
+            var detail = item.Detail is null ? [] : JsonNode.Parse(item.Detail)!.AsObject();
+            if (Other is not null)
+            {
+                detail["other"] = Other;
+            }
+
+            return item with { Detail = detail.ToJsonString() };
+        }
+    }
 
     // It stands in both journals (F14). While a cross isn't identified, only in that of the plant that bears it, and without the other's name.
     private Task<List<HistoryEntry>> ReadPollenAsync(Guid publicId, CancellationToken cancellationToken) => Work.ReadAsync(
@@ -446,6 +503,9 @@ public sealed record HistoryEntry(DateTimeOffset OccurredAt, PlantEvent? Event, 
 {
     /// <summary>The seed or sapling was planted in the spot in the detail, or came up there by itself. Not in the log of events, like those below.</summary>
     public const string PlantedIn = "planted_in";
+
+    /// <summary>A plant beside it warned its neighbours of its stress, by which that plant's trait was found; the detail says which.</summary>
+    public const string NeighbourWarned = "neighbour_warned";
 
     /// <summary>The gardener moved the plant; the detail says to which spot.</summary>
     public const string Moved = "moved";
