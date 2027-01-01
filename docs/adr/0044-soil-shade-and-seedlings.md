@@ -70,9 +70,21 @@ ADR 0043 (T3) left open whether a tree finds its own water.
 
 | Option | For | Against |
 | --- | --- | --- |
-| **A. Each place outdoors has its moisture. While a plant stands there, its water meter is that moisture, as now; when the place is empty, the weather goes on wetting and drying it (recommended)** | The meter, the care rules and the saved plants stay as they are. Soil stays wet or dry between two plants | Neighbours don't share water |
+| A. Each place outdoors has its moisture. While a plant stands there, its water meter is that moisture, as now; when the place is empty, the weather goes on wetting and drying it (was recommended) | The meter, the care rules and the saved plants stay as they are. Soil stays wet or dry between two plants | Neighbours don't share water |
 | B. Moisture of the soil and water in the plant, side by side | Truer. Neighbours could share | Two meters to explain, all care rates to balance again, and past lives would change |
 | C. Leave it with the plant | No work | Seeds can't wait for rain, which is what carries the garden through a dry summer |
+| **D. As A, and water moves between neighbouring places until they are equally moist (Colin's idea, 2026-12-31; recommended)** | Watering one plant helps those around it, and a bed evens out by itself | A watered plant beside dry ones dries about a quarter faster at first. One more number to keep for each plant and day |
+
+**How D works.** Each day 5% of the difference in moisture moves between two places side by side or one behind the other, and half of that across a corner. What one loses the other gains. Places further away are reached through those between, so distance counts without a rule of its own. A place gives only what it holds above 50%, because dry soil holds on to its water. Example: a plant at 100% among three at 40% gives 7.5 points on the first day, 2.5 to each, where the sun takes about 30.
+
+| Seattle, one year, 24 gardens | Waterings, tended | Winterwake alive after a year alone | Living plants, average of the year alone |
+| --- | --- | --- | --- |
+| A, no sharing | 61 | 87% | 2.4 |
+| 5% of the whole difference | 68 | 29% | 2.7 |
+| **5%, only what is above 50% (D)** | 67 | 75% | 2.8 |
+| 10%, only what is above 50% | 66 | 62% | 2.8 |
+
+Without the 50% the thirsty annuals drain the shrub in a dry summer. Between A and D the difference is within chance for 24 gardens. The line for A is the same garden as 1B with other chances, so it differs a little from there.
 
 ## Decision 6. How the soil feeds a plant
 
@@ -116,6 +128,8 @@ The spec promises that seeds in ripe pods aren't lost while the gardener is away
 | **B. They fall, and can be picked up from the ground until they come up. The newest 24 can come up (recommended)** | Nothing is lost except by growing. The pods are stored already | A long list after years alone |
 | C. They go into the drawer by themselves | Nothing is lost | Then nothing sows itself |
 
+**Do they rot?** (Colin's question.) Proposed: a seed on the ground that hasn't come up after two years rots and becomes a little food for the soil. Tried with one and two years, the garden did about as well as with seeds that last for ever; with half a year it did worse. So the promise of C8 holds for two years on the ground. Seeds in the drawer, or in the pods of a plant that still stands, never spoil.
+
 At most 12 seeds fall from one plant, those of its last flowering. A Winterwake can bear some 260 in its life, and would otherwise fill the garden with its own.
 
 ## Decision 10. Day by day or hour by hour
@@ -125,18 +139,18 @@ F42 says that the plants outdoors are worked out together, hour by hour.
 | Option | For | Against |
 | --- | --- | --- |
 | A. Hour by hour | As written | Every plant has to be taken through every hour together. Much of how plants are saved and replayed has to be rebuilt |
-| **B. Day by day: at the start of each day the garden settles how much shade, cover and food each place gets, and then each plant lives that day alone, hour by hour as now (recommended)** | The plant core hardly changes. A visit at any hour gives the same result. Three years of a whole garden took about 0.3 seconds | A plant moved at noon begins to shade the next day |
+| **B. Day by day: at the start of each day the garden settles how much shade, cover, food and shared water each place gets, and then each plant lives that day alone, hour by hour as now (recommended)** | The plant core hardly changes. A visit at any hour gives the same result. Three years of a whole garden took about 0.3 seconds | A plant moved at noon begins to shade the next day |
 | C. Each plant alone, with its neighbours as they were at the last visit | Least work | Breaks C5: how often someone looks would change what happens |
 
 ## Decision 11. Past lives and replays (G21)
 
 | Option | For | Against |
 | --- | --- | --- |
-| **A. Keep with each plant what it got each day: how much slower it dried, and its food (recommended)** | A replay needs nothing but the plant's own rows. Days before part 4 have none, so every life so far stays exactly as it was | Up to 2,920 small rows a year for a garden |
+| **A. Keep with each plant what it got each day: how much slower it dried, its food, and the water it gave or got (recommended)** | A replay needs nothing but the plant's own rows. Days before part 4 have none, so every life so far stays exactly as it was | Up to 2,920 small rows a year for a garden |
 | B. Work the whole garden out again for each replay | Nothing to store | Slower each year, and needs every plant that ever stood there |
 | C. Keep pictures of the past instead of replaying | Nothing can change | Much more to store, and a new way for what works now |
 
-With 10B and 11A the plants' own rules need no new version: shade, cover and roots arrive as slower drying, and food as one new value of the environment. So G21 doesn't block part 4. It stays open only for a later change to the plants' own rules or to how fast they live. This differs from F42, which expected part 4 to close it.
+With 10B and 11A the plants' own rules need no new version: shade, cover and roots arrive as slower drying, and food and shared water as two new values of the environment. So G21 doesn't block part 4. It stays open only for a later change to the plants' own rules or to how fast they live. This differs from F42, which expected part 4 to close it.
 
 ## Small rules
 
@@ -153,7 +167,7 @@ With 10B and 11A the plants' own rules need no new version: shade, cover and roo
 | **E9.** Family | It has parents, generation and cross like any bred seed, and counts for varieties. Another parent brought by insects stays unknown until identified | It counts for nothing |
 | **E10.** Empty places | They dry half as fast, as there are no leaves to drink. This is the number the sleeping shrub has | As fast as with a plant |
 | **E11.** When a seed comes up | Soil at least 60% moist, in the growing season | At any moisture: nearly half as many seedlings again, and twice as many die of thirst |
-| **E12.** Sticky traps (`CARN`) | They go on finding poor soil everywhere, as now | They follow the food in the place. Better with roles and helpers later |
+| **E12.** Sticky traps (`CARN`) | They go on finding poor soil everywhere, as now | They follow the food in the place. In a garden that feeds itself the soil stays about two thirds full, so the traps would find little poor soil and mostly stop working, in the gardens where they are meant to be a find. Better with roles and helpers later |
 | **E13.** The trait that warns neighbours (`WRN`, F40) | Found when a plant beside it becomes stressed while it is awake itself. It then stands in both journals, and changes nothing else | It also protects the neighbours: a new rule to balance |
 | **E14.** Living plants taken out | They leave nothing behind, and their seeds fall | As when they die |
 
@@ -161,7 +175,7 @@ With 10B and 11A the plants' own rules need no new version: shade, cover and roo
 
 - **Migration 0026:** a table for the soil of each place (moisture, food, leaves, the switch, and the day it is worked out to), one for what each plant got each day, one for the seeds in the ground, and the moisture a self-sown plant started with. It waits for Colin's go-ahead, as always.
 - **`rules/garden-rules.json`** gets the numbers, each influence on its own (F43). Each kept day names the version.
-- **Plant core:** one new value from the environment, the food from the soil. Every life so far comes out the same, and a test keeps it so.
+- **Plant core:** two new values from the environment, the food from the soil and the water from or to the neighbours. Every life so far comes out the same, and a test keeps it so.
 - **Catching up:** the garden goes forward a day at a time, with insects in the same round, because this year's seedlings bear next year's pods. This is the largest piece of work.
 - **The simulation** becomes a test (C10), with the weather of the trials beside it.
 - **Front end:** it will want each place's moisture, leaves, food, seeds and switch. Only new fields, in a request once this is accepted.
@@ -172,4 +186,4 @@ With 10B and 11A the plants' own rules need no new version: shade, cover and roo
 
 ## Recommendation
 
-**1B, 2B, 3B, 4A, 5A, 6A, 7B, 8B, 9B, 10B, 11A**, with E1 to E14.
+**1B, 2B, 3B, 4A, 5D, 6A, 7B, 8B, 9B, 10B, 11A**, with E1 to E14.
