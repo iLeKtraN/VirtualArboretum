@@ -1,0 +1,70 @@
+{
+  "region": "8329a5fffffffff",
+  "name": "Long Beach",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q1207585",
+      "name": "Knott's Berry Farm",
+      "type": "theme_park",
+      "latitude": 33.8442,
+      "longitude": -118.0003
+    },
+    {
+      "id": "Q4782759",
+      "name": "Aquarium of the Pacific",
+      "type": "zoo",
+      "latitude": 33.7622,
+      "longitude": -118.1969
+    },
+    {
+      "id": "Q1134515",
+      "name": "Corona del Mar State Beach",
+      "type": "park",
+      "latitude": 33.5936,
+      "longitude": -117.875
+    },
+    {
+      "id": "Q4940034",
+      "name": "Bolsa Chica Ecological Reserve",
+      "type": "reserve",
+      "latitude": 33.6997,
+      "longitude": -118.039
+    },
+    {
+      "id": "Q7405822",
+      "name": "Salt Creek Beach Park",
+      "type": "park",
+      "latitude": 33.4765,
+      "longitude": -117.7217
+    },
+    {
+      "id": "Q7415788",
+      "name": "Sand Dune Park",
+      "type": "park",
+      "latitude": 33.8978,
+      "longitude": -118.4126
+    },
+    {
+      "id": "Q8038333",
+      "name": "Wrigley Botanical Gardens",
+      "type": "garden",
+      "latitude": 33.3289,
+      "longitude": -118.341
+    },
+    {
+      "id": "Q49835599",
+      "name": "Abalone Cove State Marine Conservation Area",
+      "type": "reserve",
+      "latitude": 33.7097,
+      "longitude": -118.387
+    },
+    {
+      "id": "Q7566849",
+      "name": "South Coast Botanic Garden",
+      "type": "garden",
+      "latitude": 33.7839,
+      "longitude": -118.345
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "region": "8328f5fffffffff",
+  "name": "Newport",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q962374",
+      "name": "Sarah Helmick State Recreation Site",
+      "type": "park",
+      "latitude": 44.7818,
+      "longitude": -123.238
+    },
+    {
+      "id": "Q1206843",
+      "name": "Devils Punch Bowl State Natural Area",
+      "type": "park",
+      "latitude": 44.7464,
+      "longitude": -124.0669
+    },
+    {
+      "id": "Q810367",
+      "name": "Baskett Slough National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 44.9676,
+      "longitude": -123.26
+    },
+    {
+      "id": "Q888269",
+      "name": "Bob Straub State Park",
+      "type": "park",
+      "latitude": 45.1832,
+      "longitude": -123.9651
+    },
+    {
+      "id": "Q1478696",
+      "name": "Siletz Bay National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 44.9033,
+      "longitude": -124.02
+    },
+    {
+      "id": "Q5048132",
+      "name": "Cascade Head",
+      "type": "reserve",
+      "latitude": 45.02,
+      "longitude": -123.59
+    },
+    {
+      "id": "Q7101134",
+      "name": "Oregon Coast Aquarium",
+      "type": "zoo",
+      "latitude": 44.6178,
+      "longitude": -124.047
+    },
+    {
+      "id": "Q891023",
+      "name": "Boiler Bay State Scenic Viewpoint",
+      "type": "park",
+      "latitude": 44.8279,
+      "longitude": -124.0646
+    },
+    {
+      "id": "Q1034453",
+      "name": "Cape Lookout State Park",
+      "type": "park",
+      "latitude": 45.3526,
+      "longitude": -123.9724
+    }
+  ]
+}

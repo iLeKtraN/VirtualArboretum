@@ -1,0 +1,70 @@
+{
+  "region": "8329aefffffffff",
+  "name": "Bakersfield",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q3079145",
+      "name": "Sequoia National Forest",
+      "type": "reserve",
+      "latitude": 36.04,
+      "longitude": -118.504
+    },
+    {
+      "id": "Q2811238",
+      "name": "Cesar E. Chavez National Monument",
+      "type": "reserve",
+      "latitude": 35.2273,
+      "longitude": -118.561
+    },
+    {
+      "id": "Q7304903",
+      "name": "Red Rock Canyon State Park",
+      "type": "park",
+      "latitude": 35.373,
+      "longitude": -117.991
+    },
+    {
+      "id": "Q4921341",
+      "name": "Black Mountain Grove",
+      "type": "reserve",
+      "latitude": 36.1044,
+      "longitude": -118.655
+    },
+    {
+      "id": "Q4875736",
+      "name": "Beach Park",
+      "type": "park",
+      "latitude": 35.3794,
+      "longitude": -119.04
+    },
+    {
+      "id": "Q5020672",
+      "name": "California Living Museum",
+      "type": "zoo",
+      "latitude": 35.432,
+      "longitude": -118.886
+    },
+    {
+      "id": "Q49473016",
+      "name": "Arvin Little League Field",
+      "type": "park",
+      "latitude": 35.2158,
+      "longitude": -118.8269
+    },
+    {
+      "id": "Q6672989",
+      "name": "Long Meadow Grove",
+      "type": "reserve",
+      "latitude": 35.9783,
+      "longitude": -118.59
+    },
+    {
+      "id": "Q3359007",
+      "name": "Owens Peak Wilderness",
+      "type": "reserve",
+      "latitude": 35.7169,
+      "longitude": -117.968
+    }
+  ]
+}

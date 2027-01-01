@@ -1,0 +1,70 @@
+{
+  "region": "83129bfffffffff",
+  "name": "Port McNeill",
+  "time_zone": "America/Vancouver",
+  "parks": [
+    {
+      "id": "Q1203653",
+      "name": "Artlish Caves Provincial Park",
+      "type": "park",
+      "latitude": 50.1667,
+      "longitude": -126.917
+    },
+    {
+      "id": "Q929646",
+      "name": "Muqqiwn Provincial Park",
+      "type": "park",
+      "latitude": 50.1397,
+      "longitude": -127.783
+    },
+    {
+      "id": "Q6755216",
+      "name": "Marble River Provincial Park",
+      "type": "park",
+      "latitude": 50.5417,
+      "longitude": -127.5264
+    },
+    {
+      "id": "Q18379087",
+      "name": "Solander Island Ecological Reserve",
+      "type": "reserve",
+      "latitude": 50.0284,
+      "longitude": -127.377
+    },
+    {
+      "id": "Q19461021",
+      "name": "Claud Elliott Creek Ecological Reserve",
+      "type": "reserve",
+      "latitude": 50.325,
+      "longitude": -126.564
+    },
+    {
+      "id": "Q65070765",
+      "name": "Bere Point Regional Park",
+      "type": "reserve",
+      "latitude": 50.65,
+      "longitude": -127.05
+    },
+    {
+      "id": "Q1992625",
+      "name": "Nimpkish Lake Provincial Park",
+      "type": "park",
+      "latitude": 50.3389,
+      "longitude": -127
+    },
+    {
+      "id": "Q6693881",
+      "name": "Lower Tsitika River Provincial Park",
+      "type": "park",
+      "latitude": 50.4583,
+      "longitude": -126.5889
+    },
+    {
+      "id": "Q7675663",
+      "name": "Tahsish-Kwois Provincial Park",
+      "type": "park",
+      "latitude": 50.1833,
+      "longitude": -127.15
+    }
+  ]
+}

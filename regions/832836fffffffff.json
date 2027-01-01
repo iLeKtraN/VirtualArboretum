@@ -1,0 +1,70 @@
+{
+  "region": "832836fffffffff",
+  "name": "Stockton",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q5050958",
+      "name": "Caswell Memorial State Park",
+      "type": "park",
+      "latitude": 37.6933,
+      "longitude": -121.188
+    },
+    {
+      "id": "Q5043974",
+      "name": "Carnegie State Vehicular Recreation Area",
+      "type": "park",
+      "latitude": 37.6233,
+      "longitude": -121.491
+    },
+    {
+      "id": "Q6395224",
+      "name": "Kesterson National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 37.2583,
+      "longitude": -120.893
+    },
+    {
+      "id": "Q6838512",
+      "name": "Micke Grove Zoo",
+      "type": "zoo",
+      "latitude": 38.0792,
+      "longitude": -121.272
+    },
+    {
+      "id": "Q49494925",
+      "name": "Graceada Park",
+      "type": "park",
+      "latitude": 37.6475,
+      "longitude": -120.9983
+    },
+    {
+      "id": "Q7511327",
+      "name": "Sierra Azul Open Space Preserve",
+      "type": "reserve",
+      "latitude": 37.1686,
+      "longitude": -121.2617
+    },
+    {
+      "id": "Q130719879",
+      "name": "Chicken Ranch Casino",
+      "type": "resort",
+      "latitude": 37.9278,
+      "longitude": -120.4478
+    },
+    {
+      "id": "Q7414737",
+      "name": "San Luis National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 37.1999,
+      "longitude": -120.801
+    },
+    {
+      "id": "Q14683883",
+      "name": "San Joaquin River National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 37.6259,
+      "longitude": -121.201
+    }
+  ]
+}

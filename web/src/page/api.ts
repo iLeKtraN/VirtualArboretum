@@ -283,6 +283,33 @@ export interface Place {
   seasonStarts: string | null;
 }
 
+/** The part of the world that gardeners share, about 120 km across. `GET /api/region` answers `{ region }`, null without a place. */
+export interface Region {
+  /** The number of an H3 cell of size 3. `cellToBoundary` of h3-js gives its outline. */
+  code: string;
+  /** If false, nobody has opened it yet: what follows is null, and there are no parks. */
+  isOpen: boolean;
+  name: string | null;
+  /** The Monday on which its week began, in its own time. */
+  weekStarted: string | null;
+  /** When the next one begins. Parks and, later, wild plants change only then. */
+  nextWeekAt: string | null;
+  /** 3 to 12, best known first. */
+  parks: Park[];
+}
+
+/** A place where wild plants grow more densely. */
+export interface Park {
+  /** Stays the same from week to week. */
+  id: string;
+  name: string;
+  /** `glade` is a made-up place, where there are too few real ones. */
+  type: 'park' | 'reserve' | 'garden' | 'resort' | 'zoo' | 'aquarium' | 'theme_park' | 'glade';
+  /** One point, in degrees north and east, also for a large park. */
+  latitude: number;
+  longitude: number;
+}
+
 /** In centimetres. */
 export interface HeightRange {
   from: number;

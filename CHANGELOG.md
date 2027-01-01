@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- Regions and their parks (Phase 4, part 1, step 1; ADR 0046): a program that chooses a region's parks from Wikidata, files for 64 regions from San Diego to northern British Columbia, made-up glades where there are too few parks, and `GET /api/region`. No migration. Request 0017 asks the front end for the map. Raises W19. Architecture v0.47.
 - Phase 4 spec v1.1: what a cared-for living park gives its region (Colin's choice). Documents only.
 - Accepted ADR `docs/adr/0046-the-wild.md`: how the region's map, parks, wild plants, finds and sightings work (Phase 4, part 1), with a count of the parks in Wikidata. Closes W8. Documents only.
 - Approved Phase 4 spec, `docs/spec/phase-4.md` (v1.0): rules for the wild, gardeners and visits, giving seeds, pollen from outside, and a living park, with how each is proved. Documents only.

@@ -1,0 +1,70 @@
+{
+  "region": "8312d2fffffffff",
+  "name": "Lytton",
+  "time_zone": "America/Vancouver",
+  "parks": [
+    {
+      "id": "Q1691881",
+      "name": "Joffre Lakes Provincial Park",
+      "type": "park",
+      "latitude": 50.3442,
+      "longitude": -122.478
+    },
+    {
+      "id": "Q3256",
+      "name": "Alexandra Bridge Provincial Park",
+      "type": "park",
+      "latitude": 49.705,
+      "longitude": -121.4064
+    },
+    {
+      "id": "Q2339553",
+      "name": "Stein Valley Nlaka'pamux Heritage Park",
+      "type": "park",
+      "latitude": 50.2572,
+      "longitude": -122.003
+    },
+    {
+      "id": "Q7491194",
+      "name": "Shaw Springs",
+      "type": "resort",
+      "latitude": 50.3397,
+      "longitude": -121.3968
+    },
+    {
+      "id": "Q6959219",
+      "name": "Nahatlatch Provincial Park and Protected Area",
+      "type": "reserve",
+      "latitude": 49.975,
+      "longitude": -121.8
+    },
+    {
+      "id": "Q116143031",
+      "name": "Nlháxten/Cerise Creek Conservancy",
+      "type": "reserve",
+      "latitude": 50.3583,
+      "longitude": -122.4342
+    },
+    {
+      "id": "Q1263979",
+      "name": "Duffey Lake Provincial Park",
+      "type": "park",
+      "latitude": 50.4042,
+      "longitude": -122.342
+    },
+    {
+      "id": "Q2577655",
+      "name": "Skihist Provincial Park",
+      "type": "park",
+      "latitude": 50.2613,
+      "longitude": -121.524
+    },
+    {
+      "id": "Q6809247",
+      "name": "Mehatl Creek Provincial Park",
+      "type": "park",
+      "latitude": 50.05,
+      "longitude": -122.033
+    }
+  ]
+}

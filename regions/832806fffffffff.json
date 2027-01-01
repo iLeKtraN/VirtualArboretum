@@ -1,0 +1,70 @@
+{
+  "region": "832806fffffffff",
+  "name": "Fort Bragg",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q6982167",
+      "name": "Navarro River Redwoods State Park",
+      "type": "park",
+      "latitude": 39.175,
+      "longitude": -123.676
+    },
+    {
+      "id": "Q6816686",
+      "name": "Mendocino Headlands State Park",
+      "type": "park",
+      "latitude": 39.3045,
+      "longitude": -123.799
+    },
+    {
+      "id": "Q5160318",
+      "name": "Confusion Hill",
+      "type": "theme_park",
+      "latitude": 39.9189,
+      "longitude": -123.7649
+    },
+    {
+      "id": "Q6721972",
+      "name": "MacKerricher State Park",
+      "type": "park",
+      "latitude": 39.4933,
+      "longitude": -123.794
+    },
+    {
+      "id": "Q14681592",
+      "name": "Benbow Lake State Recreation Area",
+      "type": "reserve",
+      "latitude": 40.0619,
+      "longitude": -123.7933
+    },
+    {
+      "id": "Q4762852",
+      "name": "Angelo Coast Range Reserve",
+      "type": "reserve",
+      "latitude": 39.7292,
+      "longitude": -123.6444
+    },
+    {
+      "id": "Q6117074",
+      "name": "Jackson Demonstration State Forest",
+      "type": "reserve",
+      "latitude": 39.3925,
+      "longitude": -123.649
+    },
+    {
+      "id": "Q5392882",
+      "name": "Garden of Kirpal",
+      "type": "garden",
+      "latitude": 39.3832,
+      "longitude": -123.0682
+    },
+    {
+      "id": "Q6816681",
+      "name": "Mendocino Coast Botanical Gardens",
+      "type": "garden",
+      "latitude": 39.4092,
+      "longitude": -123.8097
+    }
+  ]
+}

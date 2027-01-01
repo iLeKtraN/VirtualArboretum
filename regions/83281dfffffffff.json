@@ -1,0 +1,70 @@
+{
+  "region": "83281dfffffffff",
+  "name": "Gold Beach",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q5664788",
+      "name": "Harris Beach State Park",
+      "type": "park",
+      "latitude": 42.0671,
+      "longitude": -124.307
+    },
+    {
+      "id": "Q5035043",
+      "name": "Cape Sebastian State Scenic Corridor",
+      "type": "park",
+      "latitude": 42.3323,
+      "longitude": -124.428
+    },
+    {
+      "id": "Q5530212",
+      "name": "Geisel Monument State Heritage Site",
+      "type": "park",
+      "latitude": 42.4907,
+      "longitude": -124.417
+    },
+    {
+      "id": "Q7411566",
+      "name": "Samuel H. Boardman State Scenic Corridor",
+      "type": "park",
+      "latitude": 42.1201,
+      "longitude": -124.354
+    },
+    {
+      "id": "Q7109405",
+      "name": "Otter Point State Recreation Site",
+      "type": "park",
+      "latitude": 42.4623,
+      "longitude": -124.4234
+    },
+    {
+      "id": "Q7198479",
+      "name": "Pistol River State Scenic Viewpoint",
+      "type": "park",
+      "latitude": 42.2748,
+      "longitude": -124.405
+    },
+    {
+      "id": "Q49476131",
+      "name": "Buena Vista State Park",
+      "type": "park",
+      "latitude": 42.3786,
+      "longitude": -124.4231
+    },
+    {
+      "id": "Q49477050",
+      "name": "Carpenterville Brookings Wayside",
+      "type": "park",
+      "latitude": 42.24,
+      "longitude": -124.3608
+    },
+    {
+      "id": "Q49479125",
+      "name": "Collier H Buffington Memorial Park",
+      "type": "park",
+      "latitude": 42.4142,
+      "longitude": -124.4172
+    }
+  ]
+}

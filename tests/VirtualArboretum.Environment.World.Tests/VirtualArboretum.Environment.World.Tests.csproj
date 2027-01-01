@@ -15,10 +15,12 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/VirtualArboretum.Environment.World/VirtualArboretum.Environment.World.csproj" />
+    <ProjectReference Include="../../src/VirtualArboretum.Tools.Regions/VirtualArboretum.Tools.Regions.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <None Include="../../catalogue/*.json;../../founders/*.json;../../rules/*.json" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../regions/*.json" LinkBase="TestData/regions" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

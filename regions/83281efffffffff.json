@@ -1,0 +1,70 @@
+{
+  "region": "83281efffffffff",
+  "name": "Medford",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q239304",
+      "name": "Crater Lake National Park",
+      "type": "park",
+      "latitude": 42.9119,
+      "longitude": -122.1481
+    },
+    {
+      "id": "Q2003736",
+      "name": "Pacific Crest Trail",
+      "type": "reserve",
+      "latitude": 42.0038,
+      "longitude": -122.91
+    },
+    {
+      "id": "Q37743",
+      "name": "Prospect State Scenic Viewpoint",
+      "type": "park",
+      "latitude": 42.7378,
+      "longitude": -122.4954
+    },
+    {
+      "id": "Q4804996",
+      "name": "Fort Klamath",
+      "type": "park",
+      "latitude": 42.6915,
+      "longitude": -121.9734
+    },
+    {
+      "id": "Q942676",
+      "name": "Cascade–Siskiyou National Monument",
+      "type": "reserve",
+      "latitude": 42.0778,
+      "longitude": -122.4611
+    },
+    {
+      "id": "Q3457272",
+      "name": "Sky Lakes Wilderness",
+      "type": "reserve",
+      "latitude": 42.6186,
+      "longitude": -122.2311
+    },
+    {
+      "id": "Q4990438",
+      "name": "Mount Ashland Ski Area",
+      "type": "resort",
+      "latitude": 42.0833,
+      "longitude": -122.717
+    },
+    {
+      "id": "Q4879829",
+      "name": "Beekman Native Plant Arboretum",
+      "type": "garden",
+      "latitude": 42.3125,
+      "longitude": -122.9639
+    },
+    {
+      "id": "Q64437987",
+      "name": "Japanese Garden",
+      "type": "garden",
+      "latitude": 42.1917,
+      "longitude": -122.7189
+    }
+  ]
+}

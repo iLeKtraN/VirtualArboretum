@@ -1,0 +1,21 @@
+{
+  "region": "83129dfffffffff",
+  "name": "Central Coast Regional District",
+  "time_zone": "America/Vancouver",
+  "parks": [
+    {
+      "id": "Q3364686",
+      "name": "Sir Alexander Mackenzie Provincial Park",
+      "type": "park",
+      "latitude": 52.3833,
+      "longitude": -127.4667
+    },
+    {
+      "id": "Q116143035",
+      "name": "Owikeno Conservancy",
+      "type": "reserve",
+      "latitude": 51.7417,
+      "longitude": -126.9875
+    }
+  ]
+}

@@ -127,7 +127,9 @@ The front end designs it. This is what the API makes possible.
 3. **Sightings,** with a notice for the list.
 4. **The mark for being there** (M11), last, and only if it still appeals.
 
-The front end gets one request for steps 1 and 2. The migration needs Colin's go-ahead for the real database.
+**Step 1 as built, 2026-12-31.** Nine parks for each region: with 18 wild plants in parks, each has two. At first they stand at least 15 km apart, with at most three parks, three reserves, two gardens, two theme parks and one each of the rest; where that gives fewer than nine, they may stand closer and repeat. 64 regions are open from San Diego to northern British Columbia, and inland as far as Fresno, Bend and Lytton. Left closed for now are Haida Gwaii (one park listed, and its middle is at sea) and five stretches of coast and mountains with no settlement to name them after. Three places were struck out by hand: a private home, a theme park that closed in the 1970s, and an inn.
+
+The front end gets a request for step 1 (0017), and another for step 2. The migration needs Colin's go-ahead for the real database.
 
 ## One-person test
 

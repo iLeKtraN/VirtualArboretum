@@ -6,6 +6,7 @@
     <Project Path="src/VirtualArboretum.Migrations/VirtualArboretum.Migrations.csproj" />
     <Project Path="src/VirtualArboretum.Persistence.SqlServer/VirtualArboretum.Persistence.SqlServer.csproj" />
     <Project Path="src/VirtualArboretum.Plant.Core/VirtualArboretum.Plant.Core.csproj" />
+    <Project Path="src/VirtualArboretum.Tools.Regions/VirtualArboretum.Tools.Regions.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/VirtualArboretum.Api.Tests/VirtualArboretum.Api.Tests.csproj" />

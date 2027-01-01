@@ -1,0 +1,70 @@
+{
+  "region": "832832fffffffff",
+  "name": "Sacramento",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q11705492",
+      "name": "Sacramento Zoo",
+      "type": "zoo",
+      "latitude": 38.5396,
+      "longitude": -121.504
+    },
+    {
+      "id": "Q577753",
+      "name": "Eldorado National Forest",
+      "type": "reserve",
+      "latitude": 38.7503,
+      "longitude": -120.333
+    },
+    {
+      "id": "Q4819307",
+      "name": "Auburn State Recreation Area",
+      "type": "park",
+      "latitude": 38.9158,
+      "longitude": -121.041
+    },
+    {
+      "id": "Q7569018",
+      "name": "South Yuba River State Park",
+      "type": "park",
+      "latitude": 39.2927,
+      "longitude": -121.195
+    },
+    {
+      "id": "Q7195201",
+      "name": "Pine Hill Ecological Reserve",
+      "type": "reserve",
+      "latitude": 38.7194,
+      "longitude": -120.991
+    },
+    {
+      "id": "Q16928388",
+      "name": "Mount Zion State Forest",
+      "type": "reserve",
+      "latitude": 38.3925,
+      "longitude": -120.6533
+    },
+    {
+      "id": "Q1189287",
+      "name": "Rusch Botanical Gardens",
+      "type": "garden",
+      "latitude": 38.7083,
+      "longitude": -121.299
+    },
+    {
+      "id": "Q5336628",
+      "name": "Eddy Arboretum",
+      "type": "garden",
+      "latitude": 38.7297,
+      "longitude": -120.799
+    },
+    {
+      "id": "Q7291330",
+      "name": "Rancho Seco Recreational Park",
+      "type": "park",
+      "latitude": 38.3389,
+      "longitude": -121.0942
+    }
+  ]
+}

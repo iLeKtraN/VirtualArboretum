@@ -1,0 +1,70 @@
+{
+  "region": "8328f2fffffffff",
+  "name": "Hood River",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q670490",
+      "name": "Gifford Pinchot National Forest",
+      "type": "reserve",
+      "latitude": 46.189,
+      "longitude": -121.756
+    },
+    {
+      "id": "Q531058",
+      "name": "Goat Rocks Wilderness",
+      "type": "reserve",
+      "latitude": 46.5122,
+      "longitude": -121.454
+    },
+    {
+      "id": "Q3457277",
+      "name": "Indian Heaven Wilderness",
+      "type": "reserve",
+      "latitude": 46.0094,
+      "longitude": -121.782
+    },
+    {
+      "id": "Q5472036",
+      "name": "Fort Simcoe",
+      "type": "park",
+      "latitude": 46.3414,
+      "longitude": -120.8361
+    },
+    {
+      "id": "Q8023946",
+      "name": "Wind River Arboretum",
+      "type": "garden",
+      "latitude": 45.7992,
+      "longitude": -121.934
+    },
+    {
+      "id": "Q1437018",
+      "name": "Goldendale Observatory State Park",
+      "type": "park",
+      "latitude": 45.8389,
+      "longitude": -120.815
+    },
+    {
+      "id": "Q2718690",
+      "name": "Historic Columbia River Highway State Trail",
+      "type": "park",
+      "latitude": 45.7034,
+      "longitude": -121.4873
+    },
+    {
+      "id": "Q14713771",
+      "name": "Kamiakin's Gardens",
+      "type": "garden",
+      "latitude": 46.5294,
+      "longitude": -120.826
+    },
+    {
+      "id": "Q3567781",
+      "name": "White Pass Ski Area",
+      "type": "resort",
+      "latitude": 46.6353,
+      "longitude": -121.387
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.46 · Draft · Phases 1 to 3
+Version 0.47 · Draft · Phases 1 to 3
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -173,6 +173,8 @@ Strict TypeScript, Vite and plain CSS with custom properties, with no framework 
 
 Notices (SPEC §7.6): `notices.ts` is the list, `noticeSettings.ts` the choices and devices, and `noticeChoices.ts` turns the choices into ADR 0016's rules and back. It offers a level per channel and "always" or "never" per kind; a rule for a category, which the page never writes, shows as its kinds. `device.ts` subscribes the browser and, when the plant is opened, tells the server if the browser has replaced its subscription. `web/worker/worker.ts` is the service worker, built to `/worker.js`: it shows what is pushed and opens the plant on a tap, and keeps nothing for use offline. `app.webmanifest` and the icons, drawn from `icon.svg`, let the page be added to a home screen, which iPhones need before they allow notices.
 
+**Regions (Phase 4, ADR 0046).** `Region` is an H3 cell of size 3, worked out from the gardener's hexagon, so nothing is stored about it. `RegionParks` is an open region: one file in `regions/` with its name, time zone and parks, and it knows when a week begins and which parks count in it. The API reads all of them as it starts and serves the gardener's own as `GET /api/region`. `VirtualArboretum.Tools.Regions` writes the files. It asks Wikidata (data under CC0) for the places and the name, and Open-Meteo for the time zone, and runs only when a region is added. The plant core knows nothing of regions. No new dependency.
+
 ## Proposed solution layout (Assumption)
 
 ```
@@ -183,6 +185,7 @@ src/
   VirtualArboretum.Persistence.SqlServer/ plants kept in SQL Server (ADR 0022)
   VirtualArboretum.Api/                   ASP.NET Core host
   VirtualArboretum.Migrations/            DbUp migration runner (ADR 0006)
+  VirtualArboretum.Tools.Regions/         dev console: chooses a region's parks and writes its file (ADR 0046)
   VirtualArboretum.Tools.Simulate/        dev console: runs a plant's life as CSV for tuning (ADR 0017)
 tests/
   VirtualArboretum.Plant.Core.Tests/
@@ -191,6 +194,7 @@ tests/
   VirtualArboretum.Persistence.SqlServer.Tests/  against a real SQL Server, or skipped
   Shared/                                 contract tests for adapters, and the test database, linked into the test projects that need them
   VirtualArboretum.Api.Tests/
+regions/                                  the open regions and their parks, which travel with the API (ADR 0046)
 contract/                                 what the front-end and back-end teams promise each other (ADR 0038)
 db/migrations/
 web/

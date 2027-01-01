@@ -1,0 +1,42 @@
+{
+  "region": "832800fffffffff",
+  "name": "Shelter Cove",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q6411983",
+      "name": "King Range",
+      "type": "reserve",
+      "latitude": 40.1651,
+      "longitude": -124.134
+    },
+    {
+      "id": "Q17144506",
+      "name": "South Cape Mendocino State Marine Reserve",
+      "type": "reserve",
+      "latitude": 40.4388,
+      "longitude": -124.413
+    },
+    {
+      "id": "Q49583221",
+      "name": "Wreck of Northerner Historical Mark",
+      "type": "park",
+      "latitude": 40.57,
+      "longitude": -124.3517
+    },
+    {
+      "id": "Q49473008",
+      "name": "Arthur W Way County Memorial Park",
+      "type": "park",
+      "latitude": 40.2669,
+      "longitude": -124.23
+    },
+    {
+      "id": "Q7145993",
+      "name": "Sue-meg State Park",
+      "type": "park",
+      "latitude": 40.1358,
+      "longitude": -124.161
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "region": "832811fffffffff",
+  "name": "Yreka",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q5002818",
+      "name": "Butte Valley National Grassland",
+      "type": "reserve",
+      "latitude": 41.8959,
+      "longitude": -121.9954
+    },
+    {
+      "id": "Q3326037",
+      "name": "Mount Shasta Ski Park",
+      "type": "resort",
+      "latitude": 41.32,
+      "longitude": -122.204
+    },
+    {
+      "id": "Q5315692",
+      "name": "Dunsmuir Botanical Gardens",
+      "type": "garden",
+      "latitude": 41.14,
+      "longitude": -122.16
+    },
+    {
+      "id": "Q5050037",
+      "name": "Castle Crags Wilderness",
+      "type": "reserve",
+      "latitude": 41.2,
+      "longitude": -122.381
+    },
+    {
+      "id": "Q7382161",
+      "name": "Russian Wilderness",
+      "type": "reserve",
+      "latitude": 41.3083,
+      "longitude": -122.941
+    },
+    {
+      "id": "Q49474197",
+      "name": "Bel Air Park",
+      "type": "park",
+      "latitude": 41.4153,
+      "longitude": -122.3889
+    },
+    {
+      "id": "Q49482470",
+      "name": "Deer Mountain Snowmobile Park",
+      "type": "park",
+      "latitude": 41.5686,
+      "longitude": -122.1353
+    },
+    {
+      "id": "Q49483346",
+      "name": "Discovery Park",
+      "type": "park",
+      "latitude": 41.7367,
+      "longitude": -122.6469
+    },
+    {
+      "id": "Q24192734",
+      "name": "Mount Shasta City Park",
+      "type": "park",
+      "latitude": 41.327,
+      "longitude": -122.324
+    }
+  ]
+}

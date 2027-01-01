@@ -1,0 +1,70 @@
+{
+  "region": "8329acfffffffff",
+  "name": "Solvang",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q3290802",
+      "name": "Los Padres National Forest",
+      "type": "reserve",
+      "latitude": 34.6667,
+      "longitude": -119.751
+    },
+    {
+      "id": "Q3456814",
+      "name": "Santa Barbara Botanic Garden",
+      "type": "garden",
+      "latitude": 34.4538,
+      "longitude": -119.709
+    },
+    {
+      "id": "Q5350933",
+      "name": "El Capitán State Beach",
+      "type": "park",
+      "latitude": 34.4606,
+      "longitude": -120.024
+    },
+    {
+      "id": "Q64338743",
+      "name": "Carrizo Plain National Monument",
+      "type": "reserve",
+      "latitude": 35.0946,
+      "longitude": -119.64
+    },
+    {
+      "id": "Q4918985",
+      "name": "Bitter Creek National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 34.9383,
+      "longitude": -119.386
+    },
+    {
+      "id": "Q49563012",
+      "name": "Solvang Park",
+      "type": "park",
+      "latitude": 34.5958,
+      "longitude": -120.1397
+    },
+    {
+      "id": "Q7756153",
+      "name": "The Park at River Walk",
+      "type": "park",
+      "latitude": 35.351,
+      "longitude": -119.127
+    },
+    {
+      "id": "Q30688817",
+      "name": "Chumash Casino Resort",
+      "type": "resort",
+      "latitude": 34.609,
+      "longitude": -120.087
+    },
+    {
+      "id": "Q49513387",
+      "name": "Lake Los Carneros Park",
+      "type": "park",
+      "latitude": 34.4417,
+      "longitude": -119.8492
+    }
+  ]
+}

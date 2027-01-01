@@ -1,0 +1,70 @@
+{
+  "region": "832830fffffffff",
+  "name": "San Francisco",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q635559",
+      "name": "Golden Gate Park",
+      "type": "park",
+      "latitude": 37.7697,
+      "longitude": -122.4769
+    },
+    {
+      "id": "Q1195839",
+      "name": "Muir Woods National Monument",
+      "type": "reserve",
+      "latitude": 37.8919,
+      "longitude": -122.571
+    },
+    {
+      "id": "Q2100791",
+      "name": "Point Reyes National Seashore",
+      "type": "reserve",
+      "latitude": 38.0667,
+      "longitude": -122.883
+    },
+    {
+      "id": "Q3623431",
+      "name": "Lake Merritt",
+      "type": "reserve",
+      "latitude": 37.8039,
+      "longitude": -122.2591
+    },
+    {
+      "id": "Q2001885",
+      "name": "Six Flags Discovery Kingdom",
+      "type": "theme_park",
+      "latitude": 38.1378,
+      "longitude": -122.23
+    },
+    {
+      "id": "Q7412337",
+      "name": "Samuel P. Taylor State Park",
+      "type": "park",
+      "latitude": 38.0283,
+      "longitude": -122.717
+    },
+    {
+      "id": "Q153256",
+      "name": "Ruth Bancroft Garden",
+      "type": "garden",
+      "latitude": 37.9238,
+      "longitude": -122.037
+    },
+    {
+      "id": "Q3938345",
+      "name": "Robert Louis Stevenson State Park",
+      "type": "park",
+      "latitude": 38.6534,
+      "longitude": -122.603
+    },
+    {
+      "id": "Q21188208",
+      "name": "Fairmont Sonoma Mission Inn & Spa",
+      "type": "resort",
+      "latitude": 38.313,
+      "longitude": -122.4825
+    }
+  ]
+}

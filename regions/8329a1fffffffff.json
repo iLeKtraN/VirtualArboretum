@@ -1,0 +1,70 @@
+{
+  "region": "8329a1fffffffff",
+  "name": "Los Angeles",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q1147168",
+      "name": "La Brea Tar Pits",
+      "type": "reserve",
+      "latitude": 34.0631,
+      "longitude": -118.3558
+    },
+    {
+      "id": "Q1400558",
+      "name": "The Huntington Library, Art Museum, and Botanical Gardens",
+      "type": "garden",
+      "latitude": 34.1292,
+      "longitude": -118.1125
+    },
+    {
+      "id": "Q1515080",
+      "name": "Six Flags Magic Mountain",
+      "type": "theme_park",
+      "latitude": 34.4238,
+      "longitude": -118.597
+    },
+    {
+      "id": "Q3079095",
+      "name": "Angeles National Forest",
+      "type": "reserve",
+      "latitude": 34.3333,
+      "longitude": -118.133
+    },
+    {
+      "id": "Q3554948",
+      "name": "Vasquez Rocks",
+      "type": "park",
+      "latitude": 34.4799,
+      "longitude": -118.317
+    },
+    {
+      "id": "Q6743398",
+      "name": "Malibu Creek State Park",
+      "type": "park",
+      "latitude": 34.1008,
+      "longitude": -118.711
+    },
+    {
+      "id": "Q3457194",
+      "name": "Antelope Valley California Poppy Reserve",
+      "type": "park",
+      "latitude": 34.7275,
+      "longitude": -118.395
+    },
+    {
+      "id": "Q768376",
+      "name": "The Japanese Garden",
+      "type": "garden",
+      "latitude": 34.1837,
+      "longitude": -118.481
+    },
+    {
+      "id": "Q18217228",
+      "name": "San Gabriel Mountains National Monument",
+      "type": "reserve",
+      "latitude": 34.25,
+      "longitude": -117.839
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "region": "8329a9fffffffff",
+  "name": "Hollister",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q1783768",
+      "name": "Pinnacles National Park",
+      "type": "park",
+      "latitude": 36.4869,
+      "longitude": -121.167
+    },
+    {
+      "id": "Q5501616",
+      "name": "Fremont Peak State Park",
+      "type": "park",
+      "latitude": 36.76,
+      "longitude": -121.502
+    },
+    {
+      "id": "Q6818075",
+      "name": "Merced National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 37.1791,
+      "longitude": -120.637
+    },
+    {
+      "id": "Q7122004",
+      "name": "Pacheco State Park",
+      "type": "park",
+      "latitude": 37.0442,
+      "longitude": -121.198
+    },
+    {
+      "id": "Q14683019",
+      "name": "Laguna Mountain Recreation Area",
+      "type": "reserve",
+      "latitude": 36.3482,
+      "longitude": -120.851
+    },
+    {
+      "id": "Q133262884",
+      "name": "Los Banos Wildlife Area",
+      "type": "reserve",
+      "latitude": 37.1302,
+      "longitude": -120.7976
+    },
+    {
+      "id": "Q49472205",
+      "name": "Alkali Sink Ecological Reserve",
+      "type": "park",
+      "latitude": 36.7236,
+      "longitude": -120.2836
+    },
+    {
+      "id": "Q49557041",
+      "name": "San Luis Reservoir State Recreation Area",
+      "type": "park",
+      "latitude": 37.0522,
+      "longitude": -121.1142
+    },
+    {
+      "id": "Q7196325",
+      "name": "Pinnacles National Forest",
+      "type": "reserve",
+      "latitude": 36.5,
+      "longitude": -121.2
+    }
+  ]
+}

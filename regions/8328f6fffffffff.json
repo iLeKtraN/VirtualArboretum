@@ -1,0 +1,70 @@
+{
+  "region": "8328f6fffffffff",
+  "name": "The Dalles",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q1427290",
+      "name": "Mount Hood National Forest",
+      "type": "reserve",
+      "latitude": 45.3706,
+      "longitude": -121.704
+    },
+    {
+      "id": "Q3457244",
+      "name": "Badger Creek Wilderness",
+      "type": "reserve",
+      "latitude": 45.3061,
+      "longitude": -121.4764
+    },
+    {
+      "id": "Q7995283",
+      "name": "White River Falls State Park",
+      "type": "park",
+      "latitude": 45.2415,
+      "longitude": -121.096
+    },
+    {
+      "id": "Q742177",
+      "name": "Mount Jefferson Wilderness",
+      "type": "reserve",
+      "latitude": 44.6753,
+      "longitude": -121.7984
+    },
+    {
+      "id": "Q5263762",
+      "name": "Deschutes River State Recreation Area",
+      "type": "park",
+      "latitude": 45.6335,
+      "longitude": -120.91
+    },
+    {
+      "id": "Q7563656",
+      "name": "Sorosis Park",
+      "type": "park",
+      "latitude": 45.5906,
+      "longitude": -121.1944
+    },
+    {
+      "id": "Q5167815",
+      "name": "Cooper Spur ski area",
+      "type": "resort",
+      "latitude": 45.4123,
+      "longitude": -121.605
+    },
+    {
+      "id": "Q636483",
+      "name": "Mount Hood Wilderness",
+      "type": "reserve",
+      "latitude": 45.3833,
+      "longitude": -121.75
+    },
+    {
+      "id": "Q7804716",
+      "name": "Timberline Lodge ski area",
+      "type": "resort",
+      "latitude": 45.33,
+      "longitude": -121.71
+    }
+  ]
+}

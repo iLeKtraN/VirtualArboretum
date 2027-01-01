@@ -13,6 +13,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /repo
 COPY Directory.Build.props nuget.config global.json ./
 COPY catalogue/ catalogue/
+COPY regions/ regions/
 COPY rules/ rules/
 COPY shelf/ shelf/
 COPY src/ src/

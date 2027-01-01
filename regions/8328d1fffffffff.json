@@ -1,0 +1,70 @@
+{
+  "region": "8328d1fffffffff",
+  "name": "Victoria",
+  "time_zone": "America/Vancouver",
+  "parks": [
+    {
+      "id": "Q775595",
+      "name": "Gulf Islands National Park Reserve",
+      "type": "park",
+      "latitude": 48.8506,
+      "longitude": -123.4478
+    },
+    {
+      "id": "Q336701",
+      "name": "Butchart Gardens",
+      "type": "garden",
+      "latitude": 48.5653,
+      "longitude": -123.4694
+    },
+    {
+      "id": "Q2892796",
+      "name": "Beacon Hill Park",
+      "type": "park",
+      "latitude": 48.412,
+      "longitude": -123.364
+    },
+    {
+      "id": "Q1994286",
+      "name": "San Juan Island National Historical Park",
+      "type": "reserve",
+      "latitude": 48.4642,
+      "longitude": -123.0204
+    },
+    {
+      "id": "Q1265701",
+      "name": "Dungeness National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 48.1689,
+      "longitude": -123.1426
+    },
+    {
+      "id": "Q1438519",
+      "name": "Fort Flagler Historical State Park",
+      "type": "park",
+      "latitude": 48.0972,
+      "longitude": -122.6947
+    },
+    {
+      "id": "Q7414592",
+      "name": "San Juan Islands National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 48.647,
+      "longitude": -123.083
+    },
+    {
+      "id": "Q7446538",
+      "name": "Sehome Hill Arboretum",
+      "type": "garden",
+      "latitude": 48.7333,
+      "longitude": -122.48
+    },
+    {
+      "id": "Q135412221",
+      "name": "Birch Bay Waterslides",
+      "type": "theme_park",
+      "latitude": 48.9367,
+      "longitude": -122.7475
+    }
+  ]
+}

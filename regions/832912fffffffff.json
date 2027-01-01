@@ -1,0 +1,70 @@
+{
+  "region": "832912fffffffff",
+  "name": "Santa Barbara",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q306193",
+      "name": "Channel Islands National Park",
+      "type": "park",
+      "latitude": 33.66,
+      "longitude": -119.64
+    },
+    {
+      "id": "Q1062266",
+      "name": "Channel Islands National Marine Sanctuary",
+      "type": "reserve",
+      "latitude": 34,
+      "longitude": -120
+    },
+    {
+      "id": "Q2886410",
+      "name": "Lotusland",
+      "type": "garden",
+      "latitude": 34.443,
+      "longitude": -119.657
+    },
+    {
+      "id": "Q2153351",
+      "name": "Rincon Beach County Park",
+      "type": "park",
+      "latitude": 34.3781,
+      "longitude": -119.4817
+    },
+    {
+      "id": "Q5373007",
+      "name": "Emma Wood State Beach",
+      "type": "park",
+      "latitude": 34.2853,
+      "longitude": -119.326
+    },
+    {
+      "id": "Q49478722",
+      "name": "Coal Oil Point Reserve",
+      "type": "reserve",
+      "latitude": 34.4114,
+      "longitude": -119.8781
+    },
+    {
+      "id": "Q124005630",
+      "name": "Anacapa State Marine Reserve",
+      "type": "reserve",
+      "latitude": 34.0333,
+      "longitude": -119.3833
+    },
+    {
+      "id": "Q3542641",
+      "name": "Ty Warner Sea Center",
+      "type": "zoo",
+      "latitude": 34.4105,
+      "longitude": -119.686
+    },
+    {
+      "id": "Q105308770",
+      "name": "A.C. Postel Memorial Rose Garden",
+      "type": "garden",
+      "latitude": 34.4376,
+      "longitude": -119.7117
+    }
+  ]
+}

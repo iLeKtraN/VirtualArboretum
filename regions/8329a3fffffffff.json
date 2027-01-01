@@ -1,0 +1,70 @@
+{
+  "region": "8329a3fffffffff",
+  "name": "Barstow",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q7284579",
+      "name": "Rainbow Basin",
+      "type": "reserve",
+      "latitude": 35.0294,
+      "longitude": -117.0367
+    },
+    {
+      "id": "Q7845429",
+      "name": "Trona Pinnacles",
+      "type": "reserve",
+      "latitude": 35.6171,
+      "longitude": -117.3684
+    },
+    {
+      "id": "Q97301053",
+      "name": "Liberty Sculpture Park",
+      "type": "park",
+      "latitude": 34.908,
+      "longitude": -116.842
+    },
+    {
+      "id": "Q5264034",
+      "name": "Desert Tortoise Natural Area",
+      "type": "reserve",
+      "latitude": 35.1703,
+      "longitude": -117.9003
+    },
+    {
+      "id": "Q49471895",
+      "name": "Adelanto Park",
+      "type": "park",
+      "latitude": 34.5758,
+      "longitude": -117.4078
+    },
+    {
+      "id": "Q49473716",
+      "name": "Barstow Heights Park",
+      "type": "park",
+      "latitude": 34.8767,
+      "longitude": -117.0481
+    },
+    {
+      "id": "Q27967241",
+      "name": "Golden Valley Wilderness",
+      "type": "reserve",
+      "latitude": 35.415,
+      "longitude": -117.51
+    },
+    {
+      "id": "Q27968878",
+      "name": "Grass Valley Wilderness",
+      "type": "reserve",
+      "latitude": 35.3,
+      "longitude": -117.3
+    },
+    {
+      "id": "Q49473266",
+      "name": "Avalon Park",
+      "type": "park",
+      "latitude": 34.5381,
+      "longitude": -117.3072
+    }
+  ]
+}

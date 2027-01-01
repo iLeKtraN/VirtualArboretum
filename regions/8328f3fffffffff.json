@@ -1,0 +1,70 @@
+{
+  "region": "8328f3fffffffff",
+  "name": "Tumwater",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q3326044",
+      "name": "Mount St. Helens National Volcanic Monument",
+      "type": "reserve",
+      "latitude": 46.2331,
+      "longitude": -122.1844
+    },
+    {
+      "id": "Q5035930",
+      "name": "Capitol State Forest",
+      "type": "reserve",
+      "latitude": 46.9498,
+      "longitude": -123.1679
+    },
+    {
+      "id": "Q2127910",
+      "name": "Rainbow Falls State Park",
+      "type": "park",
+      "latitude": 46.6286,
+      "longitude": -123.231
+    },
+    {
+      "id": "Q7060255",
+      "name": "Northwest Trek Wildlife Park",
+      "type": "zoo",
+      "latitude": 46.9162,
+      "longitude": -122.272
+    },
+    {
+      "id": "Q14713822",
+      "name": "Millersylvania State Park",
+      "type": "park",
+      "latitude": 46.9109,
+      "longitude": -122.913
+    },
+    {
+      "id": "Q6537229",
+      "name": "Lewis & Clark State Park",
+      "type": "park",
+      "latitude": 46.5248,
+      "longitude": -122.815
+    },
+    {
+      "id": "Q6861921",
+      "name": "Mima Mounds Natural Area Preserve",
+      "type": "reserve",
+      "latitude": 46.8969,
+      "longitude": -123.0508
+    },
+    {
+      "id": "Q7441602",
+      "name": "Seaquest State Park",
+      "type": "park",
+      "latitude": 46.2984,
+      "longitude": -122.818
+    },
+    {
+      "id": "Q49499863",
+      "name": "Henderson Park",
+      "type": "park",
+      "latitude": 46.6536,
+      "longitude": -122.9531
+    }
+  ]
+}

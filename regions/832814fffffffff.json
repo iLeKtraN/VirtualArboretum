@@ -1,0 +1,70 @@
+{
+  "region": "832814fffffffff",
+  "name": "Oroville",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q3079156",
+      "name": "Tahoe National Forest",
+      "type": "reserve",
+      "latitude": 39.5625,
+      "longitude": -120.562
+    },
+    {
+      "id": "Q4904294",
+      "name": "Bidwell Park",
+      "type": "park",
+      "latitude": 39.7699,
+      "longitude": -121.779
+    },
+    {
+      "id": "Q7205382",
+      "name": "Plumas National Forest",
+      "type": "reserve",
+      "latitude": 40.0003,
+      "longitude": -120.6681
+    },
+    {
+      "id": "Q6477227",
+      "name": "Lake Oroville State Recreation Area",
+      "type": "reserve",
+      "latitude": 39.5636,
+      "longitude": -121.456
+    },
+    {
+      "id": "Q7205376",
+      "name": "Plumas–Eureka State Park",
+      "type": "park",
+      "latitude": 39.7611,
+      "longitude": -120.7067
+    },
+    {
+      "id": "Q49476600",
+      "name": "Calpine Park",
+      "type": "park",
+      "latitude": 39.6661,
+      "longitude": -120.4392
+    },
+    {
+      "id": "Q109284505",
+      "name": "Coppervale Ski Area",
+      "type": "resort",
+      "latitude": 40.345,
+      "longitude": -120.904
+    },
+    {
+      "id": "Q4983479",
+      "name": "Bucks Lake Wilderness",
+      "type": "reserve",
+      "latitude": 39.9542,
+      "longitude": -121.176
+    },
+    {
+      "id": "Q5002959",
+      "name": "Butterfly Valley Botanical Area",
+      "type": "reserve",
+      "latitude": 40.0059,
+      "longitude": -120.9943
+    }
+  ]
+}

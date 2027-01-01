@@ -1,0 +1,70 @@
+{
+  "region": "8328c2fffffffff",
+  "name": "Forks",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q372093",
+      "name": "Olympic National Park",
+      "type": "park",
+      "latitude": 47.7,
+      "longitude": -123.75
+    },
+    {
+      "id": "Q1492122",
+      "name": "Hoh Rainforest",
+      "type": "reserve",
+      "latitude": 47.8614,
+      "longitude": -123.9247
+    },
+    {
+      "id": "Q936014",
+      "name": "Olympic Coast National Marine Sanctuary",
+      "type": "reserve",
+      "latitude": 48,
+      "longitude": -124.8
+    },
+    {
+      "id": "Q1455239",
+      "name": "French Beach Provincial Park",
+      "type": "park",
+      "latitude": 48.3941,
+      "longitude": -123.943
+    },
+    {
+      "id": "Q890357",
+      "name": "Bogachiel State Park",
+      "type": "park",
+      "latitude": 47.8967,
+      "longitude": -124.361
+    },
+    {
+      "id": "Q5457990",
+      "name": "Flattery Rocks National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 48.1742,
+      "longitude": -124.7305
+    },
+    {
+      "id": "Q14713688",
+      "name": "Hurricane Ridge Ski and Snowboard Area",
+      "type": "resort",
+      "latitude": 47.9747,
+      "longitude": -123.518
+    },
+    {
+      "id": "Q5168298",
+      "name": "Copalis National Wildlife Refuge",
+      "type": "park",
+      "latitude": 47.3998,
+      "longitude": -124.3305
+    },
+    {
+      "id": "Q7272080",
+      "name": "Quinault Rainforest",
+      "type": "reserve",
+      "latitude": 47.5051,
+      "longitude": -123.821
+    }
+  ]
+}

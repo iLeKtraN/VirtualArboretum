@@ -1,0 +1,70 @@
+{
+  "region": "8329a6fffffffff",
+  "name": "Palm Springs",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q735202",
+      "name": "Joshua Tree National Park",
+      "type": "park",
+      "latitude": 33.8734,
+      "longitude": -115.901
+    },
+    {
+      "id": "Q614115",
+      "name": "Anza-Borrego Desert State Park",
+      "type": "park",
+      "latitude": 33.2592,
+      "longitude": -116.399
+    },
+    {
+      "id": "Q5551958",
+      "name": "Living Desert Zoo and Gardens",
+      "type": "zoo",
+      "latitude": 33.6958,
+      "longitude": -116.3703
+    },
+    {
+      "id": "Q7562004",
+      "name": "Sonny Bono Salton Sea National Wildlife Refuge",
+      "type": "reserve",
+      "latitude": 33.15,
+      "longitude": -115.733
+    },
+    {
+      "id": "Q16243198",
+      "name": "Vallecito",
+      "type": "park",
+      "latitude": 32.9758,
+      "longitude": -116.35
+    },
+    {
+      "id": "Q6908498",
+      "name": "Moorten Botanical Garden and Cactarium",
+      "type": "garden",
+      "latitude": 33.8003,
+      "longitude": -116.546
+    },
+    {
+      "id": "Q7419920",
+      "name": "Santa Rosa Wilderness",
+      "type": "reserve",
+      "latitude": 33.515,
+      "longitude": -116.318
+    },
+    {
+      "id": "Q5454508",
+      "name": "Fish Creek Mountains Wilderness",
+      "type": "reserve",
+      "latitude": 32.9744,
+      "longitude": -116.0128
+    },
+    {
+      "id": "Q4694430",
+      "name": "Agua Caliente Casino Resort Spa",
+      "type": "resort",
+      "latitude": 33.814,
+      "longitude": -116.408
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "region": "83281afffffffff",
+  "name": "Cottage Grove",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q3079111",
+      "name": "Umpqua National Forest",
+      "type": "reserve",
+      "latitude": 43.2225,
+      "longitude": -122.254
+    },
+    {
+      "id": "Q3457258",
+      "name": "Diamond Peak Wilderness",
+      "type": "reserve",
+      "latitude": 43.5167,
+      "longitude": -122.15
+    },
+    {
+      "id": "Q3457247",
+      "name": "Boulder Creek Wilderness",
+      "type": "reserve",
+      "latitude": 43.35,
+      "longitude": -122.517
+    },
+    {
+      "id": "Q5432025",
+      "name": "Fall Creek State Recreation Site",
+      "type": "park",
+      "latitude": 43.9415,
+      "longitude": -122.7478
+    },
+    {
+      "id": "Q35050587",
+      "name": "Cavitt Creek Falls Recreation Site",
+      "type": "park",
+      "latitude": 43.2011,
+      "longitude": -123.0225
+    },
+    {
+      "id": "Q49472192",
+      "name": "Alkali Camp",
+      "type": "park",
+      "latitude": 43.0692,
+      "longitude": -122.3817
+    },
+    {
+      "id": "Q3568314",
+      "name": "Willamette Pass Resort",
+      "type": "resort",
+      "latitude": 43.6017,
+      "longitude": -122.032
+    },
+    {
+      "id": "Q3457268",
+      "name": "Rogue–Umpqua Divide Wilderness",
+      "type": "reserve",
+      "latitude": 43.0664,
+      "longitude": -122.4628
+    },
+    {
+      "id": "Q3457279",
+      "name": "Mount Thielsen Wilderness",
+      "type": "reserve",
+      "latitude": 43.2083,
+      "longitude": -122.0125
+    }
+  ]
+}

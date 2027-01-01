@@ -1,0 +1,70 @@
+{
+  "region": "832818fffffffff",
+  "name": "Roseburg",
+  "time_zone": "America/Los_Angeles",
+  "parks": [
+    {
+      "id": "Q1637008",
+      "name": "Humbug Mountain State Park",
+      "type": "park",
+      "latitude": 42.6865,
+      "longitude": -124.436
+    },
+    {
+      "id": "Q8001320",
+      "name": "Wildlife Safari",
+      "type": "zoo",
+      "latitude": 43.1417,
+      "longitude": -123.426
+    },
+    {
+      "id": "Q8029825",
+      "name": "Wolf Creek Inn",
+      "type": "park",
+      "latitude": 42.6952,
+      "longitude": -123.396
+    },
+    {
+      "id": "Q5169326",
+      "name": "Coquille Myrtle Grove State Natural Site",
+      "type": "park",
+      "latitude": 42.9622,
+      "longitude": -124.1067
+    },
+    {
+      "id": "Q8000778",
+      "name": "Wild Rogue Wilderness",
+      "type": "reserve",
+      "latitude": 42.604,
+      "longitude": -124.043
+    },
+    {
+      "id": "Q5168768",
+      "name": "Copper Salmon Wilderness",
+      "type": "reserve",
+      "latitude": 42.725,
+      "longitude": -124.175
+    },
+    {
+      "id": "Q34908889",
+      "name": "Rogue Wild and Scenic River",
+      "type": "reserve",
+      "latitude": 42.5331,
+      "longitude": -123.49
+    },
+    {
+      "id": "Q7230837",
+      "name": "Port Orford Heads State Park",
+      "type": "park",
+      "latitude": 42.7401,
+      "longitude": -124.5137
+    },
+    {
+      "id": "Q5876627",
+      "name": "Hoffman Memorial State Wayside",
+      "type": "park",
+      "latitude": 43.0362,
+      "longitude": -124.118
+    }
+  ]
+}
