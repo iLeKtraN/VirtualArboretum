@@ -1,6 +1,7 @@
-import type { Environment } from './api';
+import type { Environment, Plant } from './api';
 import { variationOf } from '../drawing/variation';
-import { atmosphere, gardenClock, nearestBearing } from './atmosphere';
+import { GardenMotion } from './gardenMotion';
+import { atmosphere, gardenClock } from './atmosphere';
 import { make, setText } from './html';
 import './sky.css';
 
@@ -60,6 +61,16 @@ function paintMask(layer: string, stretch: number) {
     const wash = field[i]! + (layer === 'low' ? depth - 0.65 : -0.04 - depth * 0.58);
     pixels.data[i * 4 + 3] = 255 * (0.28 + wash * (layer === 'high' ? 0.65 : 1.32));
   }
+  // Feather the far edges into the start of the next tile for continuous drift.
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4 + 3;
+      const a = Math.max(0, 1 - (width - 1 - x) / 48);
+      pixels.data[i] = pixels.data[i]! * (1 - a) + pixels.data[i - x * 4]! * a;
+      const b = Math.max(0, 1 - (height - 1 - y) / 18);
+      pixels.data[i] = pixels.data[i]! * (1 - b) + pixels.data[x * 4 + 3]! * b;
+    }
+  }
   context.putImageData(pixels, 0, 0);
   return 'url(' + canvas.toDataURL() + ')';
 }
@@ -81,28 +92,6 @@ function silhouette(depth: number) {
     return i / 4 + '% ' + y.toFixed(1) + '%';
   });
   return 'polygon(0 100%, ' + points.join(',') + ', 100% 100%)';
-}
-
-function precipitation(snow: boolean) {
-  const canvas = make('canvas', { width, height, class: snow ? 'snowfall' : 'shower' });
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return canvas;
-  ctx.fillStyle = ctx.strokeStyle = 'white';
-  for (let i = 0; i < 180; i++) {
-    const x = width * Math.abs(vary('drop' + i));
-    const y = height * Math.abs(vary('fall' + i));
-    ctx.globalAlpha = 0.6 + 0.4 * vary('alpha' + i);
-    ctx.beginPath();
-    if (snow) {
-      ctx.arc(x, y, 1.4 + vary('radius' + i), 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.moveTo(x, y);
-      ctx.lineTo(x - 1, y + 9 + 4 * vary('length' + i));
-      ctx.stroke();
-    }
-  }
-  return canvas;
 }
 
 function stars() {
@@ -137,19 +126,21 @@ export class GardenSky {
   private readonly middle = clouds('middle', 4);
   private readonly low = clouds('low', 2.9);
   private readonly mist = make('div', { class: 'mist' });
-  private readonly rain = precipitation(false);
-  private readonly snow = precipitation(true);
+  private readonly motion = new GardenMotion(this.high, this.middle, this.low, this.mist);
   readonly element = make('div', { class: 'sky', 'aria-hidden': true, hidden: true },
-    this.stars, make('div', { class: 'aureole' }), this.sun, this.moon, this.high, this.middle, this.low, hills(0), hills(1), hills(2), this.mist, this.rain, this.snow);
+    this.stars, make('div', { class: 'aureole' }), this.sun, this.moon, this.high, this.middle, this.low, hills(0), hills(1), hills(2), this.mist, ...this.motion.fall);
   private previous?: Environment;
-  private bearing = 0;
+  close() {
+    this.motion.close();
+  }
 
-  show(env: Environment, centre: [number, number] | null, bed: HTMLElement) {
+  show(env: Environment, centre: [number, number] | null, bed: HTMLElement, plants: Plant[] = []) {
     const state = atmosphere(env, centre);
     const previous = this.previous;
     this.previous = env;
     this.clock.hidden = this.element.hidden = !state;
     if (!state || !env.outdoors) {
+      this.close();
       bed.style.removeProperty('--light');
       bed.style.removeProperty('--beam');
       bed.style.removeProperty('--bed-source');
@@ -180,7 +171,6 @@ export class GardenSky {
     bed.style.setProperty('--warmth', String(state.warmth));
     bed.style.setProperty('--moonlight', String(state.moonlight));
     for (const ridge of this.element.querySelectorAll<HTMLElement>('.ridge')) ridge.style.backgroundColor = state.ridge;
-    this.mist.style.opacity = String(state.haze);
     this.stars.style.opacity = String(state.stars);
     for (const key of ['sun', 'moon'] as const) {
       const body = state[key];
@@ -193,15 +183,6 @@ export class GardenSky {
     }
     this.moon.hidden = state.fraction < 0.001;
     phase(this.moon, state.fraction, env.moonPhase < 0.5);
-    this.rain.style.opacity = String(state.precipitation === 'rain' ? state.density : 0);
-    this.snow.style.opacity = String(state.precipitation === 'snow' ? state.density : 0);
-    for (const key of ['low', 'middle', 'high'] as const) {
-      this[key].style.opacity = String(state[key] ** 0.73 * (key === 'high' ? 0.5 : 0.96));
-    }
-    const wind = state.wind;
-    if (wind) this.bearing = nearestBearing(this.bearing, wind.towards);
-    style.setProperty('--bearing', this.bearing + 'deg');
-    style.setProperty('--drift', Math.min(8, (wind?.speed ?? 0) * 0.8) + '%');
-    style.setProperty('--gust', Math.min(2, (wind?.gust ?? 0) * 0.25) + '%');
+    this.motion.show(state, !!ease, bed, plants);
   }
 }

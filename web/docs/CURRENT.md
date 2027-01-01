@@ -1,4 +1,4 @@
-# Front-end state during FE.5a
+# Front-end state during FE.5b
 
 Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING-ON-THE-PAGE.md)
 
@@ -58,13 +58,19 @@ Based on main at `d6c7e8e`. PR #81 retired the exact guess-help height. [0013](.
 
 361 tests including the 22 generation examples, both typechecks and the production build passed. Edge checked ten scenarios at 360 and 1366 px, including sky-only refresh with focus and SVG retention. The sample's Phoenix zone differs from its Seattle-area H3 centre. Preserve both values as supplied.
 
-## FE.5a ready for review
+## FE.5a accepted
 
 Based on FE.5 at `b47d18c`. The compact sky draws on j3e's cloud washes, lit edges and atmospheric perspective. Three seeded masks and three ridge outlines are cached. High cloud transmits more direct light than a low bank. The source follows the brighter visible body. The outdoor bed receives a wash and each illustrated plant gets a directional tint. Keep the filter off soil, labels and greenhouse plants.
 
 364 tests, both TypeScript checks and the production build passed. Edge checked 15 sample scenes at 360 and 1366 px, with reduced motion at 360. Three paired runs compared warmed GardenSky construction plus first show (60 repetitions) and show on an existing instance (10 refreshes per repetition). Median of the run medians went from 2.5 to 1.3 ms for construction and from 0.20 to 0.07 ms per refresh. These are detached DOM timings, excluding cold mask generation, layout and paint. Compressed JS and CSS grew by about 1.1 kB combined.
 
-FE.5b should add sustained wind, foliage response and precipitation motion. Currently wind offsets clouds with a gust on the low layer, snow is visible in the sky with frost in the bed, and existing rain continues over the grid. FE.5c needs performance comparisons and physical phone testing. No live service test yet.
+## FE.5b ready for review
+
+[WeatherField](../src/environment/weather.ts) is independent of rendering. FE.6 can use one per outdoor scene. Start with `observation(outdoors)`, call `observe` on changes, `advance` once per frame in seconds and `flow(east, north)` at each root in metres (j3e X, −Z). Apply `windResponse(plant)` to the bounded bend components. Integrated east/north displacement moves cloud layers. Hourly peak wind bounds the simulated travelling pulses. Gust timing is illustrative. Dormancy, leaf loss, emerging leaf size and woodiness affect movement. The server owns seasonal state.
+
+[GardenMotion](../src/page/gardenMotion.ts) demonstrates the calculations in the outdoor grid at up to 30 updates per second. Rain and snow crossfade in 7 seconds, wind and frost stiffness change over 15, and mist and clouds over 35. The soil crust follows observed freezing immediately. Calm dry conditions stop updates. Reduced motion settles to a still view. Only the 2D adapter knows about tile positions. The greenhouse is sheltered.
+
+374 tests including all 22 generation examples, TypeScript and production build passed. FE.5c should check physical phones and performance before moving to FE.6, the full 3D garden based on preserved j3e. Keep 2D for the Journal and fallback. No live service test yet.
 
 ## Greenhouse clearance proposal
 

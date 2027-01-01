@@ -89,6 +89,7 @@
   content: '';
   position: absolute;
   inset: 0;
+  mask-position: inherit;
   mask-image: inherit;
   mask-size: inherit;
   transform: translate(calc((50% - var(--source)) * 0.08), 6%);
@@ -104,9 +105,15 @@
   background: linear-gradient(var(--cloud-light), var(--cloud-shade));
 }
 
-@keyframes sky-gust {
-  0%, 65%, 100% { transform: none; }
-  80% { transform: translate(calc(sin(var(--bearing)) * var(--gust)), calc(-1 * cos(var(--bearing)) * var(--gust))); }
+.outdoors .fall {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-repeat: repeat;
+}
+
+.bed .fall {
+  mask-image: linear-gradient(black 0 30%, transparent 34% 49%, black 52% 78%, transparent 84%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -114,8 +121,8 @@
     transition: opacity 35s, color 35s, background-color 35s, top 55s linear, left 55s linear;
   }
 
-  .sky.ease .snowfall, .sky.ease .shower {
-    transition: opacity 7s;
+  .sky.ease .vapour, .sky.ease .mist, .sky.ease .fall {
+    transition: color 35s;
   }
 
   .sky.ease + .bed {
@@ -130,30 +137,6 @@
   .sky.ease + .bed .place .sunlit {
     transition: filter 35s;
   }
-
-  .sky .vapour {
-    translate: calc(sin(var(--bearing)) * var(--drift)) calc(-1 * cos(var(--bearing)) * var(--drift));
-  }
-
-  .sky .low {
-    animation: sky-gust 18s ease-in-out infinite;
-  }
-
-  .sky.ease .vapour {
-    transition: opacity 35s, --bearing 15s, --drift 15s;
-  }
-}
-
-@property --bearing {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: true;
-}
-
-@property --drift {
-  syntax: "<percentage>";
-  initial-value: 0%;
-  inherits: true;
 }
 
 @property --light {

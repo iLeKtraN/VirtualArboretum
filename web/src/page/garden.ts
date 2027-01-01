@@ -1,5 +1,5 @@
 import { drawPlace, placeFrame } from '../drawing/garden';
-import { drawWeather, showsRain } from '../drawing/weather';
+import { showsFrost } from '../drawing/weather';
 import { api, newRequestId, RefusedError, SignedOutError, UnreachableError, type Garden, type Plant, type Spot } from './api';
 import { go, make, once, setText, type View } from './html';
 import { liveLooks } from './liveLooks';
@@ -48,6 +48,7 @@ export class GardenView implements View {
   close(): void {
     this.isClosed = true;
     clearInterval(this.timer);
+    this.beds.outdoors.close();
     document.removeEventListener('visibilitychange', this.onVisible);
   }
 
@@ -181,6 +182,10 @@ class Bed {
       make('header', {}, make('h2', {}, spot === 'outdoors' ? 'Outdoors' : 'Greenhouse'), this.weather), this.picture, this.credits);
   }
 
+  close() {
+    this.sky?.close();
+  }
+
   show({ plants, environment }: Garden, fill: (number: number, plant: Plant | null) => Place, centre: [number, number] | null = null): void {
     const outside = this.spot === 'outdoors' ? environment.outdoors : null;
     if (outside && !this.sky) {
@@ -188,7 +193,6 @@ class Bed {
       this.weather.after(this.sky.clock);
       this.picture.before(this.sky.element);
     }
-    this.sky?.show(environment, centre, this.picture);
     const turn = centre ? sunTurn(environment.worldTime, centre[1]) : undefined;
     const here = plants.filter(({ spot }) => spot === this.spot).map((plant) => {
       const looks = liveLooks(plant);
@@ -199,6 +203,7 @@ class Bed {
     setText(this.weather, weather === null ? '' : describeWeather(weather));
     this.credits.replaceChildren(weather === null ? '' : weatherCredits(weather.isReal));
     if (this.spot === 'outdoors' && !outside) {
+      this.sky?.show(environment, centre, this.picture, []);
       this.shown = '';
       this.drawings.clear();
       this.picture.removeAttribute('data-night');
@@ -209,8 +214,9 @@ class Bed {
 
     // Drawing twelve plants takes a phone a moment, so only when something can be seen of it.
     const isNight = !(outside ?? environment.greenhouse).isDaylight;
-    const now = JSON.stringify([weather, isNight, here.map((plant) => [plant.id, plant.number, plant.name, plant.looks, describeCall(plant)])]);
+    const now = JSON.stringify([showsFrost(weather), isNight, here.map((plant) => [plant.id, plant.number, plant.name, plant.looks, describeCall(plant)])]);
     if (now === this.shown) {
+      this.sky?.show(environment, centre, this.picture, here);
       return;
     }
     this.shown = now;
@@ -222,12 +228,7 @@ class Bed {
     });
     this.picture.className = 'bed';
     this.picture.replaceChildren(...tiles);
-    if (weather !== null && showsRain(weather)) {
-      const rain = svg('0 60 360 390', drawWeather(weather, isNight ? 1 : 0));
-      rain.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-      rain.classList.add('picture', 'rain-over-all');
-      this.picture.append(rain);
-    }
+    this.sky?.show(environment, centre, this.picture, here);
     if (held !== undefined) {
       this.picture.querySelector<HTMLElement>(`[data-number="${held}"]`)?.focus({ preventScroll: true });
     }
@@ -236,7 +237,7 @@ class Bed {
   private tile(number: number, plant: Plant | null, { href, onTap, name, call, about, isFree, isCalm }: Place, night: number, weather: Plant['weather']): HTMLElement {
     // Rebuild labels and actions from the current observation, but keep
     // unchanged SVGs when another plant in the bed changes.
-    const key = JSON.stringify([plant?.id, plant?.looks, weather, night]);
+    const key = JSON.stringify([plant?.id, plant?.looks, showsFrost(weather), night]);
     const previous = this.drawings.get(number);
     const image = previous?.key === key ? previous.image : svg(placeFrame, drawPlace(this.spot, plant, weather, night));
     this.drawings.set(number, { key, image });

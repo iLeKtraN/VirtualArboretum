@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { inFlower } from '../../../contract/samples/garden';
 import type { Environment } from './api';
-import { atmosphere, gardenClock, nearestBearing } from './atmosphere';
+import { atmosphere, gardenClock } from './atmosphere';
+import { nearestBearing } from '../environment/weather';
 import { gardenCentre } from './sun';
 
 const env: Environment = inFlower.environment;
