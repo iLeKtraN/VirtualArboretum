@@ -164,6 +164,7 @@ export const sown = {
       "flowering": 1,
       "pods": [],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -327,6 +328,7 @@ export const sown = {
       "flowering": 1,
       "pods": [],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -490,6 +492,7 @@ export const sown = {
       "flowering": 1,
       "pods": [],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -653,6 +656,7 @@ export const sown = {
       "flowering": 1,
       "pods": [],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     }
@@ -693,56 +697,64 @@ export const sown = {
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 2,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 3,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 4,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 5,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 6,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 7,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 8,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     }
   ]
 } satisfies Garden;
@@ -941,6 +953,7 @@ export const inFlower = {
       "flowering": 1,
       "pods": [],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -1130,6 +1143,7 @@ export const inFlower = {
         }
       ],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -1409,6 +1423,7 @@ export const inFlower = {
       "flowering": 1,
       "pods": [],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -1572,6 +1587,7 @@ export const inFlower = {
       "flowering": 1,
       "pods": [],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": "2027-03-26T08:00:00+00:00",
       "causeOfDeath": "neglect"
     },
@@ -1748,6 +1764,7 @@ export const inFlower = {
       "flowering": 1,
       "pods": [],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -1917,6 +1934,7 @@ export const inFlower = {
       "flowering": 1,
       "pods": [],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     }
@@ -1957,56 +1975,64 @@ export const inFlower = {
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0.045
+      "slowerDrying": 0.045,
+      "seedsComeUp": true
     },
     {
       "number": 2,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0.032
+      "slowerDrying": 0.032,
+      "seedsComeUp": true
     },
     {
       "number": 3,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 4,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 5,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0.032
+      "slowerDrying": 0.032,
+      "seedsComeUp": true
     },
     {
       "number": 6,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 7,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 8,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     }
   ]
 } satisfies Garden;
@@ -2195,6 +2221,7 @@ export const late = {
         }
       ],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -2379,6 +2406,7 @@ export const late = {
         }
       ],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -2570,6 +2598,7 @@ export const late = {
         }
       ],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -2733,6 +2762,7 @@ export const late = {
       "flowering": 1,
       "pods": [],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": "2027-03-26T08:00:00+00:00",
       "causeOfDeath": "neglect"
     },
@@ -2909,6 +2939,7 @@ export const late = {
       "flowering": 1,
       "pods": [],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     },
@@ -3076,6 +3107,7 @@ export const late = {
       "flowering": 1,
       "pods": [],
       "rejectsOwnPollen": false,
+      "isSelfSown": false,
       "diedAt": null,
       "causeOfDeath": null
     }
@@ -3116,56 +3148,64 @@ export const late = {
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0.045
+      "slowerDrying": 0.045,
+      "seedsComeUp": true
     },
     {
       "number": 2,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 3,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 4,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 5,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 6,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 7,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     },
     {
       "number": 8,
       "moisture": 1,
       "food": 0.167,
       "leafCover": 0,
-      "slowerDrying": 0
+      "slowerDrying": 0,
+      "seedsComeUp": true
     }
   ]
 } satisfies Garden;

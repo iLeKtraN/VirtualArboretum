@@ -10,7 +10,8 @@ namespace VirtualArboretum.Persistence.SqlServer;
 /// <param name="Insects">How insects carry pollen.</param>
 /// <param name="Greenhouse">What the greenhouse is like.</param>
 /// <param name="Soil">What the places outdoors give each other and the plants on them.</param>
-public sealed record GardenRules(int Version, InsectRules Insects, GreenhouseRules Greenhouse, SoilRules Soil)
+/// <param name="Seedlings">How seeds on the ground come up by themselves.</param>
+public sealed record GardenRules(int Version, InsectRules Insects, GreenhouseRules Greenhouse, SoilRules Soil, SeedlingRules Seedlings)
 {
     private static readonly JsonSerializerOptions Format = new(JsonSerializerOptions.Strict) { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
@@ -50,11 +51,18 @@ public sealed record GardenRules(int Version, InsectRules Insects, GreenhouseRul
             throw new FormatException("Garden rules: neighbours can share at most an eighth of the difference in a day.");
         }
 
+        var seedlings = rules.Seedlings;
+        if (!(seedlings.DeadPlantStaysDays > 0 && seedlings.SeedLastsDays > 0 && seedlings.MostFromOnePlant >= 0 && seedlings.NewestThatComeUp > 0 && seedlings.FoodOfSeed >= 0))
+        {
+            throw new FormatException("Garden rules: a number of days or seeds is out of range.");
+        }
+
         double[] shares =
         [
             rules.Insects.VisitsPerHour, rules.Insects.OwnPollenShare, rules.Insects.BranchShare,
             shade.Most, cover.Most, roots.Most, sharing.AcrossCorner, sharing.HeldBack, food.MostPerDay,
             leaves.Returned, leaves.ShedDaily, leaves.ShedInAutumn, leaves.OnOwnPlace, emptyPlaceDrying,
+            seedlings.ChancePerDay, seedlings.MoistFrom,
         ];
         return shares.All(share => share is >= 0 and <= 1)
             ? rules
@@ -122,3 +130,14 @@ public sealed record SoilFoodRules(double AtStart, double Most, double MostPerDa
 /// <param name="HalfLifeDays">In how many days that are warm enough to grow half of it turns into food.</param>
 public sealed record LeafRules(
     double Returned, double ShedDaily, double ShedInAutumn, double MostInAutumn, double MostAtDeath, double OnOwnPlace, double HalfLifeDays);
+
+/// <summary>How dead plants outdoors make room, and seeds on the ground come up (ADR 0044, Decisions 7 to 9).</summary>
+/// <param name="DeadPlantStaysDays">How long a dead plant stands before it has rotted away.</param>
+/// <param name="MostFromOnePlant">How many seeds fall from a plant at most.</param>
+/// <param name="SeedLastsDays">How long a seed lies on the ground before it rots.</param>
+/// <param name="FoodOfSeed">What a seed that rots gives the garden, in full meters of a plant.</param>
+/// <param name="NewestThatComeUp">How many of the seeds can come up: the newest ones.</param>
+/// <param name="ChancePerDay">The chance that one comes up in a free place on a day that suits it.</param>
+/// <param name="MoistFrom">How moist that place has to be (E11).</param>
+public sealed record SeedlingRules(
+    int DeadPlantStaysDays, int MostFromOnePlant, int SeedLastsDays, double FoodOfSeed, int NewestThatComeUp, double ChancePerDay, double MoistFrom);

@@ -70,9 +70,9 @@ public sealed class PlantWorld
             : throw new InvalidOperationException($"Gene catalogue version {version} is not available.");
 
     internal PlantLife CreateLife(
-        Genome genome, long randomSeed, DateTimeOffset plantedAt, int lifeRulesVersion, PlantStart start = PlantStart.Seed) =>
+        Genome genome, long randomSeed, DateTimeOffset plantedAt, int lifeRulesVersion, PlantStart start = PlantStart.Seed, double? startWater = null) =>
         _rules.TryGetValue(lifeRulesVersion, out var lifeRules)
-            ? new PlantLife(genome, randomSeed, plantedAt, CurrentRules, lifeRules, CompressionFactor, start)
+            ? new PlantLife(genome, randomSeed, plantedAt, CurrentRules, lifeRules, CompressionFactor, start, startWater)
             : throw new InvalidOperationException($"Core rules version {lifeRulesVersion} is not available.");
 
     // What it says about days is true for the greenhouse. No plant is made, so its seed and when it is planted don't matter.

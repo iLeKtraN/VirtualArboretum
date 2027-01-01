@@ -94,6 +94,8 @@ export interface Plant {
   name: string | null;
   kind: Kind | null;
   plantedAt: string;
+  /** Whether it came up by itself. Always sent; not yet read by the page (request 0015). */
+  isSelfSown?: boolean;
   seenAt: string;
   stage: Stage;
   condition: Condition;
@@ -247,6 +249,17 @@ export interface Soil {
   leafCover: number;
   /** By how much shade, leaves and roots together slow its drying today. */
   slowerDrying: number;
+  /** Whether seeds on the ground may come up there when it is free. Always sent; not yet read by the page (request 0015). */
+  seedsComeUp?: boolean;
+}
+
+/** The seeds of one pod that lie on the ground outdoors, where they can be picked up until they come up or rot (request 0015). */
+export interface FallenSeeds {
+  origin: Origin;
+  /** Their numbers in the pod, from 1 to 3. */
+  seeds: number[];
+  fellAt: string;
+  rotsAt: string;
 }
 
 /** What stands in the garden: the greenhouse first, then by place. */
@@ -308,6 +321,10 @@ export interface PastPlant {
   /** When the gardener took it out alive, or null. */
   takenOutAt: string | null;
   isInGarden: boolean;
+  /** Whether it came up by itself. Always sent; not yet read by the page (request 0015). */
+  isSelfSown?: boolean;
+  /** Whether it was dead for two weeks and went away by itself. Always sent; not yet read by the page (request 0015). */
+  hasRotted?: boolean;
 }
 
 export type SpecimenGroup = 'kind' | 'flower_colour' | 'petal_form' | 'leaf_form' | 'hidden_trait';

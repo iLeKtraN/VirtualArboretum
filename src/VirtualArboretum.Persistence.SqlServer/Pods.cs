@@ -148,6 +148,15 @@ internal static class Pods
         }
     }
 
+    /// <summary>A kept seed becomes a plant. The garden is locked, so nobody else can use the same one.</summary>
+    public static async Task UseSeedAsync(Work work, long bredSeedId, long plantId, CancellationToken cancellationToken)
+    {
+        await using var use = work.Command("UPDATE dbo.bred_seed SET plant_id = @plant_id WHERE bred_seed_id = @bred_seed_id;");
+        use.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
+        use.Parameters.Add("@bred_seed_id", SqlDbType.BigInt).Value = bredSeedId;
+        await use.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     /// <summary>The random seed of one seed in a pod. Neighbouring numbers draw nothing alike (<c>RandomSource</c>).</summary>
     public static long SeedOf(long podSeed, int number) => unchecked(podSeed + number);
 

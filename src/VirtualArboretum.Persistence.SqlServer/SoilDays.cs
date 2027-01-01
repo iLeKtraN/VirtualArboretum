@@ -82,6 +82,10 @@ internal sealed class SoilDays(SoilRules rules, NeedRules needs)
     private static SoilPlace WithMoistureOf(SoilPlace place, SoilPlant? plant) =>
         plant is { Checkpoint: var lived } && lived.AsOf > place.MoistureAt ? place with { Moisture = lived.State.Needs.Hydration, MoistureAt = lived.AsOf } : place;
 
+    /// <summary>Seeds that have rotted become a little food, for the whole garden.</summary>
+    public static SoilPlace[] RotSeeds(IReadOnlyList<SoilPlace> soil, double food) =>
+        [.. soil.Select(place => place with { Leaves = PlantState.Round(place.Leaves + (food / Places)) })];
+
     private SoilPlace Rot(SoilPlace place, bool isWarm)
     {
         var rotted = isWarm ? place.Leaves * (1 - Math.Pow(0.5, 1 / rules.Leaves.HalfLifeDays)) : 0;
@@ -209,7 +213,8 @@ internal sealed class SoilDays(SoilRules rules, NeedRules needs)
 /// <param name="Food">In full food meters of a plant.</param>
 /// <param name="Leaves">Fallen ones, as the food that they turn into.</param>
 /// <param name="DryingShare">How fast it dries today, against one without shade, leaves and roots.</param>
-internal sealed record SoilPlace(double Moisture, DateTimeOffset MoistureAt, double Food, double Leaves, double DryingShare);
+/// <param name="SeedsComeUp">Whether the gardener lets seeds come up there. Saved apart from the rest.</param>
+internal sealed record SoilPlace(double Moisture, DateTimeOffset MoistureAt, double Food, double Leaves, double DryingShare, bool SeedsComeUp = true);
 
 /// <summary>A plant as the soil sees it.</summary>
 /// <param name="Life">Its life.</param>

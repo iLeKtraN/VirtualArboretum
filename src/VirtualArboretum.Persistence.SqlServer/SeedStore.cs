@@ -126,6 +126,30 @@ public sealed class SeedStore
         return [.. origins.Where(origin => inDrawer.ContainsKey(origin.Pod)).Select(origin => new BredSeeds(origin, inDrawer[origin.Pod]))];
     }
 
+    /// <summary>The bred seeds that lie on the ground outdoors, by the pod they fell from, the newest first (ADR 0044, Decision 9).</summary>
+    public async Task<IReadOnlyList<FallenSeeds>> ListOnGroundAsync(long gardenerId, CancellationToken cancellationToken = default)
+    {
+        const string OnGround = "dbo.ground_seed AS s WITH (FORCESEEK(ix_ground_seed_garden (gardener_id))) WHERE s.gardener_id = @gardener_id AND s.gone_at IS NULL";
+        var rows = await Work.ReadAsync(
+            _connectionString,
+            $"""
+            SELECT (SELECT o.public_id FROM dbo.pollination AS o WHERE o.pollination_id = s.pollination_id), s.seed_number, s.fell_at FROM {OnGround};
+            """,
+            reader => (Pod: reader.GetGuid(0), Number: (int)reader.GetByte(1), FellAt: reader.GetDateTimeOffset(2)),
+            cancellationToken,
+            ("@gardener_id", gardenerId));
+        var fallen = rows.ToLookup(row => row.Pod);
+        var origins = await GardenStore.ReadOriginsAsync(
+            _connectionString, $"WHERE o_pod.pollination_id IN (SELECT s.pollination_id FROM {OnGround})", cancellationToken, ("@gardener_id", gardenerId));
+
+        // A seed that came up between the two questions is in neither.
+        return [.. from origin in origins
+                   let seeds = fallen[origin.Pod].ToList()
+                   where seeds.Count > 0
+                   orderby seeds[0].FellAt descending, origin.PollinatedAt descending, origin.Pod
+                   select new FallenSeeds(origin, [.. seeds.Select(seed => seed.Number).Order()], seeds[0].FellAt, seeds[0].FellAt.AddDays(_world.GardenRules.Seedlings.SeedLastsDays))];
+    }
+
     /// <summary>Takes a seed of this season for the drawer (R28). Taking it again in the same season changes nothing.</summary>
     public async Task<TakingOutcome> TakeAsync(long gardenerId, string founderCode, CancellationToken cancellationToken = default)
     {
@@ -238,6 +262,13 @@ public sealed record SaplingOffer(DateOnly? ComesOn, DateOnly? LeavesAfter);
 /// <param name="Origin">Where they come from.</param>
 /// <param name="InDrawer">How many are left.</param>
 public sealed record BredSeeds(Origin Origin, int InDrawer);
+
+/// <summary>The seeds of one pod that lie on the ground.</summary>
+/// <param name="Origin">Where they come from.</param>
+/// <param name="Seeds">Their numbers, from 1 to 3.</param>
+/// <param name="FellAt">When they fell.</param>
+/// <param name="RotsAt">When those that are left rot.</param>
+public sealed record FallenSeeds(Origin Origin, IReadOnlyList<int> Seeds, DateTimeOffset FellAt, DateTimeOffset RotsAt);
 
 /// <summary>Whether a seed was taken, and why not.</summary>
 public enum TakingOutcome

@@ -75,4 +75,17 @@ public class SoilTests
         public EnvironmentSnapshot Sample(DateTimeOffset worldTime) =>
             isGiven((int)Math.Floor((worldTime - PlantedAt).TotalHours)) ? _world.Sample(worldTime) with { FoodFromSoil = food, WaterFromNeighbours = water } : _world.Sample(worldTime);
     }
+
+    // E4: only what comes up by itself starts with what the soil holds.
+    [Fact]
+    public void ASeedThatComesUpByItselfStartsWithTheWaterOfItsPlace()
+    {
+        var (planted, wild) = (Create(null), Create(0.64));
+        Assert.Equal(TestLife.Rules.Needs.Start.Hydration, planted.Needs.Hydration);
+        Assert.Equal(0.64, wild.Needs.Hydration);
+        Assert.Equal(planted.Needs.Nutrients, wild.Needs.Nutrients);
+
+        static Plant.Core.State.PlantState Create(double? water) => new PlantLife(
+            TestGenetics.Founder, 0, new DateTimeOffset(2027, 3, 14, 9, 0, 0, TimeSpan.Zero), TestLife.Rules, TestLife.Rules, 9, startWater: water).Start().State;
+    }
 }

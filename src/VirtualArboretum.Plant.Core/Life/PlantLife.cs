@@ -15,6 +15,7 @@ public sealed class PlantLife
     private readonly int _lifeRulesVersion;
     private readonly double _spread;
     private readonly PlantStart _start;
+    private readonly double? _startWater;
     private readonly Func<PlantLife> _typical;
 
     /// <param name="genome">The plant's germline genome.</param>
@@ -24,10 +25,11 @@ public sealed class PlantLife
     /// <param name="lifeRules">The rules it was planted with, which fix its stages, milestones and differences for life.</param>
     /// <param name="compressionFactor">Biological time per world time, before the pace gene (ADR 0002).</param>
     /// <param name="start">How it was planted.</param>
+    /// <param name="startWater">The water it starts with, if it came up by itself, or null for one that was watered while it was planted (ADR 0044, E4).</param>
     /// <exception cref="NotSupportedException">The rules don't cover the plant's genes.</exception>
     public PlantLife(
         Genome genome, long randomSeed, DateTimeOffset plantedAt, CoreRules rules, CoreRules lifeRules, double compressionFactor,
-        PlantStart start = PlantStart.Seed)
+        PlantStart start = PlantStart.Seed, double? startWater = null)
     {
         ArgumentNullException.ThrowIfNull(genome);
         ArgumentNullException.ThrowIfNull(rules);
@@ -41,6 +43,7 @@ public sealed class PlantLife
         _plantedAt = plantedAt;
         _lifeRulesVersion = lifeRules.Version;
         _start = start;
+        _startWater = startWater;
         _spread = lifeRules.Individuality.Spread;
         Catalogue = genome.Catalogue;
         Phenotype = Phenotype.Express(genome);
@@ -55,7 +58,7 @@ public sealed class PlantLife
         GrowthSecondsPerStep = (long)Math.Round(StepGrid.Step.TotalSeconds * compressionFactor * (double)Phenotype.GetValue("PACE"));
         Portrait = new Portrait(this);
         _typical = () => new PlantLife(
-            genome, randomSeed, plantedAt, rules, lifeRules with { Individuality = new IndividualityRules(Spread: 0) }, compressionFactor, start);
+            genome, randomSeed, plantedAt, rules, lifeRules with { Individuality = new IndividualityRules(Spread: 0) }, compressionFactor, start, startWater);
     }
 
     internal GeneCatalogue Catalogue { get; }
@@ -100,7 +103,7 @@ public sealed class PlantLife
         HasSport = false,
         State = new PlantState
         {
-            Needs = new PlantNeeds(Rules.Needs.Start.Hydration, Rules.Needs.Start.Nutrients),
+            Needs = new PlantNeeds(_startWater ?? Rules.Needs.Start.Hydration, Rules.Needs.Start.Nutrients),
             Condition = new PlantCondition(ConditionBand.Healthy, Stress: 0, Average: 1, SizeLoss: 0),
             Development = new PlantDevelopment(Cycle: 1, Flush: 1, DeadheadOffsetSeconds: 0, RebloomOffsetSeconds: 0, _lifeRulesVersion),
             Pruning = new PlantPruning(SpentFlowers: 0, DamagedGrowth: 0, RemovedBranches: []),

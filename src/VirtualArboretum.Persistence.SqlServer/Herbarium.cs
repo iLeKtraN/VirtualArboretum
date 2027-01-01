@@ -136,7 +136,7 @@ public sealed class Herbarium
         _connectionString,
         $"""
         SELECT JSON_VALUE(e.detail, '$.trait'), MIN(e.occurred_at)
-        FROM dbo.plant_event AS e JOIN dbo.plant AS p ON p.plant_id = e.plant_id
+        FROM dbo.plant_event AS e WITH (FORCESEEK) JOIN dbo.plant AS p ON p.plant_id = e.plant_id
         WHERE p.public_id = @plant AND e.kind = '{PlantEventKinds.TraitDiscovered}'
         GROUP BY JSON_VALUE(e.detail, '$.trait');
         """,

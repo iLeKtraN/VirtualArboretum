@@ -193,6 +193,7 @@ export const discovered = {
     }
   ],
   "rejectsOwnPollen": false,
+  "isSelfSown": false,
   "diedAt": null,
   "causeOfDeath": null
 } satisfies Plant;

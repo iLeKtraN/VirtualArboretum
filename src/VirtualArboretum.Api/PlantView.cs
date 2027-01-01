@@ -79,6 +79,9 @@ internal sealed record PlantView
     /// <summary>Whether it was seen to reject its own pollen. Before that nothing says so (ADR 0036, B9).</summary>
     public required bool RejectsOwnPollen { get; init; }
 
+    /// <summary>Whether it came up by itself, from a seed on the ground.</summary>
+    public required bool IsSelfSown { get; init; }
+
     /// <summary>When it died, or null.</summary>
     public required DateTimeOffset? DiedAt { get; init; }
 
@@ -104,6 +107,7 @@ internal sealed record PlantView
             Name = summary.Name,
             Kind = KindView.Create(summary.Kind, shelf),
             PlantedAt = summary.PlantedAt,
+            IsSelfSown = summary.IsSelfSown,
             SeenAt = seen.AsOf,
             Stage = seen.Stage,
             Condition = !seen.IsAlive ? ShownCondition.Dead : state.Dormancy is not null ? ShownCondition.Dormant : state.Condition.Band switch
@@ -305,13 +309,15 @@ internal enum Trouble
 /// <summary>A plant in the list of past plants, or whose journal is read.</summary>
 /// <param name="TakenOutAt">When the gardener took it out alive, or null.</param>
 /// <param name="IsInGarden">Whether it still stands in its place.</param>
+/// <param name="IsSelfSown">Whether it came up by itself.</param>
+/// <param name="HasRotted">Whether it was dead for two weeks and went away by itself.</param>
 internal sealed record PastPlantView(
     Guid Id, string? Name, KindView? Kind, DateTimeOffset PlantedAt, LifeStage Stage, DateTimeOffset? DiedAt, string? CauseOfDeath,
-    DateTimeOffset? TakenOutAt, bool IsInGarden)
+    DateTimeOffset? TakenOutAt, bool IsInGarden, bool IsSelfSown, bool HasRotted)
 {
     public static PastPlantView Create(PlantSummary plant, SeedShelf shelf) => new(
         plant.PublicId, plant.Name, KindView.Create(plant.Kind, shelf), plant.PlantedAt, plant.Stage, plant.DiedAt, plant.CauseOfDeath,
-        plant.TakenOutAt, plant.Place is not null);
+        plant.TakenOutAt, plant.Place is not null, plant.IsSelfSown, plant.HasRotted);
 }
 
 /// <summary>A line of history (SPEC §7.5). The page turns it into a sentence.</summary>

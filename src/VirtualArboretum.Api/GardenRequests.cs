@@ -21,12 +21,16 @@ internal static class GardenRequests
         garden.MapPost("/{id:guid}/identify", IdentifyAsync);
         garden.MapPost("/{id:guid}/pods/{pod:guid}/seeds", KeepSeedsAsync);
         garden.MapDelete("/{id:guid}", ClearAsync);
+        garden.MapGet("/ground", ListGroundAsync);
+        garden.MapPost("/ground/{pod:guid}/seeds", PickUpSeedsAsync);
+        garden.MapPut("/soil/{number:int}", ChangeSoilAsync);
     }
 
     private static async Task<GardenView> GetAllAsync(
         Gardener gardener, GardenStore garden, PlantStore plants, PlaceStore places, PlantWorld world, SeedShelf shelf, TimeProvider clock,
         CancellationToken stop)
     {
+        await plants.TurnDaysAsync(gardener.Id, stop); // plants come and go by themselves
         var visits = new Dictionary<Guid, PlantVisit>();
         foreach (var plant in await garden.ListGardenAsync(gardener.Id, stop))
         {
@@ -186,9 +190,9 @@ internal static class GardenRequests
         Guid id, Guid pod, SeedsRequest request, Gardener gardener, GardenStore garden, PlantStore plants, PlantWorld world, SeedShelf shelf,
         CancellationToken stop)
     {
-        if (request.Seeds.Count == 0 || request.Seeds.Any(number => number is < 1 or > 3))
+        if (!HasGoodSeeds(request))
         {
-            return Results.Problem("Choose from the three seeds in the pod.", statusCode: StatusCodes.Status400BadRequest);
+            return NoGoodSeeds();
         }
 
         return await plants.KeepSeedsAsync(gardener.Id, id, pod, request.Seeds, stop) switch
@@ -198,6 +202,27 @@ internal static class GardenRequests
             _ => await GetAsync(id, gardener, garden, plants, world, shelf, stop),
         };
     }
+
+    private static async Task<IEnumerable<FallenSeedsView>> ListGroundAsync(Gardener gardener, PlantStore plants, SeedStore seeds, SeedShelf shelf, CancellationToken stop)
+    {
+        await plants.TurnDaysAsync(gardener.Id, stop);
+        return (await seeds.ListOnGroundAsync(gardener.Id, stop)).Select(fallen => FallenSeedsView.Create(fallen, shelf));
+    }
+
+    private static async Task<IResult> PickUpSeedsAsync(
+        Guid pod, SeedsRequest request, Gardener gardener, PlantStore plants, SeedStore seeds, SeedShelf shelf, CancellationToken stop) =>
+        !HasGoodSeeds(request) ? NoGoodSeeds()
+            : await plants.PickUpSeedsAsync(gardener.Id, pod, request.Seeds, stop) ? Results.Ok(await ListGroundAsync(gardener, plants, seeds, shelf, stop))
+            : Results.Problem("Those seeds don't lie there any more.", statusCode: StatusCodes.Status404NotFound);
+
+    private static bool HasGoodSeeds(SeedsRequest request) => request.Seeds.Count > 0 && request.Seeds.All(number => number is >= 1 and <= 3);
+
+    private static IResult NoGoodSeeds() => Results.Problem("Choose from the three seeds in the pod.", statusCode: StatusCodes.Status400BadRequest);
+
+    private static async Task<IResult> ChangeSoilAsync(int number, SoilRequest request, Gardener gardener, PlantStore plants, CancellationToken stop) =>
+        !GardenPlace.All.Contains(new GardenPlace(Spot.Outdoors, number)) ? Results.Problem("There is no such place.", statusCode: StatusCodes.Status404NotFound)
+            : await plants.LetSeedsComeUpAsync(gardener.Id, number, request.SeedsComeUp, stop) ? Results.NoContent()
+            : NoPlaceOnMap();
 
     private static async Task<IResult> ClearAsync(Guid id, Gardener gardener, GardenStore garden, PlantStore plants, CancellationToken stop) =>
         await IsInGardenAsync(gardener, garden, id, stop) && await plants.ClearAsync(id, stop) ? Results.NoContent() : NoSuchPlant();
@@ -263,6 +288,21 @@ internal sealed record NewCrossView(Guid Id, string Name)
 /// <summary>Seeds to keep, by their number in the pod, from 1 to 3.</summary>
 internal sealed record SeedsRequest(IReadOnlyList<int> Seeds);
 
+/// <summary>The seeds of one pod that lie on the ground outdoors.</summary>
+/// <param name="Origin">Where they come from.</param>
+/// <param name="Seeds">Their numbers in the pod, from 1 to 3.</param>
+/// <param name="FellAt">When they fell.</param>
+/// <param name="RotsAt">When those that are left rot. Until then they can be picked up, unless they have come up.</param>
+internal sealed record FallenSeedsView(OriginView Origin, IReadOnlyList<int> Seeds, DateTimeOffset FellAt, DateTimeOffset RotsAt)
+{
+    public static FallenSeedsView Create(FallenSeeds fallen, SeedShelf shelf) =>
+        new(OriginView.Create(fallen.Origin, shelf), fallen.Seeds, fallen.FellAt, fallen.RotsAt);
+}
+
+/// <summary>What the gardener wants of a place outdoors.</summary>
+/// <param name="SeedsComeUp">Whether seeds on the ground may come up there when it is free.</param>
+internal sealed record SoilRequest(bool SeedsComeUp);
+
 /// <summary>Where to move a plant.</summary>
 /// <param name="Spot">In the greenhouse or outdoors.</param>
 /// <param name="Number">Which place there, or nothing for the first free one. A living plant there comes to where this one was.</param>
@@ -280,16 +320,17 @@ internal sealed record CareRequest(CareAction Action, Guid RequestId);
 /// <param name="Soil">The soil of each place outdoors, by number, or none without a place on the map (ADR 0044).</param>
 internal sealed record GardenView(IReadOnlyList<PlantView> Plants, bool HasPlace, EnvironmentView Environment, IReadOnlyList<SoilView> Soil);
 
-/// <summary>The soil of one place outdoors. All but the number are shares from 0 to 1.</summary>
+/// <summary>The soil of one place outdoors. All numbers but the first are shares from 0 to 1.</summary>
 /// <param name="Number">Which place, from 1.</param>
 /// <param name="Moisture">How moist it is now. With a living plant on it, that is the plant's water.</param>
 /// <param name="Food">How much food it holds, of the most it can.</param>
 /// <param name="LeafCover">How much of the ground fallen leaves cover.</param>
 /// <param name="SlowerDrying">By how much shade, leaves and roots together slow its drying today.</param>
-internal sealed record SoilView(int Number, double Moisture, double Food, double LeafCover, double SlowerDrying)
+/// <param name="SeedsComeUp">Whether seeds on the ground may come up there when it is free.</param>
+internal sealed record SoilView(int Number, double Moisture, double Food, double LeafCover, double SlowerDrying, bool SeedsComeUp)
 {
     public static SoilView Create(PlaceSoil soil, double? plantWater) => new(
-        soil.Place.Number, Round(Math.Min(1, plantWater ?? soil.Moisture)), Round(soil.Food), Round(soil.Cover), Round(soil.SlowerDrying));
+        soil.Place.Number, Round(Math.Min(1, plantWater ?? soil.Moisture)), Round(soil.Food), Round(soil.Cover), Round(soil.SlowerDrying), soil.SeedsComeUp);
 
     private static double Round(double share) => Math.Round(share, 3);
 }
