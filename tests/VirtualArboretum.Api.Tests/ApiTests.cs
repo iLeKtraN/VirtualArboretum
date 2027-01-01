@@ -1352,6 +1352,41 @@ public sealed class ApiTests(TestDatabase database) : IAsyncLifetime
         Task<HttpResponseMessage> SwitchAsync(int number, bool seedsComeUp) => _page.PutAsJsonAsync($"/api/garden/soil/{number}", new { seedsComeUp }, Token);
     }
 
+    // Request 0016: a plant that warns its neighbours, in both journals, and the notice of it.
+    [Fact]
+    public async Task TheContractsSamplesShowAWarning()
+    {
+        await database.AddFounderAsync("sample-warns", TestGenetics.FounderWith("WRN=W"));
+        await SignInAsync(_page, Password);
+        var (oslo, climate) = Places.Oslo;
+        await new PlaceStore(database.ConnectionString).AddClimateAsync(oslo, climate, Token);
+        (_weather.IsDown, _weather.Temperature, _weather.Rain) = (false, 20, 0);
+        await _page.PutAsJsonAsync("/api/place", new { hexagon = oslo.Code }, Token);
+        var (warner, dry) = (await PlantAsync("sample-warns", 1, "Ada"), await PlantAsync("annual-01", 2, "Bo"));
+        JsonNode journal;
+        do
+        {
+            await _page.PostAsJsonAsync($"/api/garden/{warner}/care", new { action = "water", requestId = Guid.NewGuid() }, Token);
+            _clock.Now += TimeSpan.FromDays(1);
+            await _program.Services.GetRequiredService<WeatherWatch>().RefreshAsync(Token);
+            await GetAsync("/api/garden");
+            journal = await GetAsync($"/api/plants/{dry}");
+        }
+        while (!journal["history"]!.AsArray().Any(line => (string)line!["kind"]! == "neighbour_warned"));
+
+        ContractSamples.Check("neighbours",
+            ("journalOfWarner", "Journal", "Ada has the trait. It was found when Bo beside it was stressed as a day began.", await GetAsync($"/api/plants/{warner}")),
+            ("journalOfStressed", "Journal", "Bo got no water. Ada warned its neighbours of that.", journal));
+
+        async Task<Guid> PlantAsync(string founder, int number, string name)
+        {
+            var id = (await _program.Services.GetRequiredService<PlantStore>().PlantFounderAsync(
+                _program.Services.GetRequiredService<Gardener>().Id, founder, 1, spot: Spot.Outdoors, number: number, cancellationToken: Token)).PublicId!.Value;
+            Assert.True((await _page.PutAsJsonAsync($"/api/plants/{id}/name", new { name }, Token)).IsSuccessStatusCode);
+            return id;
+        }
+    }
+
     // Request 0009: the front end checks its greenhouse against the first tree.
     [Fact]
     public async Task TheContractsSamplesShowTheTreeUnderGlass()

@@ -143,7 +143,7 @@ public sealed partial class PlantStore
             }
 
             (var settled, var days) = Soil.Turn(
-                soil, [.. bySpot.Select(life => life is null ? null : new SoilPlant(life.Plant.Life, life.Now, life.Plant.Surroundings.Garden.LastDay))], previous, next, outdoors);
+                soil, [.. bySpot.Select(life => life is null ? null : new SoilPlant(life.Plant.Life, life.Now, life.Plant.Surroundings.Garden.LastDay, life.Plant.PlantId))], previous, next, outdoors);
             soil = [.. settled];
             foreach (var (index, day) in days.Index())
             {
@@ -291,9 +291,9 @@ public sealed partial class PlantStore
 
         // With several rows at once the server may check that there is such a plant by reading them all, and wait for other gardeners' plants.
         await using var insert = work.Command("""
-            INSERT dbo.plant_day (plant_id, since, drying_share, food, water, biological_age_s, food_kept, garden_rules_version)
-            SELECT @plant_id, at, d, f, w, a, k, @version
-            FROM OPENJSON(@days) WITH (at datetimeoffset(3), d decimal(7,6), f decimal(9,6), w decimal(9,6), a bigint, k decimal(9,6))
+            INSERT dbo.plant_day (plant_id, since, drying_share, food, water, biological_age_s, food_kept, garden_rules_version, stressed_neighbour_id)
+            SELECT @plant_id, at, d, f, w, a, k, @version, n
+            FROM OPENJSON(@days) WITH (at datetimeoffset(3), d decimal(7,6), f decimal(9,6), w decimal(9,6), a bigint, k decimal(9,6), n bigint)
             OPTION (LOOP JOIN);
             """);
         insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = plantId;
@@ -306,6 +306,7 @@ public sealed partial class PlantStore
             w = (decimal)day.Water,
             a = day.BiologicalAgeSeconds,
             k = (decimal)day.FoodKept,
+            n = day.StressedNeighbour,
         }));
         await insert.ExecuteNonQueryAsync(cancellationToken);
     }

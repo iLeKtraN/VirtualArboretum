@@ -1,6 +1,6 @@
 # Architecture
 
-Version 0.44 · Draft · Phases 1 to 3
+Version 0.45 · Draft · Phases 1 to 3
 
 Items marked **(Assumption)** are proposals made while stubbing this document. They need Colin's confirmation or an ADR before they are treated as settled.
 
@@ -36,7 +36,7 @@ Copied from the original handoff (2026-11-25); they came out of the November 202
 | Two teams | The front end owns `web/` and all drawing; the back end owns the rest. They agree in `contract/`: meaning, real sample answers that both sides check, and requests as small pull requests (ADR 0038, 2026-12-30) |
 | Hosting | Colin's own machines, in containers, with SQL Server Express; private to the gardener's devices through Tailscale (ADR 0026, 2026-12-25) |
 | Place, seasons and weather | From Phase 2 a gardener's place is only the number of an H3 hexagon (size 4, about 45 km), worked out on the device. Real weather is fetched once per hexagon and kept; missing hours are made up from its climate, so nothing stops when a service does. A plant is outdoors or in a greenhouse with Phase 1's conditions (ADR 0029, 2026-12-25) |
-| A garden | From Phase 3 a gardener has twelve places, eight outdoors and four in the greenhouse. Pollination by hand anywhere and by insects outdoors; a bred seed tells only its parents. Plants affect each other only through pollen until the last part, which adds soil, shade and self-sown seedlings outdoors and works the garden out together. One shrub; trees later (ADR 0034, 2026-12-26). A plant's place is on the plant, and the herbarium is worked out from replays (ADR 0035, 2026-12-26). A seed's genes follow from its parents and one random seed, under catalogue version 2; it is settled at pollination, and insects are worked out from the plants' lives and the garden's fixed seed, never by a job, with numbers in `rules/garden-rules.json` (ADR 0036, 2026-12-26). Soil, shade and shared water are settled for the garden once a day, and each plant then lives the day alone; what it got is kept with it, so replays stay exact (ADR 0044, 2026-12-31; soil, shade and water built with migration 0026, seedlings with 0027) |
+| A garden | From Phase 3 a gardener has twelve places, eight outdoors and four in the greenhouse. Pollination by hand anywhere and by insects outdoors; a bred seed tells only its parents. Plants affect each other only through pollen until the last part, which adds soil, shade and self-sown seedlings outdoors and works the garden out together. One shrub; trees later (ADR 0034, 2026-12-26). A plant's place is on the plant, and the herbarium is worked out from replays (ADR 0035, 2026-12-26). A seed's genes follow from its parents and one random seed, under catalogue version 2; it is settled at pollination, and insects are worked out from the plants' lives and the garden's fixed seed, never by a job, with numbers in `rules/garden-rules.json` (ADR 0036, 2026-12-26). Soil, shade and shared water are settled for the garden once a day, and each plant then lives the day alone; what it got is kept with it, so replays stay exact (ADR 0044, 2026-12-31; soil, shade and water built with migration 0026, seedlings with 0027, which neighbour was stressed with 0028) |
 | World grid | Hexagonal overlay of the Earth defining large regions with local variance (H3 is the candidate library) |
 | Sharding | One arboretum per region; others may visit through a portal but take part only in their own geocentric arboretum |
 | Visiting | A visit is read-only: a query against another shard, never a command |
@@ -120,6 +120,7 @@ public sealed record EnvironmentSnapshot
     public double? TenDayTemperature { get; init; }            // °C, null where there is no weather (ADR 0037)
     public double FoodFromSoil { get; init; }                  // what the garden gives, 0 without one (ADR 0044)
     public double WaterFromNeighbours { get; init; }           // below 0 if the plant's place gives some away
+    public bool IsNeighbourStressed { get; init; }             // by which a plant that warns its neighbours shows it
 
     public bool IsDaylight => SunAzimuthDegrees is not null;
 }

@@ -1,6 +1,6 @@
 # Specification: Phase 1, One Plant
 
-Version 1.1.17 · Status: **Approved** 2026-12-25 · Owner: Colin
+Version 1.1.18 · Status: **Approved** 2026-12-25 · Owner: Colin
 
 This is the first deliverable of the project: a specification, not code. It covers a single plant living a full life cycle, driven by a genome and gardener care, in a fixed test environment behind the environment port. The environment sits behind a port so that the shared world can grow around the plant later without changing it. No section is approved until marked `Status: Approved`. Each section is approved before any code is written for it.
 
@@ -92,7 +92,7 @@ Settled shape (from the handoff): genetic principles applied loosely, with room 
 | Full-moon bloom | `MNB` | M2 | Near full moon | Phase 1 |
 | Resurrection | `RES` | M2 | Drought: dormant instead of dead | Phase 1 |
 | Frost-patterned leaves | `FRS`, `FRSD` | M2 | Frost | Phase 2 |
-| Warns neighbours | `WRN` | M2 | Nearby plant stressed | Phase 3 or 4 |
+| Warns neighbours | `WRN` | M2 | Nearby plant stressed | Phase 3 |
 | Ant guards | `ANT` | M2 | None | Phase 4 |
 | Follows the sun | `SUN1`, `SUN2` | M3 | Daytime | Phase 1 |
 | Rattling or popping pods | `PODA`, `PODD` | M3 | Seeding | Phase 1 |
@@ -190,6 +190,7 @@ Status: **Approved** 2026-12-24 (Colin)
 | `TenDayTemperature` | -100 to 100, or none | Mean temperature in °C of the ten whole days before this one, by which plants of several years rest and wake (Phase 3, ADR 0037) | None |
 | `FoodFromSoil` | 0 to 1 | Food that the soil gives in this hour; it never fills the meter above full (Phase 3, ADR 0044) | 0 |
 | `WaterFromNeighbours` | -1 to 1 | Water that comes from the soil around in this hour, or below 0 goes there (Phase 3, ADR 0044) | 0 |
+| `IsNeighbourStressed` | true or false | Whether a plant right beside it is stressed or worse in this hour (Phase 3, ADR 0044) | false |
 
 **What every adapter guarantees**
 
@@ -513,5 +514,6 @@ Phase 1 is done when every line below is met. **Proved by** names the test that 
 | 1.1.13 | 2026-12-31 | §8: the time zone of a place (ADR 0042) |
 | 1.1.14 | 2026-12-31 | §7: a replay also tells the pods of the plant and the flowering of each moment |
 | 1.1.15 | 2026-12-31 | §8: how far height and nodes have come, and the notice that a plant outgrows the greenhouse (ADR 0043) |
+| 1.1.18 | 2026-12-31 | §3.2, §5: `WRN` can be found in a garden, by `IsNeighbourStressed`. It is false wherever no garden says so, so no life until now changes (ADR 0044, E13) |
 | 1.1.17 | 2026-12-31 | §5: `FoodFromSoil` and `WaterFromNeighbours`, which are 0 wherever a garden gives nothing. No life until now changes (ADR 0044) |
 | 1.1.16 | 2026-12-31 | §6.5: the seed packet tells a range of heights and whether the plant grows on after its first flower (Colin; G32 closed) |

@@ -88,7 +88,8 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
     /// <param name="item">What happened.</param>
     /// <param name="plantName">What the gardener calls the plant, or null.</param>
     /// <param name="nameTrait">What a trait is called, by its code.</param>
-    public static NoticeText? Create(PlantEvent item, string? plantName, Func<string, string> nameTrait)
+    /// <param name="isSelfSown">Whether it came up by itself. That is told as it sprouts (ADR 0044, E7).</param>
+    public static NoticeText? Create(PlantEvent item, string? plantName, Func<string, string> nameTrait, bool isSelfSown = false)
     {
         var plant = plantName ?? "Your plant";
         var detail = item.Detail is null ? [] : JsonNode.Parse(item.Detail)!.AsObject();
@@ -112,6 +113,8 @@ internal sealed record NoticeText(string Kind, string Title, string Body)
             }),
             PlantEventKinds.StageChanged => LifeStageCodes.FromCode(Text("to")) switch
             {
+                LifeStage.Seedling when isSelfSown =>
+                    new NoticeText(item.Kind, $"{plantName ?? "A seedling"} has come up by itself", "It grew from a seed that fell in your garden."),
                 LifeStage.Seedling => Say("has sprouted", "The first leaves are out."),
                 LifeStage.Vegetative when From() is LifeStage.Flowering or LifeStage.Seeding =>
                     Say("has finished flowering", "Any pods on it are ripe. It puts on leaves before it flowers again."),

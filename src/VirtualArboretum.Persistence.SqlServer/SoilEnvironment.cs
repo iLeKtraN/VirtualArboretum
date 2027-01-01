@@ -42,6 +42,7 @@ internal sealed class SoilEnvironment(IEnvironment world, Func<DateTimeOffset, b
             // Even if it was moved under glass within that hour: the soil has already given it.
             FoodFromSoil = isFirstHour ? day.Food : 0,
             WaterFromNeighbours = isFirstHour ? day.Water : 0,
+            IsNeighbourStressed = isFirstHour && day.StressedNeighbour is not null,
         };
     }
 

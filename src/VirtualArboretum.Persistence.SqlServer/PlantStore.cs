@@ -643,7 +643,7 @@ public sealed partial class PlantStore
         DateTimeOffset plantedAt;
         VarietyLooks? variety;
         DateTimeOffset? nextDayAt;
-        bool isWild;
+        bool isSelfSown, isWild;
         await using (var select = work.Command($"""
             SELECT p.plant_id, p.row_version, p.random_seed, p.planted_at, p.stage, p.is_alive, p.biological_age_s,
                    p.state_as_of, p.state_format_version, CAST(p.state AS nvarchar(max)), p.has_sport,
@@ -673,7 +673,7 @@ public sealed partial class PlantStore
             variety = Work.TextOrNull(reader, 17) is { } looks ? VarietyLooks.Parse(looks) : null;
             place = Work.TextOrNull(reader, 16) is { } code ? GardenPlace.FromCode(code) : null;
             nextDayAt = reader.IsDBNull(25) ? null : reader.GetDateTimeOffset(25);
-            isWild = reader.GetInt32(27) == 1;
+            (isSelfSown, isWild) = (!reader.IsDBNull(26), reader.GetInt32(27) == 1);
             rowVersion = reader.GetFieldValue<byte[]>(1);
             plantedAt = reader.GetDateTimeOffset(3);
             checkpoint = new PlantCheckpoint
@@ -701,7 +701,7 @@ public sealed partial class PlantStore
         // A separate statement, so that it sees all care saved before this transaction got the lock.
         var isAtStart = checkpoint.AsOf == plantedAt;
         var care = await ReadCareAsync(work, plantId, isAtStart ? DateTimeOffset.MinValue : checkpoint.AsOf, cancellationToken);
-        return new StoredPlant(plantId, gardenerId, name, place, rowVersion, genome, life, checkpoint, isAtStart, care, variety, nextDayAt, isWild);
+        return new StoredPlant(plantId, gardenerId, name, place, rowVersion, genome, life, checkpoint, isAtStart, care, variety, nextDayAt, isSelfSown, isWild);
     }
 
     // At or after the checkpoint: care on the boundary itself belongs to the step still to be lived. A plant at its
@@ -789,7 +789,7 @@ public sealed partial class PlantStore
             Work.AddTime(insert, "@occurred_at", item.OccurredAt);
             var eventId = (long)(await insert.ExecuteScalarAsync(cancellationToken))!;
 
-            if (NoticeText.Create(item, stored.Name, _world.NameTrait) is { } notice)
+            if (NoticeText.Create(item, stored.Name, _world.NameTrait, stored.IsSelfSown) is { } notice)
             {
                 var canPush = now - until is not { TotalDays: > 1 } && !stored.IsWild && item == advance.Events.Last(other => other.Kind == item.Kind)
                     && NoticeWriter.IsCurrent(item, advance.Checkpoint, _world.CurrentRules);
@@ -1025,6 +1025,7 @@ public sealed partial class PlantStore
         List<CareEvent> Care,
         VarietyLooks? Variety,
         DateTimeOffset? NextDayAt,
+        bool IsSelfSown,
         bool IsWild)
     {
         /// <summary>The world around it, once it has been looked up for some moment.</summary>

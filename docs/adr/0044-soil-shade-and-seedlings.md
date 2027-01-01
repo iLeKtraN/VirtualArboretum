@@ -1,6 +1,6 @@
 # 0044. Soil, shade and self-sown seedlings
 
-Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31, all as recommended: 1B, 2B, 3B, 4A, 5D, 6A, 7B, 8B, 9B, 10B, 11A and E1 to E14. 2B asks for 60 days, not 80 (Colin, the same day, after "Checked again"). Steps 1 and 2 are built, see the end
+Date: 2026-12-31 · Status: **Accepted** by Colin 2026-12-31, all as recommended: 1B, 2B, 3B, 4A, 5D, 6A, 7B, 8B, 9B, 10B, 11A and E1 to E14. 2B asks for 60 days, not 80 (Colin, the same day, after "Checked again"). All three steps are built, see the end
 
 Phase 3, part 4 (`docs/spec/phase-3.md`, F36 to F43) asks for a first garden that looks after itself, outdoors only. Its numbers were to be found by simulating whole years before anything is built. This does that, and lists what has to be decided. It answers W17 (soil moisture for each place) and says what becomes of G21 (past lives when rules change).
 
@@ -230,3 +230,12 @@ Dead plants that rot, seeds on the ground and seedlings, with migration 0027. Wh
 - **E8 is built already:** what came up by itself sends nothing to a device until the gardener names it or cares for it. Its notices are in the list. Otherwise this step would have called all summer.
 - **The aim is met.** With everything as built, winter leaves at three quarters included, 34 of 36 gardens in Seattle's weather of 2016 to 2023 had three living plants on 60 days or more of each of three years alone (94%; the trials said 97%). It is a test now. Oslo and Singapore reached it easily in the trials and weren't tried again.
 - **Speed:** a year away with about 50 seedlings is caught up in about 7 seconds. In daily use it is one day at a time.
+
+## As built: step 3 (2026-12-31)
+
+Notices, journal and the warning trait, with migration 0028. What the decisions left open:
+
+- **E7:** the notice comes when the seedling shows, not when its seed stirs in the ground, and takes the place of "has sprouted". So it is one line, of a kind that exists already, and a seed that dies before that is no news. The journal tells both.
+- **No notice when a dead plant has rotted away.** Its death was news already. It stands among the past plants, marked as rotted.
+- **E13, when:** the garden looks at the start of each day, as for the soil, so that it doesn't matter who looks. Stress that is over by midnight isn't noticed. "Beside" is as for shade: side by side, or one behind the other. A plant that sleeps isn't stressed. In the greenhouse, and without a place on the map, there are no such days, so the trait isn't found there.
+- **E13, kept:** which neighbour was stressed is kept with the plant's day, for every plant, so replays find the trait on the same day again. If more than one is stressed, it is the first by place, and only that one's journal tells of it.
