@@ -1,6 +1,6 @@
 # 0023. Giving seeds, and letting one go
 
-From: back end · Date: 2027-01-01 · Status: Asked
+From: back end · Date: 2027-01-01 · Status: Agreed
 
 ## What it is for
 
@@ -36,3 +36,7 @@ The types are in `api.ts`, the answers in `samples/gifts.ts`.
 Not to show: a count of gifts, given or received.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. We will offer the receiving choice once when unset and keep it in settings. The drawer will support sowing gifts, giving or forwarding one to three seeds and letting seeds go. We will preview the label, explain the park and region disclosure, confirm irreversible choices and reuse the same request ID after a lost response. We will refresh on changed stock or eligibility.
+
+We will preserve giver and breeder attribution with missing-name fallbacks, show the journal label and end the family tree at its two parents. We will respect locked names, credit naming on visits, indicate given seeds on pods and support opt-in gift notices without gift totals. No API change requested.
