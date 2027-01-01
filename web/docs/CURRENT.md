@@ -72,6 +72,8 @@ Based on FE.5 at `b47d18c`. The compact sky draws on j3e's cloud washes, lit edg
 
 374 tests including all 22 generation examples, TypeScript and production build passed. FE.5c should check physical phones and performance before moving to FE.6, the full 3D garden based on preserved j3e. Keep 2D for the Journal and fallback. No live service test yet.
 
+Physical phone review of the revised mist and thaw presets went well, but wind was hard to see. The 2D projection now amplifies movement with a 9° limit. Keep this adjustment out of FE.6. At 360 CSS px, 17 seconds of simulated motion at 30 Hz gave the review tree 2.6 px peak-to-peak in Breeze, 5.2 in Gusts and 3.9 in Reverse, previously 0.6, 1.2 and 0.9. Roots stayed fixed and Calm was still. Live Edge checks passed at 360 and 1366 px. Physical retest of the stronger wind is pending.
+
 ## Greenhouse clearance proposal
 
 Colin approved 0009. The 180 cm stem limit and 150 cm warning require one specimen per bench and relocating the pendant lights to the aisle. Layout changes remain pending.

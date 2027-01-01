@@ -103,8 +103,11 @@ export class GardenMotion {
     }
     for (const { drawing, east, north, response } of this.roots) {
       const { bendEast, bendNorth } = field.flow(east, north);
+      // A woody crown can be only 60 CSS pixels tall on a phone. Amplify
+      // its projected lean here, keeping flexible stems below nine degrees.
+      const lean = Math.min(9, 13 * response);
       drawing.style.transform = still || !response || (!bendEast && !bendNorth) ? '' :
-        `skewX(${(-3 * response * bendEast).toFixed(3)}deg) scaleY(${(1 - 0.018 * response * bendNorth).toFixed(4)})`;
+        `skewX(${(-lean * bendEast).toFixed(3)}deg) scaleY(${(1 - 0.055 * response * bendNorth).toFixed(4)})`;
     }
     for (const pair of [this.fall, this.foreground]) {
       const foreground = pair === this.foreground;
