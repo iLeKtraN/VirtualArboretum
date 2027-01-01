@@ -1,6 +1,6 @@
 # Specification: Phase 4, Where Gardeners Meet
 
-Version 1.2 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
+Version 1.3 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
 
 Choices behind it: `../adr/0045-where-gardeners-meet.md` and `../adr/0018-seed-seasons-and-wild-hotspots.md`. It adds to the approved specs of Phases 1 to 3 and keeps the principles in `engagement.md`. For people Colin invites, perhaps up to ten.
 
@@ -79,7 +79,7 @@ Nobody is invited before the arboretum runs on the separate PC and a restore has
 | # | Rule |
 | --- | --- |
 | M23 | A gardener can **give** a seed from the drawer to somebody who has joined. It leaves the giver's drawer and is in the other's at once, with a notice. It can't be taken back |
-| M24 | Seeds the gardener bred can go to anybody, in any region. Wild finds and seasonal seeds can go only to somebody in the giver's region. Seeds from a plant grown from a find count as bred |
+| M24 | Any seed can go to anybody, in any region: bred, found in the wild or of a season (Colin, 2027-01-01; ADR 0048, 5D). A find's label keeps where it was found |
 | M25 | A gift says who gave it, its parents and how they looked, its generation and date. Nothing hints at what it hides, and the giver isn't shown more than they knew |
 | M26 | It keeps the name of its cross and variety, with who named it. In their own garden the new owner names what they breed from it |
 | M27 | There is no asking, trading or price, and no count of what was given. A gift doesn't count as a find |
@@ -171,6 +171,7 @@ Each migration needs Colin's go-ahead for the real database. The front end gets 
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.3 | 2027-01-01 | M24: wild finds and seasonal seeds can be given in any region too (Colin; ADR 0048, 5D) |
 | 1.2 | 2026-12-31 | M3: a program chooses the parks, and theme parks count. M8: regions differ (Colin; ADR 0046) |
 | 1.1 | 2026-12-31 | Section 5: a cared-for park flowers more, spreads into the region's wild plants, feeds the insects and has a journal (Colin: A to D) |
 | 1.0 | 2026-12-31 | Approved by Colin with Q1 C, Q2 B and Q3 B. Open for part 5: what a cared-for park gives back (Colin's question) |

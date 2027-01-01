@@ -1,10 +1,10 @@
 # 0048. Giving seeds and following a garden (Phase 4, part 3)
 
-Date: 2027-01-01 · Status: **Proposed**. Nothing is built until Colin has chosen
+Date: 2027-01-01 · Status: **Proposed**, with Decision 5 decided by Colin the same day: any seed can go to anybody in any region. Nothing is built until Colin has chosen the rest
 
 How a seed goes from one gardener's drawer to another's, and how somebody follows a garden. The rules are M23 to M29 of `docs/spec/phase-4.md`, which is approved. This asks what they leave open.
 
-Settled and not reopened: a real seed is given, not a code; it is in the other's drawer at once and can't be taken back; bred seeds go to anybody, wild finds and seasonal seeds only within the giver's region; a gift says who gave it, its parents and how they looked; it keeps the name of its cross and variety; no asking, trading, price or count; a gift isn't one of the week's finds.
+Settled and not reopened: a real seed is given, not a code; it is in the other's drawer at once and can't be taken back; a gift says who gave it, its parents and how they looked; it keeps the name of its cross and variety; no asking, trading, price or count; a gift isn't one of the week's finds.
 
 Nothing here depends on outside services, so nothing was looked up.
 
@@ -57,15 +57,18 @@ The same goes for varieties. Seed that comes back to the gardener who named it i
 
 The list is by name, in alphabetical order. Who has it switched off isn't in it, and nobody is told.
 
-## Decision 5: how wild finds stay in the region without telling where people live
+## Decision 5: whether wild finds stay in the region
 
-A wild find or a seasonal seed can go only to somebody in the same region. Whoever is offered as a recipient is thereby known to live within about 120 km. And since nobody's place is checked (ADR 0045, S6), somebody could change their own place again and again to search for another gardener.
+ADR 0045 (3D) and M24 said that a wild find or a seasonal seed can go only to somebody in the giver's region. Whoever is offered as a recipient is thereby known to live within about 120 km. And since nobody's place is checked (ADR 0045, S6), somebody could change their own place again and again to search for another gardener.
 
 | Option | For | Against |
 | --- | --- | --- |
 | A. The list for a find shows everybody in the region who takes seeds | Nothing to set | Tells where people live without asking them, and can be used to search |
 | **B. It shows only those who allow it: "Gardeners in my region may know that I live here". One has to allow it oneself to see others (recommended)** | Nobody is found who doesn't want to be | A second switch. Few finds are given until both have it on |
 | C. Finds and seasonal seeds aren't given at all, only what is bred from them | Nothing to tell, and less to build | Changes M24. A find has to be grown first, which takes weeks |
+| **D. No limit: every seed can go to anybody, in any region (Colin, 2027-01-01)** | Somebody who can't travel gets seeds from friends who do. The first guests live from Southern California to British Columbia, and most would have nobody in their region to give a find to. One rule for all seeds, no second switch, and nobody's region can be guessed | Changes 3D and M24. A friend can send what only a traveller could have brought. Regions differ less, as friends share what grows in theirs. Hard to take back later |
+
+**Colin chose D.** Colin's words: not everyone may be in a position to travel, and this lets friends who do travel give seeds from their travels. Gathering stays as it is: three finds a week, in the region where one is. What travellers of Phase 5 do is thereby to gather and bring, for themselves and for friends.
 
 ## Decision 6: giving a gift on
 
@@ -116,7 +119,7 @@ M28 says that news are a first flower and a newly named variety.
 | G2 | Giving is one step in the database, with both gardens locked in a fixed order. The same request sent twice gives once | Z7: a seed is in exactly one drawer |
 | G3 | The notice: "Ada gave you a seed of Quiet Harbour". In the list; on a device only if the gardener turns that on | As with visits |
 | G4 | The giver's pod then says that the seed was given away, without to whom and without a count | M27 |
-| G5 | A wild find can be given only while the giver lives in the region where it was found | Otherwise changing one's place would carry wild seed across regions, which is for the travellers of Phase 5 |
+| G5 | The label of a wild find keeps the region, the park and the date, and who found it. *(The first G5, that a find could only be given in the region where it was found, fell away with 5D)* | M7. A gift from a journey tells where it is from. The giver chose to show where they found it |
 | G6 | A cross made by insects and not identified can be given. Its label says that the pollen came with an insect. Once it flowers, the new owner can identify it in the usual way, and the giver isn't told | M25: the giver isn't shown more than they knew |
 | G7 | A plant grown from a gift starts a line of its own (F26): its offspring are the first generation. It doesn't bring along the giver's counted plants | The program can count only plants that are in the garden |
 | G8 | A given variety keeps its name while its offspring look like it (F27). The new owner can't rename a cross or variety that was named by somebody else | M26 |
@@ -132,7 +135,7 @@ M28 says that news are a first flower and a newly named variety.
 
 Two steps, each a pull request of its own. Each migration is applied to the real database only with Colin's go-ahead.
 
-1. **Giving.** The label, the two switches, giving, sowing a gift, giving it on, letting a seed go, and the notice. Migration 0034, request 0023 to the front end. Tests: Z7 with many gifts at the same moment and with lost answers; Z4 and Z5 for every new request; a gift outlives its giver (Z11), which adds the new tables to the procedure that removes a garden; and the plants there are now are unchanged (Z1).
+1. **Giving.** The label, the switch, giving, sowing a gift, giving it on, letting a seed go, and the notice. Migration 0034, request 0023 to the front end. Tests: Z7 with many gifts at the same moment and with lost answers; Z4 and Z5 for every new request; a gift outlives its giver (Z11), which adds the new tables to the procedure that removes a garden; and the plants there are now are unchanged (Z1).
 2. **Following,** and "Show it to Ada". Migration 0035, request 0024. Tests: no news before the owner has seen it, and none after the garden is closed.
 
 The plant core isn't touched. A given seed has the same genes as before, and its plant lives by the rules of the garden it is sown in.
@@ -147,10 +150,11 @@ As with part 2, this can be built before anybody is invited. Until there is a gu
 
 ## Recommendation
 
-**1B, 2A, 3A, 4C, 5B, 6A, 7B, 8B, 9A**, with G1 to G15.
+**1B, 2A, 3A, 4C, 6A, 7B, 8B, 9A**, with G1 to G15. Decision 5 is made: 5D.
 
 ## Consequences, if accepted
 
-- The Phase 4 spec is changed where this is narrower or wider than it: M23 (only to those who allow it), M24 (a find only where it was found), and "Show it to Ada" as a new rule.
+- The Phase 4 spec is changed where this is narrower or wider than it: M23 (only to those who allow it), and "Show it to Ada" as a new rule.
+- M24, 3D of ADR 0045 and the row on travellers in `ARCHITECTURE.md` are already changed, with 5D.
 - W20 closes with 8B.
 - Seeds from one garden then live in another. The rule that nobody writes in somebody else's garden (ADR 0047) gets its one exception: a gift arrives in the other's drawer.
