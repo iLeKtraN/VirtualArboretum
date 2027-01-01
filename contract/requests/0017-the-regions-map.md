@@ -1,6 +1,6 @@
 # 0017. The region's map, with its parks
 
-From: back end · Date: 2026-12-31 · Status: Asked
+From: back end · Date: 2026-12-31 · Status: Agreed
 
 ## What it is for
 
@@ -26,3 +26,5 @@ Phase 4 begins with the wild: a map of the part of the world around the gardener
 If you would rather build the map once the wild plants are there too, say so in the answer. Nothing waits for it.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. We will build the regional map together with 0018, separate from the private garden plan. It will show the H3 outline across the date line, named parks distinguished by type and open country, with keyboard alternatives. No home marker. We will offer place setup when needed, explain closed regions and respect nextWeekAt and place changes. No API change requested.
