@@ -1,6 +1,6 @@
 # Specification: Phase 4, Where Gardeners Meet
 
-Version 1.4 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
+Version 1.5 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
 
 Choices behind it: `../adr/0045-where-gardeners-meet.md` and `../adr/0018-seed-seasons-and-wild-hotspots.md`. It adds to the approved specs of Phases 1 to 3 and keeps the principles in `engagement.md`. For people Colin invites, perhaps up to ten.
 
@@ -94,11 +94,11 @@ Only for insects, and only outdoors. Its design comes with a simulation.
 
 | # | Rule |
 | --- | --- |
-| M30 | Insects bring pollen from four sources. To start from: the same plant 50%, other plants of the garden 25%, open gardens of the region 15%, wild plants of the region 10%. A source with nothing in flower leaves its share to the others |
-| M31 | Wild pollen is built first, pollen between gardens after it |
-| M32 | Only open gardens give and get pollen from each other. Only what can be crossed gives a pod, as today |
+| M30 | Insects bring pollen from four sources. To start from: the same plant 50%, other plants of the garden 25%, open gardens of the region 15%, wild plants of the region 10%. A source with nothing in flower leaves its share to the others, in proportion (ADR 0049, 1A) |
+| M31 | Wild pollen is built first. Pollen between gardens follows once two gardeners share a region, or with the living park (ADR 0049, 4B) |
+| M32 | Only open gardens give and get pollen from each other, and only if both gardeners switched that on. The switch says that neighbours can find out that one lives nearby, and is off until chosen (ADR 0049, 6B). Only what can be crossed gives a pod, as today |
 | M33 | The parent from outside stays unknown until the gardener identifies the cross in flower **and** knows that kind, by having grown it or having seen it in the wild, a park or another garden. Before that, the page says only that the pollen came from outside |
-| M34 | For a plant of another garden, identifying names its kind or cross and the garden, unless that has closed since. Nothing tells of hidden genes |
+| M34 | For a plant of another garden, identifying names its kind or cross and the garden, unless that has closed since. The other gardener is then told once. Nothing tells of hidden genes (ADR 0049, 7B) |
 | M35 | A garden comes out the same whoever looks, and whenever. It starts in the hour in which the program first runs with it; no pod from before changes |
 | M36 | The greenhouse and pollination by hand stay as they are |
 
@@ -173,6 +173,7 @@ Each migration needs Colin's go-ahead for the real database. The front end gets 
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.5 | 2027-01-01 | ADR 0049 accepted: M30 (shares in proportion), M31 (when gardens are joined), M32 (a switch for it) and M34 (the other gardener is told) |
 | 1.4 | 2027-01-01 | ADR 0048 accepted: M23 (a switch for taking gifts), M29a (showing a first flower to the giver) and M29b (letting a seed go) |
 | 1.3 | 2027-01-01 | M24: wild finds and seasonal seeds can be given in any region too (Colin; ADR 0048, 5D) |
 | 1.2 | 2026-12-31 | M3: a program chooses the parks, and theme parks count. M8: regions differ (Colin; ADR 0046) |

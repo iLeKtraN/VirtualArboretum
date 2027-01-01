@@ -1,6 +1,6 @@
 # 0049. Pollen from outside the garden (Phase 4, part 4)
 
-Date: 2027-01-01 · Status: **Proposed**. Nothing is built before Colin accepts it
+Date: 2027-01-01 · Status: **Accepted** by Colin 2027-01-01: 1A, 2A, 3B, 4B, 5B, 6B, 7B, P1 to P11
 
 How insects bring pollen from the region's wild plants and from other open gardens. The rules are M30 to M36 of `docs/spec/phase-4.md`, which is approved. This asks what they leave open.
 
@@ -18,6 +18,7 @@ Of 100 insects' pods in the larger garden:
 | --- | --- | --- | --- | --- |
 | Today | 65 | 35 | – | – |
 | With wild plants, 1B below | 63 | 28 | – | 9 |
+| With wild plants, 1A below | 67 | 20 | – | 13 |
 | And one open garden in the region | 60 | 20 | 10 | 10 |
 | And three open gardens | 59 | 18 | 14 | 10 |
 
@@ -32,8 +33,10 @@ M30 says the others get it, and ADR 0045 says that a garden without neighbours a
 
 | Option | For | Against |
 | --- | --- | --- |
-| A. All the others, in proportion | The plainest reading of M30 | Without neighbours, own pollen grows from 50 to 59% and wild pollen from 10 to 12% |
-| **B. First the garden's other plants, and the plant itself if there are none (recommended)** | Own pollen stays at half while another plant at home is in flower. Without anything outside, all is as today. Outside never brings more than its 25% | One more rule to explain |
+| **A. All the others, in proportion** | The plainest reading of M30 | Without neighbours, own pollen grows from 50 to 59% and wild pollen from 10 to 12% |
+| B. First the garden's other plants, and the plant itself if there are none (recommended) | Own pollen stays at half while another plant at home is in flower. Without anything outside, all is as today. Outside never brings more than its 25% | One more rule to explain |
+
+**Colin chose A.** In the simulated larger garden that is 14 pods a year with a wild parent instead of 11, and 18 crosses among its own plants instead of 25 (32 today). A garden with nothing outside gets two thirds own pollen where it had half, which changes that remark in ADR 0045.
 
 ## Decision 2: which wild plant the pollen is from
 
@@ -91,8 +94,10 @@ What insects did must come out the same whoever looks, and whenever (Z8). So a g
 
 | Option | For | Against |
 | --- | --- | --- |
-| **A. No (recommended)** | Quiet. Whoever likes can give them a seed of it | The neighbour may never know |
-| B. Once it is identified: "An insect carried pollen of your Quiet Harbour to Ben's garden" | A pleasant surprise | One more notice, and it tells what goes on in Ben's garden |
+| A. No (recommended) | Quiet. Whoever likes can give them a seed of it | The neighbour may never know |
+| **B. Once it is identified: "An insect carried pollen of your Quiet Harbour to Ben's garden"** | A pleasant surprise | One more notice, and it tells what goes on in Ben's garden |
+
+**Colin chose B.** It is told once for each cross that is identified, in the list only, and only while both still have the switch of Decision 6 on, because it tells each of them that the other lives nearby. The text of the switch says so. It comes with step 2.
 
 ## Small rules
 
@@ -106,7 +111,7 @@ What insects did must come out the same whoever looks, and whenever (Z8). So a g
 | P6 | Visitors and the label of a gift say only "a wild Summer ember" or "a plant of another garden", without region or name | Otherwise insects would tell where a gardener lives, whom nobody asked |
 | P7 | Nothing says that a wild parent was uncommon, and nothing tells of hidden genes | X2, M34 |
 | P8 | A wild parent counts as generation 0, like a seed from the shelf. A neighbour's counts as it does at home | F24 |
-| P9 | The region is that of the place where the garden was at that hour. Where no region is open yet, insects stay in the garden, as today | M1 |
+| P9 | The region is that of the place where the garden was at that hour. Where no region is open yet, insects stay in the garden | M1 |
 | P10 | If a cross with another garden's cross arises, that one keeps its name, as in a gift. When its owner leaves, their name goes, and pods and seeds stay | ADR 0048, 3A and G10 |
 | P11 | Seeds with an outside parent fall, come up, can be kept, given and named like any others | Nothing new to learn |
 
@@ -131,6 +136,10 @@ The plant core isn't touched.
 - The riskiest part of step 1 is that several pages expect two plants as parents. Gifts already taught most of them to do without.
 - Step 2 is the first thing that ties gardens to each other. That is why it has lists that never change, and why a fault in one garden leaves only its own list empty.
 
-## Recommendation
+## Decision
+
+**Accepted by Colin, 2027-01-01: 1A, 2A, 3B, 4B, 5B, 6B, 7B**, with P1 to P11.
+
+## What was recommended
 
 **1B, 2A, 3B, 4B, 5B, 6B, 7A**, with P1 to P11.
