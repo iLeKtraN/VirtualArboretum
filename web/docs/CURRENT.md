@@ -1,4 +1,4 @@
-# Front-end state during FE.5b
+# Front-end state during FE.5c
 
 Updated 2026-12-31. [Resume instructions](HANDOFF.md) · [Review routes](WORKING-ON-THE-PAGE.md)
 
@@ -64,15 +64,34 @@ Based on FE.5 at `b47d18c`. The compact sky draws on j3e's cloud washes, lit edg
 
 364 tests, both TypeScript checks and the production build passed. Edge checked 15 sample scenes at 360 and 1366 px, with reduced motion at 360. Three paired runs compared warmed GardenSky construction plus first show (60 repetitions) and show on an existing instance (10 refreshes per repetition). Median of the run medians went from 2.5 to 1.3 ms for construction and from 0.20 to 0.07 ms per refresh. These are detached DOM timings, excluding cold mask generation, layout and paint. Compressed JS and CSS grew by about 1.1 kB combined.
 
-## FE.5b ready for review
+## FE.5b accepted
 
 [WeatherField](../src/environment/weather.ts) is independent of rendering. FE.6 can use one per outdoor scene. Start with `observation(outdoors)`, call `observe` on changes, `advance` once per frame in seconds and `flow(east, north)` at each root in metres (j3e X, −Z). Apply `windResponse(plant)` to the bounded bend components. Integrated east/north displacement moves cloud layers. Hourly peak wind bounds the simulated travelling pulses. Gust timing is illustrative. Dormancy, leaf loss, emerging leaf size and woodiness affect movement. The server owns seasonal state.
 
 [GardenMotion](../src/page/gardenMotion.ts) demonstrates the calculations in the outdoor grid at up to 30 updates per second. Rain and snow crossfade in 7 seconds, wind and frost stiffness change over 15, and mist and clouds over 35. The soil crust follows observed freezing immediately. Calm dry conditions stop updates. Reduced motion settles to a still view. Only the 2D adapter knows about tile positions. The greenhouse is sheltered.
 
-374 tests including all 22 generation examples, TypeScript and production build passed. FE.5c should check physical phones and performance before moving to FE.6, the full 3D garden based on preserved j3e. Keep 2D for the Journal and fallback. No live service test yet.
+374 tests including all 22 generation examples, TypeScript and production build passed. FE.6 targets the full 3D garden based on preserved j3e. Keep 2D for the Journal and fallback. No live service test yet.
 
-Physical phone review of the revised mist and thaw presets went well, but wind was hard to see. The 2D projection now amplifies movement with a 9° limit. Keep this adjustment out of FE.6. At 360 CSS px, 17 seconds of simulated motion at 30 Hz gave the review tree 2.6 px peak-to-peak in Breeze, 5.2 in Gusts and 3.9 in Reverse, previously 0.6, 1.2 and 0.9. Roots stayed fixed and Calm was still. Live Edge checks passed at 360 and 1366 px. Physical retest of the stronger wind is pending.
+Physical phone review of the revised mist and thaw presets went well, but wind was hard to see. The 2D projection now amplifies movement with a 9° limit. Keep this adjustment out of FE.6. At 360 CSS px, 17 seconds of simulated motion at 30 Hz gave the review tree 2.6 px peak-to-peak in Breeze, 5.2 in Gusts and 3.9 in Reverse, previously 0.6, 1.2 and 0.9. Roots stayed fixed and Calm was still. Live Edge checks passed at 360 and 1366 px. Colin successfully retested the stronger wind on a physical phone and accepted FE.5b.
+
+## FE.5c environment verification
+
+[Reproduction](WORKING-ON-THE-PAGE.md#fe5c-environment-review) · FE.5b `30ac14c` · j3e `0a60f86`. Main through #83 (`0a4c308`) has no new web or contract changes. ADR 0044 covers future soil and shade. Keep these biological rules separate from atmospheric rendering.
+
+Kyoto at five corresponding times with approximate weather presets. The grid shows warm first light, cloud layers, reduced ridge visibility in fog and a cool moonlit sky. At dawn both discs can appear because the panorama spans east and west. The spatial camera frames one direction. Carry depth-dependent fog, darker rain clouds, irregular precipitation and wet-ground reflections forward from j3e. At 360 px the Goldenbough label wraps mid-word. Independent phone testing applies to FE.5b behaviour only.
+
+Headless Edge 159. Values are milliseconds through layout. Entry is the median of three fresh pages. Refresh gives median / p95 over 72 updates, with a fresh response one minute later each time. Freezing gives median / maximum over 12 changes across 0°C. Layout and sustained motion ran separately on the same desktop.
+
+| Viewport and outdoor plants | Entry | Refresh | Freeze and thaw |
+| --- | ---: | ---: | ---: |
+| 360 × 740 mixed | 228.5 | 4.3 / 7.1 | 7.3 / 8.1 |
+| 360 × 740 eight mature trees | 434.0 | 15.9 / 18.4 | 203.1 / 239.2 |
+| 1366 × 900 mixed | 193.2 | 4.0 / 5.9 | 6.8 / 9.3 |
+| 1366 × 900 eight mature trees | 413.1 | 16.2 / 20.6 | 193.3 / 215.1 |
+
+Each 17-second gust and shower run gave 24.8 weather style updates/s with browser callback intervals of 13.6 ms at p95 and none above 34 ms. Reduced motion gave zero style updates. This excludes entry and weather switches. Interrupting precipitation preserved both layer opacities. Focus, empty beds, missing sky with rain and greenhouse separation passed. All 374 tests including the 22 shared plants, both typechecks and production build passed.
+
+The dense fixture exceeded a 60 Hz frame at p95 on refresh. Freezing replaced all eight mature plant groups even when their inner SVG was identical. Separate ground frost and frost-sensitive leaf effects from the resting geometry in FE.6. Profile spatial entry and rendering independently. No live API or device timings.
 
 ## Greenhouse clearance proposal
 

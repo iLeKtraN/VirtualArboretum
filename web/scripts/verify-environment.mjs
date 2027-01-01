@@ -1,0 +1,158 @@
+// Run from web/. Pass the path to an installed playwright-core/index.mjs.
+import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { build } from 'vite';
+
+const { chromium } = await import(pathToFileURL(process.argv[2]).href);
+const out = 'node_modules/.cache/environment';
+mkdirSync(out, { recursive: true });
+const [bundle] = await build({ configFile: false, logLevel: 'error', build: {
+  write: false, lib: { entry: 'scripts/environment-fixture.js', formats: ['iife'], name: 'review' },
+} });
+const js = bundle.output.find(o => o.type === 'chunk').code;
+const css = bundle.output.find(o => o.fileName.endsWith('.css')).source;
+const browser = await chromium.launch({ channel: process.env.CHANNEL || 'msedge', headless: true });
+const report = { browser: browser.version(), samples: [] };
+const errors = [];
+
+async function open(width, reducedMotion) {
+  const page = await browser.newPage({ viewport: { width, height: width === 360 ? 740 : 900 },
+    hasTouch: width === 360, isMobile: width === 360, reducedMotion });
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/*', route => route.abort());
+  await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style>');
+  await page.addScriptTag({ content: js });
+  return page;
+}
+
+async function verify(width) {
+  const page = await open(width, 'reduce');
+  for (const scene of ['dawn', 'day', 'fog', 'rain', 'moon', 'snow', 'unknown']) {
+    await page.evaluate(scene => window.enter('mixed', scene), scene);
+    assert.equal(await page.locator('.greenhouse :is(.fall,.sky,.frost-on-ground)').count(), 0);
+    assert.equal(await page.locator('.greenhouse .place').count(), 4);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const state = await page.evaluate(() => {
+      const opacity = key => +getComputedStyle(document.querySelector('.sky .' + key)).opacity;
+      return ['sun', 'moon', 'mist', 'rain', 'snow'].map(opacity);
+    });
+    console.log(width, scene, state);
+    const [sun, moon, mist, rain, snow] = state;
+    if (scene === 'unknown') assert(!sun && !moon && rain);
+    if (scene === 'moon') assert(moon > 0 && !sun);
+    if (scene === 'fog') assert(mist > .9);
+    if (scene === 'snow') assert(snow && !rain);
+    if (scene === 'rain') assert(rain && !snow);
+    if (['day', 'dawn'].includes(scene)) assert(sun > 0);
+    await page.locator('.outdoors').screenshot({ path: out + '/' + width + '-' + scene + '.png' });
+  }
+  await page.evaluate(() => window.enter('empty', 'rain'));
+  assert.equal(await page.locator('.outdoors .is-free').count(), 8);
+  assert.equal(await page.locator('.sky').count(), 1);
+  await page.evaluate(() => window.finish());
+  await page.close();
+}
+
+function percentile(samples, p) {
+  const values = [...samples].sort((a, b) => a - b);
+  const n = values.length;
+  if (p === .5 && n % 2 === 0) return (values[n / 2 - 1] + values[n / 2]) / 2;
+  return values[Math.ceil(n * p) - 1];
+}
+// Freezing changes the SVG palette and soil crust. Measure this separately
+// from sky-only refresh and sample the interrupted fades in the real view.
+async function crossing(width, load) {
+  const page = await open(width, 'no-preference');
+  await page.evaluate(load => window.enter(load, 'rain'), load);
+  const sample = await page.evaluate(async () => {
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    const bed = document.querySelector('.greenhouse .bed');
+    const glass = bed.innerHTML;
+    const ice = () => document.querySelectorAll('.outdoors .frost-on-ground').length;
+    const counts = [], times = [];
+    const focus = () => document.querySelector('.outdoors a.place');
+    focus().focus({ preventScroll: true });
+    for (let i = 0; i < 14; i++) {
+      await frame();
+      const ms = await window.update(i % 2 ? 'rain' : 'snow');
+      if (i >= 2) times.push(ms);
+      counts.push(ice());
+      if (focus() !== document.activeElement || bed.innerHTML !== glass) throw Error('Focus or shelter changed');
+    }
+    const read = () => ['rain', 'snow'].map(key => +document.querySelector('.sky .' + key).style.opacity);
+    await window.update('snow');
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    const before = read();
+    await window.update('calm');
+    const after = read();
+    return { times, counts, before, after };
+  });
+  assert(sample.counts.every((n, i) => n === (i % 2 ? 0 : 8)), JSON.stringify(sample.counts));
+  assert(sample.before.every(n => n > 0 && n < 1));
+  assert.deepEqual(sample.before, sample.after);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => ['rain', 'snow'].every(k => document.querySelector('.sky .' + k).style.opacity === '0'));
+  await page.close();
+  console.log('freeze/thaw', width, load, sample);
+  return { width, load, ...sample };
+}
+
+async function bench(width, load) {
+  const cold = [], refresh = [];
+  for (let run = 0; run < 3; run++) {
+    const page = await open(width, 'no-preference');
+    cold.push(await page.evaluate(load => window.enter(load, 'gusts'), load));
+    refresh.push(...await page.evaluate(() => window.refreshes()));
+    if (run === 2 && !process.argv.includes('--layout')) {
+      for (const scene of ['gusts', 'rain', 'still']) {
+        if (scene === 'still') await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.evaluate(([load, scene]) => window.enter(load, scene === 'still' ? 'rain' : scene), [load, scene]);
+        await page.waitForTimeout(400);
+        const sample = await page.evaluate(ms => window.motion(ms), scene === 'still' ? 2000 : 17000);
+        const { gaps, elapsed, updates } = sample;
+        console.log(width, load, scene, 'callbacks/s', gaps.length * 1000 / elapsed,
+          'updates/s', updates * 1000 / elapsed, 'p95', percentile(gaps, .95), 'over 34ms', gaps.filter(x => x > 34).length);
+        assert(scene === 'still' ? updates === 0 : updates > 0);
+        report.samples.push({ width, load, scene, ...sample });
+      }
+    }
+    await page.evaluate(() => window.finish());
+    await page.close();
+  }
+  report.samples.push({ width, load, cold, refresh });
+  console.log(width, load, 'entry', cold, 'refresh', percentile(refresh, .5), percentile(refresh, .95));
+  const file = process.argv.includes('--layout') ? 'layout.json' : 'results.json';
+  writeFileSync(out + '/' + file, JSON.stringify(report));
+}
+
+try {
+  if (process.argv.includes('--diagnose')) {
+    for (const load of ['empty', 'mixed', 'dense']) {
+      const page = await open(360, 'reduce');
+      console.log(load, await page.evaluate(async load => {
+        const first = await window.enter(load, 'day');
+        const repeat = await window.enter(load, 'day');
+        const drawings = [...document.querySelectorAll('.outdoors .sunlit')];
+        await window.update('snow');
+        const after = [...document.querySelectorAll('.outdoors .sunlit')];
+        return { first, repeat, plants: drawings.length,
+          replaced: drawings.filter(p => !p.isConnected).length,
+          identical: drawings.filter((p, i) => p.innerHTML === after[i].innerHTML).length };
+      }, load));
+      await page.close();
+    }
+  } else if (process.argv.includes('--crossing')) {
+    const results = [];
+    for (const width of [360, 1366]) for (const load of ['mixed', 'dense']) results.push(await crossing(width, load));
+    writeFileSync(out + '/crossing.json', JSON.stringify(results));
+  } else {
+    for (const width of [360, 1366]) await verify(width);
+    if (!process.argv.includes('--visual')) {
+      for (const width of [360, 1366]) for (const load of ['mixed', 'dense']) await bench(width, load);
+    }
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}
