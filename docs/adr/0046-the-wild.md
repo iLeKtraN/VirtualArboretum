@@ -1,0 +1,130 @@
+# 0046. The wild (Phase 4, part 1)
+
+Date: 2026-12-31 · Status: **Proposed**. Nothing is built until Colin has chosen
+
+How the region's map, its parks, wild plants, finds and sightings work. The rules are M1 to M11 of `docs/spec/phase-4.md`, which is approved. This asks what they leave open. It is useful with a single gardener.
+
+Settled and not reopened: regions of H3 size 3, 3 to 12 parks from a list reviewed by hand, wild plants worked out on view, three finds a week each, mutations as rare as anywhere (ADR 0018, 0045).
+
+## Are there enough real parks? (W8)
+
+Counted in Wikidata on 2026-12-31: parks, protected areas, gardens and resorts, with all their subtypes, whose point lies in the region.
+
+| Region | Listed |
+| --- | --- |
+| Seattle | 548 |
+| Portland | 1,139 |
+| Oslo | 590 |
+| 36 regions at random places on land, anywhere on Earth | 13 had three or more, 9 had one or two, 14 had none |
+
+- **Where people are likely to live there are far too many**, so the work is choosing, not finding. The 14 without any were in places such as the Sahara and Siberia, but also in the Brazilian and Chinese countryside, where the list must be incomplete.
+- **Made-up glades (M3) are needed**, and then such a region is as good as any other.
+- **The list can't be used unread.** Among Seattle's best known were two zoos, an aquarium and a theme park, and a national forest that reaches far beyond the region is one point in it.
+
+W8 can close with that.
+
+## Decision 1: how a region's parks are chosen
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. By hand from scratch | The best choice | Slow for each region |
+| **B. A small program proposes about 20, best known first and spread over the region; Colin strikes out or swaps (recommended)** | Minutes for a region. The program runs only then, never while somebody plays | Best known is often in the city, so the spread has to be forced |
+| C. The program chooses alone | No work | Zoos and theme parks, and nobody has looked for sites such as burial grounds |
+
+The result is a reviewed file for each region with its name, and each park's name, type and point.
+
+## Decision 2: how many wild plants there are each week
+
+Everybody takes three. The number decides how long a look around takes.
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. About 12 | Seen in a minute | Three of twelve is hardly a choice |
+| **B. About 30: 12 in the open country and 18 shared out among the parks (recommended)** | A real choice, and each can be looked at closely. The same number in every region, however many parks it has | In a region with 12 parks each park has one or two |
+| C. About 100 | A landscape | Nobody looks at a hundred closely, and the page has to draw them |
+
+With the 20% up or down of ADR 0018, and never fewer than 24.
+
+## Decision 3: how the seasons show
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. Every wild plant stands in flower, all year | Simplest. Flowers are what one wants to see | Flowers in the snow in Oslo |
+| **B. Each kind flowers in its season, and otherwise stands with leaves or ripe pods. The number stays the same (recommended)** | True to the season. In winter one chooses by the shape and the pods, and the colour is a surprise | More states to work out |
+| C. Fewer plants in winter | Truest | For months there is little to do, more so in the north |
+
+## Decision 4: where wild forms come from
+
+Q2 of the spec: wild forms of the nine kinds first.
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. A list of about 30 written by hand | Each is known and tried | Everybody finds the same ones, and within a year all are known |
+| **B. A wild population for each kind: for every gene, which forms occur and how often. Each plant draws its own from that (recommended)** | No two are quite alike. One reviewed page for each kind. Tests can count what comes out | The shares have to be tried with thousands of plants |
+| C. As B, and each region has shares of its own, drawn once: more yellow here, taller there | Regions differ, which makes later gifts and travels worth more | A region can be dull by bad luck, so the shift has to be limited |
+
+**C is B with one more step, and is recommended together with it: B now, and C as soon as there is a second region.** It needs no change to what is stored.
+
+What the populations hold: the colours, petals, leaves, heights and timings that the nine kinds have among them, and single hidden copies of what breeding can bring out. About 1 plant in 10 is uncommon, in parks 15 in 100: a colour or form that its kind doesn't have on the shelf, or one copy of a rare trait's first step. **No wild plant shows a hidden trait**, and a test checks that over many thousands.
+
+## Decision 5: which genes a find has
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. Exactly those of the plant it was taken from | What you see is what you get | No surprise. Everybody who takes it has the same plant |
+| **B. It is a seed of that plant with its own pollen, by the same rules as at home (recommended)** | Mostly like the plant, sometimes not: what was hidden can come out. Each gardener gets a seed of their own. Uses what exists | A gardener may be let down when the yellow one comes up white |
+| C. It has another wild plant as its second parent | The most surprises | Often unlike what was chosen, so choosing means less |
+
+The seed is settled by the plant and the gardener, so that trying again gives the same one.
+
+## Decision 6: what the seasonal sighting is
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. One a year | Special | Easily missed for a whole year |
+| **B. One for each season, two weeks long, on days that differ from year to year (recommended)** | Always something to come. Four scenes to design | Fewer surprises after the first year |
+| C. One a month | Much to see | No longer special, and twelve scenes to design |
+
+The four to start from: a meadow of Spring lantern; a slope of Summer ember at its height; an old Goldenbough in full leaf and pod; Winterwake in flower as the cold ends. In the tropics they follow the wet and dry seasons, as the seed shelf does.
+
+## Decision 7: how a gardener looks around
+
+The front end designs it. This is what the API makes possible.
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. One map with every plant on it | Everything at a glance | A search for the best dot, not a walk |
+| **B. The map shows parks and open country. Opening one shows its plants, drawn as they are (recommended)** | Like going there. One looks at plants, not at dots | A few more taps |
+| C. A list | Quickest to build | No sense of a place |
+
+## Small rules
+
+| # | Rule | Why |
+| --- | --- | --- |
+| X1 | The week begins on Monday at midnight in the region's own time | One moment for everybody in it |
+| X2 | The page isn't told that a plant is uncommon. Whoever looks closely notices | `engagement.md`, principle 1 |
+| X3 | A find in the drawer shows its kind, region, park and date, and no picture of what it will be | As for bred seeds (F21) |
+| X4 | Its plant counts as the first of its family: the family tree shows where it was found. What is bred from it is bred like any other | M24 |
+| X5 | The herbarium counts only what the gardener has grown | F11, unchanged |
+| X6 | The files for regions and populations have versions. A new one counts from the next Monday, never in the middle of a week | Nobody's plant vanishes while they choose |
+| X7 | A wild plant looked at but not taken leaves no trace | Nothing to store |
+| X8 | A gardener whose region isn't open yet sees that, and nothing is lost | M1, S9 |
+
+**A matter to know about:** three finds a week are 156 a year, and twelve places hold about as many annuals in a year. Nobody can plant everything, and the drawer will fill. Seeds never spoil, so that is a choice and not a loss.
+
+## To build, once accepted
+
+1. **The region and its parks:** the program that proposes parks, the first region's reviewed file, and the map's data in the API.
+2. **Wild plants and finds:** the populations, tried with thousands of plants; a migration for finds (who, which region, week, plant and park, and the seed's genes); taking one; sowing it.
+3. **Sightings,** with a notice for the list.
+4. **The mark for being there** (M11), last, and only if it still appeals.
+
+The front end gets one request for steps 1 and 2. The migration needs Colin's go-ahead for the real database.
+
+## One-person test
+
+Pass. Nothing runs in the background. What comes back is a few minutes for each new region. Wikidata is asked only then, so nothing stops when it does, and its data is free of conditions (CC0).
+
+## Recommendation
+
+**1B, 2B, 3B, 4B (with C for a second region), 5B, 6B, 7B**, with X1 to X8.

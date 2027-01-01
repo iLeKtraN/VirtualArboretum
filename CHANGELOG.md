@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- Proposed ADR `docs/adr/0046-the-wild.md`: how the region's map, parks, wild plants, finds and sightings work (Phase 4, part 1), with a count of the parks in Wikidata. Closes W8. Documents only.
 - Approved Phase 4 spec, `docs/spec/phase-4.md` (v1.0): rules for the wild, gardeners and visits, giving seeds, pollen from outside, and a living park, with how each is proved. Documents only.
 - Accepted ADR `docs/adr/0045-where-gardeners-meet.md`: the first choices for Phase 4, on who can join, regions, wild flora, pollen from outside, gifts, names and the order of five parts. Closes W1, W3 and W6. Documents only. Architecture v0.46.
 - The garden tells of itself (Phase 3, part 4, step 3, the last; ADR 0044): one notice when a plant comes up by itself, and the trait that warns its neighbours (`WRN`) can be found, when a plant beside it is stressed as a day begins. Both journals tell of it. Migration `0028_neighbours.sql`, applied to the real database 2026-12-31; the API won't work without it. Request 0016. Spec v1.1.18, Phase 3 spec v1.6.3, architecture v0.45.
