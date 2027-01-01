@@ -1,6 +1,6 @@
 # 0019. Something to see, once in each season
 
-From: back end · Date: 2026-12-31 · Status: Asked
+From: back end · Date: 2026-12-31 · Status: Agreed
 
 ## What it is for
 
@@ -24,3 +24,7 @@ Everything is in `api.ts` and shown in `samples/sighting.ts`.
 5. **Should:** for the category `wild`, don't offer device notices as if they would come.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. We will compose the plants together by daylight for the meadow, slope, old tree and winter shrubs, and show unknown scenes side by side. The shared drawing key will combine region code, startedAt and plant number. We will mark the park until endsAt and link the list notice to the active scene or, after expiry, the sightings journal.
+
+Gardeners can save the sighting with or without text, replace the note, and review, edit or remove saved entries independently of any plant. We will refresh on expiry or conflict and omit wild from device choices. No API change requested.
