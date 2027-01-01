@@ -330,6 +330,47 @@ public sealed class PlantLife
     }
 
     /// <summary>
+    /// What a visitor may see of the plant: by their own time of day, and without what its owner hasn't seen yet (ADR 0047, 1A and Y8). What is held
+    /// back is taken from the plant before it is drawn, so that nothing can tell of it.
+    /// </summary>
+    /// <param name="plant">The plant as projected to this moment.</param>
+    /// <param name="now">The moment.</param>
+    /// <param name="environment">The world, already set up for the plant's place.</param>
+    /// <param name="isDaylight">Whether it is day for the visitor.</param>
+    /// <param name="heldBack">What the owner hasn't seen.</param>
+    public (PlantLooks Looks, PlantDna Dna) ShowVisitor(PlantCheckpoint plant, DateTimeOffset now, IEnvironment environment, bool isDaylight, HeldBack heldBack)
+    {
+        ArgumentNullException.ThrowIfNull(plant);
+        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(heldBack);
+
+        var shown = plant with
+        {
+            HasSport = plant.HasSport && !heldBack.Branch,
+            State = plant.State with { DiscoveredTraits = [.. plant.State.DiscoveredTraits.Except(heldBack.Traits)] },
+        };
+        var autumn = new ColdAhead(this, environment).AutumnOf(plant);
+        var looks = Portrait.Draw(shown, isDaylight, autumn, IsFullMoon(environment.Sample(StepGrid.AtOrBefore(now))));
+        var dna = Portrait.ReadDna(shown, looks, autumn);
+        if (!heldBack.Flowers)
+        {
+            return (looks, dna);
+        }
+
+        // Every head is still a bud, and nothing tells what will come out of it.
+        looks = looks with
+        {
+            Flowers = looks.Flowers with { Opened = 0, Spent = 0, Pods = 0 },
+            Plant = WithoutFlowers(looks.Plant),
+            Branch = looks.Branch is { Part: { } part } branch ? branch with { Part = WithoutFlowers(part) } : looks.Branch,
+        };
+        return (looks, looks.Flowers.Buds > 0 ? dna.WithBudsOnly() : dna.WithoutFlowers());
+
+        static PartLooks WithoutFlowers(PartLooks part) =>
+            part with { FlowerColour = null, PetalForm = null, Iridescence = null, MoonBloom = null, Mimicry = null, Scent = null };
+    }
+
+    /// <summary>
     /// What the seed of such a plant says about itself before it is planted (SPEC §6.5). It tells of the kind, not of how
     /// this plant will differ from it (ADR 0025, I4).
     /// </summary>

@@ -70,6 +70,7 @@ builder.Services.AddSingleton(services => new SightingStore(
 builder.Services.AddSingleton(_ => new PowerClimate());
 builder.Services.AddSingleton(_ => new OpenMeteo());
 builder.Services.AddSingleton(services => new PlantStore(connectionString, world, services.GetRequiredService<TimeProvider>(), deliveries.Writer));
+builder.Services.AddSingleton(services => new VisitStore(connectionString, world, services.GetRequiredService<TimeProvider>(), deliveries.Writer));
 builder.Services.AddSingleton(services => new NoteStore(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new GuessStore(
     connectionString, services.GetRequiredService<PlantStore>(), world, services.GetRequiredService<TimeProvider>()));
@@ -135,6 +136,7 @@ PlantRequests.Map(api);
 PlaceRequests.Map(api);
 RegionRequests.Map(api);
 SightingRequests.Map(api);
+VisitRequests.Map(api);
 SeedRequests.Map(api);
 NoteRequests.Map(api);
 GuessRequests.Map(api);

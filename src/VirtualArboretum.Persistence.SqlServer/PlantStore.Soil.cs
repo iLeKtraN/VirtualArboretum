@@ -15,13 +15,18 @@ public sealed partial class PlantStore
     {
         await TurnDaysAsync(gardenerId, cancellationToken);
         await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        return await ReadSoilNowAsync(work, gardenerId, Now(), cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<PlaceSoil>> ReadSoilNowAsync(Work work, long gardenerId, DateTimeOffset moment, CancellationToken cancellationToken)
+    {
         if (await PlaceStore.ReadPlaceOfAsync(work, gardenerId, cancellationToken) is not { } home
             || await ReadSoilAsync(work, gardenerId, cancellationToken) is not { Count: > 0 } soil)
         {
             return [];
         }
 
-        var now = StepGrid.AtOrBefore(Now());
+        var now = StepGrid.AtOrBefore(moment);
         var (outdoors, _) = await Surroundings.ReadZoneAsync(work, _world, home.Hexagon.Code, soil.Min(place => place.MoistureAt), cancellationToken);
         return [.. soil.Select((place, index) => new PlaceSoil(
             OutdoorPlaces[index], Math.Min(1, Soil.DryOut(place, now, outdoors).Moisture), place.Food / _world.GardenRules.Soil.Food.Most, Soil.CoverOf(place), 1 - place.DryingShare, place.SeedsComeUp))];

@@ -82,6 +82,9 @@ internal sealed class TestLife
 
     public PlantDna ReadDna() => _life.ReadDna(Now, Look(), _environment);
 
+    public (PlantLooks Looks, PlantDna Dna) ShowVisitor(bool isDaylight, DateTimeOffset? seenAt, DateTimeOffset? seenInDarkAt) =>
+        _life.ShowVisitor(Now, Now.AsOf, _environment, isDaylight, HeldBack.Find(Now, Events, seenAt, seenInDarkAt));
+
     public PlantLooks Look() => _life.Look(Now, Now.AsOf, _environment);
 
     public PlantReplay Replay(DateTimeOffset to, params CareEvent[] care) => _life.Replay(to, care, _environment);

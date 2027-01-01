@@ -85,7 +85,7 @@ internal static class ShownGenes
     public static ImmutableSortedDictionary<string, object?> WithoutFlowers(IReadOnlyDictionary<string, object?> genes) =>
         genes.ToImmutableSortedDictionary(gene => gene.Key, gene => OfFlowers.Contains(gene.Key) ? null : gene.Value, StringComparer.Ordinal);
 
-    /// <summary>What a plant with ripe pods still tells of its flowers: where they were, and how large.</summary>
+    /// <summary>What a plant with ripe pods, or with buds, tells of its flowers: where they are, and how large.</summary>
     public static ImmutableSortedDictionary<string, object?> WithPodsOnly(IReadOnlyDictionary<string, object?> genes) =>
         WithoutFlowers(genes).SetItem("FLN", genes["FLN"]).SetItem("FLZ", genes["FLZ"]);
 

@@ -27,6 +27,13 @@ public sealed record PlantDna
     [JsonIgnore]
     public bool HasBudded { get; init; }
 
+    /// <summary>The same with no more of its flowers than their buds tell: where they are, and how large.</summary>
+    internal PlantDna WithBudsOnly() => this with
+    {
+        Genes = ShownGenes.WithPodsOnly(Genes),
+        Branch = Branch is { Genes: { } genes } ? Branch with { Genes = ShownGenes.WithPodsOnly(genes) } : Branch,
+    };
+
     /// <summary>The same without what only its flowers tell.</summary>
     public PlantDna WithoutFlowers() => this with
     {
