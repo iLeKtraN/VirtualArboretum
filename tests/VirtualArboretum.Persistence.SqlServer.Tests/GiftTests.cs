@@ -137,7 +137,7 @@ public class GiftTests(TestDatabase database)
         Assert.Equal(GivingOutcome.NotInDrawer, await GiveAsync(ada, ben, new SeedSource(Founder: "annual-03")));
 
         var gifts = await Gifts.ListAsync(ben.GardenerId, Token);
-        Assert.Equal([(GiftSource.Shelf, null, null), (GiftSource.Found, ada.Name, new FoundAt("Somewhere", "A park", _clock.Now))], gifts.Select(gift => (gift.Source, gift.By, gift.Found)));
+        Assert.Equal([(GiftSource.Shelf, null, null), (GiftSource.Found, ada.Name, new FoundAt("Somewhere", "A park", _clock.Now, "Eugene"))], gifts.Select(gift => (gift.Source, gift.By, gift.Found)));
         Assert.All(gifts, gift => Assert.Equal((0, null, null), (gift.Kind.Generation, gift.SeedParent, gift.PollinatedAt)));
         foreach (var gift in gifts)
         {
@@ -276,8 +276,8 @@ public class GiftTests(TestDatabase database)
     private async Task<Guid> FindAsync(Account gardener) => (Guid)(await database.ScalarAsync("""
         INSERT dbo.genome (hash, format_version, sequence, catalogue_version) SELECT CRYPT_GEN_RANDOM(32), format_version, sequence, catalogue_version FROM dbo.genome
         WHERE genome_id = (SELECT genome_id FROM dbo.founder WHERE code = 'annual-03');
-        INSERT dbo.wild_find (gardener_id, week_start, region_code, region_name, park_id, park_name, plant_number, kind_code, genome_id, found_at) OUTPUT inserted.public_id
-        VALUES (@id, '2027-05-10', '8328d5fffffffff', N'Somewhere', 'Q1', N'A park', 1, 'annual-03', SCOPE_IDENTITY(), @now);
+        INSERT dbo.wild_find (gardener_id, week_start, region_code, region_name, park_id, park_name, plant_number, kind_code, genome_id, found_at, brought_from) OUTPUT inserted.public_id
+        VALUES (@id, '2027-05-10', '8328d5fffffffff', N'Somewhere', 'Q1', N'A park', 1, 'annual-03', SCOPE_IDENTITY(), @now, N'Eugene');
         """, ("@id", gardener.GardenerId), ("@now", _clock.Now)))!;
 
     // White with amber's pollen, and all three seeds of the pod in the drawer.

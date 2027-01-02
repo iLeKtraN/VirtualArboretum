@@ -130,7 +130,8 @@ export const week = {
       },
       "isTaken": false,
       "isCross": false,
-      "isFromPark": false
+      "isFromPark": false,
+      "broughtFrom": null
     },
     {
       "number": 2,
@@ -256,7 +257,8 @@ export const week = {
       },
       "isTaken": false,
       "isCross": false,
-      "isFromPark": false
+      "isFromPark": false,
+      "broughtFrom": null
     },
     {
       "number": 3,
@@ -382,7 +384,8 @@ export const week = {
       },
       "isTaken": false,
       "isCross": false,
-      "isFromPark": false
+      "isFromPark": false,
+      "broughtFrom": null
     },
     {
       "number": 15,
@@ -508,7 +511,8 @@ export const week = {
       },
       "isTaken": true,
       "isCross": false,
-      "isFromPark": false
+      "isFromPark": false,
+      "broughtFrom": null
     }
   ]
 } satisfies Wild;
@@ -524,7 +528,8 @@ export const finds = [
     "found": {
       "region": "Seattle",
       "park": "Point Defiance Zoo & Aquarium",
-      "at": "2027-03-14T08:20:00+00:00"
+      "at": "2027-03-14T08:20:00+00:00",
+      "broughtFrom": null
     },
     "isCross": false
   }
@@ -552,7 +557,8 @@ export const journal = {
     "found": {
       "region": "Seattle",
       "park": "Point Defiance Zoo & Aquarium",
-      "at": "2027-03-14T08:20:00+00:00"
+      "at": "2027-03-14T08:20:00+00:00",
+      "broughtFrom": null
     },
     "isGift": false
   },

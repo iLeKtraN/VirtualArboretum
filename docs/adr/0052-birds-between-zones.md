@@ -10,7 +10,7 @@ Colin's idea, accepted as a small step of its own (ADR 0051, 5B): migratory bird
 - **Zones lie that far apart.** From the middle of one zone to the next is about 300 km.
 - **In autumn** the birds are on their way from June to January, most of them from mid-August to mid-October ([Audubon](https://www.audubon.org/news/its-summer-and-means-fall-migration-already-underway)). For spring, March to May is the usual span; no source for its exact weeks was looked up.
 - **There is always something to bring.** The program's own lists were compared. Each zone is home to four of the seven annuals. Every zone within 500 km has one to three that aren't at home where the bird lands.
-- **At the ends of the map one season is silent.** The two southernmost zones, with San Diego and Santa Maria, have none to the south, so nothing comes in spring. The northernmost, with Prince Rupert, has none to the north, and nothing comes there in autumn. Lytton's zone has no near one to the north, but one further away.
+- **At the ends of the map one season is silent.** Around San Diego and Los Angeles nothing comes in spring, and around Prince Rupert nothing in autumn.
 
 ## Decision 1: from how far
 
@@ -73,3 +73,13 @@ No new service, and nothing to look after by hand.
 ## Accepted
 
 **1C, 2A, 3B, 4B,** with V1 to V8 (Colin, 2027-01-01). With 3B the seed is drawn just as that zone's own wild plants are: its kinds in their shares, and uncommon ones as often. 3A was recommended.
+
+## As built
+
+2027-01-01, migration 0039, `wild/wild-populations.v0003.json`.
+
+- **It counts from Monday 2027-03-15.** That is the first week in which birds fly, so nothing that grows before changes. A week has a bird if its Monday lies within one of the two spans: 22 or 23 weeks a year.
+- **Regions are compared, not zones.** The bird comes from an open region of another zone whose middle lies at least one degree of latitude further south, or north. All within reach are equally likely. If none is nearby, one further away is taken, and the other way round. So over a year 20 to 35% come from further than 500 km.
+- **Eight regions have a silent season:** nothing comes in spring to San Diego, Los Angeles, Long Beach, Anaheim and Palm Springs, and nothing in autumn to Kitimat, Prince Rupert and Terrace.
+- **It never takes the place of a child of the park,** so there can be five plants in a week that came from elsewhere.
+- **Pollen from such a plant** is told as pollen from the wild, as before, without the bird.

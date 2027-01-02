@@ -384,7 +384,7 @@ public sealed partial class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(parks, plants.Select(plant => (string?)plant!["park"]).OfType<string>().ToHashSet());
 
         // Nothing tells more than the eye sees.
-        Assert.Equal(["dna", "isCross", "isFromPark", "isTaken", "kind", "looks", "number", "park", "state"], plants[0]!.AsObject().Select(field => field.Key).Order());
+        Assert.Equal(["broughtFrom", "dna", "isCross", "isFromPark", "isTaken", "kind", "looks", "number", "park", "state"], plants[0]!.AsObject().Select(field => field.Key).Order());
 
         var chosen = plants.First(plant => (string)plant!["state"]! == "flowers" && plant["park"] is not null)!;
         var take = $"/api/region/wild/{(int)chosen["number"]!}/take";
@@ -418,6 +418,27 @@ public sealed partial class ApiTests(TestDatabase database) : IAsyncLifetime
             ("week", "Wild", "What grows wild this week. The real answer has 24 to 36 plants; here is one for each thing that they do, and one whose seed was taken.", wild),
             ("finds", "Find[]", "The seeds from the wild in the drawer, which is also the answer to taking one.", drawer),
             ("journal", "Journal", "The journal of a plant that was sown from a find, just after.", journal));
+    }
+
+    // M44 of Phase 4: from the middle of March on a bird brings a seed each week.
+    [Fact]
+    public async Task ABirdBringsASeedFromAnotherZone()
+    {
+        // A hexagon of its own, because the weather that is saved there stays for the other tests.
+        var middle = Region.Of(Places.Seattle.Place).Middle;
+        await SignInAsync(_page, Password);
+        await SetPlaceAsync(_page, (Region.HexagonAt(middle.Latitude - 0.2, middle.Longitude), Places.Seattle.Climate));
+        Assert.DoesNotContain((await GetAsync("/api/region/wild"))["wild"]!["plants"]!.AsArray(), plant => plant!["broughtFrom"] is not null);
+        _clock.Now += TimeSpan.FromDays(7);
+        var bird = Assert.Single((await GetAsync("/api/region/wild"))["wild"]!["plants"]!.AsArray(), plant => plant!["broughtFrom"] is not null)!;
+        var from = (string)bird["broughtFrom"]!;
+        var birds = await PostAsync($"/api/region/wild/{(int)bird["number"]!}/take", new { week = "2027-03-15" });
+        Assert.Equal(("Seattle", from), ((string)birds[0]!["found"]!["region"]!, (string)birds[0]!["found"]!["broughtFrom"]!));
+        var grown = (string)(await PostAsync("/api/garden", new { find = (string)birds[0]!["id"]! }))["plant"]!["id"]!;
+        Assert.Equal(from, (string)(await GetAsync($"/api/plants/{grown}"))["plant"]!["found"]!["broughtFrom"]!);
+        ContractSamples.Check("birds",
+            ("plant", "WildPlant", "A wild plant whose seed a bird brought from another zone.", bird.DeepClone()),
+            ("finds", "Find[]", "A seed of it in the drawer.", birds));
     }
 
     // M9 of Phase 4.

@@ -120,7 +120,7 @@ public class ParkGiftTests(TestDatabase database)
         var week = region.WeekAt(_clock.Now);
         await using var work = await Work.StartAsync(database.ConnectionString, Token);
         var children = await WildChildren.ReadAsync(work, _world, region.Region.Code, week, Token);
-        var flora = new WildFlora(_world, WildFloraTests.Populations, WildFloraTests.Founders);
+        var flora = new WildFlora(_world, Wild, WildFloraTests.Founders);
         var (with, without) = (flora.List(region, week, children), flora.List(region, week, []));
         Assert.Equal(without.Select(plant => (plant.Number, plant.Park, plant.Seed, plant.IsUncommon)), with.Select(plant => (plant.Number, plant.Park, plant.Seed, plant.IsUncommon)));
         Assert.Equal(children.Count, with.Count(plant => plant.Child is not null));

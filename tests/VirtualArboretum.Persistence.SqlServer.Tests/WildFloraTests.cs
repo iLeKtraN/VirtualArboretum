@@ -21,7 +21,7 @@ public class WildFloraTests
     private static readonly WildPopulations Population = Populations[^1];
     internal static readonly Dictionary<string, Genome> Founders = Population.Kinds.ToDictionary(kind => kind.Founder, kind => ReviewedFiles.Founder(kind.Founder));
     private static readonly Dictionary<string, string> ShelfForms = Founders.ToDictionary(founder => founder.Key, founder => FormsOf(founder.Value));
-    private static readonly WildFlora Flora = new(TestDatabase.World, Populations, Founders);
+    private static readonly WildFlora Flora = new(TestDatabase.World, new WildWorld(Populations, new OpenRegions(Regions)), Founders);
 
     // Every region, four weeks a year apart from the next by a season.
     private static readonly Lazy<List<(RegionParks Region, DateOnly Week, IReadOnlyList<WildPlant> Plants)>> Year = new(() =>
@@ -148,6 +148,54 @@ public class WildFloraTests
         Assert.True(favoured > 0.55 * otherForms, $"{favoured} of {otherForms}");
 
         ZoneFlora FloraOf(long zone) => Population.FindZone(zone, Region.ZonesAround)!;
+    }
+
+    // ADR 0052: one seed a week from another zone, from the south in spring and from the north in autumn.
+    [Fact]
+    public void BirdsBringSeedsFromOtherZones()
+    {
+        var weeks = Enumerable.Range(0, 52).Select(number => new DateOnly(2028, 1, 3).AddDays(7 * number)).ToList();
+        var rules = Population.Birds!;
+        var brought = Regions.AsParallel().AsOrdered().SelectMany(region => weeks.Where(week => rules.In(week) is not null || week.Day < 8).Select(week => (Region: region, Week: week, Plants: Flora.List(region, week, [])))).ToList();
+        Assert.All(brought, week => Assert.InRange(week.Plants.Count(plant => plant.BroughtFrom is not null), 0, rules.In(week.Week) is null ? 0 : 1));
+        var flying = weeks.Where(week => rules.In(week) is not null).ToList();
+        Assert.Equal((new DateOnly(2028, 3, 20), new DateOnly(2028, 10, 30), 22), (flying[0], flying[^1], flying.Count));
+        Assert.DoesNotContain(flying, week => week.Month is 6 or 7);
+        var birds = brought.Select(week => (week.Region, week.Week, Plant: week.Plants.FirstOrDefault(plant => plant.BroughtFrom is not null))).Where(bird => bird.Plant is not null).ToList();
+        Assert.InRange(birds.Count / (Regions.Count * 52 * 30.0), 0.008, 0.016);
+        var (far, atHome, annuals) = (0, 0, 0);
+        foreach (var (region, week, plant) in birds)
+        {
+            var origin = plant!.BroughtFrom!;
+            Assert.NotEqual(region.Region.Zone, origin.Region.Zone);
+            Assert.InRange((region.Region.Middle.Latitude - origin.Region.Middle.Latitude) * (week.Month < 6 ? 1 : -1), rules.ApartDegrees, 15);
+            var distance = region.Region.DistanceTo(origin.Region);
+            Assert.InRange(distance, 100, rules.FarKm);
+            far += distance > rules.NearKm ? 1 : 0;
+            annuals += plant.Founder!.StartsWith("annual", StringComparison.Ordinal) ? 1 : 0;
+            atHome += Population.FindZone(origin.Region.Zone, Region.ZonesAround)!.Homes.Contains(plant.Founder) ? 1 : 0;
+            Assert.Empty(Phenotype.Express(plant.Genome).Traits);
+        }
+
+        Assert.InRange(far / (double)birds.Count, 0.2, 0.35);
+        Assert.InRange(atHome / (double)annuals, 0.7, 0.8);
+
+        // Only where the map ends nothing comes in one of the two seasons.
+        var silent = Regions.SelectMany(region => new[] { BirdsFrom.South, BirdsFrom.North }.Where(from => !birds.Any(bird => bird.Region == region && rules.In(bird.Week) == from))
+            .Select(from => $"{region.Name} {from}")).Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(
+            "Anaheim South, Kitimat North, Long Beach South, Los Angeles South, Palm Springs South, Prince Rupert North, San Diego South, Terrace North", string.Join(", ", silent));
+
+        // Before the day on which they count there are none, and the park's children never take a bird's place.
+        var seattle = Regions.Single(region => region.Name == "Seattle");
+        Assert.DoesNotContain(Flora.List(seattle, new DateOnly(2027, 3, 8), []), plant => plant.BroughtFrom is not null);
+        var child = new WildChild("annual-02", null, null, [], "annual-02", Founders["annual-02"]);
+        var (alone, among) = (Flora.List(seattle, new DateOnly(2027, 3, 15), []), Flora.List(seattle, new DateOnly(2027, 3, 15), [child, child, child, child]));
+        Assert.Equal(BirdOf(alone), BirdOf(among));
+        Assert.Equal(4, among.Count(plant => plant.Child is not null));
+
+        static (int, string, string) BirdOf(IReadOnlyList<WildPlant> plants) =>
+            plants.Where(plant => plant.BroughtFrom is not null).Select(plant => (plant.Number, plant.BroughtFrom!.Name, plant.Genome.CanonicalText)).Single();
     }
 
     // 3B: every season has flowers, and a plant without any keeps its colour to itself.
