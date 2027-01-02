@@ -1,6 +1,6 @@
 # 0028. Birds that bring seeds from other zones
 
-From: back end · Date: 2027-01-01 · Status: Asked
+From: back end · Date: 2027-01-01 · Status: Agreed
 
 ## What it is for
 
@@ -22,3 +22,5 @@ The types are in `api.ts`, the answers in `samples/birds.ts`.
 Not to show: that it is special or uncommon, or a count of birds. In some places nothing comes in one of the two seasons, and then nothing needs to be said.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. We will describe the bird’s journey on the wild plant when broughtFrom is supplied and carry that origin through found seeds, gift labels and plant journals. We will omit rarity, counts and absent journeys. A small bird illustration is optional. No API change requested.
