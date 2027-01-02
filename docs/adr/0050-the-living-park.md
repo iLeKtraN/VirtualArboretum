@@ -1,6 +1,6 @@
 # 0050. The living park (Phase 4, part 5)
 
-Date: 2027-01-01 · Status: **Accepted** by Colin 2027-01-01: 1C, 2C, 3B, 4B, 5A, 6C, 7B, 8A, 9A, 10B, 11B, R1 to R13
+Date: 2027-01-01 · Status: **Accepted** by Colin 2027-01-01: 1C, 2C, 3B, 4B, 5A, 6C, 7B, 8A, 9A, 10B, 11B, R1 to R13. Names and votes go by zone instead of region since ADR 0053 (1B)
 
 A garden in each region that nobody owns, tended by everybody, and names by poll. The rules are M37 to M43 of `docs/spec/phase-4.md`, and what a cared-for park gives back (A to D, chosen by Colin 2026-12-31). This asks what they leave open. It is the last part of Phase 4.
 

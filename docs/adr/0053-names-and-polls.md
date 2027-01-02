@@ -1,6 +1,6 @@
 # 0053. Names for the park's crosses, and polls
 
-Date: 2027-01-01 · Status: Proposed
+Date: 2027-01-01 · Status: **Accepted** by Colin 2027-01-01: 1B, 2A, 3B, 4B, 5B, 6B, K1 to K10
 
 The last step of the living park, and of Phase 4. Its rules are M40 to M43 of `docs/spec/phase-4.md`. ADR 0050 settled most of it. This asks what has changed since parks go by zone (ADR 0051), and what was left open.
 
@@ -82,6 +82,6 @@ Migration 0040 and request 0029: a table of the zone's crosses with their finder
 
 No new service. What comes back by hand is taking off an unsuitable name, which should be rare among invited people.
 
-## Recommended
+## Accepted
 
-**1B, 2A, 3B, 4B, 5B, 6B,** with K1 to K10.
+**1B, 2A, 3B, 4B, 5B, 6B,** with K1 to K10 (Colin, 2027-01-01). 1B takes the place of 8A and 9A of ADR 0050.
