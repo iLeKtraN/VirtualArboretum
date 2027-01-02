@@ -1,6 +1,6 @@
 # 0051. What the living park gives back
 
-Date: 2027-01-01 · Status: **Proposed**
+Date: 2027-01-01 · Status: **Accepted** by Colin 2027-01-01: 1B, 2B, 3D, 4B, 5B, J1 to J13 (3D and the birds are Colin's own)
 
 Step 2 of the living park. ADR 0050 settled what it gives: up to four of the region's wild plants each week are children of the park's, crosses too (6C); its pollen reaches every garden outdoors in the region (7B); and a journal says what happened there, with names only of those who said yes (10B). This asks what that leaves open.
 
@@ -131,6 +131,6 @@ Migration 0038 and request 0027, with a go-ahead of their own.
 - The riskiest part is that a wild plant can be a cross, because many pages expect a kind. Gifts and wild pollen went the same way before.
 - For the first time a garden depends on something outside it that lives on. That is why the lists are settled and never change.
 
-## Recommended
+## Accepted
 
-**1B, 2B, 3D, 4B, 5B**, with J1 to J13.
+**1B, 2B, 3D, 4B, 5B**, with J1 to J13 (Colin, 2027-01-01). Birds (5B) are a small step of their own after this one, with a short design for their numbers.

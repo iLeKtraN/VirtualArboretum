@@ -26,7 +26,7 @@ Open questions, unknowns, risks and deliberate omissions. When a gap is closed, 
 
 | # | Gap | Phase |
 | --- | --- | --- |
-| W2 | How do a home garden and a gardener's current location relate when travelling? ADR 0051 (3D, proposed) lets a traveller say "I'm here" for a day to water a park of their zone, without moving the garden. Open: whether it should also let them gather wild finds there | 2/5 |
+| W2 | How do a home garden and a gardener's current location relate when travelling? ADR 0051 (3D, accepted) lets a traveller say "I'm here" for a day to water a park of their zone, without moving the garden. Open: whether it should also let them gather wild finds there | 2/5 |
 | W4 | Does carried seed need to suit the destination's climate? | 5 |
 | W5 | Does the weather model run on coarse hexes at a fixed tick, from a fixed seed for replay? | 5 |
 | W18 | Many places and the free limits of Open-Meteo (Colin, 2026-12-31). It counts hexagons, not gardeners: about 9 calls a day for one that is looked at often, up to 37 for one left for months, assuming that places in one request count one by one. 10,000 a day last for about 1,000 or 270 hexagons. The 600 a minute come first, at about 250, since all are asked for at once: then split the request into batches, and ask far back only where it is needed. The free service is for non-commercial use; otherwise a paid plan, or running their open-source server. When a limit is hit, weather is made up | 4 |

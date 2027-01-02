@@ -1,6 +1,6 @@
 # Specification: Phase 4, Where Gardeners Meet
 
-Version 1.6 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
+Version 1.7 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
 
 Choices behind it: `../adr/0045-where-gardeners-meet.md` and `../adr/0018-seed-seasons-and-wild-hotspots.md`. It adds to the approved specs of Phases 1 to 3 and keeps the principles in `engagement.md`. For people Colin invites, perhaps up to ten.
 
@@ -108,8 +108,8 @@ Can be left out if it no longer appeals. Its design starts with simulated years,
 
 | # | Rule |
 | --- | --- |
-| M37 | A region can have one **living park**: a garden outdoors that nobody owns, with plants that grow, seed themselves and die by the same rules as at home. It has 32 places in four beds, two of them on a stream, and begins with the region's first gardener (ADR 0050) |
-| M38 | Everybody in the region can water there, one bed at a time. Nobody can cut, move or take out a plant. People from other regions can look |
+| M37 | A region can have one **living park**: a garden outdoors that nobody owns, with plants that grow, seed themselves and die by the same rules as at home. It has 32 places in four beds, two of them on a stream, and begins with the first gardener of its zone, together with the zone's other parks (ADR 0050; ADR 0051, 4B) |
+| M38 | Everybody in the region can water there, one bed at a time. So can gardeners of its zone on a day on which they say they are there (Colin; ADR 0051, 3D). The journal names those who allow it, for the zone and by the week, and only the zone's gardeners read the names. Nobody can cut, move or take out a plant. People from other regions can look |
 | M39 | Of each ripe pod one seed stays. The others can be taken, and count as finds |
 | M40 | Insects cross its plants. Whoever first **identifies** an unknown cross there is credited for good, and names it first. That name is used at once in that region, marked as proposed |
 | M41 | A **poll** among the region's gardeners settles the final name. The finder's name stands first, and others can suggest one each. It ends after two weeks, and the most votes win. In a tie, or without votes, the finder's name stays. It begins once the region has two gardeners (Colin; ADR 0050, 8A and 9A) |
@@ -173,6 +173,7 @@ Each migration needs Colin's go-ahead for the real database. The front end gets 
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.7 | 2027-01-01 | ADR 0051 accepted: M37 (parks begin by zone) and M38 (care on a journey, and names in the journal) |
 | 1.6 | 2027-01-01 | ADR 0050 accepted: M31 (the park's pollen), M37 to M41 (the park's size, watering and seed, and polls within the region that end by themselves) and M8 (zones) |
 | 1.5 | 2027-01-01 | ADR 0049 accepted: M30 (shares in proportion), M31 (when gardens are joined), M32 (a switch for it) and M34 (the other gardener is told) |
 | 1.4 | 2027-01-01 | ADR 0048 accepted: M23 (a switch for taking gifts), M29a (showing a first flower to the giver) and M29b (letting a seed go) |
