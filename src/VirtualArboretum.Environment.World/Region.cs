@@ -33,6 +33,16 @@ public sealed record Region
     /// <summary>The same in the usual form, like <see cref="Code"/>.</summary>
     public string ZoneCode => ((ulong)_index.GetParentForResolution(Size - 1)).ToString("x15", CultureInfo.InvariantCulture);
 
+    /// <summary>How far it is from the middle of this region to that of another, in kilometres.</summary>
+    public double DistanceTo(Region other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        var ((here, hereEast), (there, thereEast)) = (Middle, other.Middle);
+        var (north, east) = (Math.Sin(double.DegreesToRadians(there - here) / 2), Math.Sin(double.DegreesToRadians(thereEast - hereEast) / 2));
+        var part = (north * north) + (Math.Cos(double.DegreesToRadians(here)) * Math.Cos(double.DegreesToRadians(there)) * east * east);
+        return 2 * 6371 * Math.Asin(Math.Min(1, Math.Sqrt(part)));
+    }
+
     /// <summary>The zones that touch one.</summary>
     public static IReadOnlyCollection<long> ZonesAround(long zone) =>
         [.. new H3Index(unchecked((ulong)zone)).GridDiskDistances(1).Where(cell => cell.Distance == 1).Select(cell => unchecked((long)(ulong)cell.Index))];

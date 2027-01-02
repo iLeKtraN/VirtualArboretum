@@ -80,7 +80,8 @@ internal sealed record WildView(DateOnly WeekStarted, int FindsLeft, IReadOnlyLi
     public static WildView Create(WildWeek week, SeedShelf shelf) => new(
         week.Week, week.FindsLeft,
         [.. week.Plants.Select(plant => new WildPlantView(
-            plant.Number, plant.Park?.Id, WildKindView.Create(plant.Kind, plant.Cross, shelf), plant.State, plant.Looks, plant.Dna, plant.IsTaken, plant.Cross is not null, plant.IsFromPark))]);
+            plant.Number, plant.Park?.Id, WildKindView.Create(plant.Kind, plant.Cross, shelf), plant.State, plant.Looks, plant.Dna, plant.IsTaken, plant.Cross is not null, plant.IsFromPark,
+            plant.BroughtFrom))]);
 }
 
 /// <summary>A wild plant.</summary>
@@ -93,7 +94,9 @@ internal sealed record WildView(DateOnly WeekStarted, int FindsLeft, IReadOnlyLi
 /// <param name="IsTaken">Whether the gardener has taken a seed of it.</param>
 /// <param name="IsCross">Whether it is a cross from the region's living park. Its name is then a made-up one, or the one it was given.</param>
 /// <param name="IsFromPark">Whether its own seed came from the region's living park (ADR 0051, J5).</param>
-internal sealed record WildPlantView(int Number, string? Park, WildKindView Kind, GrownState State, PlantLooks Looks, PlantDna Dna, bool IsTaken, bool IsCross, bool IsFromPark);
+/// <param name="BroughtFrom">What the region is called from which a bird brought its seed (ADR 0052), or null.</param>
+internal sealed record WildPlantView(int Number, string? Park, WildKindView Kind, GrownState State, PlantLooks Looks, PlantDna Dna, bool IsTaken, bool IsCross, bool IsFromPark,
+    string? BroughtFrom);
 
 /// <summary>What a wild plant or find is called.</summary>
 internal sealed record WildKindView(string Name, string? LatinName)

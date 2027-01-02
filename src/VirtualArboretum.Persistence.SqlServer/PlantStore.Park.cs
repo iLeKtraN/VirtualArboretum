@@ -468,7 +468,7 @@ public sealed partial class PlantStore
     private async Task BlowInAsync(Work work, long parkId, RegionParks region, DateOnly week, Seedlings seedlings, DateTimeOffset day, CancellationToken cancellationToken)
     {
         _wildFounders ??= await ReadFoundersAsync(work, cancellationToken);
-        var flora = new WildFlora(_world, _world.Wild!.Populations, _wildFounders);
+        var flora = new WildFlora(_world, _world.Wild!, _wildFounders);
 
         // The park's own children are among them, so they have to be known first.
         await MakePodsUntilAsync(work, parkId, day, cancellationToken);
@@ -476,7 +476,8 @@ public sealed partial class PlantStore
         var children = await WildChildren.ReadAsync(work, _world, region.Region.Code, week, cancellationToken);
         foreach (var plant in flora.List(region, week, children).OrderBy(plant => seedlings.OrderOf(day, plant.Number)).Take(_world.GardenRules.Park.WildSeedsPerWeek))
         {
-            await AddFindAsync(work, parkId, region, week, plant.Number, (plant.Founder, plant.Child?.Cross), flora.SeedFor(plant, region.Region.Seed), day, cancellationToken);
+            await AddFindAsync(work, parkId, region, week, plant.Number, (plant.Founder, plant.Child?.Cross), flora.SeedFor(plant, region.Region.Seed), day, cancellationToken,
+                plant.BroughtFrom?.Name);
         }
     }
 
@@ -515,7 +516,8 @@ public sealed partial class PlantStore
 
     // A wild seed that the park gets. It lies on the ground there until it comes up or rots.
     private static async Task<(long Find, long Genome)> AddFindAsync(
-        Work work, long parkId, RegionParks region, DateOnly week, int number, (string? Kind, long? Cross) what, Genome genome, DateTimeOffset at, CancellationToken cancellationToken)
+        Work work, long parkId, RegionParks region, DateOnly week, int number, (string? Kind, long? Cross) what, Genome genome, DateTimeOffset at, CancellationToken cancellationToken,
+        string? broughtFrom = null)
     {
         await using var insert = work.Command("""
             INSERT dbo.genome (hash, format_version, sequence, catalogue_version)
@@ -523,8 +525,8 @@ public sealed partial class PlantStore
             WHERE NOT EXISTS (SELECT 1 FROM dbo.genome WITH (UPDLOCK, HOLDLOCK) WHERE hash = @hash);
 
             DECLARE @genome_id bigint = (SELECT genome_id FROM dbo.genome WHERE hash = @hash);
-            INSERT dbo.wild_find (gardener_id, week_start, region_code, region_name, plant_number, kind_code, bred_cross_id, genome_id, found_at)
-            VALUES (@park, @week, @region_code, @region_name, @number, @kind_code, @cross, @genome_id, @at);
+            INSERT dbo.wild_find (gardener_id, week_start, region_code, region_name, plant_number, kind_code, bred_cross_id, genome_id, found_at, brought_from)
+            VALUES (@park, @week, @region_code, @region_name, @number, @kind_code, @cross, @genome_id, @at, @brought_from);
             SELECT CAST(SCOPE_IDENTITY() AS bigint), @genome_id;
             """);
         insert.Parameters.Add("@park", SqlDbType.BigInt).Value = parkId;
@@ -534,6 +536,7 @@ public sealed partial class PlantStore
         insert.Parameters.Add("@number", SqlDbType.SmallInt).Value = (short)number;
         insert.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = (object?)what.Kind ?? DBNull.Value;
         insert.Parameters.Add("@cross", SqlDbType.BigInt).Value = (object?)what.Cross ?? DBNull.Value;
+        insert.Parameters.Add("@brought_from", SqlDbType.NVarChar, 100).Value = (object?)broughtFrom ?? DBNull.Value;
         insert.Parameters.Add("@hash", SqlDbType.Binary, 32).Value = genome.Hash.ToArray();
         insert.Parameters.Add("@format_version", SqlDbType.SmallInt).Value = (short)Genome.FormatVersion;
         insert.Parameters.Add("@sequence", SqlDbType.NVarChar, -1).Value = genome.CanonicalText;

@@ -110,6 +110,11 @@ public sealed class GardenStore
             throw new InvalidOperationException("The database has no table for what a living park gives back. Has every migration been applied?");
         }
 
+        if ((await Work.ReadAsync(_connectionString, "SELECT COL_LENGTH('dbo.wild_find', 'brought_from');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database has no column for where a bird came from. Has every migration been applied?");
+        }
+
         await CheckAsync("SELECT code FROM dbo.gift_source;", "sources of gifts", GiftStore.SourceCodes);
         await CheckAsync("SELECT code FROM dbo.spot;", "spots", SpotCodes.All);
 
@@ -476,7 +481,8 @@ public sealed class GardenStore
                     WHERE giver.gardener_id = p_gift.giver_id AND giver.access_ended_at IS NULL AND giver.leaving_since IS NULL
                         AND NOT EXISTS (SELECT 1 FROM dbo.shown_flower AS f WHERE f.plant_id = p.plant_id)
                         AND EXISTS (SELECT 1 FROM dbo.plant_event AS e WITH (FORCESEEK)
-                                    WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.StageChanged}' AND JSON_VALUE(e.detail, '$.to') = 'flowering'))
+                                    WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.StageChanged}' AND JSON_VALUE(e.detail, '$.to') = 'flowering')),
+                   ISNULL(p_find.brought_from, p_gift.brought_from)
             FROM dbo.plant AS p {PlantStore.OfGardener}
             {PlantKind.JoinsOf("p")}
             LEFT JOIN dbo.plant_event AS died WITH (FORCESEEK) ON died.plant_id = p.plant_id AND died.kind = '{PlantEventKinds.Died}'
@@ -497,7 +503,7 @@ public sealed class GardenStore
                 StartCodes.FromCode(reader.GetString(9)),
                 reader.GetBoolean(10),
                 reader.GetInt32(11) == 1,
-                reader.IsDBNull(K + 12) ? null : new FoundAt(reader.GetString(K + 12), Work.TextOrNull(reader, K + 13), reader.GetDateTimeOffset(K + 14)),
+                reader.IsDBNull(K + 12) ? null : new FoundAt(reader.GetString(K + 12), Work.TextOrNull(reader, K + 13), reader.GetDateTimeOffset(K + 14), Work.TextOrNull(reader, K + 17)),
                 reader.IsDBNull(K + 15) ? null : reader.GetGuid(K + 15),
                 Work.TextOrNull(reader, K + 16)),
             cancellationToken,

@@ -791,7 +791,8 @@ export const child = {
   },
   "isTaken": false,
   "isCross": false,
-  "isFromPark": true
+  "isFromPark": true,
+  "broughtFrom": null
 } satisfies WildPlant;
 
 /** Every living park there is. */

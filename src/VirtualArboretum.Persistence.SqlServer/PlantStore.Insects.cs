@@ -217,7 +217,7 @@ public sealed partial class PlantStore
             var children = await WildChildren.ReadAsync(work, _world, region.Region.Code, week, cancellationToken);
             flowers =
             [
-                .. new WildFlora(_world, wild.Populations, _wildFounders).List(region, week, children).Where(plant => plant.State == GrownState.Flowers)
+                .. new WildFlora(_world, wild, _wildFounders).List(region, week, children).Where(plant => plant.State == GrownState.Flowers)
                     .Select(plant => (
                         new OutsideFlower(region, week, plant.Number, plant.Founder, plant.Child?.Cross, plant.Child?.Kinds ?? [], plant.Genome), Phenotype.Express(plant.Genome))),
             ];

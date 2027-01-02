@@ -348,6 +348,8 @@ export interface WildPlant {
   isCross?: boolean;
   /** Whether its seed came from the region's living park. Always sent; not yet read by the page (request 0027). */
   isFromPark?: boolean;
+  /** The region from which a bird brought its seed, such as "Eugene". Null for all but one a week in spring and late summer. Always sent; not yet read by the page (request 0028). */
+  broughtFrom?: string | null;
 }
 
 export interface WildKind {
@@ -360,6 +362,8 @@ export interface FoundAt {
   region: string;
   park: string | null;
   at: string;
+  /** The region from which a bird had brought that plant's own seed, such as "Eugene". Null for most. Always sent; not yet read by the page (request 0028). */
+  broughtFrom?: string | null;
 }
 
 /**

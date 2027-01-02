@@ -326,7 +326,7 @@ public sealed class GiftStore
         SELECT {PlantKind.ColumnsOfGift("g")}, g_gift.public_id, giver.name, g_gift.given_at, g_gift.source_code, breeder.name, g_gift.pollinated_at, g_gift.is_pollen_unknown,
                g_gift.seed_parent, g_gift.pollen_parent, g_gift.region_name, g_gift.park_name, g_gift.found_at,
                (SELECT COUNT(*) FROM dbo.given_seed AS s WHERE s.seed_gift_id = g_gift.seed_gift_id AND s.plant_id IS NULL AND s.gone_at IS NULL),
-               park.region_name
+               park.region_name, g_gift.brought_from
         FROM dbo.seed_gift AS g_gift WITH (FORCESEEK)
         {PlantKind.JoinsOfGift("g")}
         LEFT JOIN dbo.account AS giver WITH (FORCESEEK) ON giver.gardener_id = g_gift.giver_id
@@ -342,7 +342,7 @@ public sealed class GiftStore
                 reader.GetGuid(K), PlantKind.Read(reader, 0), Work.TextOrNull(reader, K + 1), reader.GetDateTimeOffset(K + 2),
                 Enum.GetValues<GiftSource>().First(source => CodeOf(source) == reader.GetString(K + 3)), Work.TextOrNull(reader, K + 4),
                 reader.IsDBNull(K + 5) ? null : reader.GetDateTimeOffset(K + 5), ReadParent(reader, K + 7), ReadParent(reader, K + 8), reader.GetBoolean(K + 6),
-                reader.IsDBNull(K + 9) ? null : new FoundAt(reader.GetString(K + 9), Work.TextOrNull(reader, K + 10), reader.GetDateTimeOffset(K + 11)),
+                reader.IsDBNull(K + 9) ? null : new FoundAt(reader.GetString(K + 9), Work.TextOrNull(reader, K + 10), reader.GetDateTimeOffset(K + 11), Work.TextOrNull(reader, K + 14)),
                 reader.GetInt32(K + 12), Work.TextOrNull(reader, K + 13));
         },
         cancellationToken,
@@ -489,25 +489,25 @@ public sealed class GiftStore
         const string Columns = """
             INSERT dbo.seed_gift
                 (gardener_id, giver_id, client_request_id, given_at, bred_cross_id, variety_id, source_code, bred_by_id, kind_code, generation, pollinated_at,
-                 is_pollen_unknown, seed_parent, pollen_parent, region_name, park_name, found_at)
+                 is_pollen_unknown, seed_parent, pollen_parent, region_name, park_name, found_at, brought_from)
             SELECT @to, @giver, @request, @now, @cross, @variety,
             """;
         await using var insert = work.Command($"""
             {Columns} {seeds switch
             {
                 { Pod: not null } => """
-                    'bred', @giver, kind_code, generation, pollinated_at, IIF(@pollen_parent IS NULL, 1, 0), @seed_parent, @pollen_parent, NULL, NULL, NULL
+                    'bred', @giver, kind_code, generation, pollinated_at, IIF(@pollen_parent IS NULL, 1, 0), @seed_parent, @pollen_parent, NULL, NULL, NULL, NULL
                     FROM dbo.pollination WHERE public_id = @id;
                     """,
                 { Gift: not null } => """
-                    source_code, bred_by_id, kind_code, generation, pollinated_at, is_pollen_unknown, seed_parent, pollen_parent, region_name, park_name, found_at
+                    source_code, bred_by_id, kind_code, generation, pollinated_at, is_pollen_unknown, seed_parent, pollen_parent, region_name, park_name, found_at, brought_from
                     FROM dbo.seed_gift WHERE public_id = @id;
                     """,
                 { Find: not null } => """
-                    'found', @giver, kind_code, 0, NULL, 0, NULL, NULL, region_name, park_name, found_at
+                    'found', @giver, kind_code, 0, NULL, 0, NULL, NULL, region_name, park_name, found_at, brought_from
                     FROM dbo.wild_find WHERE public_id = @id;
                     """,
-                _ => "'shelf', NULL, @code, 0, NULL, 0, NULL, NULL, NULL, NULL, NULL;",
+                _ => "'shelf', NULL, @code, 0, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL;",
             }}
             SELECT CAST(SCOPE_IDENTITY() AS bigint);
             """);

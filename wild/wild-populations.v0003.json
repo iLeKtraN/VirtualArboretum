@@ -1,0 +1,138 @@
+{
+  "version": 3,
+  "counts_from": "2027-03-15",
+  "description": "What grows wild: for each of the nine kinds, how common it is, what it does in each season, which hidden genes it can carry one copy of and how often, and which forms its uncommon plants show (ADR 0046, 4C). Each zone of seven regions is home to zones.homes of the annuals: zones.share of the annuals that grow there are of those, and a colour and a form are zones.favour times as common among its uncommon plants (ADR 0050, 11B). A common plant shows what its kind shows on the shelf. Shares shift from region to region by up to local.share. In the weeks that begin within one of birds.seasons, one common plant of each region grew from a seed that a bird brought from another zone, drawn as that region draws its own: from the south or the north, at least birds.apart_degrees of latitude away, within birds.near_km, or birds.far_share of the times from birds.near_km to birds.far_km (ADR 0052). To change anything, add a new version that counts from a Monday; never edit one that has counted.",
+  "uncommon": { "open_country": 0.1, "parks": 0.15 },
+  "favourite_share": 0.4,
+  "spread": 1.5,
+  "local": { "share": 2, "height": 0.15 },
+  "first_steps": { "share": 0.4, "genes": [ "IRI", "XSP", "MNB", "RES", "FRS", "WRN" ] },
+  "zones": {
+    "homes": 4,
+    "share": 0.75,
+    "favour": 4,
+    "of": [ "annual-01", "annual-02", "annual-03", "annual-04", "annual-05", "annual-06", "annual-07" ]
+  },
+  "birds": {
+    "near_km": 500,
+    "far_km": 1500,
+    "far_share": 0.25,
+    "apart_degrees": 1,
+    "seasons": [
+      { "first": "03-15", "last": "05-31", "from": "south" },
+      { "first": "08-15", "last": "10-31", "from": "north" }
+    ]
+  },
+  "kinds": [
+    {
+      "founder": "annual-01",
+      "weight": 10,
+      "seasons": { "spring": "leaves", "summer": "flowers", "autumn": "flowers", "winter": "pods" },
+      "carries": {
+        "FLC": { "Y": 0.35 },
+        "FLD": { "d": 0.3 },
+        "GLD": { "g": 0.25 },
+        "SUN1": { "s": 0.1 },
+        "SUN2": { "s": 0.05 },
+        "PODA": { "r": 0.1 },
+        "FRM": { "w": 0.08 },
+        "RBL1": { "b": 0.1 }
+      },
+      "forms": { "FLC=Y": 3, "FLC=W": 1, "FLD=d": 3, "LFC=F": 2 }
+    },
+    {
+      "founder": "annual-02",
+      "weight": 10,
+      "seasons": { "spring": "flowers", "summer": "flowers", "autumn": "pods", "winter": "leaves" },
+      "carries": {
+        "LFC": { "c": 0.3 },
+        "FLD": { "d": 0.1 },
+        "SUN1": { "s": 0.1 },
+        "SUN2": { "s": 0.1 },
+        "STF": { "f": 0.08 }
+      },
+      "forms": { "FLC=Y": 3, "FLC=R": 1, "FLD=d": 3, "LFC=c": 2 }
+    },
+    {
+      "founder": "annual-03",
+      "weight": 10,
+      "seasons": { "spring": "leaves", "summer": "flowers", "autumn": "pods", "winter": "leaves" },
+      "carries": {
+        "FLC": { "W": 0.35 },
+        "FLD": { "d": 0.1 },
+        "STF": { "f": 0.1 },
+        "FRM": { "w": 0.08, "k": 0.04 },
+        "RBL2": { "b": 0.08 }
+      },
+      "forms": { "FLC=W": 3, "FLC=R": 1, "FLD=d": 2, "LFC=c": 2 }
+    },
+    {
+      "founder": "annual-04",
+      "weight": 6,
+      "seasons": { "spring": "flowers", "summer": "pods", "autumn": "leaves", "winter": "leaves" },
+      "carries": {
+        "FLC": { "W": 0.2 },
+        "RBL1": { "b": 0.08 },
+        "RBL2": { "b": 0.12 }
+      },
+      "forms": { "FLC=W": 3, "FLC=R": 1, "FLD=S": 2, "LFC=F": 2 }
+    },
+    {
+      "founder": "annual-05",
+      "weight": 6,
+      "seasons": { "spring": "leaves", "summer": "flowers", "autumn": "pods", "winter": "pods" },
+      "carries": {
+        "FLC": { "Y": 0.3 },
+        "LFC": { "c": 0.15 },
+        "FRM": { "k": 0.1 },
+        "STF": { "f": 0.08 }
+      },
+      "forms": { "FLC=Y": 3, "FLC=W": 1, "FLD=S": 2, "LFC=c": 2 }
+    },
+    {
+      "founder": "annual-06",
+      "weight": 6,
+      "seasons": { "spring": "leaves", "summer": "leaves", "autumn": "flowers", "winter": "pods" },
+      "carries": {
+        "PODA": { "r": 0.1, "x": 0.05 },
+        "PODD": { "d": 0.12 }
+      },
+      "forms": { "FLC=Y": 2, "FLC=R": 1, "FLD=S": 2, "LFC=F": 1, "GLD=G": 1 }
+    },
+    {
+      "founder": "annual-07",
+      "weight": 6,
+      "seasons": { "spring": "pods", "summer": "leaves", "autumn": "leaves", "winter": "flowers" },
+      "carries": {
+        "FLC": { "W": 0.35 },
+        "LFC": { "c": 0.15 },
+        "PODA": { "x": 0.1 },
+        "PODD": { "d": 0.06 }
+      },
+      "forms": { "FLC=W": 3, "FLC=Y": 2, "FLD=d": 2, "LFC=c": 1 }
+    },
+    {
+      "founder": "shrub-01",
+      "weight": 6,
+      "seasons": { "spring": "flowers", "summer": "pods", "autumn": "leaves", "winter": "leaves" },
+      "carries": {
+        "FLD": { "d": 0.3 },
+        "LFC": { "c": 0.3 },
+        "SLF": { "r": 0.3 }
+      },
+      "forms": { "FLD=d": 3, "LFC=c": 3, "FLC=Y": 1 }
+    },
+    {
+      "founder": "goldenbough-01",
+      "weight": 4,
+      "seasons": { "spring": "leaves", "summer": "flowers", "autumn": "pods", "winter": "leaves" },
+      "carries": {
+        "FLC": { "W": 0.35 },
+        "FRM": { "w": 0.12 },
+        "STF": { "f": 0.12 },
+        "FLD": { "d": 0.08 }
+      },
+      "forms": { "FLC=W": 3, "FLD=d": 1 }
+    }
+  ]
+}

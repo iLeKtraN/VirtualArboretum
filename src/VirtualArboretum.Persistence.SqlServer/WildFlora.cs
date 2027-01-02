@@ -9,7 +9,7 @@ namespace VirtualArboretum.Persistence.SqlServer;
 /// Works out what grows wild in a region in a week (docs/spec/phase-4.md, M4 to M8). Nothing is stored but the living park's children (ADR 0051): the
 /// same region and week always give the same plants, to everybody.
 /// </summary>
-internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations> populations, IReadOnlyDictionary<string, Genome> founders)
+internal sealed class WildFlora(PlantWorld world, WildWorld wild, IReadOnlyDictionary<string, Genome> founders)
 {
     /// <summary>About 30 a week, and never fewer than 24 (ADR 0046, 2B).</summary>
     private const int Fewest = 24;
@@ -40,7 +40,25 @@ internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations>
             plants[plant.Number - 1] = plant with { Founder = child.Kind, Child = child, Genome = child.Genome, Life = life, State = StateOf(kind, life) };
         }
 
+        // At the other end of the row, so that a bird never takes the place of a child.
+        if (places.Count > children.Count && FindOrigin(region, population, week, random) is { } origin)
+        {
+            var plant = places[^1];
+            var (genome, kind, isUncommon) = DrawThere(origin, plant.Seed);
+            var life = world.CreateLife(genome, plant.Seed, DateTimeOffset.UnixEpoch, world.CurrentRules.Version);
+            plants[plant.Number - 1] = plant with { Founder = kind.Founder, Genome = genome, Life = life, State = StateOf(kind, life), IsUncommon = isUncommon, BroughtFrom = origin };
+        }
+
         return plants;
+
+        // As it would be drawn for that region's own open country (ADR 0052, 3B).
+        (Genome Genome, WildKind Kind, bool IsUncommon) DrawThere(RegionParks origin, long seed)
+        {
+            var (own, home) = (new RandomSource(seed), population.FindZone(origin.Region.Zone, Region.ZonesAround));
+            var kind = population.ChooseKind(origin.Region.Seed, home, own.NextUnit(0, "bird.kind"));
+            var isUncommon = own.NextUnit(0, "bird.is_uncommon") < population.Uncommon.OpenCountry;
+            return (population.Draw(kind, founders[kind.Founder], world.NewestCatalogue, origin.Region.Seed, seed, isUncommon, home), kind, isUncommon);
+        }
 
         WildPlant Grow(int number)
         {
@@ -61,6 +79,27 @@ internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations>
         // What sleeps in the cold does so where winters are cold enough.
         GrownState StateOf(WildKind kind, PlantLife life) =>
             season == YearPart.Winter && life.Rest is { } rest && region.ColdestMonth < rest.SleepsBelow ? GrownState.Asleep : kind.Seasons[season];
+    }
+
+    /// <summary>
+    /// The region from which a bird brings a seed in a week (ADR 0052, 1C): of another zone, and on the birds' way. Mostly one nearby. If there is none nearby,
+    /// one further away, and the other way round. Null if no birds fly then, or nothing lies where they come from.
+    /// </summary>
+    private RegionParks? FindOrigin(RegionParks region, WildPopulations population, DateOnly week, RandomSource random)
+    {
+        if (population.Birds is not { } birds || birds.In(week) is not { } from)
+        {
+            return null;
+        }
+
+        var onTheWay = wild.Regions.All
+            .Where(other => other.Region.Zone != region.Region.Zone
+                && (from == BirdsFrom.South ? region.Region.Middle.Latitude - other.Region.Middle.Latitude : other.Region.Middle.Latitude - region.Region.Middle.Latitude) >= birds.ApartDegrees)
+            .Select(other => (Region: other, Distance: region.Region.DistanceTo(other.Region))).Where(other => other.Distance <= birds.FarKm).ToList();
+        var isFar = random.NextUnit(week.DayNumber, "bird.is_far") < birds.FarShare;
+        var choice = onTheWay.Where(other => other.Distance > birds.NearKm == isFar).ToList();
+        choice = choice.Count > 0 ? choice : onTheWay;
+        return choice.Count == 0 ? null : choice[random.NextIndex(week.DayNumber, "bird.from", choice.Count)].Region;
     }
 
     /// <summary>The park that a sighting is in. Nobody expects a meadow at an aquarium, so green places come first.</summary>
@@ -92,7 +131,7 @@ internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations>
     }
 
     private WildPopulations PopulationIn(DateOnly week) =>
-        populations.Where(version => version.CountsFrom <= week).MaxBy(version => version.CountsFrom) ?? populations.MinBy(version => version.CountsFrom)!;
+        wild.Populations.Where(version => version.CountsFrom <= week).MaxBy(version => version.CountsFrom) ?? wild.Populations.MinBy(version => version.CountsFrom)!;
 
     /// <summary>The genes of the seed that a gardener gets from a wild plant: of its own pollen, and always the same one (ADR 0046, 5B).</summary>
     public Genome SeedFor(WildPlant plant, long gardenerId)
@@ -114,8 +153,10 @@ public sealed record WildWorld(IReadOnlyList<WildPopulations> Populations, OpenR
 /// <param name="Founder">The code of the founder whose kind it is, or null for a cross from the living park.</param>
 /// <param name="State">What it is doing.</param>
 /// <param name="Child">Set if its seed came from the region's living park.</param>
+/// <param name="BroughtFrom">Set if a bird brought its seed from that region.</param>
 internal sealed record WildPlant(
-    int Number, Park? Park, string? Founder, GrownState State, Genome Genome, long Seed, bool IsUncommon, PlantLife Life, RandomSource Random, WildChild? Child = null)
+    int Number, Park? Park, string? Founder, GrownState State, Genome Genome, long Seed, bool IsUncommon, PlantLife Life, RandomSource Random, WildChild? Child = null,
+    RegionParks? BroughtFrom = null)
 {
     /// <summary>What can be seen of it.</summary>
     public (PlantLooks Looks, PlantDna Dna) Show() => Life.ShowGrown(State, Random.NextUnit(0, "wild.through"), Random.NextUnit(0, "wild.years"));

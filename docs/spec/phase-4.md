@@ -1,6 +1,6 @@
 # Specification: Phase 4, Where Gardeners Meet
 
-Version 1.7 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
+Version 1.8 · Status: **Approved** by Colin 2026-12-31 (Q1 C, Q2 B, Q3 B) · Owner: Colin
 
 Choices behind it: `../adr/0045-where-gardeners-meet.md` and `../adr/0018-seed-seasons-and-wild-hotspots.md`. It adds to the approved specs of Phases 1 to 3 and keeps the principles in `engagement.md`. For people Colin invites, perhaps up to ten.
 
@@ -115,6 +115,7 @@ Can be left out if it no longer appeals. Its design starts with simulated years,
 | M41 | A **poll** among the region's gardeners settles the final name. The finder's name stands first, and others can suggest one each. It ends after two weeks, and the most votes win. In a tie, or without votes, the finder's name stays. It begins once the region has two gardeners (Colin; ADR 0050, 8A and 9A) |
 | M42 | A name that won is final. Polls are told in the list of notices, several in one. Colin can take an unsuitable name off at any time; the made-up name then stands in |
 | M43 | Names in a gardener's own garden are only theirs to give, as now |
+| M44 | In spring and from late summer on, one wild plant a week in each region grew from a seed that a migratory bird brought from another zone: from the south in spring, from the north in autumn. The page says from around which region. Never from a garden (Colin; ADR 0052) |
 
 ### What a cared-for park gives back
 
@@ -174,6 +175,7 @@ Each migration needs Colin's go-ahead for the real database. The front end gets 
 | Version | Date | Change |
 | --- | --- | --- |
 | 1.7 | 2027-01-01 | ADR 0051 accepted: M37 (parks begin by zone) and M38 (care on a journey, and names in the journal) |
+| 1.8 | 2027-01-01 | ADR 0052 accepted: M44, birds that bring seeds from other zones |
 | 1.6 | 2027-01-01 | ADR 0050 accepted: M31 (the park's pollen), M37 to M41 (the park's size, watering and seed, and polls within the region that end by themselves) and M8 (zones) |
 | 1.5 | 2027-01-01 | ADR 0049 accepted: M30 (shares in proportion), M31 (when gardens are joined), M32 (a switch for it) and M34 (the other gardener is told) |
 | 1.4 | 2027-01-01 | ADR 0048 accepted: M23 (a switch for taking gifts), M29a (showing a first flower to the giver) and M29b (letting a seed go) |

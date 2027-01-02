@@ -63,6 +63,9 @@ public sealed class WildPopulations
     /// <summary>The kinds that grow wild.</summary>
     public IReadOnlyList<WildKind> Kinds => _file.Kinds;
 
+    /// <summary>When birds bring seeds from other zones, and from how far (ADR 0052). Null for a version without birds.</summary>
+    public BirdRules? Birds => _file.Birds;
+
     /// <summary>Reads a file.</summary>
     /// <exception cref="FormatException">Something in it can't be.</exception>
     public static WildPopulations Parse(string json)
@@ -85,6 +88,13 @@ public sealed class WildPopulations
         {
             Require(IsShare(zones.Share) && zones.Favour >= 1, "has zones with a share or favour that can't be");
             Require(zones.Of.All(founder => file.Kinds.Any(kind => kind.Founder == founder)) && zones.Homes > 0 && zones.Homes < zones.Of.Count, "has zones of kinds that it lacks");
+        }
+
+        if (file.Birds is { } birds)
+        {
+            Require(IsShare(birds.FarShare) && birds.NearKm > 0 && birds.FarKm > birds.NearKm && birds.ApartDegrees > 0, "has birds from distances that can't be");
+            Require(birds.Seasons.All(season => BirdSeason.IsDay(season.First) && BirdSeason.IsDay(season.Last) && string.CompareOrdinal(season.First, season.Last) < 0),
+                "has birds on days that can't be");
         }
 
         var populations = new WildPopulations(file);
@@ -278,7 +288,7 @@ public sealed class WildPopulations
 
     private sealed record PopulationFile(
         int Version, DateOnly CountsFrom, string Description, UncommonShares Uncommon, double FavouriteShare, double Spread, LocalRules Local, FirstStepRules FirstSteps,
-        IReadOnlyList<WildKind> Kinds, ZoneRules? Zones = null);
+        IReadOnlyList<WildKind> Kinds, ZoneRules? Zones = null, BirdRules? Birds = null);
 
     private sealed record LocalRules(double Share, double Height);
 
@@ -286,6 +296,42 @@ public sealed class WildPopulations
 
     // Of which kinds so many are at home in each zone, how many of those that grow there are of them, and how much more often its colour and form come.
     private sealed record ZoneRules(int Homes, double Share, double Favour, IReadOnlyList<string> Of);
+}
+
+/// <summary>How migratory birds bring seeds from one zone to another (ADR 0052).</summary>
+/// <param name="NearKm">How far away most of them come from, at most.</param>
+/// <param name="FarKm">How far away the others do.</param>
+/// <param name="FarShare">How many of them those are.</param>
+/// <param name="ApartDegrees">How much further south or north a region has to lie, in degrees of latitude.</param>
+/// <param name="Seasons">When they fly.</param>
+public sealed record BirdRules(double NearKm, double FarKm, double FarShare, double ApartDegrees, IReadOnlyList<BirdSeason> Seasons)
+{
+    /// <summary>From where birds come in a week, or null if none do.</summary>
+    /// <param name="week">The Monday on which it begins.</param>
+    public BirdsFrom? In(DateOnly week)
+    {
+        var day = week.ToString("MM-dd", CultureInfo.InvariantCulture);
+        return Seasons.FirstOrDefault(season => string.CompareOrdinal(season.First, day) <= 0 && string.CompareOrdinal(day, season.Last) <= 0)?.From;
+    }
+}
+
+/// <summary>A part of the year in which birds are on their way.</summary>
+/// <param name="First">Its first day, such as <c>03-15</c>.</param>
+/// <param name="Last">Its last day.</param>
+/// <param name="From">Where they come from.</param>
+public sealed record BirdSeason(string First, string Last, BirdsFrom From)
+{
+    internal static bool IsDay(string day) => DateOnly.TryParseExact($"2028-{day}", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+}
+
+/// <summary>Where birds come from.</summary>
+public enum BirdsFrom
+{
+    /// <summary>From the south.</summary>
+    South,
+
+    /// <summary>From the north.</summary>
+    North,
 }
 
 /// <summary>What is at home in a zone.</summary>
