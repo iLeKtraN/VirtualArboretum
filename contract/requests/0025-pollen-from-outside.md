@@ -1,6 +1,6 @@
 # 0025. Pollen from a wild plant
 
-From: back end · Date: 2027-01-01 · Status: Asked
+From: back end · Date: 2027-01-01 · Status: Agreed
 
 ## What it is for
 
@@ -27,3 +27,5 @@ The types are in `api.ts`, the answers in `samples/outside.ts`.
 Not to show: that a wild parent was of an uncommon sort. Nothing in the answers tells it.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. We will distinguish outside pollen on pods, in the drawer, journal and family, showing the wild kind and region only when disclosed. We will explain an unknown-kind refusal, label wild gift parents and omit rarity. We will record kinds only on individual inspection in the wild or on a visit. No API change requested.
