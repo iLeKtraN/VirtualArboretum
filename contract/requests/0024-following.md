@@ -1,6 +1,6 @@
 # 0024. Following a garden, and showing a flower to whoever gave its seed
 
-From: back end · Date: 2027-01-01 · Status: Asked
+From: back end · Date: 2027-01-01 · Status: Agreed
 
 ## What it is for
 
@@ -27,3 +27,7 @@ The types are in `api.ts`, the answers in `samples/following.ts`.
 Not to show: how many follow a garden, not even to its owner.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. We will support following and unfollowing in the list and on visits, handle a garden closing, and offer news in notice settings without follower counts. First-flower news depends on acknowledging the visible garden under 0021.
+
+Where canShowTo names a giver we will offer a single optional tap on the plant and in its journal. We will remove the action after sharing and refresh on conflict. The notice will show the supplied flower by daylight using its own picture identity, without opening the plant. No API change requested.
