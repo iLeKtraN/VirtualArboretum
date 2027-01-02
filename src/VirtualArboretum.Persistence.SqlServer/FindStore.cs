@@ -43,9 +43,9 @@ public sealed class FindStore
     /// <exception cref="InvalidOperationException">There is no table for finds, or a founder that grows wild isn't loaded.</exception>
     public async Task CheckDatabaseAsync(CancellationToken cancellationToken = default)
     {
-        if ((await Work.ReadAsync(_connectionString, "SELECT OBJECT_ID('dbo.wild_find');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        if ((await Work.ReadAsync(_connectionString, "SELECT IIF(OBJECT_ID('dbo.wild_find') IS NULL OR OBJECT_ID('dbo.zone_cross') IS NULL, NULL, 1);", reader => reader.IsDBNull(0), cancellationToken))[0])
         {
-            throw new InvalidOperationException("The database has no table for finds. Has every migration been applied?");
+            throw new InvalidOperationException("The database has no table for finds or for the names in living parks. Has every migration been applied?");
         }
 
         var missing = _populations.SelectMany(version => version.Kinds).Select(kind => kind.Founder).Except((await ReadFoundersAsync(cancellationToken)).Keys).ToList();

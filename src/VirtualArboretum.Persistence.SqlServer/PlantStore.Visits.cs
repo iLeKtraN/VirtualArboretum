@@ -67,7 +67,8 @@ public sealed partial class PlantStore
                 }
 
                 plants.Add(new VisitedPlant(id, name, kind, place, seen.IsAlive, looks, dna, [.. pods.Where(pod => !(heldBack.Branch && pod.Site.IsOnBranch))],
-                    PlantVisit.LastRipeFlowering(seen), CanDrink(seen, IsResting(seen, environment, moment))));
+                    PlantVisit.LastRipeFlowering(seen), CanDrink(seen, IsResting(seen, environment, moment)),
+                    seen is { IsAlive: true, Stage: LifeStage.Flowering } && (!PlantVisit.IsWaitingForMoon(looks.Plant) || PlantVisit.HasOpenBranch(looks))));
             }
         }
 
@@ -149,9 +150,10 @@ public sealed record VisitedGarden(IReadOnlyList<VisitedPlant> Plants, IReadOnly
 /// <param name="Pods">Where it bears pods.</param>
 /// <param name="LastRipeFlowering">The last of its flowerings whose pods are ripe. Only told of a park.</param>
 /// <param name="CanDrink">Whether it lives and neither sleeps nor waits for its season. As for that.</param>
+/// <param name="HasOpenFlower">Whether it has an open flower, by the visitor's time of day. As for that.</param>
 public sealed record VisitedPlant(
     Guid Id, string? Name, PlantKind Kind, GardenPlace Place, bool IsAlive, PlantLooks Looks, PlantDna Dna, IReadOnlyList<VisitedPod> Pods, int LastRipeFlowering,
-    bool CanDrink);
+    bool CanDrink, bool HasOpenFlower);
 
 /// <summary>A pod. In somebody's garden only where it grows is told (Y9).</summary>
 /// <param name="Flowering">In which flowering of the plant it began, from 1.</param>

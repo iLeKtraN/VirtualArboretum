@@ -143,6 +143,8 @@ public sealed partial class ApiTests
             example["kind"]!["name"] = "Quiet Harbour"; // made up by chance
         }
 
+        await NameACrossAsync();
+
         ContractSamples.Check("park",
             ("journal", "ParkJournalEntry[]", "A line of each sort from the park's journal, as somebody from its zone reads it.", new JsonArray(
                 [.. journal.Where(entry => !(bool)entry!["isCross"]!).DistinctBy(entry => (string)entry!["what"]!).Select(entry => entry!.DeepClone())])),
@@ -152,6 +154,76 @@ public sealed partial class ApiTests
             ("park", "CurrentPark", "The park of the gardener's region, with only three of its plants.", new JsonObject { ["park"] = Short(after) }),
             ("elsewhere", "LivingPark", "The same park, seen by somebody from another region.", Short(seen)),
             ("fromPark", "Gifts", "A seed from there in the drawer.", gifts[0]!.DeepClone()));
+
+        // ADR 0053: one that is a cross is identified by who is there, and named for the whole zone.
+        async Task NameACrossAsync()
+        {
+            var own = (await plants.ListParksAsync(Token)).Single(each => each.Region == region.Region);
+            await database.RowsAsync("""
+                INSERT dbo.bred_cross (gardener_id, seed_kind_code, pollen_kind_code, made_up_name, name)
+                VALUES (@park, 'goldenbough-01', 'shrub-01', N'Quiet Harbour 9', N'Quiet Harbour 9');
+                UPDATE w SET kind_code = NULL, bred_cross_id = SCOPE_IDENTITY()
+                FROM dbo.wild_find AS w JOIN dbo.plant AS p ON p.wild_find_id = w.wild_find_id
+                WHERE p.gardener_id = @park AND p.place_code IS NOT NULL AND p.genome_id NOT IN (SELECT genome_id FROM dbo.founder);
+                """, ("@park", own.GardenerId));
+            List<JsonNode> Crosses(JsonNode park) => [.. park["plants"]!.AsArray().Where(plant => (string?)plant!["kind"]?["name"] == "Quiet Harbour 9").Select(plant => plant!)];
+            var now = await GetAsync(path);
+            Assert.NotEmpty(Crosses(now));
+            Assert.All(Crosses(now), plant => Assert.Equal((false, null, false), ((bool)plant["cross"]!["isIdentified"]!, (string?)plant["cross"]!["seedParent"], (bool)plant["cross"]!["canName"]!)));
+            while (!Crosses(now).Any(plant => (bool)plant["canIdentify"]!))
+            {
+                Assert.True(_clock.Now < Morning.AddDays(500), "None flowered.");
+                _clock.Now += TimeSpan.FromDays(3);
+                await ReadAsync(await visitor.GetAsync("/api/parks", Token)); // stays signed in
+                now = await GetAsync(path);
+            }
+
+            // Somebody from elsewhere can't, and only who knows both its kinds can.
+            var id = (string)Crosses(now).First(plant => (bool)plant["canIdentify"]!)["id"]!;
+            var identify = $"{path}/plants/{id}/identify";
+            Assert.All(Crosses(await ReadAsync(await visitor.GetAsync(path, Token))), plant => Assert.False((bool)plant["canIdentify"]!));
+            Assert.Equal(HttpStatusCode.Conflict, (await visitor.PostAsync(identify, null, Token)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await _page.PostAsync($"{path}/plants/{Guid.NewGuid()}/identify", null, Token)).StatusCode);
+            await database.RowsAsync("DELETE dbo.seen_kind WHERE gardener_id = @id AND kind_code = 'goldenbough-01';", ("@id", _gardener));
+            var unknown = await ReadAsync(await _page.PostAsync(identify, null, Token));
+            Assert.Equal((true, true), ((bool)unknown["isKindUnknown"]!, unknown["newCross"] is null));
+            await _page.PostAsJsonAsync("/api/kinds/seen", new { kinds = new[] { "goldenbough-01", "shrub-01" } }, Token);
+            var identified = await ReadAsync(await _page.PostAsync(identify, null, Token));
+            Assert.Equal("Quiet Harbour 9", (string)identified["newCross"]!["name"]!);
+            Assert.Null((await ReadAsync(await _page.PostAsync(identify, null, Token)))["newCross"]); // sent again
+
+            // Its name, which only the finder gives and only the keeper takes off.
+            var name = $"/api/parks/crosses/{(string)identified["newCross"]!["id"]!}/name";
+            Assert.Equal(HttpStatusCode.NotFound, (await visitor.PutAsJsonAsync(name, new { name = "Mine" }, Token)).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, (await _page.PutAsJsonAsync(name, new { name = "Goldenbough" }, Token)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await _page.PutAsJsonAsync(name, new { name = "Evening visitor" }, Token)).StatusCode);
+            await database.RowsAsync("UPDATE dbo.account SET name = N'Ada', shows_name_in_park = 1 WHERE gardener_id = @id;", ("@id", _gardener));
+            var (named, others) = (await GetAsync(path), await ReadAsync(await visitor.GetAsync(path, Token)));
+            var (lines, theirs) = ((await GetAsync($"{path}/journal")).AsArray(), (await ReadAsync(await visitor.GetAsync($"{path}/journal", Token))).AsArray());
+            await database.RowsAsync("UPDATE dbo.account SET name = NULL, shows_name_in_park = NULL WHERE gardener_id = @id;", ("@id", _gardener));
+            var (plant, same) = (Find(named), Find(others));
+            Assert.Equal(("Evening visitor", "Ada", true, true, true), ((string)plant["kind"]!["name"]!, (string)plant["cross"]!["foundBy"]!, (bool)plant["cross"]!["isProposed"]!,
+                (bool)plant["cross"]!["isOwnFind"]!, (bool)plant["cross"]!["canName"]!));
+            Assert.Equal(("Evening visitor", null, false, false), ((string)same["kind"]!["name"]!, (string?)same["cross"]!["foundBy"], (bool)same["cross"]!["isOwnFind"]!, (bool)same["cross"]!["canName"]!));
+            var (line, theirLine) = (lines.Single(entry => (string)entry!["what"]! == "identified")!, theirs.Single(entry => (string)entry!["what"]! == "identified")!);
+            Assert.Equal(("Evening visitor", "Ada", 0), ((string)line["kind"]!["name"]!, (string)Assert.Single(line["names"]!.AsArray())!, (int)line["others"]!));
+            Assert.Equal((0, 1), (theirLine["names"]!.AsArray().Count, (int)theirLine["others"]!));
+            Assert.Equal(HttpStatusCode.Forbidden, (await visitor.DeleteAsync(name, Token)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await _page.DeleteAsync(name, Token)).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, (await _page.PutAsJsonAsync(name, new { name = "Again" }, Token)).StatusCode);
+            var without = Find(await GetAsync(path));
+            Assert.Equal(("Quiet Harbour 9", false, true), ((string)without["kind"]!["name"]!, (bool)without["cross"]!["isProposed"]!, (bool)without["cross"]!["isOwnFind"]!));
+
+            var answer = identified.DeepClone();
+            answer["park"]!["plants"] = new JsonArray(Find(identified["park"]!).DeepClone());
+            ContractSamples.Check("names",
+                ("identified", "ParkIdentified", "A cross in a living park that the gardener was the first to identify, with only that plant.", answer),
+                ("named", "ParkPlant", "The same plant once its finder has named it, as the finder sees it.", plant.DeepClone()),
+                ("elsewhere", "ParkPlant", "The same, as somebody from another zone sees it.", same.DeepClone()),
+                ("journal", "ParkJournalEntry", "The line about it in the park's journal, for somebody from its zone.", line.DeepClone()));
+
+            JsonNode Find(JsonNode park) => park["plants"]!.AsArray().Single(each => (string)each!["id"]! == id)!;
+        }
 
         // One that bears the pod, and two others.
         JsonNode Short(JsonNode park)

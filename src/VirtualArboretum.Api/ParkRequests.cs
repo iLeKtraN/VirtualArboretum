@@ -6,8 +6,8 @@ using VirtualArboretum.Plant.Core.Life;
 namespace VirtualArboretum.Api;
 
 /// <summary>
-/// The living parks (docs/spec/phase-4.md, M37 to M42; ADR 0050 and 0051). Everybody can look at every park. Only who lives in its region can take seed
-/// there and water it, and of the zone's other gardeners who says that they are there can water it that day.
+/// The living parks (docs/spec/phase-4.md, M37 to M42; ADR 0050, 0051 and 0053). Everybody can look at every park. Only who lives in its region can take seed
+/// there and water it, and of the zone's other gardeners who says that they are there can water it that day. The same goes for identifying its crosses.
 /// </summary>
 internal static class ParkRequests
 {
@@ -20,6 +20,9 @@ internal static class ParkRequests
         api.MapGet("/parks/{region}", VisitAsync);
         api.MapPost("/parks/{region}/beds/{number:int}/water", WaterThereAsync);
         api.MapGet("/parks/{region}/journal", ReadJournalAsync);
+        api.MapPost("/parks/{region}/plants/{id:guid}/identify", IdentifyAsync);
+        api.MapPut("/parks/crosses/{id:guid}/name", NameCrossAsync);
+        api.MapDelete("/parks/crosses/{id:guid}/name", TakeNameOffAsync);
         api.MapPut("/here", StayAsync);
         api.MapPut("/park/name", ShowNameAsync);
     }
@@ -98,7 +101,7 @@ internal static class ParkRequests
             return NotThere();
         }
 
-        if (own is null || (own.Region != park.Region && (await looking.FindStayAsync(gardener, own, stop))?.Region != park.Region))
+        if (!await looking.IsThereAsync(gardener, own, park, stop))
         {
             return Results.Problem("You can water this park while you are in its region.", statusCode: StatusCodes.Status409Conflict);
         }
@@ -107,6 +110,51 @@ internal static class ParkRequests
             ? Results.Ok(await looking.LookAsync(gardener, park, own, stop))
             : Results.Problem("This bed is still moist.", statusCode: StatusCodes.Status409Conflict);
     }
+
+    // Who comes second, or asks again because the answer got lost, finds it identified already.
+    private static async Task<IResult> IdentifyAsync(string region, Guid id, Gardener gardener, ZoneCrosses crosses, Looking looking, CancellationToken stop)
+    {
+        var own = await looking.FindRegionAsync(gardener, stop);
+        if (await looking.FindParkAsync(region, own, stop) is not { } park || (await looking.LookAsync(gardener, park, own, stop)).Plants.FirstOrDefault(each => each.Id == id) is not { } plant)
+        {
+            return Results.Problem("There is no such plant in this living park.", statusCode: StatusCodes.Status404NotFound);
+        }
+
+        if (!await looking.IsThereAsync(gardener, own, park, stop))
+        {
+            return Results.Problem("You can identify a cross in this park while you are in its region.", statusCode: StatusCodes.Status409Conflict);
+        }
+
+        if (!plant.CanIdentify && plant.Cross is { IsIdentified: false })
+        {
+            return Results.Problem("It can be identified only while it is in flower.", statusCode: StatusCodes.Status409Conflict);
+        }
+
+        var (cross, isKindUnknown) = await crosses.IdentifyAsync(park, id, gardener.Id, stop);
+        return Results.Ok(new ParkIdentifyAnswer(
+            cross is null ? null : new NewCrossView(cross.Id, cross.Name), isKindUnknown, await looking.LookAsync(gardener, park, own, stop)));
+    }
+
+    private static async Task<IResult> NameCrossAsync(Guid id, NameRequest request, Gardener gardener, ZoneCrosses crosses, CancellationToken stop)
+    {
+        if (!PlantRequests.TryReadName(request.Name, out var name))
+        {
+            return PlantRequests.NameProblem();
+        }
+
+        return await crosses.RenameAsync(gardener.Id, id, name, stop) switch
+        {
+            NamingOutcome.Named => Results.NoContent(),
+            NamingOutcome.NameIsTaken => Results.Problem($"Another cross in the parks of its zone or one of the kinds is already called {name}.", statusCode: StatusCodes.Status409Conflict),
+            NamingOutcome.WasTakenOff => Results.Problem("The name that it had was taken off, and it keeps its made-up one.", statusCode: StatusCodes.Status409Conflict),
+            _ => Results.Problem("There is no cross of that number that you were the first to identify.", statusCode: StatusCodes.Status404NotFound),
+        };
+    }
+
+    private static async Task<IResult> TakeNameOffAsync(Guid id, Gardener gardener, ZoneCrosses crosses, CancellationToken stop) =>
+        !gardener.Account.IsKeeper ? Results.Problem("Only the keeper of the arboretum can do that.", statusCode: StatusCodes.Status403Forbidden)
+        : await crosses.TakeNameOffAsync(id, stop) ? Results.NoContent()
+        : Results.Problem("There is no such cross.", statusCode: StatusCodes.Status404NotFound);
 
     private static async Task<IResult> ReadJournalAsync(
         string region, Gardener gardener, ParkLife life, PlantWorld world, SeedShelf shelf, Looking looking, CancellationToken stop)
@@ -152,7 +200,7 @@ internal static class ParkRequests
 
     /// <summary>What every answer about a park needs.</summary>
     internal sealed class Looking(
-        PlantStore plants, ParkLife life, PlaceStore places, FindStore finds, OpenRegions regions, PlantWorld world, SeedShelf shelf, TimeProvider clock)
+        PlantStore plants, ParkLife life, ZoneCrosses crosses, PlaceStore places, FindStore finds, OpenRegions regions, PlantWorld world, SeedShelf shelf, TimeProvider clock)
     {
         /// <summary>The gardener's region. Null without a place, or while it isn't open.</summary>
         public async Task<RegionParks?> FindRegionAsync(Gardener gardener, CancellationToken stop) =>
@@ -176,6 +224,10 @@ internal static class ParkRequests
         public Task<(Region Region, DateTimeOffset Until)?> FindStayAsync(Gardener gardener, RegionParks own, CancellationToken stop) =>
             life.FindStayAsync(gardener.Id, own.Region, stop);
 
+        /// <summary>Whether the gardener lives in a park's region, or is there today.</summary>
+        public async Task<bool> IsThereAsync(Gardener gardener, RegionParks? own, LivingPark park, CancellationToken stop) =>
+            own is not null && (own.Region == park.Region || (await FindStayAsync(gardener, own, stop))?.Region == park.Region);
+
         /// <summary>The park by the gardener's own hour, as on a visit to a garden (R6).</summary>
         /// <param name="gardener">Who looks.</param>
         /// <param name="park">Which park.</param>
@@ -191,11 +243,14 @@ internal static class ParkRequests
             int? findsLeft = own is null ? null : await finds.CountFindsLeftAsync(gardener.Id, own, stop);
             var isInZone = home?.Region.Zone == park.Region.Zone;
             var stay = isInZone ? await life.FindStayAsync(gardener.Id, home!.Region, stop) : null;
-            return LivingParkView.Create(await plants.LookAtParkAsync(park, isDaylight, stop), isDaylight, findsLeft, shelf) with
+            var canAct = own is not null || stay?.Region == park.Region;
+            var seen = await plants.LookAtParkAsync(park, isDaylight, stop);
+            var known = await crosses.ListAsync(park, stop);
+            return LivingParkView.Create(seen, isDaylight, findsLeft, shelf, plant => ParkCrossView.Create(plant, known, gardener.Id, isInZone), canAct) with
             {
                 IsInZone = isInZone,
                 HereUntil = stay?.Region == park.Region ? stay?.Until : null,
-                CanWater = own is not null || stay?.Region == park.Region,
+                CanWater = canAct,
                 ShowsName = await life.ShowsNameAsync(gardener.Id, stop),
                 RegionsInZone = regions.InZoneOf(park.Region).Count,
             };
@@ -234,8 +289,8 @@ internal sealed record ParkNameRequest(bool Shows);
 /// <param name="TraitName">What it is called.</param>
 /// <param name="EndedAt">When the dry spell ended, or null while it lasts.</param>
 /// <param name="Week">The Monday of the week in which the zone's parks were cared for.</param>
-/// <param name="Names">Who cared and lets their name be shown, in the order of the alphabet. Empty for who doesn't live in the zone.</param>
-/// <param name="Others">How many others cared.</param>
+/// <param name="Names">Who cared or identified it and lets their name be shown, in the order of the alphabet. Empty for who doesn't live in the zone.</param>
+/// <param name="Others">How many others did.</param>
 internal sealed record ParkJournalView(
     ParkEntryKind What, DateTimeOffset At, WildKindView? Kind, bool IsCross, string? Trait, string? TraitName, DateTimeOffset? EndedAt, DateOnly? Week,
     IReadOnlyList<string> Names, int Others)
@@ -271,7 +326,8 @@ internal sealed record LivingParkView(
     /// <summary>How many open regions its zone has. With only one, a name there tells in which region somebody lives.</summary>
     public int RegionsInZone { get; init; }
 
-    public static LivingParkView Create(SeenPark seen, bool isDaylight, int? findsLeft, SeedShelf shelf) => new(
+    public static LivingParkView Create(
+        SeenPark seen, bool isDaylight, int? findsLeft, SeedShelf shelf, Func<VisitedPlant, ParkCrossView?> describe, bool canAct) => new(
         seen.Park.Region.Code, seen.Park.RegionName, findsLeft is not null, isDaylight, findsLeft,
         [.. seen.Beds.Select(bed => new ParkBedView(
             bed.Number, bed.HasStream, bed.State,
@@ -282,7 +338,11 @@ internal sealed record LivingParkView(
             plant.Place.Bed, plant.Place.Number, plant.IsAlive, plant.Looks, plant.Dna,
             [.. plant.Pods.Select(pod => new ParkPodView(
                 pod.Id, pod.Flowering, pod.Site.IsOnBranch, pod.Site.Head is { } head ? new FlowerView(pod.Site.IsOnBranch, head) : null,
-                pod.Flowering <= plant.LastRipeFlowering, findsLeft is null || pod.Flowering > plant.LastRipeFlowering ? 0 : Math.Max(0, pod.SeedsLeft - 1)))]))]);
+                pod.Flowering <= plant.LastRipeFlowering, findsLeft is null || pod.Flowering > plant.LastRipeFlowering ? 0 : Math.Max(0, pod.SeedsLeft - 1)))])
+        {
+            Cross = describe(plant),
+            CanIdentify = canAct && plant.HasOpenFlower && describe(plant) is { IsIdentified: false },
+        })]);
 }
 
 /// <summary>A bed of a living park.</summary>
@@ -294,7 +354,7 @@ internal sealed record ParkBedView(int Number, bool HasStream, BedState State, I
 
 /// <summary>A plant in a living park. Nobody owns it, and it has no needs or name of its own to tell.</summary>
 /// <param name="Id">Names it, and gives its picture its shape.</param>
-/// <param name="Kind">What kind it is, or null for a cross that nobody has identified.</param>
+/// <param name="Kind">What it is called: its kind, or the name of its cross.</param>
 /// <param name="Bed">In which bed it stands.</param>
 /// <param name="Number">Which place there, from 1 to 8 as in a garden outdoors.</param>
 /// <param name="IsAlive">Whether it lives.</param>
@@ -302,7 +362,47 @@ internal sealed record ParkBedView(int Number, bool HasStream, BedState State, I
 /// <param name="Dna">The same in the plant language.</param>
 /// <param name="Pods">Its pods.</param>
 internal sealed record ParkPlantView(
-    Guid Id, WildKindView? Kind, int Bed, int Number, bool IsAlive, PlantLooks Looks, PlantDna Dna, IReadOnlyList<ParkPodView> Pods);
+    Guid Id, WildKindView? Kind, int Bed, int Number, bool IsAlive, PlantLooks Looks, PlantDna Dna, IReadOnlyList<ParkPodView> Pods)
+{
+    /// <summary>What is known of its cross, or null for a kind.</summary>
+    public ParkCrossView? Cross { get; init; }
+
+    /// <summary>Whether the gardener can identify its cross now: nobody in the zone has, it has an open flower, and they live there or are there today.</summary>
+    public bool CanIdentify { get; init; }
+}
+
+/// <summary>A cross in a living park (ADR 0053). All parks of a zone know it by the same name.</summary>
+/// <param name="Id">Names it, for giving it a name.</param>
+/// <param name="IsIdentified">Whether somebody in the zone has identified it. Until then its name is a made-up one.</param>
+/// <param name="SeedParent">The kind or cross that bore its first seeds here. Null until it is identified.</param>
+/// <param name="PollenParent">The kind or cross that the pollen came from then. As for that.</param>
+/// <param name="IsProposed">Whether its name can still change.</param>
+/// <param name="IsOwnFind">Whether the gardener was the first to identify it.</param>
+/// <param name="FoundBy">Who was, for the gardeners of its zone and only if they let their name be shown. Otherwise it was somebody.</param>
+/// <param name="CanName">Whether the gardener can name it now.</param>
+internal sealed record ParkCrossView(
+    Guid Id, bool IsIdentified, string? SeedParent, string? PollenParent, bool IsProposed, bool IsOwnFind, string? FoundBy, bool CanName)
+{
+    public static ParkCrossView? Create(VisitedPlant plant, IReadOnlyDictionary<Guid, ZoneCross> known, long gardener, bool isInZone)
+    {
+        if (plant.Kind.Cross is not { } cross || !known.TryGetValue(cross.Id, out var inZone))
+        {
+            return null;
+        }
+
+        var (isIdentified, isOwnFind) = (inZone.IdentifiedAt is not null, inZone.FinderId == gardener);
+        var isProposed = isIdentified && !inZone.WasNameTakenOff;
+        return new ParkCrossView(
+            inZone.Id, isIdentified, isIdentified ? cross.SeedParent : null, isIdentified ? cross.PollenParent : null, isProposed, isOwnFind,
+            isInZone ? inZone.FinderName : null, isOwnFind && isProposed);
+    }
+}
+
+/// <summary>What came of identifying a plant in a living park.</summary>
+/// <param name="NewCross">The cross, to be named, if the gardener is the first. Null if somebody was before them.</param>
+/// <param name="IsKindUnknown">Whether it goes back to a kind that the gardener doesn't know yet.</param>
+/// <param name="Park">The park as it is then.</param>
+internal sealed record ParkIdentifyAnswer(NewCrossView? NewCross, bool IsKindUnknown, LivingParkView Park);
 
 /// <summary>A pod in a living park.</summary>
 /// <param name="Id">Names it, for taking a seed.</param>
