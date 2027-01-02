@@ -1,6 +1,6 @@
 # 0052. Birds that bring seeds from other zones
 
-Date: 2027-01-01 · Status: Proposed
+Date: 2027-01-01 · Status: **Accepted** by Colin 2027-01-01: 1C, 2A, 3B, 4B, V1 to V8 (3B is Colin's own)
 
 Colin's idea, accepted as a small step of its own (ADR 0051, 5B): migratory birds leave seeds from other zones in the wild, and so now and then in parks. This asks for the numbers.
 
@@ -34,11 +34,11 @@ In spring they come from the south, in autumn from the north.
 
 | Option | For | Against |
 | --- | --- | --- |
-| **A. An annual that is at home there and not here, in that zone's colour or form about half the time (recommended)** | One can see that it is a stranger | The program chooses a little |
-| B. Any kind that grows there | Simplest | Often it looks like everything around it |
+| A. An annual that is at home there and not here, in that zone's colour or form about half the time (recommended at first) | One can see that it is a stranger | The program chooses a little |
+| **B. Any kind that grows there (Colin)** | Simplest, and nothing is chosen for show | Often it looks like everything around it |
 | C. As A, and sometimes a child of a living park there | Parks far apart would give to each other | Each park would depend on others, and those on others again. After a break all of them would have to be worked out together, week by week. That is the riskiest thing so far |
 
-ADR 0051 proposed that it could be a park's child. A leaves that out because of what it costs. It could be added later without changing what was seen.
+ADR 0051 proposed that it could be a park's child. A and B leave that out because of what it costs. It could be added later without changing what was seen.
 
 ## Decision 4: what the page says
 
@@ -70,6 +70,6 @@ Small: a new version of the wild populations with the numbers above, `WildFlora`
 
 No new service, and nothing to look after by hand.
 
-## Recommended
+## Accepted
 
-**1C, 2A, 3A, 4B,** with V1 to V8.
+**1C, 2A, 3B, 4B,** with V1 to V8 (Colin, 2027-01-01). With 3B the seed is drawn just as that zone's own wild plants are: its kinds in their shares, and uncommon ones as often. 3A was recommended.
