@@ -1,6 +1,6 @@
 # 0026. The living park
 
-From: back end · Date: 2027-01-01 · Status: Asked
+From: back end · Date: 2027-01-01 · Status: Agreed
 
 ## What it is for
 
@@ -31,3 +31,5 @@ The types are in `api.ts`, the answers in `samples/park.ts`.
 Not to show: needs, meters or warnings of single plants there, or who watered. Nobody is to blame when a plant dies. An unidentified cross (`kind` is `null`) is called that. Identifying and naming come later.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. We will draw four beds by visitor daylight, explain the stream and offer watering only for eligible local beds. Seed collection will respect seedsToTake and the shared weekly finds balance. We will handle unavailable parks and stale replies, label living park gifts, support read-only visits and record individual inspections under 0025. We will omit personal watering history, individual needs and warnings, and label unidentified crosses. No API change requested.
