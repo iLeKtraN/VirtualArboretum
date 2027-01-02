@@ -44,7 +44,7 @@ public sealed class CrossStore
 
     /// <summary>
     /// Identifies the cross that a plant in the garden is (F24). The plant has to be in flower, which the caller knows. Null if there is
-    /// nothing to identify, or if an insect brought the pollen from a kind that the gardener doesn't know (docs/spec/phase-4.md, M33).
+    /// nothing to identify, or if an insect brought the pollen from a kind that the gardener doesn't know, or from a cross of one (docs/spec/phase-4.md, M33).
     /// </summary>
     public async Task<(CrossName? Cross, bool IsKindUnknown)> IdentifyAsync(long gardenerId, Guid plantId, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
@@ -56,15 +56,16 @@ public sealed class CrossStore
             JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
             JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
             JOIN dbo.outside_pollen AS x WITH (FORCESEEK) ON x.pollination_id = o.pollination_id
+            CROSS APPLY (SELECT x.kind_code WHERE x.kind_code IS NOT NULL UNION ALL SELECT CAST(k.value AS varchar(32)) FROM OPENJSON(x.kind_codes) AS k) AS of_it (kind_code)
             WHERE p.public_id = @plant_id AND p.gardener_id = @gardener_id AND c.identified_at IS NULL
-                AND NOT EXISTS (SELECT 1 FROM dbo.seen_kind AS s WHERE s.gardener_id = @gardener_id AND s.kind_code = x.kind_code)
-                AND NOT EXISTS (SELECT 1 FROM dbo.wild_find AS w WHERE w.gardener_id = @gardener_id AND w.kind_code = x.kind_code)
+                AND NOT EXISTS (SELECT 1 FROM dbo.seen_kind AS s WHERE s.gardener_id = @gardener_id AND s.kind_code = of_it.kind_code)
+                AND NOT EXISTS (SELECT 1 FROM dbo.wild_find AS w WHERE w.gardener_id = @gardener_id AND w.kind_code = of_it.kind_code)
                 AND NOT EXISTS (
                     SELECT 1 FROM dbo.plant AS own {PlantStore.OfGardener}
                     LEFT JOIN dbo.founder AS f ON own.pollination_id IS NULL AND f.genome_id = own.genome_id
                     LEFT JOIN dbo.pollination AS own_pod ON own_pod.pollination_id = own.pollination_id
                     LEFT JOIN dbo.seed_gift AS t WITH (FORCESEEK) ON t.seed_gift_id = own.seed_gift_id
-                    WHERE own.gardener_id = @gardener_id AND x.kind_code IN (f.code, own_pod.kind_code, t.kind_code));
+                    WHERE own.gardener_id = @gardener_id AND of_it.kind_code IN (f.code, own_pod.kind_code, t.kind_code));
             """,
             reader => reader.GetInt32(0),
             cancellationToken,
@@ -84,7 +85,8 @@ public sealed class CrossStore
             FROM dbo.plant AS p
             LEFT JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
             LEFT JOIN dbo.seed_gift AS t ON t.seed_gift_id = p.seed_gift_id
-            JOIN dbo.bred_cross AS c ON c.bred_cross_id = ISNULL(o.bred_cross_id, t.bred_cross_id)
+            LEFT JOIN dbo.wild_find AS w WITH (FORCESEEK) ON w.wild_find_id = p.wild_find_id
+            JOIN dbo.bred_cross AS c ON c.bred_cross_id = COALESCE(o.bred_cross_id, t.bred_cross_id, w.bred_cross_id)
             WHERE p.public_id = @plant_id AND p.gardener_id = @gardener_id AND p.place_code IS NOT NULL AND c.identified_at IS NULL;
             """,
             reader => reader.GetInt64(0),

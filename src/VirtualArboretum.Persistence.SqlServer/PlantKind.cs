@@ -44,7 +44,7 @@ public sealed record PlantKind(int Generation, KindName? Pure, CrossName? Cross,
         LEFT JOIN dbo.seed_gift AS {plant}_gift WITH (FORCESEEK) ON {plant}_gift.seed_gift_id = {plant}.seed_gift_id
         LEFT JOIN dbo.founder AS {plant}_own ON {plant}.pollination_id IS NULL AND {plant}_own.genome_id = {plant}.genome_id
         LEFT JOIN dbo.variety AS {plant}_variety ON {plant}_variety.variety_id = {plant}.variety_id
-        {JoinsOfKind(plant, $"COALESCE({plant}_find.kind_code, {plant}_own.code, {plant}_pod.kind_code, {plant}_gift.kind_code)", $"ISNULL({plant}_pod.bred_cross_id, {plant}_gift.bred_cross_id)")}
+        {JoinsOfKind(plant, $"COALESCE({plant}_find.kind_code, {plant}_own.code, {plant}_pod.kind_code, {plant}_gift.kind_code)", $"COALESCE({plant}_find.bred_cross_id, {plant}_pod.bred_cross_id, {plant}_gift.bred_cross_id)")}
         """;
 
     /// <summary>The same for seeds that were given, which the query calls the name with <c>_gift</c> behind it.</summary>
@@ -74,19 +74,24 @@ public sealed record PlantKind(int Generation, KindName? Pure, CrossName? Cross,
     internal bool HidesPollenOf(Guid pollenPlant, Guid seedPlant) => Cross is { IsIdentified: false } && pollenPlant != seedPlant;
 
     /// <summary>The columns that <see cref="ReadOutside"/> takes, for a query with <see cref="JoinOfOutside"/>.</summary>
-    internal static string ColumnsOfOutside(string seeds) => $"{seeds}_outside.kind_code, {seeds}_outside_kind.name, {seeds}_outside.region_name";
+    internal static string ColumnsOfOutside(string seeds) =>
+        $"{seeds}_outside.region_name, {seeds}_outside.kind_code, {seeds}_outside_kind.name, {seeds}_outside_cross.name, {seeds}_outside.plant_number";
+
+    /// <summary>How many those are.</summary>
+    internal const int OutsideColumns = 5;
 
     /// <summary>Joins what is known of pollen from outside the garden to a pollination, which the query calls the name with <c>_pod</c> behind it.</summary>
-    internal static string JoinOfOutside(string seeds) => $"""
-        LEFT JOIN dbo.outside_pollen AS {seeds}_outside WITH (FORCESEEK) ON {seeds}_outside.pollination_id = {seeds}_pod.pollination_id
+    internal static string JoinOfOutside(string seeds) => JoinOfOutside(seeds, $"{seeds}_pod");
+
+    /// <summary>The same for a pollination that the query calls something else.</summary>
+    internal static string JoinOfOutside(string seeds, string pollination) => $"""
+        LEFT JOIN dbo.outside_pollen AS {seeds}_outside WITH (FORCESEEK) ON {seeds}_outside.pollination_id = {pollination}.pollination_id
         LEFT JOIN dbo.founder AS {seeds}_outside_kind ON {seeds}_outside_kind.code = {seeds}_outside.kind_code
+        LEFT JOIN dbo.bred_cross AS {seeds}_outside_cross WITH (FORCESEEK) ON {seeds}_outside_cross.bred_cross_id = {seeds}_outside.bred_cross_id
         """;
 
     /// <summary>Where the pollen for seeds of this kind came from, if from outside. Nothing else is told before the cross is identified (ADR 0049, P3).</summary>
-    internal OutsidePollen? ReadOutside(SqlDataReader reader, int first) =>
-        reader.IsDBNull(first) ? null
-        : Cross is { IsIdentified: false } ? new OutsidePollen(null, null)
-        : new OutsidePollen(new KindName(reader.GetString(first), reader.GetString(first + 1)), reader.GetString(first + 2));
+    internal OutsidePollen? ReadOutside(SqlDataReader reader, int first) => OutsidePollen.Read(reader, first, isHidden: Cross is { IsIdentified: false });
 
     /// <summary>Its name, or null for a plant from a genome that is no founder's.</summary>
     public string? Name => (Pure?.Name ?? Cross?.Name) is { } name && Variety is not null ? $"{name} '{Variety.Name}'" : Pure?.Name ?? Cross?.Name;
@@ -136,9 +141,23 @@ public sealed record VarietyName(Guid Id, string Name, bool IsGiven = false, str
 public sealed record KindName(string Code, string Name);
 
 /// <summary>Pollen that an insect brought from outside the garden (docs/spec/phase-4.md, M33).</summary>
-/// <param name="Kind">The kind of the wild plant that it came from. Null while the cross isn't identified.</param>
-/// <param name="Region">The region where that grew. Null like the kind. It tells where the gardener lives, so nobody else may see it.</param>
-public sealed record OutsidePollen(KindName? Kind, string? Region);
+/// <param name="Kind">The kind of the plant that it came from. Null while the cross isn't identified, or if that was a cross itself.</param>
+/// <param name="Region">The region where that grew. Null while the cross isn't identified. It tells where the gardener lives, so nobody else may see it.</param>
+/// <param name="Cross">What the plant was called that it came from, if that was a cross. Null like the region.</param>
+/// <param name="IsFromPark">Whether that grew in the region's living park, and not wild. False while the cross isn't identified.</param>
+public sealed record OutsidePollen(KindName? Kind, string? Region, string? Cross = null, bool IsFromPark = false)
+{
+    /// <summary>What the plant was called that it came from. Null while that is unknown.</summary>
+    public string? Name => Kind?.Name ?? Cross;
+
+    /// <summary>Reads the columns of <see cref="PlantKind.ColumnsOfOutside"/>. Null for pollen from the garden itself.</summary>
+    internal static OutsidePollen? Read(SqlDataReader reader, int first, bool isHidden) =>
+        reader.IsDBNull(first) ? null
+        : isHidden ? new OutsidePollen(null, null)
+        : new OutsidePollen(
+            reader.IsDBNull(first + 1) ? null : new KindName(reader.GetString(first + 1), reader.GetString(first + 2)), reader.GetString(first),
+            Work.TextOrNull(reader, first + 3), IsFromPark: reader.IsDBNull(first + 4));
+}
 
 /// <summary>A plant as another one's journal or a seed names it.</summary>
 /// <param name="Id">Names it outside the database.</param>

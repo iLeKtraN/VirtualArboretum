@@ -39,11 +39,12 @@ internal static class Crosses
         return await FindOrAddAsync(work, gardener, seed, pollen, identifiedAt, cancellationToken);
     }
 
-    /// <summary>The same for pollen of a founder's kind that an insect brought from outside the garden.</summary>
-    public static async Task<(string? Kind, long? Cross)> FindOrAddWithKindAsync(Work work, long seedPlant, string pollenKind, CancellationToken cancellationToken)
+    /// <summary>The same for pollen that an insect brought from outside the garden. If it is from a cross, that has a row of the gardener's own.</summary>
+    public static async Task<(string? Kind, long? Cross)> FindOrAddFromOutsideAsync(
+        Work work, long seedPlant, (string? Kind, long? Cross) pollen, CancellationToken cancellationToken)
     {
         var (gardener, seed) = await ReadAsync(work, seedPlant, cancellationToken);
-        return await FindOrAddAsync(work, gardener, seed, (pollenKind, null), identifiedAt: null, cancellationToken);
+        return await FindOrAddAsync(work, gardener, seed, pollen, identifiedAt: null, cancellationToken);
     }
 
     private static async Task<(string? Kind, long? Cross)> FindOrAddAsync(
@@ -200,10 +201,47 @@ internal static class Crosses
         throw new InvalidOperationException("The names never end.");
     }
 
+    /// <summary>What a plant is: the code of a founder whose kind it is, or else the row of its cross.</summary>
+    public static async Task<(string? Kind, long? Cross)> OfPlantAsync(Work work, long plant, CancellationToken cancellationToken) =>
+        (await ReadAsync(work, plant, cancellationToken)).Kind;
+
+    /// <summary>The kinds that a cross goes back to, and the one at the end of the line of those that bore its first seeds.</summary>
+    /// <remarks>One that came with a gift or from a living park points to nothing, so its forebears are those of the one that it came from.</remarks>
+    public static async Task<(string Line, IReadOnlyList<string> Kinds)> TraceAsync(Work work, (string? Kind, long? Cross) what, CancellationToken cancellationToken)
+    {
+        string? line = null;
+        var (kinds, known, next) = (new SortedSet<string>(StringComparer.Ordinal), new HashSet<long>(), new Stack<(string? Kind, long? Cross)>([what]));
+        while (next.TryPop(out var one))
+        {
+            if (one.Kind is { } kind)
+            {
+                line ??= kind;
+                kinds.Add(kind);
+            }
+            else if (one.Cross is { } cross && known.Add(cross))
+            {
+                await using var select = work.Command("""
+                    SELECT ISNULL(o.seed_kind_code, c.seed_kind_code), ISNULL(o.seed_cross_id, c.seed_cross_id),
+                           ISNULL(o.pollen_kind_code, c.pollen_kind_code), ISNULL(o.pollen_cross_id, c.pollen_cross_id)
+                    FROM dbo.bred_cross AS c
+                    LEFT JOIN dbo.bred_cross AS o ON o.public_id = c.origin_id
+                    WHERE c.bred_cross_id = @id;
+                    """);
+                select.Parameters.Add("@id", SqlDbType.BigInt).Value = cross;
+                await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+                await reader.ReadAsync(cancellationToken);
+                next.Push((Work.TextOrNull(reader, 2), reader.IsDBNull(3) ? null : reader.GetInt64(3)));
+                next.Push((Work.TextOrNull(reader, 0), reader.IsDBNull(1) ? null : reader.GetInt64(1))); // looked at first
+            }
+        }
+
+        return (line ?? throw new InvalidOperationException("A cross goes back to no kind."), [.. kinds]);
+    }
+
     private static async Task<(long Gardener, (string? Kind, long? Cross) Kind)> ReadAsync(Work work, long plant, CancellationToken cancellationToken)
     {
         await using var select = work.Command("""
-            SELECT p.gardener_id, COALESCE(w.kind_code, f.code, o.kind_code, t.kind_code), ISNULL(o.bred_cross_id, t.bred_cross_id)
+            SELECT p.gardener_id, COALESCE(w.kind_code, f.code, o.kind_code, t.kind_code), COALESCE(w.bred_cross_id, o.bred_cross_id, t.bred_cross_id)
             FROM dbo.plant AS p
             LEFT JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
             LEFT JOIN dbo.wild_find AS w WITH (FORCESEEK) ON w.wild_find_id = p.wild_find_id

@@ -4,11 +4,11 @@ using VirtualArboretum.Persistence.SqlServer;
 namespace VirtualArboretum.Api;
 
 /// <summary>
-/// Begins a region's living park once a gardener lives there, keeps every park up to date, and tells a region's gardeners when theirs is dry
+/// Begins the living parks of a zone once a gardener lives there (ADR 0051, 4B), keeps every park up to date, and tells a region's gardeners when theirs is dry
 /// (docs/spec/phase-4.md, M37 to M39; ADR 0050, 3B and R9).
 /// </summary>
 internal sealed partial class ParkWatch(
-    PlantStore plants, PlaceStore places, AccountStore accounts, OpenRegions regions, PowerClimate climates, WeatherWatch weather, TimeProvider clock,
+    PlantStore plants, ParkLife life, PlaceStore places, AccountStore accounts, OpenRegions regions, PowerClimate climates, WeatherWatch weather, TimeProvider clock,
     ILogger<ParkWatch> log) : BackgroundService
 {
     private static readonly TimeSpan Pause = TimeSpan.FromHours(1);
@@ -65,10 +65,12 @@ internal sealed partial class ParkWatch(
                 }
             }
 
-            foreach (var region in neighbours.Keys)
+            foreach (var region in neighbours.Keys.SelectMany(regions.InZoneOf).DistinctBy(region => region.Region))
             {
-                await DoAsync(region.Code, () => FindOrBeginAsync(regions.Find(region)!, cancellationToken));
+                await DoAsync(region.Region.Code, () => FindOrBeginAsync(region, cancellationToken));
             }
+
+            await DoAsync("any", () => life.ForgetAsync(cancellationToken));
 
             foreach (var park in await plants.ListParksAsync(cancellationToken))
             {

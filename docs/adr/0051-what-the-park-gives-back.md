@@ -134,3 +134,18 @@ Migration 0038 and request 0027, with a go-ahead of their own.
 ## Accepted
 
 **1B, 2B, 3D, 4B, 5B**, with J1 to J13 (Colin, 2027-01-01). Birds (5B) are a small step of their own after this one, with a short design for their numbers.
+
+## Step 2 as built
+
+2027-01-01, migration 0038. Where the text above left something open, or where it came out a little different:
+
+- **Who watered which bed is never kept,** not even for the week. Only that somebody cared for the zone's parks in that week is. So nothing has to be let go of afterwards, and migration 0038 also empties that column for earlier waterings.
+- **The line about care comes once its week is over.** During the week it would grow by a name, and tell who had just been there.
+- **"The day before" is noon of the day before.** What was open in the park then is what insects carry from. Plants that flower only under a full moon, and mutated branches, are left out.
+- **The children are chosen by chance** among the ripe pods of the four weeks before, by the park's hidden number. They are settled twelve hours before the week begins, so that every region is ready when its Monday comes.
+- **A park has no pollen from itself as "outside",** and none from other parks.
+- **A dry spell** that ended less than three days before the next one goes on, so that the journal doesn't fill with them.
+- **The label of a seed taken in a park** still says "from Seattle's living park", as in step 1. Only the pollen parent on a gift's label says "from a living park" (J8).
+- **Parks of a zone begin when all of them can.** Until each has its climate, others don't see them, so that the list never shows one region alone.
+
+**Tried** with a real database: two copies of a garden and a park over some weeks, in one of which somebody looked at the park often, had the same pods, wild plants and children. A cross that grew in the wild was found, sown, identified and given away.

@@ -113,11 +113,16 @@ public sealed partial class PlantStore
         Work work, Dictionary<GardenPlace, Guid> garden, GardenPlace place, LivedDays plant, DateTimeOffset day, CancellationToken cancellationToken)
     {
         var (gardenerId, plantId) = (plant.Plant.GardenerId, plant.Plant.PlantId);
-        var (seed, from, wildFrom, _, _) = await EnsureGardenAsync(work, gardenerId, day, cancellationToken);
-        await MakePodsAsync(work, gardenerId, new Insects(seed, _world.GardenRules.Insects), from, day, wildFrom, cancellationToken);
+        await MakePodsUntilAsync(work, gardenerId, day, cancellationToken);
         await LetSeedsFallAsync(work, gardenerId, plantId, plant.Now, day, cancellationToken);
         await TakeAwayAsync(work, plantId, day, hasRotted: true, cancellationToken);
         garden.Remove(place);
+    }
+
+    private async Task MakePodsUntilAsync(Work work, long gardenerId, DateTimeOffset day, CancellationToken cancellationToken)
+    {
+        var (seed, from, outside, _, _) = await EnsureGardenAsync(work, gardenerId, day, cancellationToken);
+        await MakePodsAsync(work, gardenerId, new Insects(seed, _world.GardenRules.Insects), from, day, outside, cancellationToken);
     }
 
     // The seeds left in the ripe pods of its last flowering, as many as may fall.

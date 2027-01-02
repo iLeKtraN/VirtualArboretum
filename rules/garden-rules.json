@@ -5,6 +5,7 @@
     "own_pollen_share": 0.5,
     "garden_share": 0.25,
     "wild_share": 0.1,
+    "park_share": 0.15,
     "branch_share": 0.25,
     "warm_from": 10
   },
@@ -60,6 +61,8 @@
     "wild_seeds_per_week": 2,
     "water_below": 0.6,
     "dry_below": 0.3,
-    "days_between_notices": 14
+    "days_between_notices": 14,
+    "children_per_week": 4,
+    "crosses_among_them": 2
   }
 }

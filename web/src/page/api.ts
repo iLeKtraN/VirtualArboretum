@@ -344,6 +344,10 @@ export interface WildPlant {
   dna: Dna;
   /** Whether the gardener has taken a seed of it. */
   isTaken: boolean;
+  /** Whether it is a cross. Then `kind.name` is the cross's name and `kind.latinName` is null. Always sent; not yet read by the page (request 0027). */
+  isCross?: boolean;
+  /** Whether its seed came from the region's living park. Always sent; not yet read by the page (request 0027). */
+  isFromPark?: boolean;
 }
 
 export interface WildKind {
@@ -395,6 +399,8 @@ export interface Find {
   id: string;
   kind: WildKind;
   found: FoundAt;
+  /** As on `WildPlant`. Always sent; not yet read by the page (request 0027). */
+  isCross?: boolean;
 }
 
 /** What a seed brought along when somebody gave it. It never changes, except that the names of who leaves are taken off. */
@@ -433,6 +439,8 @@ export interface GiftParent {
   traits: string[];
   /** Whether it was a wild plant, from which an insect brought the pollen. Then only `kind` is known. Always sent; not yet read by the page (request 0025). */
   isWild?: boolean;
+  /** Whether it stood in a living park, from which an insect brought the pollen. Then `kind` is its kind, or the name of its cross. Always sent; not yet read by the page (request 0027). */
+  isFromPark?: boolean;
 }
 
 /** The answer to identifying a cross. `isKindUnknown` is true if one of its parents is a kind that the gardener has never met. Then nothing is identified. */
@@ -443,12 +451,18 @@ export interface Identified {
 }
 
 /**
- * Pollen that an insect brought from a wild plant. Both are null until the cross is identified: then say only that it came from outside.
- * Always sent; not yet read by the page (request 0025).
+ * Pollen that an insect brought from a wild plant or a living park. `kind` and `region` are null until the cross is identified: then say only
+ * that it came from outside. Always sent; not yet read by the page (request 0025).
  */
 export interface OutsidePollen {
   kind: { code: string; name: string } | null;
   region: string | null;
+  /** What the plant was called that it came from, if that was a cross. Then `kind` is null. Always sent; not yet read by the page (request 0027). */
+  cross?: string | null;
+  /** Whether that grew in the region's living park, and not wild. Always sent; not yet read by the page (request 0027). */
+  isFromPark?: boolean;
+  /** `kind.name` or `cross`. Always sent; not yet read by the page (request 0027). */
+  name?: string | null;
 }
 
 /** The seeds of one gift in the drawer: `GET /api/gifts`. `POST /api/garden` sows one with `gift` in place of `seed`. */
@@ -938,6 +952,34 @@ export interface ParkEntry {
   name: string;
   /** Whether it is in the gardener's own region. */
   isOwn: boolean;
+  /** Whether it is in the gardener's zone: they can water it while they are there. Always sent; not yet read by the page (request 0027). */
+  isInZone?: boolean;
+  /** Until when the gardener is there today, if they said so with `PUT /api/here`. Always sent; not yet read by the page (request 0027). */
+  hereUntil?: string | null;
+}
+
+/**
+ * A line of a park's journal: `GET /api/parks/{region}/journal`, newest first. What doesn't belong to its sort is null.
+ * - `sown`: the park began.
+ * - `first_flower`: `kind` flowered there for the first time.
+ * - `first_trait`: `traitName` was seen there for the first time, on `kind`.
+ * - `dry_spell`: from `at` until `endedAt`, which is null while it lasts.
+ * - `care`: who looked after the zone's parks in the week from `week` on.
+ */
+export interface ParkJournalEntry {
+  what: 'sown' | 'first_flower' | 'first_trait' | 'dry_spell' | 'care';
+  at: string;
+  kind: WildKind | null;
+  isCross: boolean;
+  trait: string | null;
+  traitName: string | null;
+  endedAt: string | null;
+  /** A Monday, such as "2027-03-01". */
+  week: string | null;
+  /** In the order of the alphabet. Only who said yes, and only for who lives in the zone. */
+  names: string[];
+  /** How many more there were. */
+  others: number;
 }
 
 /** `GET /api/park`. Null without a place, or while the region isn't open. */
@@ -961,6 +1003,16 @@ export interface LivingPark {
   beds: ParkBed[];
   /** By bed and place. */
   plants: ParkPlant[];
+  /** Whether it is in the gardener's zone. Always sent; not yet read by the page (request 0027). */
+  isInZone?: boolean;
+  /** Whether the gardener can water it now: in their own region always, elsewhere in their zone while they are there. Always sent; not yet read by the page (request 0027). */
+  canWater?: boolean;
+  /** As on `ParkEntry`. Always sent; not yet read by the page (request 0027). */
+  hereUntil?: string | null;
+  /** Whether the gardener's name may stand in the journals of their zone's parks: `PUT /api/park/name`. Null until they have chosen. Always sent; not yet read by the page (request 0027). */
+  showsName?: boolean | null;
+  /** How many regions of its zone are open. With 1, a name there tells the region. Always sent; not yet read by the page (request 0027). */
+  regionsInZone?: number;
 }
 
 export interface ParkBed {

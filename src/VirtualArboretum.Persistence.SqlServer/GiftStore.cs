@@ -383,7 +383,7 @@ public sealed class GiftStore
         if (origin.Outside is { } outside)
         {
             // Without the region, which would tell where the giver lives (ADR 0049, P6).
-            return (seed, outside.Kind is { } kind ? new GiftParent(Guid.NewGuid(), null, kind.Name, null, [], IsWild: true) : null);
+            return (seed, outside.Name is { } name ? new GiftParent(Guid.NewGuid(), null, name, null, [], IsWild: !outside.IsFromPark, outside.IsFromPark) : null);
         }
 
         return (seed, origin.PollenParent is not { } pollen ? null : pollen.Id == seed.Id ? seed : await DescribeAsync(pollen.Id));
@@ -473,10 +473,11 @@ public sealed class GiftStore
                 WHERE o.public_id = @id;
                 """,
             { Gift: not null } => "SELECT bred_cross_id, variety_id FROM dbo.seed_gift WHERE public_id = @id;",
+            { Find: not null } => "SELECT bred_cross_id, CAST(NULL AS bigint) FROM dbo.wild_find WHERE public_id = @id;",
             _ => "SELECT CAST(NULL AS bigint), CAST(NULL AS bigint);",
         }))
         {
-            select.Parameters.Add("@id", SqlDbType.UniqueIdentifier).Value = (object?)(seeds.Pod ?? seeds.Gift) ?? DBNull.Value;
+            select.Parameters.Add("@id", SqlDbType.UniqueIdentifier).Value = (object?)(seeds.Pod ?? seeds.Gift ?? seeds.Find) ?? DBNull.Value;
             await using var reader = await select.ExecuteReaderAsync(cancellationToken);
             await reader.ReadAsync(cancellationToken);
             (cross, variety) = (reader.IsDBNull(0) ? null : reader.GetInt64(0), reader.IsDBNull(1) ? null : Convert.ToInt64(reader.GetValue(1), null));
@@ -590,7 +591,8 @@ public sealed record SeedGift(
 /// <param name="Looks">How it looked at its finest in flower, as the API sends looks, or null if it hadn't flowered.</param>
 /// <param name="Traits">Codes of the hidden traits that were seen on it.</param>
 /// <param name="IsWild">Whether it was a wild plant, from which an insect brought the pollen. Then nobody saw it, and it has no looks.</param>
-public sealed record GiftParent(Guid Id, string? Name, string? Kind, JsonElement? Looks, IReadOnlyList<string> Traits, bool IsWild = false);
+/// <param name="IsFromPark">The same for a plant of the giver's living park. In which region isn't told (ADR 0051, J8).</param>
+public sealed record GiftParent(Guid Id, string? Name, string? Kind, JsonElement? Looks, IReadOnlyList<string> Traits, bool IsWild = false, bool IsFromPark = false);
 
 /// <summary>Whether a flower was shown to whoever gave its seed, and why not.</summary>
 public enum ShowingOutcome

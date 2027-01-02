@@ -32,7 +32,7 @@ internal static class RegionRequests
         };
 
     private static async Task<IEnumerable<FindView>> ListFindsAsync(Gardener gardener, FindStore finds, SeedShelf shelf, CancellationToken stop) =>
-        (await finds.ListInDrawerAsync(gardener.Id, stop)).Select(find => new FindView(find.Id, WildKindView.Create(find.Kind, shelf), find.Found));
+        (await finds.ListInDrawerAsync(gardener.Id, stop)).Select(find => new FindView(find.Id, WildKindView.Create(find.Kind, find.Cross, shelf), find.Found, find.Cross is not null));
 }
 
 /// <summary>The gardener's region, or null if they haven't set a place.</summary>
@@ -80,7 +80,7 @@ internal sealed record WildView(DateOnly WeekStarted, int FindsLeft, IReadOnlyLi
     public static WildView Create(WildWeek week, SeedShelf shelf) => new(
         week.Week, week.FindsLeft,
         [.. week.Plants.Select(plant => new WildPlantView(
-            plant.Number, plant.Park?.Id, WildKindView.Create(plant.Kind, shelf), plant.State, plant.Looks, plant.Dna, plant.IsTaken))]);
+            plant.Number, plant.Park?.Id, WildKindView.Create(plant.Kind, plant.Cross, shelf), plant.State, plant.Looks, plant.Dna, plant.IsTaken, plant.Cross is not null, plant.IsFromPark))]);
 }
 
 /// <summary>A wild plant.</summary>
@@ -91,16 +91,26 @@ internal sealed record WildView(DateOnly WeekStarted, int FindsLeft, IReadOnlyLi
 /// <param name="Looks">What the picture is drawn from.</param>
 /// <param name="Dna">The same in the plant language.</param>
 /// <param name="IsTaken">Whether the gardener has taken a seed of it.</param>
-internal sealed record WildPlantView(int Number, string? Park, WildKindView Kind, GrownState State, PlantLooks Looks, PlantDna Dna, bool IsTaken);
+/// <param name="IsCross">Whether it is a cross from the region's living park. Its name is then a made-up one, or the one it was given.</param>
+/// <param name="IsFromPark">Whether its own seed came from the region's living park (ADR 0051, J5).</param>
+internal sealed record WildPlantView(int Number, string? Park, WildKindView Kind, GrownState State, PlantLooks Looks, PlantDna Dna, bool IsTaken, bool IsCross, bool IsFromPark);
 
 /// <summary>What a wild plant or find is called.</summary>
 internal sealed record WildKindView(string Name, string? LatinName)
 {
     public static WildKindView Create(KindName kind, SeedShelf shelf) => new(kind.Name, shelf.Find(kind.Code)?.LatinName);
+
+    /// <summary>The same where it can be a cross, which has no Latin name.</summary>
+    public static WildKindView Create(KindName? kind, string? cross, SeedShelf shelf) =>
+        kind is null ? new(cross ?? throw new ArgumentException("It has no name.", nameof(cross)), null) : Create(kind, shelf);
 }
 
 /// <summary>Which week's plant to take a seed of, so that nobody gets another one at midnight on Sunday.</summary>
 internal sealed record TakeRequest(DateOnly Week);
 
 /// <summary>A seed from the wild in the drawer. What it will become isn't told (X3).</summary>
-internal sealed record FindView(Guid Id, WildKindView Kind, FoundAt Found);
+/// <param name="Id">Names it, for sowing and giving.</param>
+/// <param name="Kind">What the plant was called that it was taken from.</param>
+/// <param name="Found">Where and when.</param>
+/// <param name="IsCross">Whether that was a cross.</param>
+internal sealed record FindView(Guid Id, WildKindView Kind, FoundAt Found, bool IsCross);

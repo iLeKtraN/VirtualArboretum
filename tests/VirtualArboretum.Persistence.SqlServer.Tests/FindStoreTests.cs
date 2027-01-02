@@ -66,7 +66,7 @@ public class FindStoreTests(TestDatabase database)
         var gardener = await database.AddGardenerAsync();
         await LiveInAsync(gardener, "Seattle");
         var wild = (await Finds.LookAroundAsync(gardener, Token))!;
-        var chosen = wild.Plants.First(plant => plant.Kind.Code is "annual-01" or "annual-02" or "annual-03" && plant.Park is not null);
+        var chosen = wild.Plants.First(plant => plant.Kind!.Code is "annual-01" or "annual-02" or "annual-03" && plant.Park is not null);
         await TakeAsync(gardener, wild.Week, chosen.Number);
         var find = Assert.Single(await Finds.ListInDrawerAsync(gardener, Token));
 
@@ -101,13 +101,13 @@ public class FindStoreTests(TestDatabase database)
         var herbarium = new Herbarium(database.ConnectionString, Garden, Store, TestDatabase.World);
         var family = (await new Families(database.ConnectionString, Garden, herbarium, TestDatabase.World, _clock).ReadAsync(gardener, child, Token))!;
         Assert.Equal(summary.Found, family.Plants.Single(relative => relative.Plant.PublicId == plant).Plant.Found);
-        Assert.Contains(await herbarium.ReadAsync(gardener, Token), specimen => specimen.Finding.Group == SpecimenGroup.Kind && specimen.Finding.Code == chosen.Kind.Code);
+        Assert.Contains(await herbarium.ReadAsync(gardener, Token), specimen => specimen.Finding.Group == SpecimenGroup.Kind && specimen.Finding.Code == chosen.Kind!.Code);
         Assert.True((await Store.ReplayAsync(plant, Token))!.IsExact);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private FindStore Finds => new(database.ConnectionString, TestDatabase.World, WildFloraTests.Populations, new OpenRegions(WildFloraTests.Regions), _clock);
+    private FindStore Finds => new(database.ConnectionString, TestDatabase.World, WildFloraTests.Populations, new OpenRegions(WildFloraTests.Regions), _clock, Store);
 
     private PlantStore Store => new(database.ConnectionString, TestDatabase.World, _clock);
 

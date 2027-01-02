@@ -25,7 +25,10 @@ export const podBefore = {
   "seedsAre": "Evening Lantern",
   "outside": {
     "kind": null,
-    "region": null
+    "region": null,
+    "cross": null,
+    "isFromPark": false,
+    "name": null
   }
 } satisfies Pod;
 
@@ -56,7 +59,10 @@ export const podAfter = {
       "code": "annual-03",
       "name": "Tall amber"
     },
-    "region": "Seattle"
+    "region": "Seattle",
+    "cross": null,
+    "isFromPark": false,
+    "name": "Tall amber"
   }
 } satisfies Pod;
 
@@ -497,7 +503,10 @@ export const journal = {
         "code": "annual-03",
         "name": "Tall amber"
       },
-      "region": "Seattle"
+      "region": "Seattle",
+      "cross": null,
+      "isFromPark": false,
+      "name": "Tall amber"
     }
   },
   "gift": null,
@@ -1107,7 +1116,10 @@ export const family = {
             "code": "annual-03",
             "name": "Tall amber"
           },
-          "region": "Seattle"
+          "region": "Seattle",
+          "cross": null,
+          "isFromPark": false,
+          "name": "Tall amber"
         }
       },
       "looks": {

@@ -6,8 +6,8 @@ using VirtualArboretum.Plant.Core.Life;
 namespace VirtualArboretum.Persistence.SqlServer;
 
 /// <summary>
-/// Works out what grows wild in a region in a week (docs/spec/phase-4.md, M4 to M8). Nothing is stored: the same region and week always
-/// give the same plants, to everybody.
+/// Works out what grows wild in a region in a week (docs/spec/phase-4.md, M4 to M8). Nothing is stored but the living park's children (ADR 0051): the
+/// same region and week always give the same plants, to everybody.
 /// </summary>
 internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations> populations, IReadOnlyDictionary<string, Genome> founders)
 {
@@ -17,7 +17,10 @@ internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations>
     private const double OpenCountryShare = 0.4;
 
     /// <summary>Every wild plant of a week, numbered from 1.</summary>
-    public IReadOnlyList<WildPlant> List(RegionParks region, DateOnly week)
+    /// <param name="region">Where.</param>
+    /// <param name="week">The Monday on which the week began.</param>
+    /// <param name="children">The living park's children of that week. Each takes the place of a common plant (J2).</param>
+    public IReadOnlyList<WildPlant> List(RegionParks region, DateOnly week, IReadOnlyList<WildChild> children)
     {
         ArgumentNullException.ThrowIfNull(region);
         var population = PopulationIn(week);
@@ -28,7 +31,16 @@ internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations>
         var count = Fewest + random.NextIndex(week.DayNumber, "wild.count", Most - Fewest + 1);
         var inOpenCountry = (int)Math.Round(OpenCountryShare * count);
         var firstPark = random.NextIndex(week.DayNumber, "wild.first_park", parks.Count);
-        return [.. Enumerable.Range(1, count).Select(Grow)];
+        List<WildPlant> plants = [.. Enumerable.Range(1, count).Select(Grow)];
+        var places = plants.Where(plant => !plant.IsUncommon).OrderBy(plant => random.NextUnit((week.DayNumber * 1000L) + plant.Number, "wild.child")).ToList();
+        foreach (var (plant, child) in places.Zip(children))
+        {
+            var life = world.CreateLife(child.Genome, plant.Seed, DateTimeOffset.UnixEpoch, world.CurrentRules.Version);
+            var kind = population.Kinds.FirstOrDefault(each => each.Founder == child.SeasonKind) ?? population.Kinds.First(each => each.Founder == plant.Founder);
+            plants[plant.Number - 1] = plant with { Founder = child.Kind, Child = child, Genome = child.Genome, Life = life, State = StateOf(kind, life) };
+        }
+
+        return plants;
 
         WildPlant Grow(int number)
         {
@@ -43,11 +55,12 @@ internal sealed class WildFlora(PlantWorld world, IReadOnlyList<WildPopulations>
             var isUncommon = own.NextUnit(0, "wild.is_uncommon") < (park is null ? population.Uncommon.OpenCountry : population.Uncommon.Parks);
             var genome = population.Draw(kind, founders[kind.Founder], world.NewestCatalogue, region.Region.Seed, seed, isUncommon, zone);
             var life = world.CreateLife(genome, seed, DateTimeOffset.UnixEpoch, world.CurrentRules.Version);
-
-            // What sleeps in the cold does so where winters are cold enough.
-            var state = season == YearPart.Winter && life.Rest is { } rest && region.ColdestMonth < rest.SleepsBelow ? GrownState.Asleep : kind.Seasons[season];
-            return new WildPlant(number, park, kind.Founder, state, genome, seed, isUncommon, life, own);
+            return new WildPlant(number, park, kind.Founder, StateOf(kind, life), genome, seed, isUncommon, life, own);
         }
+
+        // What sleeps in the cold does so where winters are cold enough.
+        GrownState StateOf(WildKind kind, PlantLife life) =>
+            season == YearPart.Winter && life.Rest is { } rest && region.ColdestMonth < rest.SleepsBelow ? GrownState.Asleep : kind.Seasons[season];
     }
 
     /// <summary>The park that a sighting is in. Nobody expects a meadow at an aquarium, so green places come first.</summary>
@@ -98,10 +111,11 @@ public sealed record WildWorld(IReadOnlyList<WildPopulations> Populations, OpenR
 /// <summary>A plant that grows wild this week. Its genes and whether it is uncommon are never told (X2).</summary>
 /// <param name="Number">Which of the week's, from 1.</param>
 /// <param name="Park">Where it grows, or null for the open country.</param>
-/// <param name="Founder">The code of the founder whose kind it is.</param>
+/// <param name="Founder">The code of the founder whose kind it is, or null for a cross from the living park.</param>
 /// <param name="State">What it is doing.</param>
+/// <param name="Child">Set if its seed came from the region's living park.</param>
 internal sealed record WildPlant(
-    int Number, Park? Park, string Founder, GrownState State, Genome Genome, long Seed, bool IsUncommon, PlantLife Life, RandomSource Random)
+    int Number, Park? Park, string? Founder, GrownState State, Genome Genome, long Seed, bool IsUncommon, PlantLife Life, RandomSource Random, WildChild? Child = null)
 {
     /// <summary>What can be seen of it.</summary>
     public (PlantLooks Looks, PlantDna Dna) Show() => Life.ShowGrown(State, Random.NextUnit(0, "wild.through"), Random.NextUnit(0, "wild.years"));

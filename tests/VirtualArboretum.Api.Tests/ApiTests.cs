@@ -70,6 +70,10 @@ public sealed partial class ApiTests(TestDatabase database) : IAsyncLifetime
     [InlineData("POST", "/api/park/pods/7b1a3c1e-0000-4000-8000-000000000000/take")]
     [InlineData("GET", "/api/parks")]
     [InlineData("GET", "/api/parks/8328d5fffffffff")]
+    [InlineData("GET", "/api/parks/8328d5fffffffff/journal")]
+    [InlineData("POST", "/api/parks/8328d5fffffffff/beds/1/water")]
+    [InlineData("PUT", "/api/here")]
+    [InlineData("PUT", "/api/park/name")]
     [InlineData("GET", "/api/gifts")]
     [InlineData("POST", "/api/gifts")]
     [InlineData("GET", "/api/gifts/taking")]
@@ -380,7 +384,7 @@ public sealed partial class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(parks, plants.Select(plant => (string?)plant!["park"]).OfType<string>().ToHashSet());
 
         // Nothing tells more than the eye sees.
-        Assert.Equal(["dna", "isTaken", "kind", "looks", "number", "park", "state"], plants[0]!.AsObject().Select(field => field.Key).Order());
+        Assert.Equal(["dna", "isCross", "isFromPark", "isTaken", "kind", "looks", "number", "park", "state"], plants[0]!.AsObject().Select(field => field.Key).Order());
 
         var chosen = plants.First(plant => (string)plant!["state"]! == "flowers" && plant["park"] is not null)!;
         var take = $"/api/region/wild/{(int)chosen["number"]!}/take";
@@ -388,7 +392,7 @@ public sealed partial class ApiTests(TestDatabase database) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await _page.PostAsJsonAsync("/api/region/wild/99/take", new { week = "2027-03-08" }, Token)).StatusCode);
         var drawer = await PostAsync(take, new { week = "2027-03-08" });
         Assert.Equal(drawer.ToJsonString(), (await GetAsync("/api/seeds/found")).ToJsonString());
-        Assert.Equal(["found", "id", "kind"], Assert.Single(drawer.AsArray())!.AsObject().Select(field => field.Key).Order());
+        Assert.Equal(["found", "id", "isCross", "kind"], Assert.Single(drawer.AsArray())!.AsObject().Select(field => field.Key).Order());
 
         wild = (await GetAsync("/api/region/wild"))["wild"]!;
         Assert.Equal(2, (int)wild["findsLeft"]!);

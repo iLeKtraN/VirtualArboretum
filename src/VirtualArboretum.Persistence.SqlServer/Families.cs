@@ -301,15 +301,14 @@ public sealed class Families
                    p.has_sport, p.rested_hours, g.sequence, g.catalogue_version,
                    (SELECT MIN(e.occurred_at) FROM dbo.plant_event AS e WITH (FORCESEEK)
                     WHERE e.plant_id = p.plant_id AND e.kind = '{PlantEventKinds.StageChanged}' AND JSON_VALUE(e.detail, '$.to') = 'flowering'),
-                   COALESCE(w.kind_code, own.code, o.kind_code, t.kind_code), ISNULL(o.bred_cross_id, t.bred_cross_id), o.plant_id, o.pollen_plant_id,
+                   COALESCE(w.kind_code, own.code, o.kind_code, t.kind_code), COALESCE(w.bred_cross_id, o.bred_cross_id, t.bred_cross_id), o.plant_id, o.pollen_plant_id,
                    IIF(o.branch_key IS NULL, 0, 1), IIF(o.pollen_branch_key IS NULL, 0, 1),
-                   IIF((o.pollen_plant_id IS NULL OR o.plant_id <> o.pollen_plant_id) AND o.bred_cross_id IS NOT NULL AND c.identified_at IS NULL, 1, 0), x.kind_code, wild.name, x.region_name
+                   IIF((o.pollen_plant_id IS NULL OR o.plant_id <> o.pollen_plant_id) AND o.bred_cross_id IS NOT NULL AND c.identified_at IS NULL, 1, 0), {PlantKind.ColumnsOfOutside("o")}
             FROM dbo.plant AS p
             JOIN dbo.genome AS g ON g.genome_id = p.genome_id
             LEFT JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
             LEFT JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
-            LEFT JOIN dbo.outside_pollen AS x WITH (FORCESEEK) ON x.pollination_id = o.pollination_id
-            LEFT JOIN dbo.founder AS wild ON wild.code = x.kind_code
+            {PlantKind.JoinOfOutside("o", "o")}
             LEFT JOIN dbo.wild_find AS w WITH (FORCESEEK) ON w.wild_find_id = p.wild_find_id
             LEFT JOIN dbo.seed_gift AS t WITH (FORCESEEK) ON t.seed_gift_id = p.seed_gift_id
             LEFT JOIN dbo.founder AS own ON p.pollination_id IS NULL AND own.genome_id = p.genome_id
@@ -338,9 +337,7 @@ public sealed class Families
             (Work.TextOrNull(reader, 13), reader.IsDBNull(14) ? null : reader.GetInt64(14)),
             reader.IsDBNull(15) ? null : new Pollen(
                 reader.GetInt64(15), reader.IsDBNull(16) ? Nobody : reader.GetInt64(16), reader.GetInt32(17) == 1, reader.GetInt32(18) == 1, reader.GetInt32(19) == 1,
-                reader.IsDBNull(20) ? null
-                : reader.GetInt32(19) == 1 ? new OutsidePollen(null, null)
-                : new OutsidePollen(new KindName(reader.GetString(20), reader.GetString(21)), reader.GetString(22))));
+                OutsidePollen.Read(reader, 20, isHidden: reader.GetInt32(19) == 1)));
     }
 
     private const long Nobody = 0; // no plant's row
