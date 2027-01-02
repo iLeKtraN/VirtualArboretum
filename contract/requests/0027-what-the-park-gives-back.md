@@ -1,6 +1,6 @@
 # 0027. What the living park gives back
 
-From: back end · Date: 2027-01-01 · Status: Asked
+From: back end · Date: 2027-01-01 · Status: Agreed
 
 ## What it is for
 
@@ -32,3 +32,5 @@ The types are in `api.ts`, the answers in `samples/park.ts` (`journal`, `there` 
 Not to show: who watered which park, how often, or a count to beat.
 
 ## Answer
+
+Agreed by the front end, 2027-01-01. We will label wild crosses, park seed and pollen origins including gifts, and use the supplied outside name. We will show the park journal with aggregate care, ask for name consent with the appropriate regional disclosure and support changing it. Optional visits will use local H3 resolution 3, sending only the region, with withdrawal and expiry. Watering follows canWater. No API change requested.
