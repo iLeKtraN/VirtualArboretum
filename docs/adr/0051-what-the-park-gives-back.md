@@ -47,7 +47,12 @@ Everybody can look at every park. If only a region's gardeners can water its par
 | --- | --- | --- |
 | A. Everybody who looks | The same page for all | A guest in Vancouver learns in which region Ada lives |
 | B. Only the gardeners of the region. Others read "somebody" (recommended at first) | Neighbours see each other, and nobody else learns where one lives | The neighbours learn that one lives within 120 km. Two forms of the page |
-| **C. The zone's gardeners can water each of its parks, and only they read the names. The line is about the zone: "Ada, Ben and somebody else looked after the zone's parks this week", without saying which park (Colin's idea; recommended)** | A name tells only the zone. More people can help each park, and two guests share a zone sooner than a region | Who waters is less tied to their own park. In the 3 of 17 zones with one open region nothing more is hidden |
+| C. The zone's gardeners can water each of its parks, and only they read the names. The line is about the zone: "Ada, Ben and somebody else looked after the zone's parks this week", without saying which park (Colin's idea) | A name tells only the zone. More people can help each park, and two guests share a zone sooner than a region | Who waters is less tied to their own park. In the 3 of 17 zones with one open region nothing more is hidden |
+| **D. As C, but in another region's park of the zone one can water only while there (Colin, 2027-01-01; recommended)** | The park belongs first to those who live around it, and others of the zone help on their way through. A name still tells only the zone. Gives a journey a small meaning | Fewer helpers than C. One has to let the device find the place. A piece for the front end |
+
+**How D works.** In the park of another region there is a button, "I'm here". The device finds its place, works out the region itself, and sends only that region's number, as it does for the garden's place today. Where one is counts until the end of the day, for one region at a time, and is then deleted. The garden at home doesn't move. Nobody checks it (W3): a false place waters a park and gains nothing. Once a week has passed, the program keeps that somebody cared for the zone's parks and lets go of who watered which one, so that no record of journeys remains.
+
+The same button could later let travellers gather wild finds where they are. Today that takes a change of place, and then the plants outdoors move too. That is W2 and not part of this step.
 
 The question of 10B then says: "Show your name in the journal of your zone's parks? Its gardeners will see that you live somewhere in the zone." Where a zone has one open region, it says so. Taking seed stays with the region's own park, and so does the notice of a dry spell: both tell nobody anything.
 
@@ -60,15 +65,33 @@ Today a park begins with its region's first gardener, and everybody sees the lis
 | Option | For | Against |
 | --- | --- | --- |
 | A. As now, region by region | One park to work out for each region with a gardener | G39 stays. With a handful of guests one can guess who it is |
-| **B. All parks of a zone begin together, with the zone's first gardener (recommended)** | The list tells only the zone. With 3C there are more parks to visit and water | Up to seven parks instead of one, each with its weather to ask for and an hourly look. Same limit in zones with one open region |
+| **B. All parks of a zone begin together, with the zone's first gardener (recommended)** | The list tells only the zone. With 3D there are more parks to water on a journey | Up to seven parks instead of one, each with its weather to ask for and an hourly look. Same limit in zones with one open region |
 | C. All 64 at once | The list tells nothing | Most would live where nobody is |
+
+## Decision 5: birds that bring seeds from other zones
+
+Colin, 2027-01-01: pollinating insects may not travel so far, but migratory birds do, and could leave seeds from other zones in the wild, and maybe in parks.
+
+**It fits well.** Birds do carry seeds, and the 64 regions lie along one great route of theirs, from San Diego to British Columbia: northwards in spring, southwards from late summer. As a proposal: in those weeks one of a region's about 30 wild plants grew from a seed of another zone that lies where the birds come from, in that zone's kinds, colours and forms. It can also be a child of a living park there. The page says "a bird brought its seed from far away".
+
+- **Parks need no rule of their own.** Two seeds a week blow into each park from that week's wild plants, so now and then one of them is a bird's.
+- **Nobody is told of.** The seeds come from the wild and from parks, never from gardens.
+- **Zones stay different,** because it is one plant in 30, and only for a part of the year.
+
+| Option | For | Against |
+| --- | --- | --- |
+| A. With step 2 | One migration | Step 2 grows, and it is already the one with the most new parts |
+| **B. A small step of its own right after step 2 (recommended)** | Uses the lists that step 2 makes. The first birds would fly in March, so nothing is missed | One more step, with a short design for the numbers |
+| C. In Phase 5, with wind and travellers, where it stands now | Nothing to do now | Zones have no exchange with each other until then, except by gifts |
+
+B takes birds out of Phase 5. Wind and travellers stay there.
 
 ## Where else a region is told
 
 | Rule | Tells | Region or zone |
 | --- | --- | --- |
 | A cross's finder, its name and its poll (M40, M41; step 3) | That the finder lives in the region | The zone, as a proposal for step 3. It also has enough voters sooner. That would change 8A and 9A, which are Colin's own, so Colin decides then |
-| Pollen between gardens (M34, ADR 0049, step 2) | That both live in one region | The zone could hide more, but insects that cross 320 km are hard to believe. To be settled before that step is built; its switch is off until chosen |
+| Pollen between gardens (M34, ADR 0049, step 2) | That both live in one region | Stays with the region, because insects don't fly 320 km. Its switch is off until chosen. What comes from further away comes with birds (decision 5) |
 | The label of a wild find that is given away (M7, G5) | Usually the giver's region | Stays. It is the souvenir of a journey, and the giver sees the label before giving |
 | The label of a seed from a living park | "From a living park", no region (J8) | Stays |
 | Notices of a dry spell and of sightings, the map, finds | Nothing about anybody | Stays with the region |
@@ -87,7 +110,7 @@ Today a park begins with its region's first gardener, and everybody sees the lis
 | J8 | Until it is identified, the page says only that the pollen came from outside. Afterwards "from Seattle's living park". The label of a gift says "from a living park", without the region | P3, P6 |
 | J9 | Identifying needs the kind to be known, as now. If the pollen was from a cross in the park, that cross keeps its name from there | M33, P10 |
 | J10 | The journal has: the sowing, the first time a kind or cross flowers there, a hidden trait seen for the first time, a dry spell and its end, and the care of the week. It doesn't list deaths | Nobody is to blame |
-| J11 | What grew stays in the journal for good. Care stands there for a year and is then deleted | Nobody needs to know it for longer |
+| J11 | What grew stays in the journal for good. The line about care stands there for a year and is then deleted | Nobody needs to know it for longer |
 | J12 | Whoever changes their mind about their name changes it for all lines, earlier ones too. When somebody leaves, they become "somebody" | R13 |
 | J13 | No new notice | The list is for what needs somebody |
 
@@ -96,7 +119,7 @@ Today a park begins with its region's first gardener, and everybody sees the lis
 Migration 0038 and request 0027, with a go-ahead of their own.
 
 - The week's children, kept for good in a table, because finds and pods point to them. `WildFlora` learns that a wild plant can come from there, and everything that reads a wild plant or a find learns that it can be a cross.
-- Watering in each park of the zone, and parks that begin together.
+- "I'm here" for a day, watering in another park of the zone, parks that begin together, and letting go of who watered which park after the week.
 - A list a day of what is in flower in the park. The gardens of the region read yesterday's, so a park is brought up to date before them and never waits for one. A list that isn't needed any more is deleted.
 - `Insects` gets a fourth source.
 - The journal, worked out from what the park's plants did and from `dbo.park_watering`, and the gardener's answer about their name.
@@ -110,4 +133,4 @@ Migration 0038 and request 0027, with a go-ahead of their own.
 
 ## Recommended
 
-**1B, 2B, 3C, 4B**, with J1 to J13.
+**1B, 2B, 3D, 4B, 5B**, with J1 to J13.
