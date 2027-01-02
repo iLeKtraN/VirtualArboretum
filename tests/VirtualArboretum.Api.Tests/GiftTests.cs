@@ -119,7 +119,7 @@ public sealed partial class ApiTests
             UPDATE dbo.bred_cross SET identified_at = NULL WHERE gardener_id = @id;
             """, ("@pod", pod), ("@id", _gardener));
         var hidden = (await PodAsync())!;
-        Assert.Equal("""{"kind":null,"region":null}""", hidden["outside"]!.ToJsonString());
+        Assert.Equal("""{"kind":null,"region":null,"cross":null,"isFromPark":false,"name":null}""", hidden["outside"]!.ToJsonString());
         Assert.Null(hidden["pollen"]);
 
         var child = (Guid)(await PostAsync("/api/garden", new { pod }))["plant"]!["id"]!;
@@ -136,14 +136,14 @@ public sealed partial class ApiTests
         var refused = await PostAsync($"/api/garden/{child}/identify", new { });
         Assert.Equal((null, true), (refused["newCross"], (bool)refused["isKindUnknown"]!));
         var before = (await GetAsync($"/api/plants/{child}"))["origin"]!;
-        Assert.Equal("""{"kind":null,"region":null}""", before["outside"]!.ToJsonString());
+        Assert.Equal("""{"kind":null,"region":null,"cross":null,"isFromPark":false,"name":null}""", before["outside"]!.ToJsonString());
 
         Assert.Equal(HttpStatusCode.BadRequest, (await _page.PostAsJsonAsync("/api/kinds/seen", new { }, Token)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await _page.PostAsJsonAsync("/api/kinds/seen", new { kinds = new[] { "annual-03" } }, Token)).StatusCode);
         var identified = await PostAsync($"/api/garden/{child}/identify", new { });
         Assert.Equal(("Tall amber", false), ((string)identified["plant"]!["kind"]!["cross"]!["parents"]![1]!, (bool)identified["isKindUnknown"]!));
         var known = (await PodAsync())!;
-        Assert.Equal("""{"kind":{"code":"annual-03","name":"Tall amber"},"region":"Seattle"}""", known["outside"]!.ToJsonString());
+        Assert.Equal("""{"kind":{"code":"annual-03","name":"Tall amber"},"region":"Seattle","cross":null,"isFromPark":false,"name":"Tall amber"}""", known["outside"]!.ToJsonString());
         ContractSamples.Check("outside",
             ("podBefore", "Pod", "A pod whose pollen an insect brought from a wild plant, before its cross is identified.", hidden),
             ("podAfter", "Pod", "The same pod afterwards.", known),

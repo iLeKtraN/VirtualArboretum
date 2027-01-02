@@ -318,7 +318,7 @@ public class InsectTests(TestDatabase database)
         Assert.InRange(ShareOf(visit => visit.From?.Number == 1), own - 0.015, own + 0.015);
         Assert.InRange(ShareOf(visit => visit.From?.Number > 1), garden - 0.015, garden + 0.015);
         Assert.InRange(ShareOf(visit => visit.From is null), 1 - own - garden - 0.015, 1 - own - garden + 0.015);
-        Assert.Equal(hasWild ? 5 : 0, visits.Where(visit => visit.From is null).Select(visit => visit.Wild).Distinct().Count());
+        Assert.Equal(hasWild ? 5 : 0, visits.Where(visit => visit.From is null).Select(visit => visit.Outside).Distinct().Count());
 
         double ShareOf(Func<InsectVisit, bool> isSo) => visits.Count(isSo) / (double)visits.Count;
     }

@@ -154,8 +154,9 @@ internal sealed record GiftView(
 /// <param name="Looks">How it looked in flower, or null if it hadn't flowered.</param>
 /// <param name="Traits">What the hidden traits seen on it are called.</param>
 /// <param name="IsWild">Whether it was a wild plant, from which an insect brought the pollen.</param>
-internal sealed record GiftParentView(Guid Id, string? Name, string? Kind, JsonElement? Looks, IReadOnlyList<string> Traits, bool IsWild)
+/// <param name="IsFromPark">The same for a plant of a living park. In which region isn't told (ADR 0051, J8).</param>
+internal sealed record GiftParentView(Guid Id, string? Name, string? Kind, JsonElement? Looks, IReadOnlyList<string> Traits, bool IsWild, bool IsFromPark)
 {
     public static GiftParentView? Create(GiftParent? parent, Func<string, string> nameTrait) =>
-        parent is null ? null : new GiftParentView(parent.Id, parent.Name, parent.Kind, parent.Looks, [.. parent.Traits.Select(nameTrait)], parent.IsWild);
+        parent is null ? null : new GiftParentView(parent.Id, parent.Name, parent.Kind, parent.Looks, [.. parent.Traits.Select(nameTrait)], parent.IsWild, parent.IsFromPark);
 }

@@ -52,8 +52,8 @@ public sealed partial class PlantStore
                 RETURN;
             INSERT dbo.gardener (display_name, zone_code) VALUES (@display_name, @zone);
             DECLARE @id bigint = SCOPE_IDENTITY();
-            INSERT dbo.park (region_code, region_name, gardener_id, begun_at) VALUES (@region, @name, @id, @now);
-            INSERT dbo.garden (gardener_id, random_seed, insects_until, wild_from) VALUES (@id, @hidden_number, @hour, @hour);
+            INSERT dbo.park (region_code, region_name, gardener_id, begun_at, children_from) VALUES (@region, @name, @id, @now, @children_from);
+            INSERT dbo.garden (gardener_id, random_seed, insects_until, wild_from, park_from) VALUES (@id, @hidden_number, @hour, @hour, @hour);
             SELECT @id;
             """))
         {
@@ -62,6 +62,7 @@ public sealed partial class PlantStore
             insert.Parameters.Add("@display_name", SqlDbType.NVarChar, 100).Value = $"{region.Name}'s living park";
             insert.Parameters.Add("@hidden_number", SqlDbType.BigInt).Value = hiddenNumber ?? NewPodSeed();
             PlaceStore.AddZone(insert, zone);
+            insert.Parameters.Add("@children_from", SqlDbType.Date).Value = region.WeekAt(now).AddDays(7);
             Work.AddTime(insert, "@now", now);
             Work.AddTime(insert, "@hour", StepGrid.AtOrBefore(now));
             if (await insert.ExecuteScalarAsync(cancellationToken) is not long id)
@@ -72,7 +73,7 @@ public sealed partial class PlantStore
             park = id;
         }
 
-        var garden = await LockGardenAsync(work, park, cancellationToken);
+        var garden = await LockPlacesAsync(work, park, cancellationToken); // nobody else knows of it yet
         await TurnDaysAsync(work, park, garden, now, cancellationToken);
         var random = new RandomSource((await EnsureGardenAsync(work, park, now, cancellationToken)).Seed);
 
@@ -109,7 +110,7 @@ public sealed partial class PlantStore
             var isUncommon = random.NextUnit(number, "park.is_uncommon") < population.Uncommon.Parks;
             var genome = population.Draw(
                 population.Kinds.Single(kind => kind.Founder == founder), founders[founder], _world.NewestCatalogue, region.Region.Seed, seed, isUncommon, flora);
-            var (find, genomeId) = await AddFindAsync(work, park, region, week, number, founder, genome, now, cancellationToken);
+            var (find, genomeId) = await AddFindAsync(work, park, region, week, number, (founder, null), genome, now, cancellationToken);
             var (publicId, plantId) = await InsertPlantAsync(
                 work,
                 new NewPlant(park, place, genomeId, genome, Name: null, seed, plantedAt, start, PollinationId: null, VarietyId: null, WildFindId: find),
@@ -135,6 +136,158 @@ public sealed partial class PlantStore
         ArgumentNullException.ThrowIfNull(park);
         await TurnDaysAsync(park.GardenerId, cancellationToken);
         await SettleGardenAsync(park.GardenerId, cancellationToken);
+        if (_world.Wild?.Regions.Find(park.Region) is { } region)
+        {
+            await ReadyParkAsync(region, cancellationToken);
+        }
+    }
+
+    /// <summary>How long before a week its wild children are settled. Until then everything that they depend on is done.</summary>
+    private static readonly TimeSpan SettledAhead = TimeSpan.FromHours(12);
+
+    /// <summary>How long before that a pod can have become ripe (ADR 0051, J3).</summary>
+    private static readonly TimeSpan RipeWithin = TimeSpan.FromDays(28);
+
+    /// <summary>
+    /// Brings a region's living park so far up to date that the gardens and the wild of its region can go on: every day so far has begun there, and the
+    /// children of this week and of one that begins soon are settled. Mostly that is so, and then nothing is locked. Nothing happens without a park.
+    /// </summary>
+    internal async Task ReadyParkAsync(RegionParks region, CancellationToken cancellationToken)
+    {
+        var week = region.WeekAt(Now() + SettledAhead);
+        var parks = await Work.ReadAsync(
+            _connectionString,
+            $"""
+            SELECT k.gardener_id, IIF(k.children_from > DATEADD(DAY, @week, CAST('00010101' AS date)) OR (k.children_from IS NOT NULL
+                       AND EXISTS (SELECT 1 FROM dbo.park_week AS w WHERE w.region_code = k.region_code AND w.week_start = DATEADD(DAY, @week, CAST('00010101' AS date)))), 1, 0)
+            FROM dbo.park AS k WHERE k.region_code = '{region.Region.Code}';
+            """,
+            reader => (Id: reader.GetInt64(0), IsSettled: reader.GetInt32(1) == 1), cancellationToken, ("@week", (long)week.DayNumber));
+        foreach (var (park, isSettled) in parks)
+        {
+            await TurnDaysAsync(park, cancellationToken);
+            if (!isSettled)
+            {
+                await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+                var garden = await LockPlacesAsync(work, park, cancellationToken);
+                await SettleGardenAsync(work, park, garden, Now(), cancellationToken);
+                await SettleWeekAsync(work, park, region, week, cancellationToken);
+                await CommitAsync(work, cancellationToken);
+            }
+        }
+    }
+
+    // The parks of the regions where a garden's plants have stood: mostly one. A park itself depends on nothing.
+    private async Task ReadyParksOfAsync(long gardenerId, CancellationToken cancellationToken)
+    {
+        if (_world.Wild is not { } wild)
+        {
+            return;
+        }
+
+        var zones = await Work.ReadAsync(
+            _connectionString,
+            $"""
+            SELECT s.zone_code FROM dbo.plant AS p {OfGardener}
+            JOIN dbo.plant_spot AS s WITH (FORCESEEK) ON s.plant_id = p.plant_id
+            WHERE p.gardener_id = @gardener_id AND p.place_code IS NOT NULL AND s.zone_code IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM dbo.park AS k WHERE k.gardener_id = @gardener_id)
+            GROUP BY s.zone_code;
+            """,
+            reader => reader.GetString(0), cancellationToken, ("@gardener_id", gardenerId));
+        foreach (var region in zones.Select(zone => wild.Regions.Find(Region.Of(Hexagon.Parse(zone)))).OfType<RegionParks>().DistinctBy(region => region.Region))
+        {
+            await ReadyParkAsync(region, cancellationToken);
+        }
+    }
+
+    // Draws a week's children once (J1 to J4). Only what was ripe half a day before the week decides, so it comes out the same whenever it is done. The park
+    // is locked and its pods are made at least until then.
+    private async Task SettleWeekAsync(Work work, long parkId, RegionParks region, DateOnly week, CancellationToken cancellationToken)
+    {
+        var now = Now();
+        await using (var begin = work.Command("""
+            UPDATE dbo.park SET children_from = @next WHERE gardener_id = @park AND children_from IS NULL;
+            SELECT IIF(k.children_from > @week OR EXISTS (SELECT 1 FROM dbo.park_week AS w WHERE w.region_code = k.region_code AND w.week_start = @week), 1, 0)
+            FROM dbo.park AS k WHERE k.gardener_id = @park;
+            """))
+        {
+            // No week that somebody may have seen gets any.
+            begin.Parameters.Add("@park", SqlDbType.BigInt).Value = parkId;
+            begin.Parameters.Add("@week", SqlDbType.Date).Value = week;
+            begin.Parameters.Add("@next", SqlDbType.Date).Value = region.WeekAt(now).AddDays(7);
+            if ((int)(await begin.ExecuteScalarAsync(cancellationToken))! == 1)
+            {
+                return;
+            }
+        }
+
+        var rules = _world.GardenRules.Park;
+        var random = new RandomSource((await EnsureGardenAsync(work, parkId, now, cancellationToken)).Seed);
+        var (until, children, crosses) = (region.StartOf(week) - SettledAhead, new List<WildChild>(), 0);
+        foreach (var (plant, _) in (await ReadBearersAsync(until)).OrderBy(plant => random.NextUnit(week.DayNumber, $"park.bearer.{plant.Number}")))
+        {
+            if (children.Count == rules.ChildrenPerWeek)
+            {
+                break;
+            }
+
+            var ripe = (await ReadFloweringsAsync(work, plant, cancellationToken)).Index()
+                .Where(each => each.Item is { IsOver: true, ClosedAt: { } at } && at <= until && at > until - RipeWithin).Select(each => each.Index + 1).ToList();
+            var pods = (await ReadPodKindsAsync(plant)).Where(pod => ripe.Contains(pod.Flowering) && (pod.Cross is null || crosses < rules.CrossesAmongThem)).ToList();
+            if (pods.Count == 0)
+            {
+                continue;
+            }
+
+            var slot = (week.DayNumber * 10L) + children.Count;
+            var pod = pods[random.NextIndex(slot, "park.child_pod", pods.Count)];
+            var (seed, pollen, _) = await Pods.ReadParentsAsync(work, pod.Id, _world, cancellationToken);
+            var genome = Inheritance.Cross(seed, pollen, _world.NewestCatalogue, NextLong(random, slot, "park.child"));
+            var (line, _) = await Crosses.TraceAsync(work, await Crosses.OfPlantAsync(work, plant, cancellationToken), cancellationToken);
+            var kinds = pod.Cross is null ? [] : (await Crosses.TraceAsync(work, (null, pod.Cross), cancellationToken)).Kinds;
+            children.Add(new WildChild(pod.Kind, pod.Cross, CrossName: null, kinds, line, genome));
+            crosses += pod.Cross is null ? 0 : 1;
+        }
+
+        await WildChildren.SettleAsync(work, region.Region.Code, week, children, now, cancellationToken);
+
+        // Everything that may have borne a pod that was ripe in time, those that rotted away since too, with its number in the park.
+        async Task<List<(long Plant, int Number)>> ReadBearersAsync(DateTimeOffset until)
+        {
+            await using var select = work.Command($"""
+                SELECT p.plant_id, p.number FROM ({NumberedPlants}) AS p
+                WHERE (p.cleared_at IS NULL OR p.cleared_at > @since)
+                    AND EXISTS (SELECT 1 FROM dbo.pollination AS o WITH (FORCESEEK) WHERE o.plant_id = p.plant_id AND o.pod_number IS NOT NULL);
+                """);
+            select.Parameters.Add("@gardener_id", SqlDbType.BigInt).Value = parkId;
+            Work.AddTime(select, "@since", until - RipeWithin);
+            var plants = new List<(long, int)>();
+            await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                plants.Add((reader.GetInt64(0), (int)reader.GetInt64(1)));
+            }
+
+            return plants;
+        }
+
+        async Task<List<(long Id, int Flowering, string? Kind, long? Cross)>> ReadPodKindsAsync(long plant)
+        {
+            await using var select = work.Command("""
+                SELECT pollination_id, flowering, kind_code, bred_cross_id FROM dbo.pollination WITH (FORCESEEK)
+                WHERE plant_id = @plant AND pod_number IS NOT NULL ORDER BY flowering, pod_number;
+                """);
+            select.Parameters.Add("@plant", SqlDbType.BigInt).Value = plant;
+            var pods = new List<(long, int, string?, long?)>();
+            await using var reader = await select.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                pods.Add((reader.GetInt64(0), reader.GetInt16(1), Work.TextOrNull(reader, 2), reader.IsDBNull(3) ? null : reader.GetInt64(3)));
+            }
+
+            return pods;
+        }
     }
 
     /// <summary>The park as everybody sees it, by their own time of day (R6).</summary>
@@ -155,7 +308,7 @@ public sealed partial class PlantStore
     }
 
     /// <summary>Waters one bed: its dry plants and its empty places (4B).</summary>
-    /// <param name="park">Which park. That the gardener lives in its region is for the caller to know.</param>
+    /// <param name="park">Which park. That the gardener lives in its region, or is there, is for the caller to know.</param>
     /// <param name="bed">Which bed, from 1.</param>
     /// <param name="gardenerId">Who waters.</param>
     /// <param name="requestId">Made up for each try, so that sending it again doesn't count twice.</param>
@@ -216,21 +369,28 @@ public sealed partial class PlantStore
 
         await FillAsync(work, park.GardenerId, empty.Where(place => place.Moisture < limit).Select(place => place.Place), StepGrid.AtOrBefore(now), cancellationToken);
         await using (var insert = work.Command(
-            "INSERT dbo.park_watering (region_code, bed_number, gardener_id, watered_at, client_request_id) VALUES (@region, @bed, @gardener, @now, @request);"))
+            "INSERT dbo.park_watering (region_code, bed_number, watered_at, client_request_id) VALUES (@region, @bed, @now, @request);"))
         {
             insert.Parameters.Add("@region", SqlDbType.Char, 15).Value = park.Region.Code;
             insert.Parameters.Add("@bed", SqlDbType.TinyInt).Value = (byte)bed;
-            insert.Parameters.Add("@gardener", SqlDbType.BigInt).Value = gardenerId;
             insert.Parameters.Add("@request", SqlDbType.UniqueIdentifier).Value = requestId;
             Work.AddTime(insert, "@now", now);
             await insert.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        // Who it was isn't kept with the park, only that they cared for the zone this week (ADR 0051, Decision 3).
+        if (_world.Wild?.Regions.Find(park.Region) is { } region)
+        {
+            await ParkLife.AddCareAsync(work, region, gardenerId, now, cancellationToken);
         }
 
         await CommitAsync(work, cancellationToken);
         return true;
     }
 
-    /// <summary>Tells a region's gardeners that a bed without the stream is dry, in the list only, and then not again for two weeks (R9).</summary>
+    /// <summary>
+    /// Notes for the journal when a bed without the stream is dry, and tells the region's gardeners, in the list only and then not again for two weeks (R9).
+    /// </summary>
     /// <param name="park">Which park.</param>
     /// <param name="gardeners">Who lives in its region.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
@@ -238,12 +398,18 @@ public sealed partial class PlantStore
     {
         ArgumentNullException.ThrowIfNull(park);
         ArgumentNullException.ThrowIfNull(gardeners);
+        var isDry = (await LookAtParkAsync(park, isDaylight: true, cancellationToken)).Beds.Any(bed => !bed.HasStream && bed.State == BedState.Dry);
         var now = Now();
+        await NoteDrySpellAsync(park, isDry, now, cancellationToken);
+        if (!isDry || gardeners.Count == 0)
+        {
+            return;
+        }
+
         var wasTold = await Work.ReadAsync(
             _connectionString, "SELECT 1 FROM dbo.park WHERE gardener_id = @id AND dry_told_at > @since;", reader => reader.GetInt32(0), cancellationToken,
             ("@id", park.GardenerId), ("@since", now.AddDays(-_world.GardenRules.Park.DaysBetweenNotices)));
-        if (gardeners.Count == 0 || wasTold.Count > 0
-            || !(await LookAtParkAsync(park, isDaylight: true, cancellationToken)).Beds.Any(bed => !bed.HasStream && bed.State == BedState.Dry))
+        if (wasTold.Count > 0)
         {
             return;
         }
@@ -262,6 +428,25 @@ public sealed partial class PlantStore
         }
 
         await CommitAsync(work, cancellationToken);
+    }
+
+    // One that ended less than three days ago goes on, so that a drop of rain doesn't make two of it.
+    private async Task NoteDrySpellAsync(LivingPark park, bool isDry, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        await using var note = work.Command("""
+            IF @is_dry = 0
+                UPDATE dbo.park_dry_spell SET ended_at = @now WHERE region_code = @region AND ended_at IS NULL;
+            ELSE IF EXISTS (SELECT 1 FROM dbo.park_dry_spell WITH (UPDLOCK, HOLDLOCK) WHERE region_code = @region AND (ended_at IS NULL OR ended_at > DATEADD(DAY, -3, @now)))
+                UPDATE dbo.park_dry_spell SET ended_at = NULL WHERE region_code = @region AND ended_at > DATEADD(DAY, -3, @now);
+            ELSE
+                INSERT dbo.park_dry_spell (region_code, began_at) VALUES (@region, @now);
+            """);
+        note.Parameters.Add("@region", SqlDbType.Char, 15).Value = park.Region.Code;
+        note.Parameters.Add("@is_dry", SqlDbType.Bit).Value = isDry;
+        Work.AddTime(note, "@now", now);
+        await note.ExecuteNonQueryAsync(cancellationToken);
+        await work.CommitAsync(cancellationToken);
     }
 
     // What the outdoors of a garden is made of. It never changes, so it is read once.
@@ -284,9 +469,14 @@ public sealed partial class PlantStore
     {
         _wildFounders ??= await ReadFoundersAsync(work, cancellationToken);
         var flora = new WildFlora(_world, _world.Wild!.Populations, _wildFounders);
-        foreach (var plant in flora.List(region, week).OrderBy(plant => seedlings.OrderOf(day, plant.Number)).Take(_world.GardenRules.Park.WildSeedsPerWeek))
+
+        // The park's own children are among them, so they have to be known first.
+        await MakePodsUntilAsync(work, parkId, day, cancellationToken);
+        await SettleWeekAsync(work, parkId, region, week, cancellationToken);
+        var children = await WildChildren.ReadAsync(work, _world, region.Region.Code, week, cancellationToken);
+        foreach (var plant in flora.List(region, week, children).OrderBy(plant => seedlings.OrderOf(day, plant.Number)).Take(_world.GardenRules.Park.WildSeedsPerWeek))
         {
-            await AddFindAsync(work, parkId, region, week, plant.Number, plant.Founder, flora.SeedFor(plant, region.Region.Seed), day, cancellationToken);
+            await AddFindAsync(work, parkId, region, week, plant.Number, (plant.Founder, plant.Child?.Cross), flora.SeedFor(plant, region.Region.Seed), day, cancellationToken);
         }
     }
 
@@ -325,7 +515,7 @@ public sealed partial class PlantStore
 
     // A wild seed that the park gets. It lies on the ground there until it comes up or rots.
     private static async Task<(long Find, long Genome)> AddFindAsync(
-        Work work, long parkId, RegionParks region, DateOnly week, int number, string founder, Genome genome, DateTimeOffset at, CancellationToken cancellationToken)
+        Work work, long parkId, RegionParks region, DateOnly week, int number, (string? Kind, long? Cross) what, Genome genome, DateTimeOffset at, CancellationToken cancellationToken)
     {
         await using var insert = work.Command("""
             INSERT dbo.genome (hash, format_version, sequence, catalogue_version)
@@ -333,8 +523,8 @@ public sealed partial class PlantStore
             WHERE NOT EXISTS (SELECT 1 FROM dbo.genome WITH (UPDLOCK, HOLDLOCK) WHERE hash = @hash);
 
             DECLARE @genome_id bigint = (SELECT genome_id FROM dbo.genome WHERE hash = @hash);
-            INSERT dbo.wild_find (gardener_id, week_start, region_code, region_name, plant_number, kind_code, genome_id, found_at)
-            VALUES (@park, @week, @region_code, @region_name, @number, @kind_code, @genome_id, @at);
+            INSERT dbo.wild_find (gardener_id, week_start, region_code, region_name, plant_number, kind_code, bred_cross_id, genome_id, found_at)
+            VALUES (@park, @week, @region_code, @region_name, @number, @kind_code, @cross, @genome_id, @at);
             SELECT CAST(SCOPE_IDENTITY() AS bigint), @genome_id;
             """);
         insert.Parameters.Add("@park", SqlDbType.BigInt).Value = parkId;
@@ -342,7 +532,8 @@ public sealed partial class PlantStore
         insert.Parameters.Add("@region_code", SqlDbType.Char, 15).Value = region.Region.Code;
         insert.Parameters.Add("@region_name", SqlDbType.NVarChar, 100).Value = region.Name;
         insert.Parameters.Add("@number", SqlDbType.SmallInt).Value = (short)number;
-        insert.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = founder;
+        insert.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = (object?)what.Kind ?? DBNull.Value;
+        insert.Parameters.Add("@cross", SqlDbType.BigInt).Value = (object?)what.Cross ?? DBNull.Value;
         insert.Parameters.Add("@hash", SqlDbType.Binary, 32).Value = genome.Hash.ToArray();
         insert.Parameters.Add("@format_version", SqlDbType.SmallInt).Value = (short)Genome.FormatVersion;
         insert.Parameters.Add("@sequence", SqlDbType.NVarChar, -1).Value = genome.CanonicalText;

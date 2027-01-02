@@ -43,6 +43,7 @@ public class ParkTests(TestDatabase database)
         var lived = await LookAsync(database, park);
         Assert.Equal(lived, await LookAsync(second, same));
         Assert.Contains(lived, line => line.StartsWith("by_insects", StringComparison.Ordinal));
+        Assert.Contains(lived, line => line.StartsWith("child", StringComparison.Ordinal));
         var plants = (await database.RowsAsync("SELECT public_id FROM dbo.plant WHERE gardener_id = @park;", ("@park", park.GardenerId))).Select(row => (Guid)row[0]).ToList();
         Assert.True(plants.Count > 25, "Nothing came up.");
         foreach (var plant in plants)
@@ -55,7 +56,9 @@ public class ParkTests(TestDatabase database)
                 JSON_VALUE(p.state, '$.needs.hydration'), (SELECT COUNT(*) FROM dbo.care_event AS c WHERE c.plant_id = p.plant_id)) AS line
             FROM dbo.plant AS p JOIN dbo.genome AS g ON g.genome_id = p.genome_id WHERE p.gardener_id = @park
             UNION ALL SELECT CONCAT_WS(' ', place_code, moisture, moisture_at, food, leaves) FROM dbo.garden_soil WHERE gardener_id = @park
-            UNION ALL SELECT CONCAT_WS(' ', week_start, plant_number, kind_code, found_at, gone_at) FROM dbo.wild_find WHERE gardener_id = @park
+            UNION ALL SELECT CONCAT_WS(' ', week_start, plant_number, ISNULL(kind_code, 'cross'), found_at, gone_at) FROM dbo.wild_find WHERE gardener_id = @park
+            UNION ALL SELECT CONCAT_WS(' ', 'child', c.week_start, c.child_number, ISNULL(c.kind_code, c.kind_codes), c.season_kind_code, c.genome)
+            FROM dbo.wild_child AS c JOIN dbo.park AS k ON k.region_code = c.region_code WHERE k.gardener_id = @park
             UNION ALL SELECT CONCAT_WS(' ', 'fell', seed_number, fell_at, gone_at) FROM dbo.ground_seed WHERE gardener_id = @park
             UNION ALL SELECT CONCAT_WS(' ', o.way_code, o.pollinated_at, o.pod_number, o.random_seed, p.place_code)
             FROM dbo.pollination AS o JOIN dbo.plant AS p ON p.plant_id = o.plant_id WHERE p.gardener_id = @park
@@ -67,7 +70,7 @@ public class ParkTests(TestDatabase database)
     [Fact]
     public async Task ItIsSownOnceWithWhatIsAtHomeInItsZone()
     {
-        var region = Find("San Diego");
+        var region = Find("Santa Barbara");
         var middle = PlantStore.MiddleOf(region.Region);
         await new PlaceStore(database.ConnectionString).AddClimateAsync(middle, Climates.LosAngeles.Climate, Token);
         await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => Store.BeginParkAsync(region, Token))); // by five at the same moment
@@ -195,7 +198,7 @@ public class ParkTests(TestDatabase database)
             [.. seen.Garden.Plants.SelectMany(plant => plant.Pods.Where(pod => pod.Flowering <= plant.LastRipeFlowering)).OrderByDescending(pod => pod.SeedsLeft)];
     }
 
-    private FindStore Finds => new(database.ConnectionString, World, WildFloraTests.Populations, new OpenRegions(WildFloraTests.Regions), _clock);
+    private FindStore Finds => new(database.ConnectionString, World, WildFloraTests.Populations, new OpenRegions(WildFloraTests.Regions), _clock, Store);
 
     private GiftStore Gifts
     {

@@ -17,6 +17,7 @@ public sealed class FindStore
     private readonly OpenRegions _regions;
     private readonly TimeProvider _clock;
     private readonly PlaceStore _places;
+    private readonly PlantStore _plants;
     private IReadOnlyDictionary<string, (string Name, Genome Genome)>? _founders; // never change once loaded
 
     /// <param name="connectionString">The project's database.</param>
@@ -24,14 +25,18 @@ public sealed class FindStore
     /// <param name="populations">Every version of what grows wild.</param>
     /// <param name="regions">Every open region.</param>
     /// <param name="clock">World time.</param>
-    public FindStore(string connectionString, PlantWorld world, IReadOnlyList<WildPopulations> populations, OpenRegions regions, TimeProvider clock)
+    /// <param name="plants">Brings a region's living park up to date, whose children grow in the wild too.</param>
+    public FindStore(
+        string connectionString, PlantWorld world, IReadOnlyList<WildPopulations> populations, OpenRegions regions, TimeProvider clock, PlantStore plants)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(populations);
         ArgumentNullException.ThrowIfNull(regions);
         ArgumentNullException.ThrowIfNull(clock);
-        (_connectionString, _world, _populations, _regions, _clock, _places) = (connectionString, world, populations, regions, clock, new PlaceStore(connectionString));
+        ArgumentNullException.ThrowIfNull(plants);
+        (_connectionString, _world, _populations, _regions, _clock, _places, _plants) =
+            (connectionString, world, populations, regions, clock, new PlaceStore(connectionString), plants);
     }
 
     /// <summary>Stops a host whose wild populations don't fit the database.</summary>
@@ -60,6 +65,7 @@ public sealed class FindStore
 
         var week = region.WeekAt(_clock.GetUtcNow());
         var founders = await ReadFoundersAsync(cancellationToken);
+        var children = await ReadChildrenAsync(region, week, cancellationToken);
         var fromParks = (await Work.ReadAsync(
             _connectionString, $"SELECT {FromParks};", reader => reader.GetInt32(0), cancellationToken, ("@gardener_id", gardenerId), ("@week_from", region.StartOf(week))))[0];
         var taken = await Work.ReadAsync(
@@ -71,12 +77,12 @@ public sealed class FindStore
             ("@week", (long)week.DayNumber));
         return new WildWeek(
             region, week, Math.Max(0, PerWeek - taken.Count - fromParks),
-            [.. Flora(founders).List(region, week).Select(plant =>
+            [.. Flora(founders).List(region, week, children).Select(plant =>
             {
                 var (looks, dna) = plant.Show();
                 return new SeenWild(
-                    plant.Number, plant.Park, new KindName(plant.Founder, founders[plant.Founder].Name), plant.State, looks, dna,
-                    taken.Any(find => find.Region == region.Region.Code && find.Number == plant.Number));
+                    plant.Number, plant.Park, plant.Founder is { } founder ? new KindName(founder, founders[founder].Name) : null, plant.Child?.CrossName, plant.State, looks, dna,
+                    taken.Any(find => find.Region == region.Region.Code && find.Number == plant.Number), plant.Child is not null);
             })]);
     }
 
@@ -99,7 +105,7 @@ public sealed class FindStore
         }
 
         var flora = Flora(await ReadFoundersAsync(cancellationToken));
-        if (flora.List(region, week).FirstOrDefault(wild => wild.Number == number) is not { } plant)
+        if (flora.List(region, week, await ReadChildrenAsync(region, week, cancellationToken)).FirstOrDefault(wild => wild.Number == number) is not { } plant)
         {
             return FindingOutcome.NoSuchPlant;
         }
@@ -114,6 +120,7 @@ public sealed class FindStore
             await gardener.ExecuteScalarAsync(cancellationToken);
         }
 
+        long? cross = plant.Child?.Cross is { } theirs ? await Crosses.GiveAsync(work, theirs, gardenerId, cancellationToken) : null;
         await using var insert = work.Command($"""
             DECLARE @taken int, @has_this int;
             SELECT @taken = COUNT(*), @has_this = ISNULL(SUM(IIF(region_code = @region_code AND plant_number = @plant_number, 1, 0)), 0)
@@ -130,8 +137,8 @@ public sealed class FindStore
                 SELECT @hash, @format_version, @sequence, @catalogue_version
                 WHERE NOT EXISTS (SELECT 1 FROM dbo.genome WITH (UPDLOCK, HOLDLOCK) WHERE hash = @hash);
 
-                INSERT dbo.wild_find (gardener_id, week_start, region_code, region_name, plant_number, park_id, park_name, kind_code, genome_id, found_at)
-                SELECT @gardener_id, @week, @region_code, @region_name, @plant_number, @park_id, @park_name, @kind_code, genome_id, @now
+                INSERT dbo.wild_find (gardener_id, week_start, region_code, region_name, plant_number, park_id, park_name, kind_code, bred_cross_id, genome_id, found_at)
+                SELECT @gardener_id, @week, @region_code, @region_name, @plant_number, @park_id, @park_name, @kind_code, @cross, genome_id, @now
                 FROM dbo.genome
                 WHERE hash = @hash;
                 SELECT 'taken';
@@ -146,7 +153,8 @@ public sealed class FindStore
         insert.Parameters.Add("@plant_number", SqlDbType.SmallInt).Value = (short)number;
         insert.Parameters.Add("@park_id", SqlDbType.VarChar, 32).Value = (object?)plant.Park?.Id ?? DBNull.Value;
         insert.Parameters.Add("@park_name", SqlDbType.NVarChar, 200).Value = (object?)plant.Park?.Name ?? DBNull.Value;
-        insert.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = plant.Founder;
+        insert.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = (object?)plant.Founder ?? DBNull.Value;
+        insert.Parameters.Add("@cross", SqlDbType.BigInt).Value = (object?)cross ?? DBNull.Value;
         insert.Parameters.Add("@hash", SqlDbType.Binary, 32).Value = genome.Hash.ToArray();
         insert.Parameters.Add("@format_version", SqlDbType.SmallInt).Value = (short)Genome.FormatVersion;
         insert.Parameters.Add("@sequence", SqlDbType.NVarChar, -1).Value = genome.CanonicalText;
@@ -161,14 +169,16 @@ public sealed class FindStore
     public Task<List<WildFind>> ListInDrawerAsync(long gardenerId, CancellationToken cancellationToken = default) => Work.ReadAsync(
         _connectionString,
         """
-        SELECT w.public_id, f.code, f.name, w.region_name, w.park_name, w.found_at
+        SELECT w.public_id, f.code, f.name, x.name, w.region_name, w.park_name, w.found_at
         FROM dbo.wild_find AS w WITH (FORCESEEK)
-        JOIN dbo.founder AS f ON f.code = w.kind_code
+        LEFT JOIN dbo.founder AS f ON f.code = w.kind_code
+        LEFT JOIN dbo.bred_cross AS x WITH (FORCESEEK) ON x.bred_cross_id = w.bred_cross_id
         WHERE w.gardener_id = @gardener_id AND w.gone_at IS NULL AND NOT EXISTS (SELECT 1 FROM dbo.plant AS p WITH (FORCESEEK) WHERE p.wild_find_id = w.wild_find_id)
         ORDER BY w.found_at DESC, w.wild_find_id DESC;
         """,
         reader => new WildFind(
-            reader.GetGuid(0), new KindName(reader.GetString(1), reader.GetString(2)), new FoundAt(reader.GetString(3), Work.TextOrNull(reader, 4), reader.GetDateTimeOffset(5))),
+            reader.GetGuid(0), reader.IsDBNull(1) ? null : new KindName(reader.GetString(1), reader.GetString(2)), Work.TextOrNull(reader, 3),
+            new FoundAt(reader.GetString(4), Work.TextOrNull(reader, 5), reader.GetDateTimeOffset(6))),
         cancellationToken,
         ("@gardener_id", gardenerId));
 
@@ -210,6 +220,13 @@ public sealed class FindStore
         return Math.Max(0, PerWeek - (int)(await count.ExecuteScalarAsync(cancellationToken))!);
     }
 
+    private async Task<IReadOnlyList<WildChild>> ReadChildrenAsync(RegionParks region, DateOnly week, CancellationToken cancellationToken)
+    {
+        await _plants.ReadyParkAsync(region, cancellationToken);
+        await using var work = await Work.StartAsync(_connectionString, cancellationToken);
+        return await WildChildren.ReadAsync(work, _world, region.Region.Code, week, cancellationToken);
+    }
+
     private WildFlora Flora(IReadOnlyDictionary<string, (string Name, Genome Genome)> founders) =>
         new(_world, _populations, founders.ToDictionary(founder => founder.Key, founder => founder.Value.Genome));
 
@@ -231,18 +248,22 @@ public sealed record WildWeek(RegionParks Region, DateOnly Week, int FindsLeft, 
 /// <summary>A wild plant as it can be seen.</summary>
 /// <param name="Number">Which of the week's, from 1.</param>
 /// <param name="Park">Where it grows, or null for the open country.</param>
-/// <param name="Kind">What kind it is.</param>
+/// <param name="Kind">What kind it is, or null for a cross from the region's living park.</param>
+/// <param name="Cross">What the cross is called, or null.</param>
 /// <param name="State">What it is doing.</param>
 /// <param name="Looks">How it looks.</param>
 /// <param name="Dna">The same in the plant language.</param>
 /// <param name="IsTaken">Whether the gardener has a seed of it.</param>
-public sealed record SeenWild(int Number, Park? Park, KindName Kind, GrownState State, PlantLooks Looks, PlantDna Dna, bool IsTaken);
+/// <param name="IsFromPark">Whether its own seed came from the region's living park (ADR 0051, J5).</param>
+public sealed record SeenWild(
+    int Number, Park? Park, KindName? Kind, string? Cross, GrownState State, PlantLooks Looks, PlantDna Dna, bool IsTaken, bool IsFromPark);
 
 /// <summary>A seed from the wild in the drawer.</summary>
 /// <param name="Id">Names it outside the database.</param>
-/// <param name="Kind">The kind of the plant that it was taken from.</param>
+/// <param name="Kind">The kind of the plant that it was taken from, or null if that was a cross.</param>
+/// <param name="Cross">What the cross is called, or null.</param>
 /// <param name="Found">Where and when.</param>
-public sealed record WildFind(Guid Id, KindName Kind, FoundAt Found);
+public sealed record WildFind(Guid Id, KindName? Kind, string? Cross, FoundAt Found);
 
 /// <summary>Where and when a seed was found.</summary>
 /// <param name="Region">What the region was called.</param>

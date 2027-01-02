@@ -105,6 +105,11 @@ public sealed class GardenStore
             throw new InvalidOperationException("The database has no table for pollen from outside. Has every migration been applied?");
         }
 
+        if ((await Work.ReadAsync(_connectionString, "SELECT OBJECT_ID('dbo.wild_child');", reader => reader.IsDBNull(0), cancellationToken))[0])
+        {
+            throw new InvalidOperationException("The database has no table for what a living park gives back. Has every migration been applied?");
+        }
+
         await CheckAsync("SELECT code FROM dbo.gift_source;", "sources of gifts", GiftStore.SourceCodes);
         await CheckAsync("SELECT code FROM dbo.spot;", "spots", SpotCodes.All);
 
@@ -297,7 +302,7 @@ public sealed class GardenStore
                     ReadNumbers(reader, K + 9),
                     ReadNumbers(reader, K + 11),
                     seeds,
-                    seeds.ReadOutside(reader, headAt - 3)));
+                    seeds.ReadOutside(reader, headAt - PlantKind.OutsideColumns)));
             },
             cancellationToken,
             plantId is { } id ? [("@gardener_id", gardenerId), ("@plant_id", id)] : [("@gardener_id", gardenerId)]);
@@ -412,11 +417,10 @@ public sealed class GardenStore
         $"""
         SELECT {PlantKind.ColumnsOf("other")}, o.pollinated_at, o.way_code, IIF(o.pod_number IS NULL, 0, 1), IIF(o.plant_id = p.plant_id, 1, 0),
                IIF(o.plant_id = o.pollen_plant_id, 1, 0), other.name, IIF(o.plant_id = p.plant_id, o.branch_key, o.pollen_branch_key),
-               IIF((o.pollen_plant_id IS NULL OR o.plant_id <> o.pollen_plant_id) AND o.bred_cross_id IS NOT NULL AND c.identified_at IS NULL, 1, 0), wild.name, x.region_name
+               IIF((o.pollen_plant_id IS NULL OR o.plant_id <> o.pollen_plant_id) AND o.bred_cross_id IS NOT NULL AND c.identified_at IS NULL, 1, 0), {PlantKind.ColumnsOfOutside("o")}
         FROM dbo.plant AS p
         JOIN dbo.pollination AS o ON p.plant_id IN (o.plant_id, o.pollen_plant_id)
-        LEFT JOIN dbo.outside_pollen AS x WITH (FORCESEEK) ON x.pollination_id = o.pollination_id
-        LEFT JOIN dbo.founder AS wild ON wild.code = x.kind_code
+        {PlantKind.JoinOfOutside("o", "o")}
         LEFT JOIN dbo.plant AS other ON other.plant_id = IIF(o.plant_id = p.plant_id, o.pollen_plant_id, o.plant_id)
         LEFT JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
         {PlantKind.JoinsOf("other")}
@@ -428,7 +432,7 @@ public sealed class GardenStore
         {
             var at = reader.GetDateTimeOffset(K);
             var (isOwn, isHidden) = (reader.GetInt32(K + 4) == 1, reader.GetInt32(K + 7) == 1);
-            var outside = Work.TextOrNull(reader, K + 8);
+            var outside = OutsidePollen.Read(reader, K + 8, isHidden);
             var detail = new JsonObject
             {
                 ["way"] = reader.GetString(K + 1),
@@ -437,7 +441,11 @@ public sealed class GardenStore
             };
             if (outside is not null && !isHidden)
             {
-                (detail["other"], detail["region"]) = (outside, reader.GetString(K + 9));
+                (detail["other"], detail["region"]) = (outside.Name, outside.Region);
+                if (outside.IsFromPark)
+                {
+                    detail["from_park"] = true;
+                }
             }
             else if (!isOwn && !isHidden && (Work.TextOrNull(reader, K + 5) ?? PlantKind.Read(reader, 0).Name) is { } other)
             {

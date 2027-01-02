@@ -65,7 +65,8 @@ builder.Services.AddSingleton(new CrossStore(connectionString));
 builder.Services.AddSingleton(new PlaceStore(connectionString));
 builder.Services.AddSingleton(regions);
 builder.Services.AddSingleton(services => new FindStore(
-    connectionString, world, wild, services.GetRequiredService<OpenRegions>(), services.GetRequiredService<TimeProvider>()));
+    connectionString, world, wild, services.GetRequiredService<OpenRegions>(), services.GetRequiredService<TimeProvider>(),
+    services.GetRequiredService<PlantStore>()));
 builder.Services.AddSingleton(services => new SightingStore(
     connectionString, services.GetRequiredService<FindStore>(), sightings, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(_ => new PowerClimate());
@@ -97,6 +98,7 @@ builder.Services.AddSingleton<NewsWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<NewsWatch>());
 builder.Services.AddSingleton<SightingWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SightingWatch>());
+builder.Services.AddSingleton(services => new ParkLife(connectionString, services.GetRequiredService<OpenRegions>(), services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<ParkRequests.Looking>();
 builder.Services.AddSingleton<ParkWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<ParkWatch>());

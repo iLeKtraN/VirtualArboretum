@@ -228,4 +228,11 @@ public sealed class OpenRegions(IEnumerable<RegionParks> regions)
 
     /// <summary>A region's parks, or null if it isn't open yet.</summary>
     public RegionParks? Find(Region region) => _regions.GetValueOrDefault(region);
+
+    /// <summary>Every open region of the same zone as this one, which is among them if it is open. In the order of their numbers.</summary>
+    public IReadOnlyList<RegionParks> InZoneOf(Region region)
+    {
+        ArgumentNullException.ThrowIfNull(region);
+        return [.. _regions.Values.Where(parks => parks.Region.Zone == region.Zone).OrderBy(parks => parks.Region.Code, StringComparer.Ordinal)];
+    }
 }

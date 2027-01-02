@@ -26,7 +26,8 @@ internal sealed class Insects(long gardenSeed, InsectRules rules)
     /// <param name="plant">A plant with an open flower outdoors.</param>
     /// <param name="open">All of those, this one included, by their number.</param>
     /// <param name="wild">How many wild plants are in flower whose pollen fits.</param>
-    public InsectVisit? VisitTo(DateTimeOffset hour, OpenPlant plant, IReadOnlyList<OpenPlant> open, int wild = 0)
+    /// <param name="park">The same for the region's living park.</param>
+    public InsectVisit? VisitTo(DateTimeOffset hour, OpenPlant plant, IReadOnlyList<OpenPlant> open, int wild = 0, int park = 0)
     {
         var step = StepOf(hour);
         if (Draw("visit") >= rules.VisitsPerHour)
@@ -35,9 +36,14 @@ internal sealed class Insects(long gardenSeed, InsectRules rules)
         }
 
         var others = open.Where(other => other.Number != plant.Number).ToList();
-        var (fromGarden, fromWild) = (others.Count > 0 ? rules.GardenShare : 0, wild > 0 ? rules.WildShare : 0);
-        var source = Draw("own") * (rules.OwnPollenShare + fromGarden + fromWild);
+        var (fromGarden, fromWild, fromPark) = (others.Count > 0 ? rules.GardenShare : 0, wild > 0 ? rules.WildShare : 0, park > 0 ? rules.ParkShare : 0);
+        var source = Draw("own") * (rules.OwnPollenShare + fromGarden + fromWild + fromPark);
         var isToBranch = IsOnBranch(plant, "to_branch");
+        if (fromPark > 0 && source >= rules.OwnPollenShare + fromGarden + fromWild)
+        {
+            return new InsectVisit(isToBranch, null, IsFromBranch: false, wild + _random.NextIndex(step, Purpose("park"), park));
+        }
+
         if (fromWild > 0 && source >= rules.OwnPollenShare + fromGarden)
         {
             return new InsectVisit(isToBranch, null, IsFromBranch: false, _random.NextIndex(step, Purpose("wild"), wild));
@@ -82,7 +88,7 @@ internal sealed record OpenPlant(int Number, bool HasOpenFlower, bool HasOpenBra
 
 /// <summary>Pollen that an insect brings.</summary>
 /// <param name="IsToBranch">Whether it comes to the plant's mutated branch.</param>
-/// <param name="From">The plant it is from, which can be the same one, or null if it is from the wild.</param>
+/// <param name="From">The plant it is from, which can be the same one, or null if it is from outside the garden.</param>
 /// <param name="IsFromBranch">Whether it is from that plant's mutated branch.</param>
-/// <param name="Wild">Which of the wild plants it is from, from 0, if it is.</param>
-internal sealed record InsectVisit(bool IsToBranch, OpenPlant? From, bool IsFromBranch, int Wild = 0);
+/// <param name="Outside">Which of the plants outside it is from, from 0, if it is: first the wild ones, then those of the living park.</param>
+internal sealed record InsectVisit(bool IsToBranch, OpenPlant? From, bool IsFromBranch, int Outside = 0);

@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using Microsoft.Data.SqlClient;
 using VirtualArboretum.Environment.World;
 using VirtualArboretum.Plant.Core.Genetics;
@@ -86,11 +87,12 @@ internal static class Pods
         return (long)(await insert.ExecuteScalarAsync(cancellationToken))!;
     }
 
-    /// <summary>Records pollen that an insect brought from a wild plant. It always becomes a pod.</summary>
-    public static async Task AddFromWildAsync(
-        Work work, Flower seed, int flowering, WildFlower pollen, DateTimeOffset at, int podNumber, long podSeed, CancellationToken cancellationToken)
+    /// <summary>Records pollen that an insect brought from a wild plant or the living park. It always becomes a pod.</summary>
+    public static async Task AddFromOutsideAsync(
+        Work work, long gardenerId, Flower seed, int flowering, OutsideFlower pollen, DateTimeOffset at, int podNumber, long podSeed, CancellationToken cancellationToken)
     {
-        var (kind, cross) = await Crosses.FindOrAddWithKindAsync(work, seed.PlantId, pollen.Plant.Founder, cancellationToken);
+        long? pollenCross = pollen.Cross is { } theirs ? await Crosses.GiveAsync(work, theirs, gardenerId, cancellationToken) : null;
+        var (kind, cross) = await Crosses.FindOrAddFromOutsideAsync(work, seed.PlantId, (pollen.Kind, pollenCross), cancellationToken);
         await using var insert = work.Command("""
             INSERT dbo.pollination
                 (plant_id, branch_key, head_number, way_code, pollinated_at, flowering, pod_number, generation, kind_code, bred_cross_id, random_seed)
@@ -100,8 +102,8 @@ internal static class Pods
             LEFT JOIN dbo.seed_gift AS s_gift ON s_gift.seed_gift_id = s.seed_gift_id
             WHERE s.plant_id = @plant_id;
 
-            INSERT dbo.outside_pollen (pollination_id, kind_code, genome, catalogue_version, region_code, region_name, week_start, plant_number)
-            VALUES (SCOPE_IDENTITY(), @wild_kind, @genome, @catalogue_version, @region_code, @region_name, @week, @number);
+            INSERT dbo.outside_pollen (pollination_id, kind_code, bred_cross_id, kind_codes, genome, catalogue_version, region_code, region_name, week_start, plant_number)
+            VALUES (SCOPE_IDENTITY(), @pollen_kind, @pollen_cross, @pollen_kinds, @genome, @catalogue_version, @region_code, @region_name, @week, @number);
             """);
         insert.Parameters.Add("@plant_id", SqlDbType.BigInt).Value = seed.PlantId;
         AddBranch(insert, "@branch_key", seed.Branch);
@@ -113,13 +115,15 @@ internal static class Pods
         insert.Parameters.Add("@kind_code", SqlDbType.VarChar, 32).Value = (object?)kind ?? DBNull.Value;
         insert.Parameters.Add("@bred_cross_id", SqlDbType.BigInt).Value = (object?)cross ?? DBNull.Value;
         insert.Parameters.Add("@random_seed", SqlDbType.BigInt).Value = podSeed;
-        insert.Parameters.Add("@wild_kind", SqlDbType.VarChar, 32).Value = pollen.Plant.Founder;
-        insert.Parameters.Add("@genome", SqlDbType.NVarChar, -1).Value = pollen.Plant.Genome.CanonicalText;
-        insert.Parameters.Add("@catalogue_version", SqlDbType.Int).Value = pollen.Plant.Genome.Catalogue.Version;
+        insert.Parameters.Add("@pollen_kind", SqlDbType.VarChar, 32).Value = (object?)pollen.Kind ?? DBNull.Value;
+        insert.Parameters.Add("@pollen_cross", SqlDbType.BigInt).Value = (object?)pollenCross ?? DBNull.Value;
+        insert.Parameters.Add("@pollen_kinds", SqlDbType.NVarChar, 400).Value = pollen.Cross is null ? DBNull.Value : JsonSerializer.Serialize(pollen.Kinds);
+        insert.Parameters.Add("@genome", SqlDbType.NVarChar, -1).Value = pollen.Genome.CanonicalText;
+        insert.Parameters.Add("@catalogue_version", SqlDbType.Int).Value = pollen.Genome.Catalogue.Version;
         insert.Parameters.Add("@region_code", SqlDbType.Char, 15).Value = pollen.Region.Region.Code;
         insert.Parameters.Add("@region_name", SqlDbType.NVarChar, 100).Value = pollen.Region.Name;
         insert.Parameters.Add("@week", SqlDbType.Date).Value = pollen.Week.ToDateTime(TimeOnly.MinValue);
-        insert.Parameters.Add("@number", SqlDbType.SmallInt).Value = (short)pollen.Plant.Number;
+        insert.Parameters.Add("@number", SqlDbType.SmallInt).Value = (object?)(short?)pollen.Number ?? DBNull.Value;
         await insert.ExecuteNonQueryAsync(cancellationToken);
     }
 
@@ -144,6 +148,35 @@ internal static class Pods
     /// <summary>Puts seeds of a pod in the drawer. Those that were kept before stay as they are.</summary>
     public static async Task KeepAsync(
         Work work, long pollinationId, IEnumerable<int> numbers, PlantWorld world, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var (seedParent, pollenParent, randomSeed) = await ReadParentsAsync(work, pollinationId, world, cancellationToken);
+        foreach (var number in numbers)
+        {
+            // Two seeds can have the same genes, so looking and adding are one locked step.
+            var genome = Inheritance.Cross(seedParent, pollenParent, world.NewestCatalogue, SeedOf(randomSeed, number));
+            await using var insert = work.Command("""
+                INSERT dbo.genome (hash, format_version, sequence, catalogue_version)
+                SELECT @hash, @format_version, @sequence, @catalogue_version
+                WHERE NOT EXISTS (SELECT 1 FROM dbo.genome WITH (UPDLOCK, HOLDLOCK) WHERE hash = @hash);
+
+                INSERT dbo.bred_seed (pollination_id, seed_number, genome_id, kept_at)
+                SELECT @id, @number, genome_id, @now
+                FROM dbo.genome
+                WHERE hash = @hash AND NOT EXISTS (SELECT 1 FROM dbo.bred_seed WITH (FORCESEEK) WHERE pollination_id = @id AND seed_number = @number);
+                """);
+            insert.Parameters.Add("@hash", SqlDbType.Binary, 32).Value = genome.Hash.ToArray();
+            insert.Parameters.Add("@format_version", SqlDbType.SmallInt).Value = (short)Genome.FormatVersion;
+            insert.Parameters.Add("@sequence", SqlDbType.NVarChar, -1).Value = genome.CanonicalText;
+            insert.Parameters.Add("@catalogue_version", SqlDbType.Int).Value = genome.Catalogue.Version;
+            insert.Parameters.Add("@id", SqlDbType.BigInt).Value = pollinationId;
+            insert.Parameters.Add("@number", SqlDbType.TinyInt).Value = (byte)number;
+            Work.AddTime(insert, "@now", now);
+            await insert.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>The genes of both parents of a pod's seeds, and its hidden number.</summary>
+    public static async Task<(Genome Seed, Genome Pollen, long RandomSeed)> ReadParentsAsync(Work work, long pollinationId, PlantWorld world, CancellationToken cancellationToken)
     {
         Flower seed;
         Flower? pollen;
@@ -170,30 +203,7 @@ internal static class Pods
             randomSeed = reader.GetInt64(4);
         }
 
-        var (seedParent, pollenParent) = (await ReadGenomeAsync(work, seed, world, cancellationToken), outside ?? await ReadGenomeAsync(work, pollen!, world, cancellationToken));
-        foreach (var number in numbers)
-        {
-            // Two seeds can have the same genes, so looking and adding are one locked step.
-            var genome = Inheritance.Cross(seedParent, pollenParent, world.NewestCatalogue, SeedOf(randomSeed, number));
-            await using var insert = work.Command("""
-                INSERT dbo.genome (hash, format_version, sequence, catalogue_version)
-                SELECT @hash, @format_version, @sequence, @catalogue_version
-                WHERE NOT EXISTS (SELECT 1 FROM dbo.genome WITH (UPDLOCK, HOLDLOCK) WHERE hash = @hash);
-
-                INSERT dbo.bred_seed (pollination_id, seed_number, genome_id, kept_at)
-                SELECT @id, @number, genome_id, @now
-                FROM dbo.genome
-                WHERE hash = @hash AND NOT EXISTS (SELECT 1 FROM dbo.bred_seed WITH (FORCESEEK) WHERE pollination_id = @id AND seed_number = @number);
-                """);
-            insert.Parameters.Add("@hash", SqlDbType.Binary, 32).Value = genome.Hash.ToArray();
-            insert.Parameters.Add("@format_version", SqlDbType.SmallInt).Value = (short)Genome.FormatVersion;
-            insert.Parameters.Add("@sequence", SqlDbType.NVarChar, -1).Value = genome.CanonicalText;
-            insert.Parameters.Add("@catalogue_version", SqlDbType.Int).Value = genome.Catalogue.Version;
-            insert.Parameters.Add("@id", SqlDbType.BigInt).Value = pollinationId;
-            insert.Parameters.Add("@number", SqlDbType.TinyInt).Value = (byte)number;
-            Work.AddTime(insert, "@now", now);
-            await insert.ExecuteNonQueryAsync(cancellationToken);
-        }
+        return (await ReadGenomeAsync(work, seed, world, cancellationToken), outside ?? await ReadGenomeAsync(work, pollen!, world, cancellationToken), randomSeed);
     }
 
     /// <summary>A kept seed becomes a plant. The garden is locked, so nobody else can use the same one.</summary>
@@ -225,12 +235,15 @@ public enum PollinationWay
     ByInsects,
 }
 
-/// <summary>A wild plant in flower.</summary>
-/// <param name="Plant">Which.</param>
+/// <summary>A plant in flower outside the garden.</summary>
 /// <param name="Region">Where it grows.</param>
 /// <param name="Week">The Monday on which its week began.</param>
-/// <param name="Phenotype">What can be seen of its genes.</param>
-internal sealed record WildFlower(WildPlant Plant, RegionParks Region, DateOnly Week, Phenotype Phenotype);
+/// <param name="Number">Which of the week's wild plants it is, or null if it stands in the region's living park.</param>
+/// <param name="Kind">The code of its kind, or null if it is a cross.</param>
+/// <param name="Cross">The park's row of its cross, or null.</param>
+/// <param name="Kinds">The codes of the kinds that the cross goes back to.</param>
+/// <param name="Genome">Its genes.</param>
+internal sealed record OutsideFlower(RegionParks Region, DateOnly Week, int? Number, string? Kind, long? Cross, IReadOnlyList<string> Kinds, Genome Genome);
 
 /// <summary>Where pollen comes from or goes to: a plant, or the mutated branch on it.</summary>
 /// <param name="Head">The flower's number, for one that gets pollen. All of a plant or branch pass on the same genes, so it isn't kept for the giver (T2).</param>

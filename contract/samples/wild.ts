@@ -128,7 +128,9 @@ export const week = {
         },
         "branch": null
       },
-      "isTaken": false
+      "isTaken": false,
+      "isCross": false,
+      "isFromPark": false
     },
     {
       "number": 2,
@@ -252,7 +254,9 @@ export const week = {
         },
         "branch": null
       },
-      "isTaken": false
+      "isTaken": false,
+      "isCross": false,
+      "isFromPark": false
     },
     {
       "number": 3,
@@ -376,7 +380,9 @@ export const week = {
         },
         "branch": null
       },
-      "isTaken": false
+      "isTaken": false,
+      "isCross": false,
+      "isFromPark": false
     },
     {
       "number": 15,
@@ -500,7 +506,9 @@ export const week = {
         },
         "branch": null
       },
-      "isTaken": true
+      "isTaken": true,
+      "isCross": false,
+      "isFromPark": false
     }
   ]
 } satisfies Wild;
@@ -517,7 +525,8 @@ export const finds = [
       "region": "Seattle",
       "park": "Point Defiance Zoo & Aquarium",
       "at": "2027-03-14T08:20:00+00:00"
-    }
+    },
+    "isCross": false
   }
 ] satisfies Find[];
 

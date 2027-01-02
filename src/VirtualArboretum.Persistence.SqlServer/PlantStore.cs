@@ -928,8 +928,16 @@ public sealed partial class PlantStore
     // who changes it needs next, or wait for other gardeners' plants.
     internal const string OfGardener = "WITH (FORCESEEK(ix_plant_gardener (gardener_id)))";
 
-    // Reads what stands where. The gardener's row stays locked, so that two requests can't both find the same place free.
-    private static async Task<Dictionary<GardenPlace, Guid>> LockGardenAsync(Work work, long gardenerId, CancellationToken cancellationToken)
+    // Locks a garden before anything else, and reads what stands where. What it needs to know of its region's living park is settled before that, since
+    // nobody may wait for a park who has a garden locked.
+    private async Task<Dictionary<GardenPlace, Guid>> LockGardenAsync(Work work, long gardenerId, CancellationToken cancellationToken)
+    {
+        await ReadyParksOfAsync(gardenerId, cancellationToken);
+        return await LockPlacesAsync(work, gardenerId, cancellationToken);
+    }
+
+    // The gardener's row stays locked, so that two requests can't both find the same place free.
+    private static async Task<Dictionary<GardenPlace, Guid>> LockPlacesAsync(Work work, long gardenerId, CancellationToken cancellationToken)
     {
         await using var select = work.Command($"""
             SELECT gardener_id FROM dbo.gardener WITH (UPDLOCK, ROWLOCK) WHERE gardener_id = @gardener_id;

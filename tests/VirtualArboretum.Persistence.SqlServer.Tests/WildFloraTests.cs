@@ -19,14 +19,14 @@ public class WildFloraTests
     public static Sightings Sightings { get; } = Sightings.Parse(Read("wild", "sightings.json").Single());
 
     private static readonly WildPopulations Population = Populations[^1];
-    private static readonly Dictionary<string, Genome> Founders = Population.Kinds.ToDictionary(kind => kind.Founder, kind => ReviewedFiles.Founder(kind.Founder));
+    internal static readonly Dictionary<string, Genome> Founders = Population.Kinds.ToDictionary(kind => kind.Founder, kind => ReviewedFiles.Founder(kind.Founder));
     private static readonly Dictionary<string, string> ShelfForms = Founders.ToDictionary(founder => founder.Key, founder => FormsOf(founder.Value));
     private static readonly WildFlora Flora = new(TestDatabase.World, Populations, Founders);
 
     // Every region, four weeks a year apart from the next by a season.
     private static readonly Lazy<List<(RegionParks Region, DateOnly Week, IReadOnlyList<WildPlant> Plants)>> Year = new(() =>
         [.. Regions.AsParallel().AsOrdered().SelectMany(region => Enumerable.Range(0, 8).Select(number => FirstWeek.AddDays(number * 7 * 13))
-            .Select(week => (region, week, Flora.List(region, week))))]);
+            .Select(week => (region, week, Flora.List(region, week, []))))]);
 
     private static IEnumerable<WildPlant> All => Year.Value.SelectMany(week => week.Plants);
 
@@ -47,8 +47,8 @@ public class WildFloraTests
 
         // The same for everybody, and another set each week.
         var (region, first, plants) = Year.Value[0];
-        Assert.Equal(plants.Select(plant => plant.Genome.CanonicalText), Flora.List(region, first).Select(plant => plant.Genome.CanonicalText));
-        Assert.Empty(plants.Select(plant => plant.Seed).Intersect(Flora.List(region, first.AddDays(7)).Select(plant => plant.Seed)));
+        Assert.Equal(plants.Select(plant => plant.Genome.CanonicalText), Flora.List(region, first, []).Select(plant => plant.Genome.CanonicalText));
+        Assert.Empty(plants.Select(plant => plant.Seed).Intersect(Flora.List(region, first.AddDays(7), []).Select(plant => plant.Seed)));
     }
 
     // M6 and M8: no hidden trait ever shows, and nothing says more than the eye sees.
@@ -61,12 +61,12 @@ public class WildFloraTests
             Assert.Empty(Phenotype.Express(plant.Genome).Traits);
             if (!plant.IsUncommon)
             {
-                Assert.Equal(ShelfForms[plant.Founder], FormsOf(plant.Genome));
+                Assert.Equal(ShelfForms[plant.Founder!], FormsOf(plant.Genome));
                 Assert.DoesNotContain(Carried(plant.Genome), allele => allele.IsPrimed);
             }
             else
             {
-                Assert.True(FormsOf(plant.Genome) != ShelfForms[plant.Founder] ^ Carried(plant.Genome).Count(allele => allele.IsPrimed) == 1);
+                Assert.True(FormsOf(plant.Genome) != ShelfForms[plant.Founder!] ^ Carried(plant.Genome).Count(allele => allele.IsPrimed) == 1);
             }
         });
     }
@@ -82,7 +82,7 @@ public class WildFloraTests
 
         // Every kind is found, in every region, in the end.
         var total = All.Count();
-        Assert.All(All.CountBy(plant => plant.Founder), kind => Assert.InRange(kind.Value / (double)total, 0.03, 0.25));
+        Assert.All(All.CountBy(plant => plant.Founder!), kind => Assert.InRange(kind.Value / (double)total, 0.03, 0.25));
         Assert.Equal(Founders.Count, All.DistinctBy(plant => plant.Founder).Count());
 
         // A region's own share of a kind is between a half and twice what it usually is, and that stays so.
@@ -93,10 +93,10 @@ public class WildFloraTests
 
         // Each park has more of one kind, which grows elsewhere too.
         var region = Regions.Single(region => region.Name == "Seattle");
-        var weeks = Enumerable.Range(0, 100).SelectMany(number => Flora.List(region, FirstWeek.AddDays(7 * number))).ToList();
+        var weeks = Enumerable.Range(0, 100).SelectMany(number => Flora.List(region, FirstWeek.AddDays(7 * number), [])).ToList();
         foreach (var park in weeks.Where(plant => plant.Park is not null).GroupBy(plant => plant.Park!.Id).Where(park => park.Count() >= 60))
         {
-            var favourite = park.CountBy(plant => plant.Founder).MaxBy(kind => kind.Value);
+            var favourite = park.CountBy(plant => plant.Founder!).MaxBy(kind => kind.Value);
             Assert.InRange(favourite.Value / (double)park.Count(), 0.35, 0.8);
             Assert.Contains(weeks, plant => plant.Park?.Id != park.Key && plant.Founder == favourite.Key);
         }
@@ -132,8 +132,8 @@ public class WildFloraTests
         foreach (var region in Regions)
         {
             var flora = FloraOf(region.Region.Zone);
-            var plants = Enumerable.Range(2, 10).SelectMany(week => Flora.List(region, FirstWeek.AddDays(7 * week))).ToList();
-            annuals += plants.Count(plant => plant.Founder.StartsWith("annual", StringComparison.Ordinal));
+            var plants = Enumerable.Range(2, 10).SelectMany(week => Flora.List(region, FirstWeek.AddDays(7 * week), [])).ToList();
+            annuals += plants.Count(plant => plant.Founder!.StartsWith("annual", StringComparison.Ordinal));
             atHome += plants.Count(plant => flora.Homes.Contains(plant.Founder));
             Assert.True(plants.DistinctBy(plant => plant.Founder).Count() >= 8);
             foreach (var plant in plants.Where(plant => plant.IsUncommon && plant.Founder == "annual-01" && !FormsOf(plant.Genome).Equals(ShelfForms["annual-01"], StringComparison.Ordinal)))

@@ -5,7 +5,7 @@ using Climates = VirtualArboretum.Environment.World.Tests.Places;
 namespace VirtualArboretum.Persistence.SqlServer.Tests;
 
 /// <summary>A living park through a year of real weather, with nobody there (ADR 0050, Decision 2).</summary>
-public class ParkYearsTests(TestDatabase database)
+public class ParkYearsTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -14,6 +14,9 @@ public class ParkYearsTests(TestDatabase database)
     [InlineData("Los Angeles", "losangeles")]
     public async Task AParkLeftAloneForAYearLivesOn(string name, string city)
     {
+        // Years before the other tests, whose gardens would take the park along to theirs.
+        await using var database = new TestDatabase();
+        await database.InitializeAsync();
         var start = new DateTimeOffset(2018, 4, 2, 9, 20, 0, TimeSpan.Zero);
         var clock = new TestClock(start);
         var region = WildFloraTests.Regions.Single(region => region.Name == name);

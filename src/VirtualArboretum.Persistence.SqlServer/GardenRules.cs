@@ -60,6 +60,7 @@ public sealed record GardenRules(int Version, InsectRules Insects, GreenhouseRul
 
         var park = rules.Park;
         if (!(park.StreamBeds is >= 0 and <= GardenPlace.ParkBeds && park.MostWoodyInBed >= 0 && park.WildSeedsPerWeek is >= 0 and <= 20 && park.DaysBetweenNotices > 0
+            && park.ChildrenPerWeek is >= 0 and <= 4 && park.CrossesAmongThem >= 0
             && park.DryBelow is >= 0 && park.WaterBelow <= 1 && park.DryBelow <= park.WaterBelow))
         {
             throw new FormatException("Garden rules: a number for the park is out of range.");
@@ -67,7 +68,7 @@ public sealed record GardenRules(int Version, InsectRules Insects, GreenhouseRul
 
         double[] shares =
         [
-            rules.Insects.VisitsPerHour, rules.Insects.OwnPollenShare, rules.Insects.GardenShare, rules.Insects.WildShare, rules.Insects.BranchShare,
+            rules.Insects.VisitsPerHour, rules.Insects.OwnPollenShare, rules.Insects.GardenShare, rules.Insects.WildShare, rules.Insects.ParkShare, rules.Insects.BranchShare,
             shade.Most, cover.Most, roots.Most, sharing.AcrossCorner, sharing.HeldBack, food.MostPerDay,
             leaves.Returned, leaves.ShedDaily, leaves.ShedInAutumn, leaves.OnOwnPlace, emptyPlaceDrying,
             seedlings.ChancePerDay, seedlings.MoistFrom,
@@ -86,9 +87,10 @@ public sealed record GardenRules(int Version, InsectRules Insects, GreenhouseRul
 /// </param>
 /// <param name="GardenShare">How many bring it from the garden's other plants.</param>
 /// <param name="WildShare">How many bring it from the region's wild plants.</param>
+/// <param name="ParkShare">How many bring it from the region's living park (ADR 0051, J7).</param>
 /// <param name="BranchShare">How many go to the mutated branch, if it has a flower too, and how many come from there.</param>
 /// <param name="WarmFrom">From how many °C on they fly.</param>
-public sealed record InsectRules(double VisitsPerHour, double OwnPollenShare, double GardenShare, double WildShare, double BranchShare, double WarmFrom);
+public sealed record InsectRules(double VisitsPerHour, double OwnPollenShare, double GardenShare, double WildShare, double ParkShare, double BranchShare, double WarmFrom);
 
 /// <summary>What the greenhouse is like.</summary>
 /// <param name="CeilingCm">
@@ -162,4 +164,6 @@ public sealed record SeedlingRules(
 /// <param name="WaterBelow">The moisture below which the stream or a gardener waters a plant or an empty place, and a bed is no longer moist.</param>
 /// <param name="DryBelow">The moisture below which a bed is dry.</param>
 /// <param name="DaysBetweenNotices">After how many days the region's gardeners are told again that it is dry.</param>
-public sealed record ParkRules(int StreamBeds, int MostWoodyInBed, int WildSeedsPerWeek, double WaterBelow, double DryBelow, int DaysBetweenNotices);
+/// <param name="ChildrenPerWeek">How many of the region's wild plants are the park's children in a week, at most (ADR 0050, 6C).</param>
+/// <param name="CrossesAmongThem">How many of those can be crosses (ADR 0051, 1B).</param>
+public sealed record ParkRules(int StreamBeds, int MostWoodyInBed, int WildSeedsPerWeek, double WaterBelow, double DryBelow, int DaysBetweenNotices, int ChildrenPerWeek, int CrossesAmongThem);
