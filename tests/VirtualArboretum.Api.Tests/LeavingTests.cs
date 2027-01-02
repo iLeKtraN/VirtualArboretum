@@ -198,6 +198,7 @@ public sealed partial class ApiTests
         await CheckLeavingAsync(_program);
         Assert.Equal(1, (int)(await database.ScalarAsync("DELETE dbo.park_watering WHERE region_code = '8312d2fffffffff' AND gardener_id IS NULL; SELECT @@ROWCOUNT;"))!);
         Assert.Equal(1, (int)(await database.ScalarAsync("DELETE dbo.park_care WHERE region_zone_code = '8212d7fffffffff' AND gardener_id IS NULL; SELECT @@ROWCOUNT;"))!);
+        Assert.Equal(1, (int)(await database.ScalarAsync("DELETE dbo.zone_cross WHERE found_in = '8312d2fffffffff' AND finder_id IS NULL AND name = N'Hers'; SELECT @@ROWCOUNT;"))!);
         Assert.Equal(nobody, await ReadAllAsync());
 
         async Task<bool> RefusesAsync(string table) =>
@@ -311,6 +312,8 @@ public sealed partial class ApiTests
             SELECT SCOPE_IDENTITY(), 1, genome_id FROM dbo.founder WHERE code = 'annual-01';
             INSERT dbo.park_watering (region_code, bed_number, gardener_id, watered_at, client_request_id) VALUES ('8312d2fffffffff', 1, @id, @now, NEWID());
             INSERT dbo.park_care (region_zone_code, week_start, gardener_id) VALUES ('8212d7fffffffff', '2027-03-01', @id);
+            INSERT dbo.zone_cross (region_zone_code, lower_parent, higher_parent, made_up_name, name, identified_at, found_in, finder_id)
+            VALUES ('8212d7fffffffff', 'annual-01', 'annual-02', N'x', N'Hers', @now, '8312d2fffffffff', @id);
             INSERT dbo.park_stay (gardener_id, region_code, until) VALUES (@id, '8312d2fffffffff', @now);
             INSERT dbo.seen_kind (gardener_id, kind_code) VALUES (@id, 'annual-01');
             INSERT dbo.outside_pollen (pollination_id, kind_code, genome, catalogue_version, region_code, region_name, week_start, plant_number)

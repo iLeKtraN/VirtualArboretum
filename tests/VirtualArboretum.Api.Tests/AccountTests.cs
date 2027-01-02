@@ -249,6 +249,8 @@ public sealed partial class ApiTests
             ["GET /api/parks"] = null,
             ["GET /api/parks/{region}"] = null,
             ["GET /api/parks/{region}/journal"] = null,
+            ["PUT /api/parks/crosses/{id:guid}/name"] = new { name = "Mine" },
+            ["POST /api/parks/{region}/plants/{id:guid}/identify"] = null,
             ["PUT /api/here"] = new { region = (string?)null },
             ["PUT /api/park/name"] = new { shows = false },
             ["GET /api/place"] = null,
@@ -320,7 +322,7 @@ public sealed partial class ApiTests
         foreach (var (method, path) in routes)
         {
             var route = $"{method} {path}";
-            if (path.StartsWith("/api/guests", StringComparison.Ordinal))
+            if (path.StartsWith("/api/guests", StringComparison.Ordinal) || route is "DELETE /api/parks/crosses/{id:guid}/name")
             {
                 Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(method, Fill(path), new { password = Password })).StatusCode);
             }

@@ -98,6 +98,7 @@ builder.Services.AddSingleton<NewsWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<NewsWatch>());
 builder.Services.AddSingleton<SightingWatch>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SightingWatch>());
+builder.Services.AddSingleton(services => new ZoneCrosses(connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new ParkLife(connectionString, services.GetRequiredService<OpenRegions>(), services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<ParkRequests.Looking>();
 builder.Services.AddSingleton<ParkWatch>();

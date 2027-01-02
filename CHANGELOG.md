@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Cod
 - The start command for the API in `docs/DEPLOYMENT.md` ran it in Production, where it does not read user secrets.
 
 ### Added
+- Names for the crosses in living parks (Phase 4, part 5; ADR 0053): whoever first identifies one names it, and the parks of the zone, the wild around them and the seeds taken home follow. The journal tells of it, and the keeper can take a name off. `ZoneCrosses`, `0040_names_in_parks.sql`, not applied to the real database yet; request 0029.
 - ADR `docs/adr/0053-names-and-polls.md`, accepted: who names the park's crosses, where a name counts, and how a poll settles it (Phase 4, part 5, the last step). Documents only.
 - Birds that bring seeds from other zones (Phase 4, part 5; ADR 0052): from mid-March to the end of May and from mid-August to the end of October one wild plant a week in each region grew from a seed from further south, or north. It is an ordinary wild plant of the region where it came from, and its label says from where. They fly from 2027-03-15 on (`wild/wild-populations.v0003.json`). Migration `0039_birds.sql`, applied to the real database 2027-01-01; the API won't start without it. Request 0028 to the front end. Phase 4 spec v1.8, Architecture v0.61.
 - ADR `docs/adr/0052-birds-between-zones.md`, accepted: how far, how often and what migratory birds bring from other zones (Phase 4, part 5). Documents only.

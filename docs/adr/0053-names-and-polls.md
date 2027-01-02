@@ -85,3 +85,12 @@ No new service. What comes back by hand is taking off an unsuitable name, which 
 ## Accepted
 
 **1B, 2A, 3B, 4B, 5B, 6B,** with K1 to K10 (Colin, 2027-01-01). 1B takes the place of 8A and 9A of ADR 0050.
+
+## As built (2027-01-01), without the poll
+
+- `dbo.zone_cross` (migration 0040) has one row for a cross in a zone, by its two parents back to the kinds (K1). `ZoneCrosses` enters what comes up in a park as the park is looked after. If two parks had made up different names, the one entered first counts in both.
+- The parks' own rows and those of the zone's gardeners in `dbo.bred_cross` copy the name, so nothing that shows a name had to change. What a gardener bred at home is never touched. A row at home follows while its gardener lives in the zone. Who lives elsewhere keeps the name that it came with.
+- Once a cross is identified in a park, it is so for the zone's gardeners at home too, and tells its second parent there.
+- "In flower" goes by what the gardener sees, by their own hour, so a moonflower can be identified only while it is open for them.
+- After the keeper has taken a name off, the finder can't give another one. Otherwise it could come straight back. The keeper does it on the page, or with `DELETE /api/parks/crosses/{id}/name`.
+- A finder who moves to another zone can still change their names until the poll.

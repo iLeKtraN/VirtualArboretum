@@ -42,6 +42,18 @@ public sealed class CrossStore
         ("@plant_id", plantId),
         ("@request_id", requestId))).FirstOrDefault();
 
+    /// <summary>Whether the gardener has neither grown nor found a plant of this kind, nor looked at one (M33).</summary>
+    internal static string IsUnknownKind(string code) => $"""
+        (NOT EXISTS (SELECT 1 FROM dbo.seen_kind AS s WHERE s.gardener_id = @gardener_id AND s.kind_code = {code})
+         AND NOT EXISTS (SELECT 1 FROM dbo.wild_find AS w WHERE w.gardener_id = @gardener_id AND w.kind_code = {code})
+         AND NOT EXISTS (
+             SELECT 1 FROM dbo.plant AS own {PlantStore.OfGardener}
+             LEFT JOIN dbo.founder AS f ON own.pollination_id IS NULL AND f.genome_id = own.genome_id
+             LEFT JOIN dbo.pollination AS own_pod ON own_pod.pollination_id = own.pollination_id
+             LEFT JOIN dbo.seed_gift AS t WITH (FORCESEEK) ON t.seed_gift_id = own.seed_gift_id
+             WHERE own.gardener_id = @gardener_id AND {code} IN (f.code, own_pod.kind_code, t.kind_code)))
+        """;
+
     /// <summary>
     /// Identifies the cross that a plant in the garden is (F24). The plant has to be in flower, which the caller knows. Null if there is
     /// nothing to identify, or if an insect brought the pollen from a kind that the gardener doesn't know, or from a cross of one (docs/spec/phase-4.md, M33).
@@ -51,21 +63,13 @@ public sealed class CrossStore
         var isUnknown = await Work.ReadAsync(
             _connectionString,
             $"""
-            SELECT 1
+            SELECT TOP (1) 1
             FROM dbo.plant AS p
             JOIN dbo.pollination AS o ON o.pollination_id = p.pollination_id
             JOIN dbo.bred_cross AS c ON c.bred_cross_id = o.bred_cross_id
             JOIN dbo.outside_pollen AS x WITH (FORCESEEK) ON x.pollination_id = o.pollination_id
             CROSS APPLY (SELECT x.kind_code WHERE x.kind_code IS NOT NULL UNION ALL SELECT CAST(k.value AS varchar(32)) FROM OPENJSON(x.kind_codes) AS k) AS of_it (kind_code)
-            WHERE p.public_id = @plant_id AND p.gardener_id = @gardener_id AND c.identified_at IS NULL
-                AND NOT EXISTS (SELECT 1 FROM dbo.seen_kind AS s WHERE s.gardener_id = @gardener_id AND s.kind_code = of_it.kind_code)
-                AND NOT EXISTS (SELECT 1 FROM dbo.wild_find AS w WHERE w.gardener_id = @gardener_id AND w.kind_code = of_it.kind_code)
-                AND NOT EXISTS (
-                    SELECT 1 FROM dbo.plant AS own {PlantStore.OfGardener}
-                    LEFT JOIN dbo.founder AS f ON own.pollination_id IS NULL AND f.genome_id = own.genome_id
-                    LEFT JOIN dbo.pollination AS own_pod ON own_pod.pollination_id = own.pollination_id
-                    LEFT JOIN dbo.seed_gift AS t WITH (FORCESEEK) ON t.seed_gift_id = own.seed_gift_id
-                    WHERE own.gardener_id = @gardener_id AND of_it.kind_code IN (f.code, own_pod.kind_code, t.kind_code));
+            WHERE p.public_id = @plant_id AND p.gardener_id = @gardener_id AND c.identified_at IS NULL AND {IsUnknownKind("of_it.kind_code")};
             """,
             reader => reader.GetInt32(0),
             cancellationToken,
@@ -177,4 +181,7 @@ public enum NamingOutcome
 
     /// <summary>It came with a gift, and keeps the name that it came with (ADR 0048, 3A).</summary>
     CameWithAGift,
+
+    /// <summary>The keeper took off the name that it had in a living park, and it keeps its made-up one (ADR 0053, K6).</summary>
+    WasTakenOff,
 }

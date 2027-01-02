@@ -969,9 +969,10 @@ export interface ParkEntry {
  * - `first_trait`: `traitName` was seen there for the first time, on `kind`.
  * - `dry_spell`: from `at` until `endedAt`, which is null while it lasts.
  * - `care`: who looked after the zone's parks in the week from `week` on.
+ * - `identified`: somebody was the first in the zone to identify the cross `kind`. Always sent; not yet read by the page (request 0029).
  */
 export interface ParkJournalEntry {
-  what: 'sown' | 'first_flower' | 'first_trait' | 'dry_spell' | 'care';
+  what: 'sown' | 'first_flower' | 'first_trait' | 'dry_spell' | 'care' | 'identified';
   at: string;
   kind: WildKind | null;
   isCross: boolean;
@@ -1032,7 +1033,7 @@ export interface ParkBed {
 
 export interface ParkPlant {
   id: string;
-  /** Null for a cross that nobody has identified. */
+  /** What it is called: its kind, or its cross by the name that it has in the zone. */
   kind: WildKind | null;
   bed: number;
   /** From 1 to 8. */
@@ -1049,4 +1050,37 @@ export interface ParkPlant {
     /** Without the one that always stays. 0 while it isn't ripe, and in another region's park. */
     seedsToTake: number;
   }[];
+  /** What is known of its cross, or null for a kind. Always sent; not yet read by the page (request 0029). */
+  cross?: ParkCross | null;
+  /** Whether the gardener can identify its cross now. Always sent; not yet read by the page (request 0029). */
+  canIdentify?: boolean;
+}
+
+/** A cross in a living park. All parks of a zone know it by the same name, which is the `kind.name` of its plants (ADR 0053). */
+export interface ParkCross {
+  /** For `PUT /api/parks/crosses/{id}/name`. */
+  id: string;
+  /** Whether somebody in the zone has identified it. Until then its name is a made-up one. */
+  isIdentified: boolean;
+  /** What it is a cross of. Null until it is identified. */
+  seedParent: string | null;
+  pollenParent: string | null;
+  /** Whether its name can still change. */
+  isProposed: boolean;
+  /** Whether the gardener was the first to identify it. */
+  isOwnFind: boolean;
+  /** Who was. Null if they don't show their name, have left, or the reader lives in another zone: then it was somebody. */
+  foundBy: string | null;
+  /** Whether the gardener can name it now. */
+  canName: boolean;
+}
+
+/** `POST /api/parks/{region}/plants/{id}/identify`, without a body. */
+export interface ParkIdentified {
+  /** To be named, if the gardener is the first. Null if somebody was before them, or `isKindUnknown`. */
+  newCross: { id: string; name: string } | null;
+  /** Whether it goes back to a kind that the gardener doesn't know yet. */
+  isKindUnknown: boolean;
+  /** The park as it is then. */
+  park: LivingPark;
 }

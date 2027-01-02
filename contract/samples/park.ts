@@ -401,7 +401,9 @@ export const there = {
           "isRipe": false,
           "seedsToTake": 0
         }
-      ]
+      ],
+      "cross": null,
+      "canIdentify": false
     },
     {
       "id": "00000000-0000-4000-8000-000000000005",
@@ -531,7 +533,9 @@ export const there = {
         },
         "branch": null
       },
-      "pods": []
+      "pods": [],
+      "cross": null,
+      "canIdentify": false
     },
     {
       "id": "00000000-0000-4000-8000-000000000006",
@@ -656,7 +660,9 @@ export const there = {
         },
         "branch": null
       },
-      "pods": []
+      "pods": [],
+      "cross": null,
+      "canIdentify": false
     }
   ],
   "isInZone": true,
@@ -1151,7 +1157,9 @@ export const park = {
             "isRipe": true,
             "seedsToTake": 2
           }
-        ]
+        ],
+        "cross": null,
+        "canIdentify": false
       },
       {
         "id": "00000000-0000-4000-8000-000000000010",
@@ -1276,7 +1284,9 @@ export const park = {
           },
           "branch": null
         },
-        "pods": []
+        "pods": [],
+        "cross": null,
+        "canIdentify": false
       },
       {
         "id": "00000000-0000-4000-8000-000000000011",
@@ -1406,7 +1416,9 @@ export const park = {
           },
           "branch": null
         },
-        "pods": []
+        "pods": [],
+        "cross": null,
+        "canIdentify": false
       }
     ],
     "isInZone": true,
@@ -1761,7 +1773,9 @@ export const elsewhere = {
           "isRipe": true,
           "seedsToTake": 0
         }
-      ]
+      ],
+      "cross": null,
+      "canIdentify": false
     },
     {
       "id": "00000000-0000-4000-8000-000000000010",
@@ -1886,7 +1900,9 @@ export const elsewhere = {
         },
         "branch": null
       },
-      "pods": []
+      "pods": [],
+      "cross": null,
+      "canIdentify": false
     },
     {
       "id": "00000000-0000-4000-8000-000000000011",
@@ -2016,7 +2032,9 @@ export const elsewhere = {
         },
         "branch": null
       },
-      "pods": []
+      "pods": [],
+      "cross": null,
+      "canIdentify": false
     }
   ],
   "isInZone": false,

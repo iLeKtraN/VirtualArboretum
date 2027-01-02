@@ -140,6 +140,8 @@ public sealed partial class PlantStore
         {
             await ReadyParkAsync(region, cancellationToken);
         }
+
+        await new ZoneCrosses(_connectionString, _clock).EnterAsync(park, cancellationToken);
     }
 
     /// <summary>How long before a week its wild children are settled. Until then everything that they depend on is done.</summary>

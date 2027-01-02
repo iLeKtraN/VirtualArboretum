@@ -134,7 +134,7 @@ public sealed class ParkLife
             var care = await Work.ReadAsync(
                 _connectionString,
                 $"""
-                SELECT c.week_start, IIF(a.shows_name_in_park = 1 AND a.access_ended_at IS NULL AND a.leaving_since IS NULL, a.name, NULL)
+                SELECT c.week_start, {ZoneCrosses.ShownName}
                 FROM dbo.park_care AS c LEFT JOIN dbo.account AS a WITH (FORCESEEK) ON a.gardener_id = c.gardener_id
                 WHERE c.region_zone_code = '{park.Region.ZoneCode}' AND c.week_start < DATEADD(DAY, @week, CAST('00010101' AS date))
                     AND c.week_start >= DATEADD(DAY, @since, CAST('00010101' AS date));
@@ -148,6 +148,16 @@ public sealed class ParkLife
             }));
         }
 
+        entries.AddRange(await Work.ReadAsync(
+            _connectionString,
+            $"""
+            SELECT z.identified_at, z.name, {ZoneCrosses.ShownName}
+            FROM dbo.zone_cross AS z LEFT JOIN dbo.account AS a WITH (FORCESEEK) ON a.gardener_id = z.finder_id
+            WHERE z.found_in = '{park.Region.Code}';
+            """,
+            reader => tellsNames && Work.TextOrNull(reader, 2) is { } finder
+                ? new ParkEntry(ParkEntryKind.Identified, reader.GetDateTimeOffset(0)) { Cross = reader.GetString(1), Names = [finder] }
+                : new ParkEntry(ParkEntryKind.Identified, reader.GetDateTimeOffset(0)) { Cross = reader.GetString(1), Others = 1 }, cancellationToken));
         return [.. entries.OrderByDescending(entry => entry.At)];
     }
 
@@ -187,6 +197,9 @@ public enum ParkEntryKind
 
     /// <summary>Who looked after the zone's parks in a week.</summary>
     Care,
+
+    /// <summary>Somebody was the first in the zone to identify a cross.</summary>
+    Identified,
 }
 
 /// <summary>A line of a park's journal. What doesn't belong to its sort is null.</summary>
@@ -209,9 +222,9 @@ public sealed record ParkEntry(ParkEntryKind What, DateTimeOffset At)
     /// <summary>The Monday of the week of care.</summary>
     public DateOnly? Week { get; init; }
 
-    /// <summary>The names of those who cared and let theirs be shown, in the order of the alphabet.</summary>
+    /// <summary>The names of those who cared or identified it and let theirs be shown, in the order of the alphabet.</summary>
     public IReadOnlyList<string> Names { get; init; } = [];
 
-    /// <summary>How many others cared.</summary>
+    /// <summary>How many others did.</summary>
     public int Others { get; init; }
 }
